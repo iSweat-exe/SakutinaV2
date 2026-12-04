@@ -653,6 +653,7 @@ async function writeAccount(tx: Tx, account: Account, at: Date): Promise<void> {
       lastDailyAt: account.lastDailyAt,
       dailyStreak: account.dailyStreak,
       casinoShares: account.shares,
+      nasdaqShares: account.nasdaqShares,
       updatedAt: at,
     })
     .where(and(eq(economyAccount.guildId, account.guildId), eq(economyAccount.memberId, account.memberId)));
@@ -682,6 +683,7 @@ function toAccount(row: AccountRow): Account {
     lastDailyAt: row.lastDailyAt,
     dailyStreak: row.dailyStreak,
     shares: row.casinoShares,
+    nasdaqShares: row.nasdaqShares,
   };
 }
 

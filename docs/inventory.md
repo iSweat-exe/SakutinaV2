@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (90)
+## Commandes Discord (97)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -20,9 +20,15 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/casino blackjack` | member | bet*: entier | `apps/bot/src/discord/commands/casino/blackjack.ts` |
 | `/casino roulette` | member | bet*: entier, on*: texte, number: entier | `apps/bot/src/discord/commands/casino/roulette.ts` |
 | `/casino coinflip` | member | bet*: entier, side*: texte | `apps/bot/src/discord/commands/casino/coinflip.ts` |
+| `/casino dice` | member | bet*: entier, side*: texte, chance*: entier | `apps/bot/src/discord/commands/casino/dice.ts` |
+| `/casino wheel` | member | bet*: entier | `apps/bot/src/discord/commands/casino/wheel.ts` |
+| `/casino plinko` | member | bet*: entier, risk*: texte | `apps/bot/src/discord/commands/casino/plinko.ts` |
 | `/market view` | member | — | `apps/bot/src/discord/commands/market/view.ts` |
 | `/market buy` | member | count*: entier | `apps/bot/src/discord/commands/market/buy.ts` |
 | `/market sell` | member | count*: entier | `apps/bot/src/discord/commands/market/sell.ts` |
+| `/market nasdaq` | member | — | `apps/bot/src/discord/commands/market/nasdaq.ts` |
+| `/market nasdaq-buy` | member | count*: entier | `apps/bot/src/discord/commands/market/nasdaq.ts` |
+| `/market nasdaq-sell` | member | count*: entier | `apps/bot/src/discord/commands/market/nasdaq.ts` |
 | `/shop view` | member | — | `apps/bot/src/discord/commands/shop/view.ts` |
 | `/shop buy` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/buy.ts` |
 | `/shop sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/sell.ts` |
@@ -71,6 +77,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/shop-admin give` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/shop-admin take` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/me stats` | member | member: membre, days: entier | `apps/bot/src/discord/commands/tracking/stats.ts` |
+| `/me xp` | member | — | `apps/bot/src/discord/commands/tracking/xp.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
 | `/info user` | member | member: membre | `apps/bot/src/discord/commands/general/userinfo.ts` |
@@ -100,7 +107,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
 
-## Événements Discord (24)
+## Événements Discord (27)
 
 Ajouter : `bun run new event`.
 
@@ -130,8 +137,11 @@ Ajouter : `bun run new event`.
 | `channelCreate` | non | `apps/bot/src/discord/events/channel-create.ts` |
 | `channelUpdate` | non | `apps/bot/src/discord/events/channel-update.ts` |
 | `channelDelete` | non | `apps/bot/src/discord/events/channel-delete.ts` |
+| `emojiCreate` | non | `apps/bot/src/discord/events/emoji-create.ts` |
+| `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
+| `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (28)
+## Migrations (32)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -165,8 +175,12 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0026_panel_social.sql` | Panneau : Social. Réglages, actions ouvertes ou fermées, GIF du serveur et compteurs d'interactions. |
 | `0027_social_extras.sql` | Social, suite : compteurs « donnés », vie privée (blocage, refus des interactions) et anniversaire de mariage. |
 | `0028_community.sql` | Communauté : suggestions anonymes, vocaux temporaires, journal de messages. Chaque outil est réglé depuis le panneau |
+| `0029_server_log.sql` | Journal du serveur : le journal de messages (0028) couvre désormais tout ce qui se passe sur le serveur, au choix précis. |
+| `0030_casino_games.sql` | Casino : trois nouveaux jeux à issue immédiate, réglés comme les autres depuis le panneau (ouvert ou fermé, mise maximale). |
+| `0031_random_events.sql` | Événements aléatoires du bot (pluie de pièces, pluie d'XP, défi de calcul, pendu) et points d'expérience. |
+| `0032_nasdaq.sql` | Action Nasdaq : une entreprise du marché dont le cours est lu sur la bourse (l'ETF QQQ, qui suit le Nasdaq-100), pas |
 
-## Tables (55)
+## Tables (58)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -280,6 +294,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - last_daily_at : timestamp with time zone, nullable
 - daily_streak : integer
 - casino_shares : bigint
+- nasdaq_shares : bigint
 
 ### `economy_ledger`
 
@@ -360,6 +375,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - casino_enabled : boolean
 - phaethon_enabled : boolean
 - profiling_enabled : boolean
+- casino_dice_enabled : boolean
+- casino_dice_max_bet : integer
+- casino_wheel_enabled : boolean
+- casino_wheel_max_bet : integer
+- casino_plinko_enabled : boolean
+- casino_plinko_max_bet : integer
 
 ### `guild_treasury`
 
@@ -409,6 +430,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - close : bigint
 - volume : bigint
 
+### `market_quote`
+
+- **symbol** : text
+- price_cents : bigint
+- previous_close_cents : bigint, nullable
+- source : text
+- fetched_at : timestamp with time zone
+
 ### `marriage`
 
 - **id** : uuid
@@ -451,14 +480,20 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - username : text, nullable
 - role_names : ARRAY
 
+### `member_xp`
+
+- **guild_id** : text
+- **member_id** : text
+- xp : integer
+- updated_at : timestamp with time zone
+
 ### `message_log_settings`
 
 - **guild_id** : text
 - enabled : boolean
 - channel_id : text, nullable
-- log_edits : boolean
-- log_deletes : boolean
 - updated_at : timestamp with time zone
+- log_events : ARRAY
 
 ### `moderation_command`
 
@@ -571,6 +606,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - had_overwrite : boolean
 - allow : text
 - deny : text
+
+### `random_event_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- channel_id : text, nullable
+- interval_minutes : integer
+- kinds : ARRAY
+- money_reward : integer
+- xp_reward : integer
+- updated_at : timestamp with time zone
 
 ### `shop_category`
 
@@ -750,7 +796,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (50)
+## Fonctions du panneau (53)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -770,10 +816,12 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
+| `panel_nasdaq` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
+| `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
 | `panel_request_raid` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
@@ -785,9 +833,10 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean, p_max_bet integer DEFAULT NULL::integer` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
-| `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_log_edits boolean DEFAULT true, p_log_deletes boolean DEFAULT true` | oui |
+| `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
+| `panel_set_random_events` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_interval_minutes integer DEFAULT NULL::integer, p_kinds text[] DEFAULT NULL::text[], p_money_reward integer DEFAULT NULL::integer, p_xp_reward integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
 | `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_item` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
@@ -807,7 +856,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (21)
+## Pages du panneau (22)
 
 Routes de `apps/panel/src/app`.
 
@@ -824,6 +873,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/manage/casino` | `apps/panel/src/app/servers/[guildId]/manage/casino/page.tsx` |
 | `/servers/[guildId]/manage/community` | `apps/panel/src/app/servers/[guildId]/manage/community/page.tsx` |
 | `/servers/[guildId]/manage/dashboard` | `apps/panel/src/app/servers/[guildId]/manage/dashboard/page.tsx` |
+| `/servers/[guildId]/manage/events` | `apps/panel/src/app/servers/[guildId]/manage/events/page.tsx` |
 | `/servers/[guildId]/manage/market` | `apps/panel/src/app/servers/[guildId]/manage/market/page.tsx` |
 | `/servers/[guildId]/manage/moderation` | `apps/panel/src/app/servers/[guildId]/manage/moderation/page.tsx` |
 | `/servers/[guildId]/manage/modules` | `apps/panel/src/app/servers/[guildId]/manage/modules/page.tsx` |

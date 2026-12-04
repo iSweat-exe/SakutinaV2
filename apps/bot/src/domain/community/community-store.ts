@@ -29,4 +29,13 @@ export interface CommunityStore {
 
   /** Tous les vocaux temporaires suivis (balayage au démarrage). */
   allTempVoice(): Promise<readonly TempVoiceChannel[]>;
+
+  /** Ajoute de l'XP à un membre (plafonnée) et renvoie son total. */
+  addXp(guildId: string, memberId: string, amount: number): Promise<number>;
+
+  /** L'XP d'un membre et son rang sur le serveur (1 = premier) ; `null` s'il n'en a pas. */
+  xpOf(guildId: string, memberId: string): Promise<Readonly<{ xp: number; rank: number }> | null>;
+
+  /** `/me forget` : l'XP de ce membre sur ce serveur. */
+  forgetXp(guildId: string, memberId: string): Promise<void>;
 }

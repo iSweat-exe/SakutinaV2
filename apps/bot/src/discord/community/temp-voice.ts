@@ -10,6 +10,9 @@ const REASON = "Vocal temporaire";
 /** Créations en cours : un membre qui clique dix fois sur le salon d'origine n'obtient qu'un salon. */
 const creating = new Set<string>();
 
+/** Le bot est en train de créer un vocal temporaire sur ce serveur : le journal n'annonce pas ce salon-là. */
+export const tempVoiceBusy = (guildId: string) => [...creating].some((key) => key.startsWith(`${guildId}:`));
+
 /** Il ne reste que des bots (ou personne) : le salon peut disparaître. */
 const hasNoHuman = (channel: VoiceBasedChannel) => channel.members.every((member) => member.user.bot);
 

@@ -69,6 +69,9 @@ const GAMES = [
   { name: "Blackjack", text: "Beat the dealer to 21. Same as /casino blackjack." },
   { name: "Roulette", text: "Colours, parity or a number. Same as /casino roulette." },
   { name: "Coinflip", text: "Heads or tails, double or nothing. Same as /casino coinflip." },
+  { name: "Dice", text: "Pick your odds from 10% to 90%, the payout follows. Same as /casino dice." },
+  { name: "Wheel", text: "Twenty segments, from nothing to times ten. Same as /casino wheel." },
+  { name: "Plinko", text: "Drop the ball, choose the risk. Same as /casino plinko." },
 ] as const;
 
 export function CasinoPreview() {

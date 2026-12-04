@@ -2,6 +2,7 @@ import { Events } from "discord.js";
 
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { defineEvent } from "@/discord/events/types.ts";
+import { logMemberRoles } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 import type { IdentityKind } from "@/domain/phaethon/phaethon-types.ts";
@@ -27,10 +28,17 @@ const iso = (timestamp: number | null | undefined): string | null =>
 /** Pseudo, avatar du serveur, rôles, boost et timeout : chaque changement est daté. */
 export const guildMemberUpdate = defineEvent({
   name: Events.GuildMemberUpdate,
-  execute({ phaethonTracker, guildSync, memberService, sanctionService }: HandlerContext, oldMember, newMember) {
+  execute(context: HandlerContext, oldMember, newMember) {
+    const { phaethonTracker, guildSync, memberService, sanctionService } = context;
+
     // Des rôles qui changent peuvent donner ou retirer l'accès au panneau.
     if (oldMember.partial || !oldMember.roles.cache.equals(newMember.roles.cache)) {
       guildSync.schedule(newMember.guild);
+    }
+
+    // Rôles donnés ou retirés : le journal du serveur (s'il est ouvert) les annonce.
+    if (!oldMember.partial && !oldMember.roles.cache.equals(newMember.roles.cache)) {
+      void logMemberRoles(context, oldMember, newMember);
     }
 
     // Une ancienne fiche partielle ne dit rien de l'état d'avant : on ne devine pas.

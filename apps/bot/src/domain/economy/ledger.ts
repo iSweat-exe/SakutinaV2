@@ -4,7 +4,7 @@ import type { Mutation } from "@/domain/economy/economy-store.ts";
 import type { Account, LedgerKind } from "@/domain/economy/economy-types.ts";
 import type { PoolChange } from "@/domain/economy/pools.ts";
 
-export type AccountChanges = Partial<Pick<Account, "wallet" | "bank" | "lastWorkAt" | "lastDailyAt" | "dailyStreak" | "shares">>;
+export type AccountChanges = Partial<Pick<Account, "wallet" | "bank" | "lastWorkAt" | "lastDailyAt" | "dailyStreak" | "shares" | "nasdaqShares">>;
 
 /**
  * Une écriture économique : le compte après `changes`, l'entrée de grand livre correspondante et, au besoin, ce que

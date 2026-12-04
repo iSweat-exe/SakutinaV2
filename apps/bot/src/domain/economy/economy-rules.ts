@@ -71,3 +71,10 @@ export const DIVIDEND_PERCENT = 20;
 export const CASINO_TAX_PERCENT = 30;
 /** Frais d'achat et de vente d'actions, versés à la réserve, en pourcentage. */
 export const MARKET_FEE_PERCENT = 1;
+
+/* ---- Action Nasdaq : cours réel, le serveur est la contrepartie ---- */
+
+/** Actions Nasdaq qu'un membre peut détenir : l'exposition de la réserve au cours réel reste bornée. */
+export const NASDAQ_MAX_SHARES = 50;
+/** Une seule vente ne peut pas retirer plus de ce pourcentage de la réserve (aussi bornée par son solde). */
+export const NASDAQ_MAX_PAYOUT_PERCENT = 2;

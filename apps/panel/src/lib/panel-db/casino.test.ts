@@ -11,7 +11,9 @@ const game = (name: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-const casino = (games: unknown[] = ["slots", "blackjack", "roulette", "coinflip"].map((name) => game(name))) => ({
+const ALL = ["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko"];
+
+const casino = (games: unknown[] = ALL.map((name) => game(name))) => ({
   generated_at: "2026-11-05T10:00:00Z",
   currency_name: "pièces",
   min_bet: 10,
@@ -23,9 +25,9 @@ test("parseCasino accepte la forme de la fonction SQL", () => {
   const parsed = parseCasino(casino());
 
   expect(parsed).toMatchObject({ generatedAt: "2026-11-05T10:00:00Z", currencyName: "pièces", minBet: 10, betCeiling: 100_000 });
-  expect(parsed?.games.map((item) => item.game)).toEqual(["slots", "blackjack", "roulette", "coinflip"]);
+  expect(parsed?.games.map((item) => item.game)).toEqual(ALL);
   expect(parsed?.games[0]).toEqual({ game: "slots", enabled: true, maxBet: 500, defaultMaxBet: 500, coveredBet: null, rounds24h: 3, houseNet24h: -40 });
-  expect(parseCasino(casino(["slots", "blackjack", "roulette", "coinflip"].map((name) => game(name, { covered_bet: 168 }))))?.games[0]?.coveredBet).toBe(168);
+  expect(parseCasino(casino(ALL.map((name) => game(name, { covered_bet: 168 }))))?.games[0]?.coveredBet).toBe(168);
 });
 
 test("parseCasino refuse ce qui n'a pas la forme attendue", () => {
@@ -37,18 +39,18 @@ test("parseCasino refuse ce qui n'a pas la forme attendue", () => {
   expect(parseCasino({ ...casino(), games: "slots" })).toBeNull();
 });
 
-test("parseCasino exige les quatre jeux, chacun une fois, dans l'ordre", () => {
-  const four = ["slots", "blackjack", "roulette", "coinflip"].map((name) => game(name));
+test("parseCasino exige les sept jeux, chacun une fois, dans l'ordre", () => {
+  const all = ALL.map((name) => game(name));
 
-  expect(parseCasino(casino(four.slice(0, 3)))).toBeNull();
-  expect(parseCasino(casino([four[1], four[0], four[2], four[3]]))).toBeNull();
-  expect(parseCasino(casino([four[0], four[0], four[2], four[3]]))).toBeNull();
-  expect(parseCasino(casino([...four.slice(0, 3), game("poker")]))).toBeNull();
+  expect(parseCasino(casino(all.slice(0, 6)))).toBeNull();
+  expect(parseCasino(casino([all[1], all[0], ...all.slice(2)]))).toBeNull();
+  expect(parseCasino(casino([all[0], all[0], ...all.slice(2)]))).toBeNull();
+  expect(parseCasino(casino([...all.slice(0, 6), game("poker")]))).toBeNull();
 });
 
 test("parseCasino refuse un jeu mal formé ou un plafond hors limites", () => {
   const bad = (extra: Record<string, unknown>) =>
-    parseCasino(casino(["slots", "blackjack", "roulette", "coinflip"].map((name) => (name === "slots" ? game(name, extra) : game(name)))));
+    parseCasino(casino(ALL.map((name) => (name === "slots" ? game(name, extra) : game(name)))));
 
   expect(bad({ enabled: "yes" })).toBeNull();
   expect(bad({ max_bet: 9 })).toBeNull();

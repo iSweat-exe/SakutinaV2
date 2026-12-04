@@ -125,7 +125,7 @@ export function parsePayout(value: unknown): Readonly<{ balance: number; amount:
   return isCount(v.balance) && isCount(v.amount) ? { balance: v.balance, amount: v.amount } : null;
 }
 
-const GAMES: Record<string, string> = { slots: "Slots", blackjack: "Blackjack", roulette: "Roulette", coinflip: "Coinflip" };
+const GAMES: Record<string, string> = { slots: "Slots", blackjack: "Blackjack", roulette: "Roulette", coinflip: "Coinflip", dice: "Dice", wheel: "Wheel", plinko: "Plinko" };
 
 /** What a movement is, in words: "Transfer tax", "Slots · lost bet", "Blackjack · prize paid", "Bank interest", "Pay out". */
 /** Reserve movements of the closed economy that are not casino games. */
@@ -135,12 +135,15 @@ const MOVEMENTS: Readonly<Record<string, string>> = {
   "casino:seed": "Casino opening capital",
   "salary:work": "Salary · work",
   "salary:daily": "Salary · daily reward",
+  "salary:event": "Salary · random event",
   starting: "Starting balance",
   wealth_tax: "Wealth tax",
   dividend: "Dividends on the server's shares",
   casino_tax: "Casino profit share",
   "market:buy": "Shares sold to a member",
   "market:sell": "Shares bought back",
+  "market:nasdaq:buy": "Nasdaq shares sold to a member",
+  "market:nasdaq:sell": "Nasdaq shares bought back",
   forget: "Erased account returned",
 };
 

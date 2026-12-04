@@ -1,5 +1,5 @@
 /** Shape returned by `panel_casino` and `panel_set_casino_game`, and its validation (no I/O). */
-export const GAMES = ["slots", "blackjack", "roulette", "coinflip"] as const;
+export const GAMES = ["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko"] as const;
 export type GameName = (typeof GAMES)[number];
 
 /** One casino game as the bot applies it on this server. */

@@ -1,16 +1,21 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
 import {
+  memberXp,
   messageLogSettings,
+  randomEventSettings,
   suggestion,
   suggestionSettings,
   tempVoice,
   tempVoiceSettings,
 } from "@/database/postgres/schema/index.ts";
 import type { CommunityStore } from "@/domain/community/community-store.ts";
+import { EVENT_KINDS } from "@/domain/community/random-events.ts";
+import { MAX_XP } from "@/domain/community/xp.ts";
 import {
   DEFAULT_COMMUNITY_SETTINGS,
+  LOG_EVENTS,
   type CommunitySettings,
   type SuggestionRecord,
   type TempVoiceChannel,
@@ -40,6 +45,7 @@ export class PostgresCommunityStore implements CommunityStore {
     const [suggestions] = await this.db.select().from(suggestionSettings).where(eq(suggestionSettings.guildId, guildId));
     const [voice] = await this.db.select().from(tempVoiceSettings).where(eq(tempVoiceSettings.guildId, guildId));
     const [messageLog] = await this.db.select().from(messageLogSettings).where(eq(messageLogSettings.guildId, guildId));
+    const [events] = await this.db.select().from(randomEventSettings).where(eq(randomEventSettings.guildId, guildId));
 
     return {
       suggestions: suggestions
@@ -49,8 +55,22 @@ export class PostgresCommunityStore implements CommunityStore {
         ? { enabled: voice.enabled, hubChannelId: voice.hubChannelId, nameTemplate: voice.nameTemplate, userLimit: voice.userLimit }
         : DEFAULT_COMMUNITY_SETTINGS.voice,
       messageLog: messageLog
-        ? { enabled: messageLog.enabled, channelId: messageLog.channelId, logEdits: messageLog.logEdits, logDeletes: messageLog.logDeletes }
+        ? {
+            enabled: messageLog.enabled,
+            channelId: messageLog.channelId,
+            events: LOG_EVENTS.filter((event) => messageLog.logEvents.includes(event)),
+          }
         : DEFAULT_COMMUNITY_SETTINGS.messageLog,
+      events: events
+        ? {
+            enabled: events.enabled,
+            channelId: events.channelId,
+            intervalMinutes: events.intervalMinutes,
+            kinds: EVENT_KINDS.filter((kind) => events.kinds.includes(kind)),
+            moneyReward: events.moneyReward,
+            xpReward: events.xpReward,
+          }
+        : DEFAULT_COMMUNITY_SETTINGS.events,
     };
   }
 
@@ -113,5 +133,37 @@ export class PostgresCommunityStore implements CommunityStore {
 
   async allTempVoice(): Promise<readonly TempVoiceChannel[]> {
     return (await this.db.select().from(tempVoice)).map(toVoice);
+  }
+
+  async addXp(guildId: string, memberId: string, amount: number): Promise<number> {
+    const [row] = await this.db
+      .insert(memberXp)
+      .values({ guildId, memberId, xp: Math.min(amount, MAX_XP) })
+      .onConflictDoUpdate({
+        target: [memberXp.guildId, memberXp.memberId],
+        set: { xp: sql`least(${memberXp.xp} + ${amount}, ${MAX_XP})`, updatedAt: sql`now()` },
+      })
+      .returning({ xp: memberXp.xp });
+
+    return row?.xp ?? 0;
+  }
+
+  async xpOf(guildId: string, memberId: string): Promise<Readonly<{ xp: number; rank: number }> | null> {
+    const [row] = await this.db.select({ xp: memberXp.xp }).from(memberXp).where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
+
+    if (!row || row.xp <= 0) {
+      return null;
+    }
+
+    const [better] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(memberXp)
+      .where(and(eq(memberXp.guildId, guildId), gt(memberXp.xp, row.xp)));
+
+    return { xp: row.xp, rank: (better?.count ?? 0) + 1 };
+  }
+
+  async forgetXp(guildId: string, memberId: string): Promise<void> {
+    await this.db.delete(memberXp).where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
   }
 }

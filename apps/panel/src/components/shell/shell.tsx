@@ -128,8 +128,8 @@ export function Shell({ variant, guild, user, children }: Props) {
         onClick={closeOnLink}
         className={cn(
           "group/side box-border flex flex-col gap-3.5 rounded-[20px] border border-line bg-card px-3.5 pt-[18px] pb-3.5",
-          "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:max-w-(--side-w) lg:flex-[0_0_var(--side-w)] lg:self-start lg:overflow-y-auto",
-          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(320px,calc(100vw-48px))] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-l-none max-lg:border-l-0 max-lg:pb-[max(14px,env(safe-area-inset-bottom))]",
+          "lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:max-w-(--side-w) lg:flex-[0_0_var(--side-w)] lg:self-start lg:overflow-hidden",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(320px,calc(100vw-48px))] max-lg:overflow-hidden max-lg:rounded-l-none max-lg:border-l-0 max-lg:pb-[max(14px,env(safe-area-inset-bottom))]",
           "max-lg:duration-200 max-lg:ease-out motion-reduce:transition-none",
           // Visible at once when opening (so focus can move in), hidden only once it has slid out when closing.
           open
@@ -138,7 +138,7 @@ export function Shell({ variant, guild, user, children }: Props) {
         )}
         style={{ "--side-w": `${width}px` } as CSSProperties}
       >
-        <div className="flex items-center justify-between border-b-2 border-accent px-1 pb-3 group-data-[collapsed=true]/side:justify-center">
+        <div className="flex flex-none items-center justify-between border-b-2 border-accent px-1 pb-3 group-data-[collapsed=true]/side:justify-center">
           <span className="font-display text-[19px] font-bold group-data-[collapsed=true]/side:hidden">Sakutina</span>
           <button
             type="button"
@@ -163,7 +163,7 @@ export function Shell({ variant, guild, user, children }: Props) {
             <Link
               href="/servers"
               title="Switch server"
-              className="flex min-h-12 items-center gap-2.5 rounded-xl border border-line-strong bg-raised px-2.5 py-1.5 text-fg no-underline hover:border-accent group-data-[collapsed=true]/side:justify-center group-data-[collapsed=true]/side:px-1.5"
+              className="flex min-h-12 flex-none items-center gap-2.5 rounded-xl border border-line-strong bg-raised px-2.5 py-1.5 text-fg no-underline hover:border-accent group-data-[collapsed=true]/side:justify-center group-data-[collapsed=true]/side:px-1.5"
             >
               <span className="sr-clip">Switch server. Current server: </span>
               {guild}
@@ -178,7 +178,7 @@ export function Shell({ variant, guild, user, children }: Props) {
             <div
               aria-disabled="true"
               title="Panel settings are not available yet"
-              className="flex min-h-10 cursor-not-allowed items-center gap-2.5 rounded-[10px] border border-line px-2.5 text-sm font-medium text-fg-soft opacity-60 group-data-[collapsed=true]/side:justify-center max-lg:min-h-11"
+              className="flex min-h-10 flex-none cursor-not-allowed items-center gap-2.5 rounded-[10px] border border-line px-2.5 text-sm font-medium text-fg-soft opacity-60 group-data-[collapsed=true]/side:justify-center max-lg:min-h-11"
             >
               <Icon name="sliders" className="text-muted" />
               <span className="group-data-[collapsed=true]/side:hidden">Settings</span>

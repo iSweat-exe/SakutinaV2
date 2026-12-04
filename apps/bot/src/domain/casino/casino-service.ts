@@ -4,8 +4,11 @@ import type { Account } from "@/domain/economy/economy-types.ts";
 import { dealerPlay, deal, decidedAtDeal, doubleDown, isBust, outcomeOf, payoutOutcome, type Outcome, type Round } from "./blackjack.ts";
 import { BET_CEILING, MIN_BET, WORST_NET, defaultCasinoSettings, secureRandom, type CasinoSettings, type Game, type Random } from "./casino-rules.ts";
 import { flipCoin, type CoinflipResult, type Side } from "./coinflip.ts";
+import { isValidChance, rollDice, type DiceResult, type DiceSide } from "./dice.ts";
+import { dropBall, type PlinkoResult, type Risk } from "./plinko.ts";
 import { isValidBet, spinRoulette, type RouletteBet, type RouletteResult } from "./roulette.ts";
 import { playSlots, type SlotsResult } from "./slots.ts";
+import { spinWheel, type WheelResult } from "./wheel.ts";
 
 /** Résultat d'un jeu à issue immédiate : le tirage, et ce que l'économie en a fait. */
 export type Played<T> = Readonly<{
@@ -89,6 +92,35 @@ export class CasinoService {
     const result = spinRoulette(this.random, on, bet);
 
     return this.finish(guildId, memberId, "roulette", bet, result.payout, key, result);
+  }
+
+  /** Dés : le joueur choisit « moins » ou « plus » et sa chance (10 à 90 %) ; le gain est 97 % du multiple équitable. */
+  async dice(guildId: string, memberId: string, bet: number, side: DiceSide, chance: number, key: string): Promise<Played<DiceResult>> {
+    await this.assertPlayable(guildId, "dice", bet);
+
+    if (!isValidChance(chance)) {
+      throw new EconomyError("invalid_amount");
+    }
+
+    const result = rollDice(this.random, side, chance, bet);
+
+    return this.finish(guildId, memberId, "dice", bet, result.payout, key, result);
+  }
+
+  /** Roue : vingt cases de 0 à 5 fois la mise, 95 % de rendement. */
+  async wheel(guildId: string, memberId: string, bet: number, key: string): Promise<Played<WheelResult>> {
+    await this.assertPlayable(guildId, "wheel", bet);
+    const result = spinWheel(this.random, bet);
+
+    return this.finish(guildId, memberId, "wheel", bet, result.payout, key, result);
+  }
+
+  /** Plinko : une bille tombe dans l'une des 9 cases, dont le multiple dépend du risque choisi. */
+  async plinko(guildId: string, memberId: string, bet: number, risk: Risk, key: string): Promise<Played<PlinkoResult>> {
+    await this.assertPlayable(guildId, "plinko", bet);
+    const result = dropBall(this.random, risk, bet);
+
+    return this.finish(guildId, memberId, "plinko", bet, result.payout, key, result);
   }
 
   /**

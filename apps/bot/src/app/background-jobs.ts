@@ -26,6 +26,10 @@ const INTEREST_INTERVAL_MS = 30 * 60_000;
 const ANNIVERSARY_INTERVAL_MS = 60 * 60_000;
 /** Délai entre deux retraits des rôles temporaires de la boutique arrivés à échéance. */
 const SHOP_INTERVAL_MS = 60_000;
+/** Délai entre deux passages des événements aléatoires (clôture des événements expirés, lancement de ceux qui sont dus). */
+const EVENT_INTERVAL_MS = 30_000;
+/** Délai entre deux relectures du cours de l'action Nasdaq. */
+const QUOTE_INTERVAL_MS = 10 * 60_000;
 
 type Dependencies = Readonly<{
   activityService: ActivityService;
@@ -54,6 +58,10 @@ type Dependencies = Readonly<{
   celebrateAnniversaries: () => Promise<number>;
   /** Retire les rôles temporaires de la boutique arrivés à échéance. */
   expireShopRoles: () => Promise<number>;
+  /** Relit le cours de l'action Nasdaq sur les sources gratuites. */
+  refreshQuote: () => Promise<void>;
+  /** Événements aléatoires : clôt ceux dont le délai est passé et lance ceux qui sont dus. */
+  runRandomEvents: () => Promise<void>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
   purgeShop: () => Promise<number>;
   /** Suggestions de plus de 30 jours (l'auteur gardé côté bot pour le délai et les abus). */
@@ -89,6 +97,8 @@ export function startBackgroundJobs({
   expireShopRoles,
   celebrateAnniversaries,
   purgeShop,
+  runRandomEvents,
+  refreshQuote,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
   const flush = async () => {
@@ -186,6 +196,26 @@ export function startBackgroundJobs({
         shopBusy = false;
       });
   }, SHOP_INTERVAL_MS);
+  let eventBusy = false;
+  const eventTimer = setInterval(() => {
+    if (eventBusy) {
+      return;
+    }
+
+    eventBusy = true;
+    runRandomEvents()
+      .catch((error: unknown) => {
+        logger.error("Random events run failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        eventBusy = false;
+      });
+  }, EVENT_INTERVAL_MS);
+  const quoteRun = () =>
+    refreshQuote().catch((error: unknown) => {
+      logger.error("Stock quote refresh failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+  const quoteTimer = setInterval(() => void quoteRun(), QUOTE_INTERVAL_MS);
   const interestTimer = setInterval(() => void economyRun(), INTEREST_INTERVAL_MS);
   const anniversaryRun = () =>
     celebrateAnniversaries().catch((error: unknown) => {
@@ -195,6 +225,7 @@ export function startBackgroundJobs({
   void purge();
   void economyRun();
   void anniversaryRun();
+  void quoteRun();
 
   return {
     stop: () => {
@@ -204,6 +235,8 @@ export function startBackgroundJobs({
       clearInterval(panelTimer);
       clearInterval(interestTimer);
       clearInterval(shopTimer);
+      clearInterval(eventTimer);
+      clearInterval(quoteTimer);
       clearInterval(anniversaryTimer);
     },
   };

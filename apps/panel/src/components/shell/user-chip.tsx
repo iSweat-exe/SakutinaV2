@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { getPanelUser } from "@/lib/user";
 
 const CHIP =
-  "flex items-center gap-2.5 rounded-[14px] border border-line bg-raised p-2 group-data-[collapsed=true]/side:flex-col group-data-[collapsed=true]/side:p-1";
+  "flex flex-none items-center gap-2.5 rounded-[14px] border border-line bg-raised p-2 group-data-[collapsed=true]/side:flex-col group-data-[collapsed=true]/side:p-1";
 
 /** Signed-in user at the bottom of the sidebar, with a POST sign-out. */
 export async function UserChip() {

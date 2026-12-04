@@ -14,6 +14,8 @@ export function createDiscordClient({ trackPresence }: ClientOptions = { trackPr
       GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildVoiceStates,
+      // Emojis ajoutés, renommés ou supprimés : le journal du serveur les annonce.
+      GatewayIntentBits.GuildExpressions,
       // Bannissements et débannissements faits dans Discord : le panneau les voit.
       GatewayIntentBits.GuildModeration,
       ...(trackPresence ? [GatewayIntentBits.GuildPresences] : []),

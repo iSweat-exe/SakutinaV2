@@ -9,7 +9,8 @@ import { GUILD, createContext, type Sent } from "../../support/fakes.ts";
 import { textOf } from "../../support/panel-text.ts";
 
 const LOG = "journal";
-const OPEN: MessageLogSettings = { enabled: true, channelId: LOG, logEdits: true, logDeletes: true };
+const OPEN: MessageLogSettings = { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: LOG };
+const without = (...removed: string[]): MessageLogSettings => ({ ...OPEN, events: OPEN.events.filter((event) => !removed.includes(event)) });
 
 /** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
 function world(settings: MessageLogSettings | null = OPEN) {
@@ -80,7 +81,7 @@ test("un message supprimé que le journal ne connaît pas, et que Discord ne dé
 });
 
 test("les bots, le salon du journal lui-même et les suppressions coupées par le panneau sont ignorés", async () => {
-  const { context, posted, message } = world({ ...OPEN, logDeletes: false });
+  const { context, posted, message } = world(without("message_delete"));
 
   await remember(context, message("1", "texte"));
   await logDelete(context, message("1", "texte") as never);
@@ -129,7 +130,7 @@ test("une modification d'un message antérieur au journal est publiée avec « c
 });
 
 test("modifications coupées par le panneau : pas de publication, mais la suppression garde la dernière version", async () => {
-  const { context, posted, message } = world({ ...OPEN, logEdits: false });
+  const { context, posted, message } = world(without("message_edit"));
 
   await remember(context, message("1", "avant"));
   await logEdit(context, message("1", "avant") as never, message("1", "après", { editedTimestamp: Date.now() }) as never);
@@ -278,7 +279,7 @@ test("un message supprimé avant la fin du téléchargement est journalisé avec
 });
 
 test("suppressions non journalisées : aucune pièce jointe n'est téléchargée", async () => {
-  const { context, message } = world({ ...OPEN, logDeletes: false });
+  const { context, message } = world(without("message_delete"));
   const image = attachment("inutile.png");
   const asked = serve({ [image.url]: new Uint8Array([1]) });
 

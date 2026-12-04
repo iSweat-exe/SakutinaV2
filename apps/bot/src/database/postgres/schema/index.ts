@@ -9,6 +9,7 @@ export {
   guildTreasury,
   interestRun,
   marketCandle,
+  marketQuote,
   treasuryEntry,
 } from "./economy.ts";
 export { memberProfile } from "./member.ts";
@@ -30,4 +31,13 @@ export { guildChannel } from "./guild-channel.ts";
 export { memberEffect, shopCategory, shopInventory, shopItem, shopPurchase, shopRoleGrant, shopSettings } from "./shop.ts";
 export { marriage, marriageMember, socialAction, socialCount, socialGif, socialSettings } from "./social.ts";
 export { socialBlock, socialGiven, socialOptout } from "./social-extras.ts";
-export { guildVoiceChannel, messageLogSettings, suggestion, suggestionSettings, tempVoice, tempVoiceSettings } from "./community.ts";
+export {
+  guildVoiceChannel,
+  memberXp,
+  messageLogSettings,
+  randomEventSettings,
+  suggestion,
+  suggestionSettings,
+  tempVoice,
+  tempVoiceSettings,
+} from "./community.ts";

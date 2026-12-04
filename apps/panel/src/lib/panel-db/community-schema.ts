@@ -18,7 +18,105 @@ export type TempVoiceSettings = Readonly<{
   active: number;
 }>;
 
-export type MessageLogSettings = Readonly<{ enabled: boolean; channelId: string | null; logEdits: boolean; logDeletes: boolean }>;
+/** What the server log can post, one event each (the same list as the bot and the database: a value outside it is refused). */
+export const LOG_EVENTS = [
+  "message_delete",
+  "message_edit",
+  "member_join",
+  "member_leave",
+  "member_role_add",
+  "member_role_remove",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
+  "role_create",
+  "role_update",
+  "role_delete",
+  "channel_create",
+  "channel_update",
+  "channel_delete",
+  "emoji_create",
+  "emoji_update",
+  "emoji_delete",
+] as const;
+
+export type LogEvent = (typeof LOG_EVENTS)[number];
+
+/** The server log (its table and function keep the name of the message log it grew from): one channel and the exact events posted. */
+export type MessageLogSettings = Readonly<{ enabled: boolean; channelId: string | null; events: readonly LogEvent[] }>;
+
+/** The events as the page groups them, with the words shown next to each switch. */
+export const LOG_GROUPS: ReadonlyArray<Readonly<{ id: string; label: string; description: string; events: ReadonlyArray<Readonly<{ event: LogEvent; label: string }>> }>> = [
+  {
+    id: "messages",
+    label: "Messages",
+    description: "Deleted messages are resent with their author and attachments; edits show the text before and after. Needs the bot's memory for 24 hours at most.",
+    events: [
+      { event: "message_delete", label: "Message deleted" },
+      { event: "message_edit", label: "Message edited" },
+    ],
+  },
+  {
+    id: "members",
+    label: "Members",
+    description: "Arrivals, departures and roles given to or taken from a member.",
+    events: [
+      { event: "member_join", label: "Member joined" },
+      { event: "member_leave", label: "Member left" },
+      { event: "member_role_add", label: "Role given to a member" },
+      { event: "member_role_remove", label: "Role taken from a member" },
+    ],
+  },
+  {
+    id: "voice",
+    label: "Voice",
+    description: "Temporary voice channels created by the bot are never announced.",
+    events: [
+      { event: "voice_join", label: "Joined a voice channel" },
+      { event: "voice_leave", label: "Left a voice channel" },
+      { event: "voice_move", label: "Switched voice channel" },
+    ],
+  },
+  {
+    id: "roles",
+    label: "Roles",
+    description: "Name, color, display and permissions added or removed.",
+    events: [
+      { event: "role_create", label: "Role created" },
+      { event: "role_update", label: "Role edited" },
+      { event: "role_delete", label: "Role deleted" },
+    ],
+  },
+  {
+    id: "channels",
+    label: "Channels",
+    description: "Name, category, topic, slowmode and permissions changed one by one.",
+    events: [
+      { event: "channel_create", label: "Channel created" },
+      { event: "channel_update", label: "Channel edited" },
+      { event: "channel_delete", label: "Channel deleted" },
+    ],
+  },
+  {
+    id: "emojis",
+    label: "Emojis",
+    description: "Emojis added, renamed or deleted.",
+    events: [
+      { event: "emoji_create", label: "Emoji added" },
+      { event: "emoji_update", label: "Emoji renamed" },
+      { event: "emoji_delete", label: "Emoji deleted" },
+    ],
+  },
+];
+
+const isLogEvent = (value: unknown): value is LogEvent => (LOG_EVENTS as readonly unknown[]).includes(value);
+
+/** The events in the page's order, without duplicates. */
+export const orderedEvents = (events: Iterable<LogEvent>): LogEvent[] => {
+  const chosen = new Set(events);
+
+  return LOG_EVENTS.filter((event) => chosen.has(event));
+};
 
 export type Community = Readonly<{
   suggestions: SuggestionsSettings;
@@ -37,7 +135,7 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 const isString = (value: unknown): value is string => typeof value === "string";
 const idOrNull = (value: unknown): string | null | undefined => (value === null ? null : isString(value) ? value : undefined);
 
-function parseChannels(value: unknown): CommunityChannel[] | null {
+export function parseChannels(value: unknown): CommunityChannel[] | null {
   if (!Array.isArray(value)) return null;
 
   const channels: CommunityChannel[] = [];
@@ -82,8 +180,8 @@ export function parseCommunity(value: unknown): Community | null {
     !isCount(v.active) ||
     typeof m.enabled !== "boolean" ||
     logChannel === undefined ||
-    typeof m.log_edits !== "boolean" ||
-    typeof m.log_deletes !== "boolean"
+    !Array.isArray(m.events) ||
+    !m.events.every(isLogEvent)
   ) {
     return null;
   }
@@ -91,7 +189,7 @@ export function parseCommunity(value: unknown): Community | null {
   return {
     suggestions: { enabled: s.enabled, channelId: suggestionChannel, sent30d: s.sent_30d },
     voice: { enabled: v.enabled, hubChannelId: hub, nameTemplate: v.name_template, userLimit: v.user_limit, active: v.active },
-    messageLog: { enabled: m.enabled, channelId: logChannel, logEdits: m.log_edits, logDeletes: m.log_deletes },
+    messageLog: { enabled: m.enabled, channelId: logChannel, events: orderedEvents(m.events) },
     textChannels,
     voiceChannels,
   };

@@ -14,6 +14,8 @@ export type ComponentHandler = Readonly<{
   namespace: string;
   /** Fonctionne aussi hors serveur (messages privés, installation utilisateur) ; sinon le routeur le refuse. */
   directMessages?: boolean;
+  /** Ouvert à tous : le routeur ne vérifie pas que l'utilisateur est le propriétaire du message (boutons d'événement). */
+  anyone?: boolean;
   handle: (
     interaction: ComponentInteraction,
     context: HandlerContext,

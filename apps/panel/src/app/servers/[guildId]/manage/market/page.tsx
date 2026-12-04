@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Market" };
 export default function MarketPage({ params }: PageProps<"/servers/[guildId]/manage/market">) {
   return (
     <PageMain>
-      <PageHeader title="Market" description="The Casino share: its price follows the casino account, members buy and sell it in Discord." />
+      <PageHeader title="Market" description="The Casino share follows the casino account; the Nasdaq 100 share follows the real market. Members trade both in Discord." />
       <Suspense fallback={<MarketDataFallback />}>
         <MarketData params={params} />
       </Suspense>

@@ -1,5 +1,6 @@
 import { Events } from "discord.js";
 
+import { logMemberJoin } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import type { AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -21,10 +22,12 @@ async function appendAuditEvent(
 
 export const guildMemberAdd = defineEvent({
   name: Events.GuildMemberAdd,
-  async execute(
-    { activityTracker, auditLog, inviteTracker, memberService, phaethonService, alerts, economyService, guildService, raidGuard },
-    member,
-  ) {
+  async execute(context, member) {
+    const { activityTracker, auditLog, inviteTracker, memberService, phaethonService, alerts, economyService, guildService, raidGuard } = context;
+
+    // Le journal du serveur (s'il est ouvert) : sans attendre, l'anti-raid ne perd pas une seconde.
+    void logMemberJoin(context, member);
+
     if (member.user.bot) {
       return;
     }

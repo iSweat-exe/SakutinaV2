@@ -16,6 +16,9 @@ import { withdrawCommand } from "@/discord/commands/economy/withdraw.ts";
 import { workCommand } from "@/discord/commands/economy/work.ts";
 import { blackjackCommand } from "@/discord/commands/casino/blackjack.ts";
 import { coinflipCommand } from "@/discord/commands/casino/coinflip.ts";
+import { diceCommand } from "@/discord/commands/casino/dice.ts";
+import { plinkoCommand } from "@/discord/commands/casino/plinko.ts";
+import { wheelCommand } from "@/discord/commands/casino/wheel.ts";
 import { rouletteCommand } from "@/discord/commands/casino/roulette.ts";
 import { slotsCommand } from "@/discord/commands/casino/slots.ts";
 import { alertsCommand } from "@/discord/commands/administration/alerts.ts";
@@ -27,6 +30,7 @@ import { treasuryCommand } from "@/discord/commands/general/treasury.ts";
 import { unlockCommand } from "@/discord/commands/anti-raid/unlock.ts";
 import { userInfoCommand } from "@/discord/commands/general/userinfo.ts";
 import { buyCommand } from "@/discord/commands/market/buy.ts";
+import { nasdaqBuyCommand, nasdaqCommand, nasdaqSellCommand } from "@/discord/commands/market/nasdaq.ts";
 import { sellCommand } from "@/discord/commands/market/sell.ts";
 import { viewCommand } from "@/discord/commands/market/view.ts";
 import { banCommand } from "@/discord/commands/moderation/ban.ts";
@@ -48,6 +52,7 @@ import { inactiveCommand } from "@/discord/commands/tracking/inactive.ts";
 import { leaderboardCommand } from "@/discord/commands/tracking/leaderboard.ts";
 import { serverStatsCommand } from "@/discord/commands/tracking/serverstats.ts";
 import { statsCommand } from "@/discord/commands/tracking/stats.ts";
+import { xpCommand } from "@/discord/commands/tracking/xp.ts";
 import { giftCommand } from "@/discord/commands/player/gift.ts";
 import { inventoryCommand } from "@/discord/commands/player/inventory.ts";
 import { useCommand } from "@/discord/commands/player/use.ts";
@@ -89,12 +94,12 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "casino",
     description: messages.groups.casino,
-    commands: [slotsCommand, blackjackCommand, rouletteCommand, coinflipCommand],
+    commands: [slotsCommand, blackjackCommand, rouletteCommand, coinflipCommand, diceCommand, wheelCommand, plinkoCommand],
   },
   {
     name: "market",
     description: messages.groups.market,
-    commands: [viewCommand, buyCommand, sellCommand],
+    commands: [viewCommand, buyCommand, sellCommand, nasdaqCommand, nasdaqBuyCommand, nasdaqSellCommand],
   },
   {
     name: "shop",
@@ -143,7 +148,7 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "me",
     description: messages.groups.me,
-    commands: [statsCommand, cardCommand, forgetMeCommand],
+    commands: [statsCommand, xpCommand, cardCommand, forgetMeCommand],
   },
   {
     name: "info",

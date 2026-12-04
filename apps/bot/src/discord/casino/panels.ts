@@ -6,8 +6,11 @@ import { createPanel, type Panel } from "@/discord/ui/panels.ts";
 import { canDouble, totalOf, type Card, type Hand, type Outcome, type Round } from "@/domain/casino/blackjack.ts";
 import type { Played } from "@/domain/casino/casino-service.ts";
 import type { CoinflipResult, Side } from "@/domain/casino/coinflip.ts";
+import type { DiceResult } from "@/domain/casino/dice.ts";
+import { multiples, type PlinkoResult } from "@/domain/casino/plinko.ts";
 import { colorOf, type RouletteBet, type RouletteResult } from "@/domain/casino/roulette.ts";
 import { TRIPLE, type SlotsResult } from "@/domain/casino/slots.ts";
+import type { WheelResult } from "@/domain/casino/wheel.ts";
 
 const text = messages.casino;
 
@@ -65,6 +68,51 @@ export function roulettePanel(played: Played<RouletteResult>, on: RouletteBet, c
     description: [
       text.roulette.landed(pocket, text.roulette.colors[colorOf(pocket)]),
       text.roulette.betOn(choice),
+      settled(played.bet, played.net, played.account.wallet, currency),
+    ].join("\n"),
+  });
+}
+
+/** Un multiple de la mise, à la française : « 2 fois », « 0,5 fois », « 1,7 fois ». */
+export const times = (multiple: number): string => `×${multiple.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}`;
+
+export function dicePanel(played: Played<DiceResult>, currency: string): Panel {
+  const { roll, side, chance } = played.result;
+  const threshold = side === "under" ? chance : 100 - chance;
+  const multiple = Math.floor((played.bet * 97) / chance) / played.bet;
+
+  return createPanel({
+    category: "casino",
+    tone: toneOf(played.net),
+    title: text.dice.title,
+    description: [
+      text.dice.rolled(roll, text.dice.sides[side].toLowerCase(), threshold),
+      `-# ${text.dice.odds(chance, times(Math.round(multiple * 100) / 100))}`,
+      settled(played.bet, played.net, played.account.wallet, currency),
+    ].join("\n"),
+  });
+}
+
+export function wheelPanel(played: Played<WheelResult>, currency: string): Panel {
+  return createPanel({
+    category: "casino",
+    tone: toneOf(played.net),
+    title: text.wheel.title,
+    description: [text.wheel.landed(times(played.result.multiple)), `-# ${text.wheel.note}`, settled(played.bet, played.net, played.account.wallet, currency)].join("\n"),
+  });
+}
+
+export function plinkoPanel(played: Played<PlinkoResult>, currency: string): Panel {
+  const { bin, multiple, risk } = played.result;
+  const row = multiples(risk).map((value, index) => (index === bin ? `**[${times(value)}]**` : times(value))).join(" ");
+
+  return createPanel({
+    category: "casino",
+    tone: toneOf(played.net),
+    title: text.plinko.title,
+    description: [
+      text.plinko.landed(bin + 1, times(multiple), text.plinko.risks[risk]),
+      `-# ${text.plinko.note(row)}`,
       settled(played.bet, played.net, played.account.wallet, currency),
     ].join("\n"),
   });

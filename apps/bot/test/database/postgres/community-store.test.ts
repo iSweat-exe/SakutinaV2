@@ -36,13 +36,15 @@ test("sans réglage : les valeurs par défaut ; réglé par le panneau (écrit e
   await client.exec(`
     INSERT INTO suggestion_settings (guild_id, enabled, channel_id) VALUES ('g', true, 'c1');
     INSERT INTO temp_voice_settings (guild_id, enabled, hub_channel_id, name_template, user_limit) VALUES ('g', true, 'v1', 'Salon de {user}', 4);
-    INSERT INTO message_log_settings (guild_id, enabled, channel_id, log_edits, log_deletes) VALUES ('g', true, 'c2', false, true);
+    INSERT INTO message_log_settings (guild_id, enabled, channel_id, log_events) VALUES ('g', true, 'c2', ARRAY['voice_join', 'message_delete']);
+    INSERT INTO random_event_settings (guild_id, enabled, channel_id, interval_minutes, kinds, money_reward, xp_reward) VALUES ('g', true, 'c3', 30, ARRAY['xp_drop', 'hangman'], 250, 80);
   `);
 
   expect(await store.settings("g")).toEqual({
     suggestions: { enabled: true, channelId: "c1" },
     voice: { enabled: true, hubChannelId: "v1", nameTemplate: "Salon de {user}", userLimit: 4 },
-    messageLog: { enabled: true, channelId: "c2", logEdits: false, logDeletes: true },
+    messageLog: { enabled: true, channelId: "c2", events: ["message_delete", "voice_join"] },
+    events: { enabled: true, channelId: "c3", intervalMinutes: 30, kinds: ["xp_drop", "hangman"], moneyReward: 250, xpReward: 80 },
   });
   expect(await store.settings("autre")).toEqual(DEFAULT_COMMUNITY_SETTINGS);
 });
@@ -82,4 +84,22 @@ test("vocaux temporaires : suivi, doublon ignoré, oubli", async () => {
   expect(await store.tempVoiceOwnedBy("g", "autre")).toBeNull();
   expect(await store.removeTempVoice("t1")).toBe(true);
   expect(await store.removeTempVoice("t1")).toBe(false);
+});
+
+test("XP : s'ajoute, se plafonne, se classe par serveur et s'efface", async () => {
+  expect(await store.xpOf("g", "a")).toBeNull();
+  expect(await store.addXp("g", "a", 50)).toBe(50);
+  expect(await store.addXp("g", "a", 25)).toBe(75);
+  await store.addXp("g", "b", 200);
+  await store.addXp("h", "a", 999);
+
+  expect(await store.xpOf("g", "a")).toEqual({ xp: 75, rank: 2 });
+  expect(await store.xpOf("g", "b")).toEqual({ xp: 200, rank: 1 });
+  expect(await store.addXp("g", "a", 2_000_000_000)).toBe(1_000_000_000);
+
+  await store.forgetXp("g", "a");
+  expect(await store.xpOf("g", "a")).toBeNull();
+  // Un autre serveur et un autre membre ne sont pas touchés.
+  expect(await store.xpOf("h", "a")).toEqual({ xp: 999, rank: 1 });
+  expect(await store.xpOf("g", "b")).not.toBeNull();
 });

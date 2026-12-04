@@ -33,6 +33,12 @@ function gameName(game: string | undefined): string {
       return casino.roulette.title;
     case "coinflip":
       return casino.coinflip.title;
+    case "dice":
+      return casino.dice.title;
+    case "wheel":
+      return casino.wheel.title;
+    case "plinko":
+      return casino.plinko.title;
     default:
       return "Ce jeu";
   }
@@ -110,6 +116,18 @@ function refusal(error: EconomyError, currency: string) {
         category: "economy",
         title: errors.sharesTitle,
         description: errors.shares(error.details.shares ?? 0),
+      });
+    case "market_closed":
+      return warningPanel({
+        category: "casino",
+        title: errors.marketClosedTitle,
+        description: errors.marketClosed,
+      });
+    case "holding_limit":
+      return errorPanel({
+        category: "economy",
+        title: errors.holdingLimitTitle,
+        description: errors.holdingLimit(error.details.max ?? 0),
       });
   }
 }

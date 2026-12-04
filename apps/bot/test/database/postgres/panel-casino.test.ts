@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
-import { MAX_BET } from "@/domain/casino/casino-rules.ts";
+import { MAX_BET, WORST_NET } from "@/domain/casino/casino-rules.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
 
 // Le refus des non-administrateurs est déjà vérifié pour toute fonction panel_* par
@@ -64,7 +64,7 @@ test("un serveur sans réglages voit tout ouvert avec les plafonds historiques",
 
   expect(result).toMatchObject({ min_bet: 10, bet_ceiling: 100_000, currency_name: "pièces" });
   expect(result.generated_at).toBeString();
-  expect(result.games.map((game) => game.game)).toEqual(["slots", "blackjack", "roulette", "coinflip"]);
+  expect(result.games.map((game) => game.game)).toEqual(["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko"]);
 
   for (const game of result.games) {
     expect(game).toMatchObject({
@@ -126,7 +126,29 @@ test("le bot lit ces réglages tels que le panneau les a écrits", async () => {
     blackjack: { enabled: true, maxBet: MAX_BET.blackjack },
     roulette: { enabled: false, maxBet: 80 },
     coinflip: { enabled: true, maxBet: 1234 },
+    dice: { enabled: true, maxBet: MAX_BET.dice },
+    wheel: { enabled: true, maxBet: MAX_BET.wheel },
+    plinko: { enabled: true, maxBet: MAX_BET.plinko },
   });
+});
+
+test("les nouveaux jeux : mise couverte selon leur pire gain, réglables comme les autres", async () => {
+  const result = await casino();
+
+  // Le plus petit de 1 % du compte (500) et de ce dont le pire gain tient sous 20 % du compte (10 000) : dés 9 fois, roue 4, plinko 19.
+  expect(gameOf(result, "dice").covered_bet).toBe(Math.min(500, Math.floor(10_000 / WORST_NET.dice)));
+  expect(gameOf(result, "wheel").covered_bet).toBe(Math.min(500, Math.floor(10_000 / WORST_NET.wheel)));
+  expect(gameOf(result, "plinko").covered_bet).toBe(Math.min(500, Math.floor(10_000 / WORST_NET.plinko)));
+
+  await actAs(client, ADMIN);
+  const closed = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'plinko', false, 120) AS result")).rows[0]!.result;
+
+  expect(gameOf(closed, "plinko")).toMatchObject({ enabled: false, max_bet: 120 });
+  expect(gameOf(closed, "dice")).toMatchObject({ enabled: true, max_bet: MAX_BET.dice });
+  expect((await new PostgresGuildStore(db).getSettings("g"))?.casino.plinko).toEqual({ enabled: false, maxBet: 120 });
+
+  await client.query("SELECT panel_set_casino_game('g', 'plinko', true, NULL)");
+  await expect(client.query("SELECT panel_set_casino_game('g', 'wheel', NULL, 9)")).rejects.toThrow("invalid max bet");
 });
 
 test("chaque changement est journalisé avec son auteur ; un appel sans changement n'écrit rien", async () => {
@@ -139,7 +161,8 @@ test("chaque changement est journalisé avec son auteur ; un appel sans changeme
 
   const audit = await client.query("SELECT actor_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino' ORDER BY occurred_at, id");
 
-  expect(audit.rows).toHaveLength(4);
+  // Quatre changements de ce fichier, plus la fermeture et la réouverture du plinko du test précédent.
+  expect(audit.rows).toHaveLength(6);
   expect(audit.rows).toContainEqual({ actor_id: "d-admin", metadata: { game: "slots", enabled: false, source: "panel" } });
   expect(audit.rows).toContainEqual({ actor_id: "d-admin", metadata: { game: "roulette", enabled: false, max_bet: 80, source: "panel" } });
 });

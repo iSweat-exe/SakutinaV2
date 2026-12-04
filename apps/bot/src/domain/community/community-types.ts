@@ -11,23 +11,58 @@ export type TempVoiceSettings = Readonly<{
   userLimit: number;
 }>;
 
+/**
+ * Les événements que le journal du serveur sait publier, dans l'ordre où le panneau les présente. L'administrateur coche
+ * exactement ceux qu'il veut (la base ne connaît que cette liste). Seuls les messages passent par la copie en mémoire ;
+ * tout le reste est publié puis oublié.
+ */
+export const LOG_EVENTS = [
+  "message_delete",
+  "message_edit",
+  "member_join",
+  "member_leave",
+  "member_role_add",
+  "member_role_remove",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
+  "role_create",
+  "role_update",
+  "role_delete",
+  "channel_create",
+  "channel_update",
+  "channel_delete",
+  "emoji_create",
+  "emoji_update",
+  "emoji_delete",
+] as const;
+
+export type LogEvent = (typeof LOG_EVENTS)[number];
+
+/** Le journal du serveur (la table et ce nom viennent du journal de messages) : un salon et les événements publiés dedans. */
 export type MessageLogSettings = Readonly<{
   enabled: boolean;
   channelId: string | null;
-  logEdits: boolean;
-  logDeletes: boolean;
+  events: readonly LogEvent[];
 }>;
+
+/** Cet événement est-il coché ? */
+export const logs = (settings: Pick<MessageLogSettings, "events">, event: LogEvent): boolean => settings.events.includes(event);
+
+import { DEFAULT_EVENT_SETTINGS, type RandomEventSettings } from "@/domain/community/random-events.ts";
 
 export type CommunitySettings = Readonly<{
   suggestions: SuggestionSettings;
   voice: TempVoiceSettings;
   messageLog: MessageLogSettings;
+  events: RandomEventSettings;
 }>;
 
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
   suggestions: { enabled: false, channelId: null },
   voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0 },
-  messageLog: { enabled: false, channelId: null, logEdits: true, logDeletes: true },
+  messageLog: { enabled: false, channelId: null, events: LOG_EVENTS },
+  events: DEFAULT_EVENT_SETTINGS,
 };
 
 /**

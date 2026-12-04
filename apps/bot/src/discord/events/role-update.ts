@@ -1,5 +1,6 @@
 import { Events } from "discord.js";
 
+import { logRoleUpdate } from "@/discord/community/server-log.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 
@@ -9,8 +10,11 @@ import { identityOf } from "@/discord/members/identity.ts";
  */
 export const roleUpdate = defineEvent({
   name: Events.GuildRoleUpdate,
-  execute({ guildSync, memberService }, oldRole, role) {
+  execute(context, oldRole, role) {
+    const { guildSync, memberService } = context;
+
     guildSync.schedule(role.guild);
+    void logRoleUpdate(context, oldRole, role);
 
     if (oldRole.name === role.name && oldRole.position === role.position) {
       return;
