@@ -142,14 +142,16 @@ type Calls = { replies: Sent[]; updates: Sent[]; modals: unknown[]; edits: Sent[
 /** Chaque interaction a son identifiant, comme chez Discord : il sert de clé d'idempotence. */
 let interactionCounter = 0;
 
-function base(options: { id?: string; as?: FakeUser }) {
+function base(options: { id?: string; as?: FakeUser; guildId?: string | null; channelId?: string }) {
   const calls: Calls = { replies: [], updates: [], modals: [], edits: [] };
   const common = {
     id: options.id ?? `interaction-${(interactionCounter += 1)}`,
     deferred: false,
     replied: false,
     user: options.as ?? user(ME, "Moi"),
-    guildId: GUILD,
+    // `guildId: null` : un message privé (ou une conversation privée), sans serveur.
+    guildId: options.guildId === undefined ? GUILD : options.guildId,
+    channelId: options.channelId ?? "channel-1",
     client: {
       users: { fetch: async (id: string) => user(id, `Membre ${id}`) },
       guilds: { cache: new Map([[GUILD, { id: GUILD }]]) },
@@ -188,12 +190,13 @@ export function commandInteraction(options: {
   as?: FakeUser;
   guild?: unknown;
   channel?: unknown;
+  guildId?: string | null;
+  channelId?: string;
 }) {
   const { calls, common } = base(options);
   const fake = {
     ...common,
     guild: options.guild,
-    guildId: GUILD,
     channel: options.channel,
     inCachedGuild: () => false,
     client: { ...common.client, user: { id: "bot" } },
@@ -229,7 +232,7 @@ export function commandInteraction(options: {
   return { fake, ...calls, calls };
 }
 
-export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemeralMessage?: boolean }) {
+export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemeralMessage?: boolean; guildId?: string | null; channelId?: string }) {
   const { calls, common } = base(options);
   const fake = {
     ...common,

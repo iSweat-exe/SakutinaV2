@@ -38,4 +38,10 @@ export type CommandGroup = Readonly<{
   name: string;
   description: string;
   commands: readonly Command[];
+  /**
+   * Proposé aussi en message privé et à ceux qui ont installé le bot sur leur compte (pas seulement sur un serveur).
+   * Discord règle cela par commande de premier niveau, donc pour tout le groupe : toutes ses commandes doivent être
+   * ouvertes au rôle `member` et savoir se passer d'un serveur (voir `socialScopeOf`).
+   */
+  directMessages?: boolean;
 }>;

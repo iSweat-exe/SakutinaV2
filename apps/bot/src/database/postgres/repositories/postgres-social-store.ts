@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, like, or, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
 import { marriage, marriageMember, socialAction, socialCount, socialGif, socialSettings } from "@/database/postgres/schema/index.ts";
@@ -6,6 +6,7 @@ import { SocialError } from "@/domain/social/social-error.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import {
   DEFAULT_SOCIAL_SETTINGS,
+  DIRECT_MESSAGE_SCOPE_PREFIX,
   isSocialAction,
   type Marriage,
   type SocialAction,
@@ -54,10 +55,11 @@ export class PostgresSocialStore implements SocialStore {
     return rows.map((row) => row.url);
   }
 
-  async increment(guildId: string, memberId: string, action: SocialAction): Promise<number> {
+  async increment(scope: string, memberId: string, action: SocialAction): Promise<number> {
+    // La colonne `guild_id` porte aussi les conversations privées (`dm:<salon>`) : aucune clé étrangère, pas de migration.
     const [row] = await this.db
       .insert(socialCount)
-      .values({ guildId, memberId, action, count: 1 })
+      .values({ guildId: scope, memberId, action, count: 1 })
       .onConflictDoUpdate({
         target: [socialCount.guildId, socialCount.memberId, socialCount.action],
         set: { count: sql`${socialCount.count} + 1` },
@@ -126,5 +128,11 @@ export class PostgresSocialStore implements SocialStore {
   async forget(guildId: string, memberId: string): Promise<void> {
     await this.db.delete(socialCount).where(and(eq(socialCount.guildId, guildId), eq(socialCount.memberId, memberId)));
     await this.db.delete(marriage).where(or(eq(marriage.memberA, memberId), eq(marriage.memberB, memberId)));
+  }
+
+  async forgetDirectMessages(memberId: string): Promise<void> {
+    await this.db
+      .delete(socialCount)
+      .where(and(like(socialCount.guildId, `${DIRECT_MESSAGE_SCOPE_PREFIX}%`), eq(socialCount.memberId, memberId)));
   }
 }

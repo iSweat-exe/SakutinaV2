@@ -3,7 +3,7 @@ import { SlashCommandSubcommandBuilder } from "discord.js";
 import type { Command } from "@/discord/commands/command.ts";
 import { buildInteractionPanel } from "@/discord/commands/interact/interact-panel.ts";
 import { refusalPanel } from "@/discord/commands/social-refusals.ts";
-import { guildIdOf } from "@/discord/guild.ts";
+import { socialScopeOf } from "@/discord/guild.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
@@ -19,7 +19,7 @@ function interactCommand(action: SocialAction): Command {
       .toJSON(),
     requiredRole: "member",
     async execute(interaction, { socialService }) {
-      const guildId = guildIdOf(interaction);
+      const scope = socialScopeOf(interaction);
       const target = interaction.options.getUser("member");
       const text = messages.social.interact;
 
@@ -30,7 +30,7 @@ function interactCommand(action: SocialAction): Command {
 
       try {
         // Les refus (module ou action fermés, soi-même) restent privés : on les décide avant de répondre à tout le monde.
-        await socialService.assertOpen(guildId, action, interaction.user.id, target?.id ?? null);
+        await socialService.assertOpen(scope, action, interaction.user.id, target?.id ?? null);
       } catch (error) {
         if (error instanceof SocialError) {
           await respondPrivately(interaction, refusalPanel(error));
@@ -43,7 +43,7 @@ function interactCommand(action: SocialAction): Command {
       // Le GIF vient d'un service externe : il peut dépasser les 3 s de réponse initiale.
       await interaction.deferReply();
 
-      const result = await socialService.interact(guildId, interaction.user.id, target?.id ?? null, action);
+      const result = await socialService.interact(scope, interaction.user.id, target?.id ?? null, action);
 
       await respond(
         interaction,
@@ -53,6 +53,7 @@ function interactCommand(action: SocialAction): Command {
           targetId: target?.id ?? null,
           gif: result.gif,
           count: result.count,
+          direct: !interaction.guildId,
           issuedAt: Math.floor(Date.now() / 1_000),
         }),
         { mentions: target ? [target.id] : [] },

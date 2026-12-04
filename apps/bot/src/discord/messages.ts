@@ -1005,8 +1005,10 @@ export const messages = {
       actionDisabled: "Cette interaction est fermée sur ce serveur.",
       expiredTitle: "Trop tard",
       expired: "Ce bouton a expiré : on ne rend une interaction que dans les 10 minutes.",
-      received: (member: string, count: number) =>
-        count === 1 ? `-# ${member} reçoit cette action pour la première fois.` : `-# ${member} l'a reçue ${count} fois sur ce serveur.`,
+      received: (member: string, count: number, direct = false) =>
+        count === 1
+          ? `-# ${member} reçoit cette action pour la première fois.`
+          : `-# ${member} l'a reçue ${count} fois ${direct ? "dans cette conversation" : "sur ce serveur"}.`,
       anime: (name: string) => `-# Anime : ${name}`,
     },
     actions: {

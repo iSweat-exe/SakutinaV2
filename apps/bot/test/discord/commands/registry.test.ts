@@ -5,6 +5,7 @@ import { SOCIAL_ACTIONS } from "@/domain/social/social-types.ts";
 import type { Command, CommandGroup } from "@/discord/commands/command.ts";
 import {
   MAX_SUBCOMMANDS,
+  allowsDirectMessages,
   applicationCommands,
   buildApplicationCommands,
   chunkName,
@@ -206,5 +207,20 @@ test("un groupe de plus de 25 sous-commandes est scindé en /casino, /casino2…
 test("le poids d'une commande publiée reste sous la limite de 8000 caractères de Discord", () => {
   for (const published of applicationCommands()) {
     expect(JSON.stringify(published).length).toBeLessThan(8_000);
+  }
+});
+
+test("seul /interact sort des serveurs, et ses commandes sont toutes ouvertes à tous", () => {
+  expect(groups.filter((group) => group.directMessages).map((group) => group.name)).toEqual(["interact"]);
+  expect(allowsDirectMessages("interact")).toBe(true);
+  expect(allowsDirectMessages("marry")).toBe(false);
+  expect(allowsDirectMessages("economy")).toBe(false);
+  expect(allowsDirectMessages("inconnue")).toBe(false);
+
+  // Sans serveur, personne n'a de rôle du bot : une commande réservée à un rôle plus élevé n'y serait jamais exécutable.
+  for (const group of groups.filter((candidate) => candidate.directMessages)) {
+    for (const command of group.commands) {
+      expect(command.requiredRole, `${group.name} ${command.definition.name}`).toBe("member");
+    }
   }
 });

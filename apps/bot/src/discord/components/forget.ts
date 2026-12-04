@@ -30,6 +30,8 @@ export const forgetComponents: ComponentHandler = {
         // Compteurs d'interactions du serveur et mariage (global : il disparaît dès le premier passage).
         await socialService.forget(guildId, interaction.user.id);
       }
+      // Compteurs d'interactions des conversations privées : une seule fois, ils ne dépendent d'aucun serveur.
+      await socialService.forgetDirectMessages(interaction.user.id);
       await update(interaction, buildForgetDone());
     } else if (id.action === "cancel") {
       await update(interaction, buildForgetCancelled());

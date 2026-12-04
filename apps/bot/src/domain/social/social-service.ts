@@ -1,7 +1,9 @@
 import { SocialError } from "@/domain/social/social-error.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import {
+  DEFAULT_SOCIAL_SETTINGS,
   FALLBACK_GIFS,
+  isDirectMessageScope,
   type Gif,
   type GifProvider,
   type Marriage,
@@ -11,7 +13,7 @@ import {
 
 export type InteractionResult = Readonly<{
   gif: Gif;
-  /** Combien de fois la cible a reçu cette action (sur ce serveur), nouveau total ; `null` sans cible. */
+  /** Combien de fois la cible a reçu cette action (sur ce serveur, ou dans cette conversation privée), nouveau total ; `null` sans cible. */
   count: number | null;
 }>;
 
@@ -30,16 +32,21 @@ export class SocialService {
     return this.store.settings(guildId);
   }
 
-  /** Refuse (par une `SocialError`) si le module ou l'action est fermé sur ce serveur, ou si l'on vise soi-même. */
-  async assertOpen(guildId: string, action: SocialAction, actorId: string, targetId: string | null): Promise<void> {
-    const settings = await this.store.settings(guildId);
+  /**
+   * Refuse (par une `SocialError`) si le module ou l'action est fermé sur ce serveur, ou si l'on vise soi-même. `scope` est
+   * un serveur ou, en message privé, `dm:<salon>` : sans serveur, rien n'est réglable, donc rien n'est fermé.
+   */
+  async assertOpen(scope: string, action: SocialAction, actorId: string, targetId: string | null): Promise<void> {
+    if (!isDirectMessageScope(scope)) {
+      const settings = await this.store.settings(scope);
 
-    if (!settings.enabled) {
-      throw new SocialError("module_disabled");
-    }
+      if (!settings.enabled) {
+        throw new SocialError("module_disabled");
+      }
 
-    if ((await this.store.closedActions(guildId)).has(action)) {
-      throw new SocialError("action_disabled");
+      if ((await this.store.closedActions(scope)).has(action)) {
+        throw new SocialError("action_disabled");
+      }
     }
 
     if (targetId === actorId) {
@@ -51,23 +58,26 @@ export class SocialService {
    * Fait l'action : mêmes refus que `assertOpen`, puis choisit un GIF et compte l'action pour la cible. Aussi utilisée pour
    * « rendre » une interaction (les rôles sont alors inversés).
    */
-  async interact(guildId: string, actorId: string, targetId: string | null, action: SocialAction): Promise<InteractionResult> {
-    await this.assertOpen(guildId, action, actorId, targetId);
+  async interact(scope: string, actorId: string, targetId: string | null, action: SocialAction): Promise<InteractionResult> {
+    await this.assertOpen(scope, action, actorId, targetId);
 
-    const gif = await this.gifFor(guildId, action);
-    const count = targetId ? await this.store.increment(guildId, targetId, action) : null;
+    const gif = await this.gifFor(scope, action);
+    const count = targetId ? await this.store.increment(scope, targetId, action) : null;
 
     return { gif, count };
   }
 
   /** Un GIF pour cette action sur ce serveur (voir `pickGif`). */
-  async gifFor(guildId: string, action: SocialAction): Promise<Gif> {
-    return this.pickGif(guildId, await this.store.settings(guildId), action);
+  async gifFor(scope: string, action: SocialAction): Promise<Gif> {
+    const settings = isDirectMessageScope(scope) ? DEFAULT_SOCIAL_SETTINGS : await this.store.settings(scope);
+
+    return this.pickGif(scope, settings, action);
   }
 
   /** Les GIF du serveur d'abord s'il en a (toujours, ou une fois sur deux), sinon ceux de nekos.best, sinon deux GIF de secours. */
-  async pickGif(guildId: string, settings: SocialSettings, action: SocialAction): Promise<Gif> {
-    const custom = await this.store.customGifs(guildId, action);
+  async pickGif(scope: string, settings: SocialSettings, action: SocialAction): Promise<Gif> {
+    // Les GIF personnalisés sont ceux d'un serveur : une conversation privée n'en a pas.
+    const custom = isDirectMessageScope(scope) ? [] : await this.store.customGifs(scope, action);
     const fromServer = (): Gif => ({ url: custom[Math.floor(this.random() * custom.length)] ?? FALLBACK_GIFS[0]! });
 
     if (custom.length > 0 && (settings.customGifsOnly || this.random() < 0.5)) {
@@ -136,6 +146,11 @@ export class SocialService {
   /** `/me forget` : compteurs du serveur et mariage de ce membre. */
   forget(guildId: string, memberId: string): Promise<void> {
     return this.store.forget(guildId, memberId);
+  }
+
+  /** `/me forget` : ses compteurs de toutes les conversations privées (une seule fois, quel que soit le nombre de serveurs). */
+  forgetDirectMessages(memberId: string): Promise<void> {
+    return this.store.forgetDirectMessages(memberId);
   }
 
   private async requireMarriageOpen(guildId: string): Promise<void> {

@@ -10,8 +10,8 @@ export interface SocialStore {
   /** GIF ajoutés par l'administrateur pour cette action. */
   customGifs(guildId: string, action: SocialAction): Promise<readonly string[]>;
 
-  /** « `memberId` a reçu `action` » une fois de plus ; renvoie son nouveau total sur ce serveur. */
-  increment(guildId: string, memberId: string, action: SocialAction): Promise<number>;
+  /** « `memberId` a reçu `action` » une fois de plus ; renvoie son nouveau total dans cette portée (serveur ou `dm:<salon>`). */
+  increment(scope: string, memberId: string, action: SocialAction): Promise<number>;
 
   marriageOf(memberId: string): Promise<Marriage | null>;
 
@@ -26,4 +26,7 @@ export interface SocialStore {
 
   /** `/me forget` : ses compteurs sur ce serveur et son mariage (global). */
   forget(guildId: string, memberId: string): Promise<void>;
+
+  /** `/me forget` : ses compteurs de toutes les conversations privées (portées `dm:<salon>`). */
+  forgetDirectMessages(memberId: string): Promise<void>;
 }

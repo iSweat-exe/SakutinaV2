@@ -32,6 +32,16 @@ export const SOCIAL_ACTIONS = [
 
 export type SocialAction = (typeof SOCIAL_ACTIONS)[number];
 
+/**
+ * Où se compte une interaction : l'identifiant du serveur, ou `dm:<salon>` en message privé (chaque conversation a ses
+ * propres compteurs, séparés de ceux des serveurs). Aucun réglage, GIF ou action fermée n'existe hors serveur.
+ */
+export const DIRECT_MESSAGE_SCOPE_PREFIX = "dm:";
+
+export const directMessageScope = (channelId: string): string => `${DIRECT_MESSAGE_SCOPE_PREFIX}${channelId}`;
+
+export const isDirectMessageScope = (scope: string): boolean => scope.startsWith(DIRECT_MESSAGE_SCOPE_PREFIX);
+
 export function isSocialAction(value: string): value is SocialAction {
   return (SOCIAL_ACTIONS as readonly string[]).includes(value);
 }

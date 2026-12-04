@@ -240,6 +240,26 @@ test("/me forget : compteurs du serveur et mariage, pas ceux des autres serveurs
   expect((await call("panel_social_members", "g", "m2")).length).toBe(1);
 });
 
+test("conversations privées : un compteur par salon (`dm:<salon>`), séparé des serveurs, effacé par /me forget sans toucher aux autres", async () => {
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(2);
+  expect(await store.increment("dm:c2", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p2", "hug")).toBe(1);
+  expect(await store.increment("g", "p1", "hug")).toBe(1);
+
+  // Une portée `dm:` n'est le serveur de personne : le panneau d'un serveur ne voit jamais ces lignes.
+  expect((await call("panel_social_members", "g", "p1")).length).toBe(1);
+
+  // Oublier un serveur ne touche pas aux conversations privées.
+  await store.forget("g", "p1");
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(3);
+
+  await store.forgetDirectMessages("p1");
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c2", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p2", "hug")).toBe(2);
+});
+
 test("les réglages lus par le bot suivent le panneau", async () => {
   expect(await store.settings("nouveau")).toEqual({ enabled: true, marriageEnabled: true, customGifsOnly: false });
   await call("panel_set_social_settings", "g", false, false, true);

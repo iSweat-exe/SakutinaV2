@@ -2,6 +2,7 @@ import { SocialError } from "@/domain/social/social-error.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import {
   DEFAULT_SOCIAL_SETTINGS,
+  DIRECT_MESSAGE_SCOPE_PREFIX,
   type Marriage,
   type SocialAction,
   type SocialSettings,
@@ -52,8 +53,8 @@ export class MemorySocialStore implements SocialStore {
     this.gifs.set(key, [...(this.gifs.get(key) ?? []), url]);
   }
 
-  async increment(guildId: string, memberId: string, action: SocialAction): Promise<number> {
-    const key = `${guildId}:${memberId}:${action}`;
+  async increment(scope: string, memberId: string, action: SocialAction): Promise<number> {
+    const key = `${scope}:${memberId}:${action}`;
     const next = (this.counts.get(key) ?? 0) + 1;
 
     this.counts.set(key, next);
@@ -103,5 +104,16 @@ export class MemorySocialStore implements SocialStore {
     }
 
     await this.divorce(memberId);
+  }
+
+  async forgetDirectMessages(memberId: string): Promise<void> {
+    // Clé : `dm:<salon>:<membre>:<action>`.
+    for (const key of [...this.counts.keys()]) {
+      const [prefix, , member] = key.split(":");
+
+      if (`${prefix}:` === DIRECT_MESSAGE_SCOPE_PREFIX && member === memberId) {
+        this.counts.delete(key);
+      }
+    }
   }
 }
