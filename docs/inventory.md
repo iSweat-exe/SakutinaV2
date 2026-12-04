@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (90)
+## Commandes Discord (93)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -20,6 +20,9 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/casino blackjack` | member | bet*: entier | `apps/bot/src/discord/commands/casino/blackjack.ts` |
 | `/casino roulette` | member | bet*: entier, on*: texte, number: entier | `apps/bot/src/discord/commands/casino/roulette.ts` |
 | `/casino coinflip` | member | bet*: entier, side*: texte | `apps/bot/src/discord/commands/casino/coinflip.ts` |
+| `/casino dice` | member | bet*: entier, side*: texte, chance*: entier | `apps/bot/src/discord/commands/casino/dice.ts` |
+| `/casino wheel` | member | bet*: entier | `apps/bot/src/discord/commands/casino/wheel.ts` |
+| `/casino plinko` | member | bet*: entier, risk*: texte | `apps/bot/src/discord/commands/casino/plinko.ts` |
 | `/market view` | member | — | `apps/bot/src/discord/commands/market/view.ts` |
 | `/market buy` | member | count*: entier | `apps/bot/src/discord/commands/market/buy.ts` |
 | `/market sell` | member | count*: entier | `apps/bot/src/discord/commands/market/sell.ts` |
@@ -134,7 +137,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (29)
+## Migrations (30)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -168,7 +171,8 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0026_panel_social.sql` | Panneau : Social. Réglages, actions ouvertes ou fermées, GIF du serveur et compteurs d'interactions. |
 | `0027_social_extras.sql` | Social, suite : compteurs « donnés », vie privée (blocage, refus des interactions) et anniversaire de mariage. |
 | `0028_community.sql` | Communauté : suggestions anonymes, vocaux temporaires, journal de messages. Chaque outil est réglé depuis le panneau |
-| `0029_server_log.sql` | Journal du serveur : le journal de messages (0028) couvre désormais tout ce qui se passe sur le serveur. Même table, même |
+| `0029_server_log.sql` | Journal du serveur : le journal de messages (0028) couvre désormais tout ce qui se passe sur le serveur, au choix précis. |
+| `0030_casino_games.sql` | Casino : trois nouveaux jeux à issue immédiate, réglés comme les autres depuis le panneau (ouvert ou fermé, mise maximale). |
 
 ## Tables (55)
 
@@ -364,6 +368,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - casino_enabled : boolean
 - phaethon_enabled : boolean
 - profiling_enabled : boolean
+- casino_dice_enabled : boolean
+- casino_dice_max_bet : integer
+- casino_wheel_enabled : boolean
+- casino_wheel_max_bet : integer
+- casino_plinko_enabled : boolean
+- casino_plinko_max_bet : integer
 
 ### `guild_treasury`
 
@@ -460,14 +470,8 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **guild_id** : text
 - enabled : boolean
 - channel_id : text, nullable
-- log_edits : boolean
-- log_deletes : boolean
 - updated_at : timestamp with time zone
-- log_members : boolean
-- log_voice : boolean
-- log_roles : boolean
-- log_channels : boolean
-- log_emojis : boolean
+- log_events : ARRAY
 
 ### `moderation_command`
 
@@ -794,7 +798,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean, p_max_bet integer DEFAULT NULL::integer` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
-| `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_log_edits boolean DEFAULT true, p_log_deletes boolean DEFAULT true, p_log_members boolean DEFAULT true, p_log_voice boolean DEFAULT true, p_log_roles boolean DEFAULT true, p_log_channels boolean DEFAULT true, p_log_emojis boolean DEFAULT true` | oui |
+| `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |

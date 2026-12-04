@@ -21,6 +21,9 @@ const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blu
   blackjack: { title: "Blackjack", command: "/casino blackjack", blurb: "Against the dealer, blackjack pays 3 to 2", icon: "card" },
   roulette: { title: "Roulette", command: "/casino roulette", blurb: "European wheel: a colour, a half or a number", icon: "clock" },
   coinflip: { title: "Coinflip", command: "/casino coinflip", blurb: "Heads or tails, 49% chance to double", icon: "coin" },
+  dice: { title: "Dice", command: "/casino dice", blurb: "Choose your own odds, 97% of the fair payout", icon: "dice" },
+  wheel: { title: "Wheel", command: "/casino wheel", blurb: "Twenty segments, up to 10 times the bet", icon: "clock" },
+  plinko: { title: "Plinko", command: "/casino plinko", blurb: "Low, medium or high risk, up to 20 times the bet", icon: "card" },
 };
 
 const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> = {
@@ -141,7 +144,7 @@ function GameTile({
   );
 }
 
-/** The four games and their limits, then what the casino did in the last 24 h. */
+/** The seven games and their limits, then what the casino did in the last 24 h. */
 export function CasinoView({ guildId, casino: initial, modules: initialModules }: Readonly<{ guildId: string; casino: Casino; modules: Modules }>) {
   const [casino, setCasino] = useState(initial);
   const { modules, toggle, error: switchError, pending: switching } = useModules(guildId, initialModules);
@@ -169,7 +172,7 @@ export function CasinoView({ guildId, casino: initial, modules: initialModules }
 
       <StatGrid>
         <StatCard label="Games open" value={`${open} of ${casino.games.length}`} sub={!on ? "Casino switched off" : open === 0 ? "The casino is closed" : "Members can play these now"} />
-        <StatCard label="Rounds, last 24 h" value={short(rounds)} sub="All four games together" />
+        <StatCard label="Rounds, last 24 h" value={short(rounds)} sub="All seven games together" />
         <StatCard
           label="Casino result, last 24 h"
           value={net === 0 ? "0" : signed(net)}

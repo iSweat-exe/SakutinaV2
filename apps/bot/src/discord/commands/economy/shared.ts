@@ -33,6 +33,12 @@ function gameName(game: string | undefined): string {
       return casino.roulette.title;
     case "coinflip":
       return casino.coinflip.title;
+    case "dice":
+      return casino.dice.title;
+    case "wheel":
+      return casino.wheel.title;
+    case "plinko":
+      return casino.plinko.title;
     default:
       return "Ce jeu";
   }

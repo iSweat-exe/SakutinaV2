@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Casino" };
 export default function PlayCasinoPage() {
   return (
     <PageMain>
-      <PageHeader title="Casino" description="The same four games as /casino, played in the browser. Coming soon." />
+      <PageHeader title="Casino" description="The same games as /casino, played in the browser. Coming soon." />
       <CasinoPreview />
     </PageMain>
   );
