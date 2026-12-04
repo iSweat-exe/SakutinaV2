@@ -1,14 +1,27 @@
-import { and, eq, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, like, lt, or, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
-import { marriage, marriageMember, socialAction, socialCount, socialGif, socialSettings } from "@/database/postgres/schema/index.ts";
+import {
+  marriage,
+  marriageMember,
+  socialAction,
+  socialBlock,
+  socialCount,
+  socialGif,
+  socialGiven,
+  socialOptout,
+  socialSettings,
+} from "@/database/postgres/schema/index.ts";
 import { SocialError } from "@/domain/social/social-error.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import {
   DEFAULT_SOCIAL_SETTINGS,
   DIRECT_MESSAGE_SCOPE_PREFIX,
   isSocialAction,
+  type CountKind,
   type Marriage,
+  type MemberCounts,
+  type RankedMember,
   type SocialAction,
   type SocialSettings,
 } from "@/domain/social/social-types.ts";
@@ -69,6 +82,119 @@ export class PostgresSocialStore implements SocialStore {
     return row?.count ?? 1;
   }
 
+  async incrementGiven(scope: string, memberId: string, action: SocialAction): Promise<number> {
+    const [row] = await this.db
+      .insert(socialGiven)
+      .values({ guildId: scope, memberId, action, count: 1 })
+      .onConflictDoUpdate({
+        target: [socialGiven.guildId, socialGiven.memberId, socialGiven.action],
+        set: { count: sql`${socialGiven.count} + 1` },
+      })
+      .returning({ count: socialGiven.count });
+
+    return row?.count ?? 1;
+  }
+
+  async counts(scope: string, memberId: string): Promise<MemberCounts> {
+    const read = async (table: typeof socialCount | typeof socialGiven) => {
+      const rows = await this.db
+        .select({ action: table.action, count: table.count })
+        .from(table)
+        .where(and(eq(table.guildId, scope), eq(table.memberId, memberId)));
+      const result: Partial<Record<SocialAction, number>> = {};
+
+      for (const row of rows) {
+        if (isSocialAction(row.action) && row.count > 0) {
+          result[row.action] = row.count;
+        }
+      }
+
+      return result;
+    };
+
+    return { received: await read(socialCount), given: await read(socialGiven) };
+  }
+
+  async ranking(scope: string, kind: CountKind, action: SocialAction | null, limit: number): Promise<readonly RankedMember[]> {
+    const table = kind === "received" ? socialCount : socialGiven;
+    const total = sql<number>`sum(${table.count})::int`;
+    const rows = await this.db
+      .select({ memberId: table.memberId, total })
+      .from(table)
+      .where(action ? and(eq(table.guildId, scope), eq(table.action, action)) : eq(table.guildId, scope))
+      .groupBy(table.memberId)
+      // Même départage que le magasin en mémoire : total décroissant, puis identifiant.
+      .orderBy(desc(total), table.memberId)
+      .limit(limit);
+
+    return rows.filter((row) => row.total > 0);
+  }
+
+  async isOptedOut(memberId: string): Promise<boolean> {
+    const [row] = await this.db.select({ memberId: socialOptout.memberId }).from(socialOptout).where(eq(socialOptout.memberId, memberId));
+
+    return row !== undefined;
+  }
+
+  async setOptedOut(memberId: string, optedOut: boolean): Promise<void> {
+    if (optedOut) {
+      await this.db.insert(socialOptout).values({ memberId }).onConflictDoNothing();
+    } else {
+      await this.db.delete(socialOptout).where(eq(socialOptout.memberId, memberId));
+    }
+  }
+
+  async hasBlocked(blockerId: string, blockedId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ memberId: socialBlock.memberId })
+      .from(socialBlock)
+      .where(and(eq(socialBlock.memberId, blockerId), eq(socialBlock.blockedId, blockedId)));
+
+    return row !== undefined;
+  }
+
+  async blockedBy(blockerId: string): Promise<readonly string[]> {
+    const rows = await this.db
+      .select({ blockedId: socialBlock.blockedId })
+      .from(socialBlock)
+      .where(eq(socialBlock.memberId, blockerId))
+      .orderBy(desc(socialBlock.createdAt), socialBlock.blockedId);
+
+    return rows.map((row) => row.blockedId);
+  }
+
+  async block(blockerId: string, blockedId: string): Promise<boolean> {
+    const rows = await this.db
+      .insert(socialBlock)
+      .values({ memberId: blockerId, blockedId })
+      .onConflictDoNothing()
+      .returning({ blockedId: socialBlock.blockedId });
+
+    return rows.length > 0;
+  }
+
+  async unblock(blockerId: string, blockedId: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(socialBlock)
+      .where(and(eq(socialBlock.memberId, blockerId), eq(socialBlock.blockedId, blockedId)))
+      .returning({ blockedId: socialBlock.blockedId });
+
+    return rows.length > 0;
+  }
+
+  async marriagesToCelebrate(year: number): Promise<readonly Marriage[]> {
+    const rows = await this.db
+      .select()
+      .from(marriage)
+      .where(or(isNull(marriage.anniversaryNotifiedYear), lt(marriage.anniversaryNotifiedYear, year)));
+
+    return rows.map(toMarriage);
+  }
+
+  async markCelebrated(marriageId: string, year: number): Promise<void> {
+    await this.db.update(marriage).set({ anniversaryNotifiedYear: year }).where(eq(marriage.id, marriageId));
+  }
+
   async marriageOf(memberId: string): Promise<Marriage | null> {
     const [row] = await this.db
       .select({ marriage })
@@ -127,12 +253,18 @@ export class PostgresSocialStore implements SocialStore {
 
   async forget(guildId: string, memberId: string): Promise<void> {
     await this.db.delete(socialCount).where(and(eq(socialCount.guildId, guildId), eq(socialCount.memberId, memberId)));
+    await this.db.delete(socialGiven).where(and(eq(socialGiven.guildId, guildId), eq(socialGiven.memberId, memberId)));
+    // Réglages personnels (globaux) : refus des interactions et blocages posés par ce membre.
+    await this.db.delete(socialOptout).where(eq(socialOptout.memberId, memberId));
+    await this.db.delete(socialBlock).where(eq(socialBlock.memberId, memberId));
     await this.db.delete(marriage).where(or(eq(marriage.memberA, memberId), eq(marriage.memberB, memberId)));
   }
 
   async forgetDirectMessages(memberId: string): Promise<void> {
-    await this.db
-      .delete(socialCount)
-      .where(and(like(socialCount.guildId, `${DIRECT_MESSAGE_SCOPE_PREFIX}%`), eq(socialCount.memberId, memberId)));
+    const direct = (table: typeof socialCount | typeof socialGiven) =>
+      and(like(table.guildId, `${DIRECT_MESSAGE_SCOPE_PREFIX}%`), eq(table.memberId, memberId));
+
+    await this.db.delete(socialCount).where(direct(socialCount));
+    await this.db.delete(socialGiven).where(direct(socialGiven));
   }
 }

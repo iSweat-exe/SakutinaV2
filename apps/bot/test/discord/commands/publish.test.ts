@@ -27,21 +27,25 @@ function fakeRest(current: unknown[], legacy: unknown[] = []) {
 /** Ce que Discord renvoie : nos commandes, plus ses propres champs. */
 const asDiscordSees = () => commandPayload().map((command, index) => ({ ...command, id: String(index), version: "1", application_id: APP, nsfw: false }));
 
-test("les commandes sont publiées pour un serveur seulement, sauf /interact : aussi en message privé et en installation utilisateur", () => {
+const OUTSIDE_SERVERS = ["interact", "marry", "social", "bot"];
+
+test("les commandes sont publiées pour un serveur seulement, sauf /interact, /marry, /social et /bot : aussi en message privé et en installation utilisateur", () => {
   const body = commandPayload();
 
   expect(body.map((command) => command.name)).toEqual(expect.arrayContaining(["shop", "player", "shop-admin", "economy"]));
 
-  for (const command of body.filter((published) => published.name !== "interact")) {
+  for (const command of body.filter((published) => !OUTSIDE_SERVERS.includes(published.name))) {
     expect(command.contexts, command.name).toEqual([0]);
     expect(command.integration_types, command.name).toEqual([0]);
   }
 
-  const interact = body.find((command) => command.name === "interact")!;
+  for (const name of OUTSIDE_SERVERS) {
+    const command = body.find((published) => published.name === name)!;
 
-  // Serveur (0), message privé avec le bot (1), conversation privée (2) ; installation serveur (0) et utilisateur (1).
-  expect(interact.contexts).toEqual([0, 1, 2]);
-  expect(interact.integration_types).toEqual([0, 1]);
+    // Serveur (0), message privé avec le bot (1), conversation privée (2) ; installation serveur (0) et utilisateur (1).
+    expect(command.contexts, name).toEqual([0, 1, 2]);
+    expect(command.integration_types, name).toEqual([0, 1]);
+  }
 });
 
 test("covers : ne compare que ce que nous envoyons, tableaux de même taille", () => {

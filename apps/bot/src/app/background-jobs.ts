@@ -21,6 +21,8 @@ const ALERT_INTERVAL_MS = 30 * 60_000;
 const PANEL_COMMAND_INTERVAL_MS = 5_000;
 /** Délai entre deux passages des intérêts de la banque (versés une seule fois par jour et par serveur). */
 const INTEREST_INTERVAL_MS = 30 * 60_000;
+/** Délai entre deux passages des anniversaires de mariage (souhaités une seule fois par an et par mariage). */
+const ANNIVERSARY_INTERVAL_MS = 60 * 60_000;
 /** Délai entre deux retraits des rôles temporaires de la boutique arrivés à échéance. */
 const SHOP_INTERVAL_MS = 60_000;
 
@@ -45,6 +47,8 @@ type Dependencies = Readonly<{
   runWeekly: () => Promise<void>;
   /** Efface les bougies de 15 min trop anciennes du cours de l'action Casino. */
   purgeCandles: () => Promise<number>;
+  /** Souhaite les anniversaires de mariage du jour (message privé aux deux époux). */
+  celebrateAnniversaries: () => Promise<number>;
   /** Retire les rôles temporaires de la boutique arrivés à échéance. */
   expireShopRoles: () => Promise<number>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
@@ -76,6 +80,7 @@ export function startBackgroundJobs({
   purgeCandles,
   purgeRaids,
   expireShopRoles,
+  celebrateAnniversaries,
   purgeShop,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
@@ -172,8 +177,14 @@ export function startBackgroundJobs({
       });
   }, SHOP_INTERVAL_MS);
   const interestTimer = setInterval(() => void economyRun(), INTEREST_INTERVAL_MS);
+  const anniversaryRun = () =>
+    celebrateAnniversaries().catch((error: unknown) => {
+      logger.error("Marriage anniversary run failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+  const anniversaryTimer = setInterval(() => void anniversaryRun(), ANNIVERSARY_INTERVAL_MS);
   void purge();
   void economyRun();
+  void anniversaryRun();
 
   return {
     stop: () => {
@@ -183,6 +194,7 @@ export function startBackgroundJobs({
       clearInterval(panelTimer);
       clearInterval(interestTimer);
       clearInterval(shopTimer);
+      clearInterval(anniversaryTimer);
     },
   };
 }

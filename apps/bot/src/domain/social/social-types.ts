@@ -49,6 +49,9 @@ export function isSocialAction(value: string): value is SocialAction {
 /** GIF ajoutés par un administrateur : au plus ce nombre par action et par serveur (aussi vérifié par le panneau). */
 export const MAX_GIFS_PER_ACTION = 10;
 
+/** Au plus ce nombre de personnes bloquées par membre. */
+export const MAX_BLOCKS = 100;
+
 /** Un mariage proposé ou une interaction rendue ne se répond plus passé ce délai. */
 export const INTERACTION_REPLY_MS = 10 * 60_000;
 export const PROPOSAL_MS = 5 * 60_000;
@@ -91,3 +94,17 @@ export type Marriage = Readonly<{
 export function partnerOf(marriage: Marriage, memberId: string): string {
   return marriage.memberA === memberId ? marriage.memberB : marriage.memberA;
 }
+
+/** Compteurs d'un membre dans une portée : par action, ce qu'il a reçu et ce qu'il a fait. Les actions à zéro sont absentes. */
+export type MemberCounts = Readonly<{
+  received: Readonly<Partial<Record<SocialAction, number>>>;
+  given: Readonly<Partial<Record<SocialAction, number>>>;
+}>;
+
+export type CountKind = "received" | "given";
+
+/** Une ligne de classement : un membre et son total. */
+export type RankedMember = Readonly<{ memberId: string; total: number }>;
+
+/** Nombre de lignes d'un classement. */
+export const RANKING_SIZE = 10;

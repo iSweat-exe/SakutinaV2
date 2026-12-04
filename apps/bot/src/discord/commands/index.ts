@@ -63,6 +63,13 @@ import { interactCommands } from "@/discord/commands/interact/interact.ts";
 import { divorceCommand } from "@/discord/commands/marry/divorce.ts";
 import { proposeCommand } from "@/discord/commands/marry/propose.ts";
 import { statusCommand } from "@/discord/commands/marry/status.ts";
+import { helpCommand } from "@/discord/commands/bot/help.ts";
+import { blockCommand } from "@/discord/commands/social/block.ts";
+import { blockedCommand } from "@/discord/commands/social/blocked.ts";
+import { privacyCommand } from "@/discord/commands/social/privacy.ts";
+import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
+import { socialTopCommand } from "@/discord/commands/social/top.ts";
+import { unblockCommand } from "@/discord/commands/social/unblock.ts";
 import { messages } from "@/discord/messages.ts";
 
 /** Limite de Discord : sous-commandes par commande. */
@@ -108,6 +115,19 @@ export const groups: readonly CommandGroup[] = [
     name: "marry",
     description: messages.groups.marry,
     commands: [proposeCommand, divorceCommand, statusCommand],
+    directMessages: true,
+  },
+  {
+    name: "social",
+    description: messages.groups.social,
+    commands: [socialStatsCommand, socialTopCommand, privacyCommand, blockCommand, unblockCommand, blockedCommand],
+    directMessages: true,
+  },
+  {
+    name: "bot",
+    description: messages.groups.bot,
+    commands: [helpCommand],
+    directMessages: true,
   },
   {
     name: "shop-admin",

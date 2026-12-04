@@ -28,6 +28,20 @@ export const messages = {
     server: "Le serveur : infos, classements, salons, activité, santé",
     phaethon: "Profilage des membres : dossier, recherche, comparaison",
     mod: "Modération : avertir, timeout, expulser, bannir, nettoyer",
+    social: "Social : vos compteurs d'interactions, classement, blocages et vie privée",
+    bot: "Le bot : liste des commandes et de ce qui marche en message privé",
+  },
+
+  help: {
+    description: "Voir les commandes que vous pouvez utiliser ici",
+    title: "Commandes",
+    intro: "Tapez `/` puis le nom d'une commande : Discord détaille ses options.",
+    group: (name: string, description: string) => `**/${name}** : ${description}`,
+    subcommands: (names: readonly string[]) => `-# ${names.join(", ")}`,
+    directNote: (names: readonly string[]) =>
+      `En message privé, seules ${names.map((name) => `\`/${name}\``).join(", ")} fonctionnent. Les autres commandes demandent un serveur où le bot est installé.`,
+    guildNote: (names: readonly string[]) =>
+      `En message privé ou après installation sur votre compte, seules ${names.map((name) => `\`/${name}\``).join(", ")} fonctionnent.`,
   },
 
   errors: {
@@ -1010,6 +1024,92 @@ export const messages = {
           ? `-# ${member} reçoit cette action pour la première fois.`
           : `-# ${member} l'a reçue ${count} fois ${direct ? "dans cette conversation" : "sur ce serveur"}.`,
       anime: (name: string) => `-# Anime : ${name}`,
+      // Même texte pour un refus et un blocage : on ne dit jamais à quelqu'un qu'il est bloqué.
+      declinedTitle: "Interaction impossible",
+      declined: "Cette personne ne souhaite pas recevoir cela.",
+    },
+    /** Noms courts des actions, pour les compteurs et classements. */
+    actionNames: {
+      hug: "Câlin",
+      cuddle: "Blottissement",
+      sleep: "Dodo",
+      confused: "Confusion",
+      blush: "Rougissement",
+      think: "Réflexion",
+      highfive: "Tope là",
+      bite: "Morsure",
+      shocked: "Choc",
+      bleh: "Langue tirée",
+      bored: "Ennui",
+      nya: "Nya",
+      pat: "Pat-pat",
+      angry: "Colère",
+      kiss: "Bisou",
+      handshake: "Poignée de main",
+      cry: "Larmes",
+      lappillow: "Oreiller de genoux",
+      blowkiss: "Bisou volant",
+      waifu: "Waifu",
+      laugh: "Rire",
+      thumbsup: "Pouce levé",
+      shake: "Secousse",
+      yawn: "Bâillement",
+    },
+    /** `/social` : compteurs, classement, vie privée. */
+    commands: {
+      scopeGuild: "sur ce serveur",
+      scopeDirect: "dans cette conversation",
+      stats: {
+        description: "Voir les interactions reçues et faites par un membre",
+        userOption: "Le membre à regarder (vous par défaut)",
+        title: (scope: string) => `Interactions ${scope}`,
+        none: (member: string) => `${member} n'a encore ni reçu ni fait aucune interaction ici.`,
+        header: (member: string, received: number, given: number) =>
+          `${member} : ${received} reçue${received > 1 ? "s" : ""} · ${given} faite${given > 1 ? "s" : ""}`,
+        line: (name: string, received: number, given: number) => `**${name}** : ${received} reçue${received > 1 ? "s" : ""} · ${given} faite${given > 1 ? "s" : ""}`,
+      },
+      top: {
+        description: "Classement des interactions reçues ou faites",
+        kindOption: "Reçues ou faites (reçues par défaut)",
+        kindReceived: "Reçues",
+        kindGiven: "Faites",
+        actionOption: "Une seule interaction (toutes par défaut)",
+        title: (kind: "received" | "given", scope: string) => `Interactions ${kind === "received" ? "reçues" : "faites"} ${scope}`,
+        line: (rank: number, member: string, total: number) => `${rank}. ${member} : ${total}`,
+        none: "Personne n'a encore de compteur ici.",
+      },
+      privacy: {
+        description: "Autoriser ou non les interactions envers vous (partout)",
+        allowOption: "Oui : on peut vous viser avec /interact. Non : vous êtes protégé. Vide : voir l'état actuel.",
+        title: "Vie privée",
+        open: "Les interactions envers vous sont **autorisées**.",
+        closed: "Les interactions envers vous sont **désactivées**, sur tous les serveurs et en message privé. Vous pouvez toujours en faire.",
+        nowOpen: "C'est fait : on peut de nouveau vous viser avec `/interact`.",
+        nowClosed: "C'est fait : personne ne peut plus vous viser avec `/interact`, nulle part.",
+      },
+      block: {
+        description: "Empêcher quelqu'un de vous viser (interactions et mariage)",
+        userOption: "La personne à bloquer",
+        title: "Blocage",
+        done: (member: string) => `${member} ne peut plus vous viser avec \`/interact\` ni vous demander en mariage. Il ne le saura pas.`,
+        already: (member: string) => `${member} est déjà bloqué.`,
+        bot: "Un bot ne vous vise pas : rien à bloquer.",
+        selfTitle: "Pas vous-même",
+        self: "Vous ne pouvez pas vous bloquer vous-même.",
+        limitTitle: "Trop de blocages",
+        limit: (max: number) => `Vous ne pouvez pas bloquer plus de ${max} personnes : débloquez-en d'abord avec \`/social unblock\`.`,
+      },
+      unblock: {
+        description: "Débloquer quelqu'un",
+        userOption: "La personne à débloquer",
+        done: (member: string) => `${member} peut de nouveau vous viser.`,
+        notBlocked: (member: string) => `${member} n'était pas bloqué.`,
+      },
+      blocked: {
+        description: "Voir les personnes que vous avez bloquées",
+        title: "Personnes bloquées",
+        none: "Vous n'avez bloqué personne.",
+      },
     },
     actions: {
       hug: {
@@ -1217,6 +1317,12 @@ export const messages = {
         title: "Trop tard",
         text: "Cette demande en mariage n'est plus valable.",
       },
+      anniversary: {
+        title: "Joyeux anniversaire de mariage !",
+        text: (first: string, second: string, years: number) =>
+          `${first} et ${second}, vous êtes mariés depuis ${years} an${years > 1 ? "s" : ""} aujourd'hui.`,
+        footer: "Vous recevez ce message parce que vous êtes marié. Divorcer (`/marry divorce`) l'arrête.",
+      },
       divorce: {
         description: "Divorcer de votre partenaire",
         title: "Divorce",
@@ -1230,6 +1336,8 @@ export const messages = {
         title: "Statut matrimonial",
         single: (member: string) => `${member} est célibataire.`,
         married: (member: string, partner: string, since: string) => `${member} est marié à ${partner} depuis le ${since}.`,
+        anniversary: (date: string, years: number) =>
+          years === 0 ? `Premier anniversaire le ${date}.` : `Prochain anniversaire le ${date} : ${years} an${years > 1 ? "s" : ""}.`,
       },
     },
   },

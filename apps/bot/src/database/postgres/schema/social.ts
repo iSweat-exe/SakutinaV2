@@ -54,6 +54,8 @@ export const marriage = pgTable("marriage", {
   memberA: text("member_a").notNull(),
   memberB: text("member_b").notNull(),
   marriedAt: timestamp("married_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Dernière année dont l'anniversaire a été souhaité (migration 0027). */
+  anniversaryNotifiedYear: integer("anniversary_notified_year"),
 });
 
 export const marriageMember = pgTable(

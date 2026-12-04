@@ -17,7 +17,7 @@ import {
 
 const ApplicationCommandOptionSubcommand = 1;
 
-test("les commandes sont rangées par section : 13 commandes de premier niveau au lieu de 82", () => {
+test("les commandes sont rangées par section : 15 commandes de premier niveau au lieu de 89", () => {
   expect(groups.map((group) => [group.name, group.commands.map((command) => command.definition.name)])).toEqual([
     ["economy", ["balance", "work", "daily", "deposit", "withdraw", "history", "pay"]],
     ["casino", ["slots", "blackjack", "roulette", "coinflip"]],
@@ -26,6 +26,8 @@ test("les commandes sont rangées par section : 13 commandes de premier niveau a
     ["player", ["inventory", "use", "gift"]],
     ["interact", [...SOCIAL_ACTIONS]],
     ["marry", ["propose", "divorce", "status"]],
+    ["social", ["stats", "top", "privacy", "block", "unblock", "blocked"]],
+    ["bot", ["help"]],
     ["shop-admin", ["add", "edit", "remove", "stock", "give", "take"]],
     ["me", ["stats", "card", "forget"]],
     ["info", ["user", "avatar", "ping"]],
@@ -41,6 +43,8 @@ test("les commandes sont rangées par section : 13 commandes de premier niveau a
     "player",
     "interact",
     "marry",
+    "social",
+    "bot",
     "shop-admin",
     "me",
     "info",
@@ -48,7 +52,7 @@ test("les commandes sont rangées par section : 13 commandes de premier niveau a
     "mod",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(82);
+  expect(commands).toHaveLength(89);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {
@@ -210,10 +214,11 @@ test("le poids d'une commande publiée reste sous la limite de 8000 caractères 
   }
 });
 
-test("seul /interact sort des serveurs, et ses commandes sont toutes ouvertes à tous", () => {
-  expect(groups.filter((group) => group.directMessages).map((group) => group.name)).toEqual(["interact"]);
+test("seuls /interact, /marry, /social et /bot sortent des serveurs, et leurs commandes sont toutes ouvertes à tous", () => {
+  expect(groups.filter((group) => group.directMessages).map((group) => group.name)).toEqual(["interact", "marry", "social", "bot"]);
   expect(allowsDirectMessages("interact")).toBe(true);
-  expect(allowsDirectMessages("marry")).toBe(false);
+  expect(allowsDirectMessages("marry")).toBe(true);
+  expect(allowsDirectMessages("me")).toBe(false);
   expect(allowsDirectMessages("economy")).toBe(false);
   expect(allowsDirectMessages("inconnue")).toBe(false);
 

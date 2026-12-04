@@ -1,12 +1,18 @@
 import { SocialError } from "@/domain/social/social-error.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
+import { dueAnniversary, type Anniversary } from "@/domain/social/anniversary.ts";
 import {
   DEFAULT_SOCIAL_SETTINGS,
   FALLBACK_GIFS,
+  MAX_BLOCKS,
+  RANKING_SIZE,
   isDirectMessageScope,
+  type CountKind,
   type Gif,
   type GifProvider,
   type Marriage,
+  type MemberCounts,
+  type RankedMember,
   type SocialAction,
   type SocialSettings,
 } from "@/domain/social/social-types.ts";
@@ -52,6 +58,11 @@ export class SocialService {
     if (targetId === actorId) {
       throw new SocialError("self");
     }
+
+    // Les choix personnels valent partout : en serveur comme en message privé.
+    if (targetId && ((await this.store.isOptedOut(targetId)) || (await this.store.hasBlocked(targetId, actorId)))) {
+      throw new SocialError("target_declined");
+    }
   }
 
   /**
@@ -63,6 +74,11 @@ export class SocialService {
 
     const gif = await this.gifFor(scope, action);
     const count = targetId ? await this.store.increment(scope, targetId, action) : null;
+
+    // « Donné » : seulement quand il y a quelqu'un à qui le donner (une action sans cible n'est donnée à personne).
+    if (targetId) {
+      await this.store.incrementGiven(scope, actorId, action);
+    }
 
     return { gif, count };
   }
@@ -93,23 +109,89 @@ export class SocialService {
     return custom.length > 0 ? fromServer() : { url: FALLBACK_GIFS[Math.floor(this.random() * FALLBACK_GIFS.length)] ?? FALLBACK_GIFS[0]! };
   }
 
+  /** Ce qu'un membre a reçu et fait dans cette portée (serveur ou conversation privée). */
+  counts(scope: string, memberId: string): Promise<MemberCounts> {
+    return this.store.counts(scope, memberId);
+  }
+
+  /** Les dix membres qui ont le plus reçu (ou fait), toutes actions ou une seule. */
+  ranking(scope: string, kind: CountKind, action: SocialAction | null): Promise<readonly RankedMember[]> {
+    return this.store.ranking(scope, kind, action, RANKING_SIZE);
+  }
+
+  isOptedOut(memberId: string): Promise<boolean> {
+    return this.store.isOptedOut(memberId);
+  }
+
+  /** « Ne plus recevoir d'interactions » (`true`) ou les rouvrir (`false`). */
+  setOptedOut(memberId: string, optedOut: boolean): Promise<void> {
+    return this.store.setOptedOut(memberId, optedOut);
+  }
+
+  blockedBy(memberId: string): Promise<readonly string[]> {
+    return this.store.blockedBy(memberId);
+  }
+
+  /** Bloque quelqu'un ; renvoie `false` s'il l'était déjà. Refus : soi-même, ou trop de blocages. */
+  async block(blockerId: string, blockedId: string): Promise<boolean> {
+    if (blockerId === blockedId) {
+      throw new SocialError("block_self");
+    }
+
+    if (!(await this.store.hasBlocked(blockerId, blockedId)) && (await this.store.blockedBy(blockerId)).length >= MAX_BLOCKS) {
+      throw new SocialError("block_limit");
+    }
+
+    return this.store.block(blockerId, blockedId);
+  }
+
+  /** Débloque ; renvoie `false` si la personne n'était pas bloquée. */
+  unblock(blockerId: string, blockedId: string): Promise<boolean> {
+    return this.store.unblock(blockerId, blockedId);
+  }
+
+  /** Les anniversaires de mariage à souhaiter maintenant (jamais deux fois la même année). */
+  async dueAnniversaries(now: Date): Promise<readonly Anniversary[]> {
+    const candidates = await this.store.marriagesToCelebrate(now.getUTCFullYear());
+
+    return candidates.flatMap((marriage) => {
+      const due = dueAnniversary(marriage, null, now);
+
+      return due ? [due] : [];
+    });
+  }
+
+  /** Note que l'anniversaire a été souhaité : il ne le sera plus cette année. */
+  markCelebrated(anniversary: Anniversary): Promise<void> {
+    return this.store.markCelebrated(anniversary.marriage.id, anniversary.year);
+  }
+
   marriageOf(memberId: string): Promise<Marriage | null> {
     return this.store.marriageOf(memberId);
   }
 
-  /** Le mariage est-il ouvert sur ce serveur ? (module ouvert et mariage ouvert). */
-  async marriageOpen(guildId: string): Promise<boolean> {
-    const settings = await this.store.settings(guildId);
+  /** Le mariage est-il ouvert sur ce serveur ? (module ouvert et mariage ouvert). Toujours, en message privé. */
+  async marriageOpen(scope: string): Promise<boolean> {
+    if (isDirectMessageScope(scope)) {
+      return true;
+    }
+
+    const settings = await this.store.settings(scope);
 
     return settings.enabled && settings.marriageEnabled;
   }
 
   /** Avant d'envoyer une demande : refuse si le mariage est fermé, si c'est soi-même, ou si l'un des deux est déjà marié. */
-  async checkProposal(guildId: string, proposerId: string, targetId: string): Promise<void> {
-    await this.requireMarriageOpen(guildId);
+  async checkProposal(scope: string, proposerId: string, targetId: string): Promise<void> {
+    await this.assertMarriageOpen(scope);
 
     if (proposerId === targetId) {
       throw new SocialError("self");
+    }
+
+    // Un blocage vaut aussi pour les demandes en mariage (le simple refus des interactions, non).
+    if (await this.store.hasBlocked(targetId, proposerId)) {
+      throw new SocialError("target_declined");
     }
 
     if (await this.store.marriageOf(proposerId)) {
@@ -122,8 +204,8 @@ export class SocialService {
   }
 
   /** La cible accepte : le mariage est écrit s'il est encore possible (l'un des deux a pu se marier entre-temps). */
-  async marry(guildId: string, proposerId: string, targetId: string): Promise<Marriage> {
-    await this.requireMarriageOpen(guildId);
+  async marry(scope: string, proposerId: string, targetId: string): Promise<Marriage> {
+    await this.assertMarriageOpen(scope);
 
     if (proposerId === targetId) {
       throw new SocialError("self");
@@ -153,8 +235,14 @@ export class SocialService {
     return this.store.forgetDirectMessages(memberId);
   }
 
-  private async requireMarriageOpen(guildId: string): Promise<void> {
-    const settings = await this.store.settings(guildId);
+  /** Refuse (par une `SocialError`) si le module ou le mariage est fermé sur ce serveur ; jamais en message privé. */
+  async assertMarriageOpen(scope: string): Promise<void> {
+    // Sans serveur, il n'y a pas de réglage à respecter : le mariage est global.
+    if (isDirectMessageScope(scope)) {
+      return;
+    }
+
+    const settings = await this.store.settings(scope);
 
     if (!settings.enabled) {
       throw new SocialError("module_disabled");

@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (82)
+## Commandes Discord (89)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -56,6 +56,13 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/marry propose` | member | member*: membre | `apps/bot/src/discord/commands/marry/propose.ts` |
 | `/marry divorce` | member | — | `apps/bot/src/discord/commands/marry/divorce.ts` |
 | `/marry status` | member | member: membre | `apps/bot/src/discord/commands/marry/status.ts` |
+| `/social stats` | member | member: membre | `apps/bot/src/discord/commands/social/stats.ts` |
+| `/social top` | member | type: texte, action: texte | `apps/bot/src/discord/commands/social/top.ts` |
+| `/social privacy` | member | allow: booléen | `apps/bot/src/discord/commands/social/privacy.ts` |
+| `/social block` | member | member*: membre | `apps/bot/src/discord/commands/social/block.ts` |
+| `/social unblock` | member | member*: membre | `apps/bot/src/discord/commands/social/unblock.ts` |
+| `/social blocked` | member | — | `apps/bot/src/discord/commands/social/blocked.ts` |
+| `/bot help` | member | — | `apps/bot/src/discord/commands/bot/help.ts` |
 | `/shop-admin add` | admin | name*: texte, price*: entier, kind*: texte, description: texte, category: texte, stock: entier, limit: entier, effect: texte, role: rôle, duration: texte, boost-target: texte, boost-percent: entier, money-min: entier, money-max: entier, transferable: booléen, sellable: booléen, icon: texte, image-url: texte | `apps/bot/src/discord/commands/shop-admin/add.ts` |
 | `/shop-admin edit` | admin | item*: texte, name: texte, description: texte, price: entier, limit: entier, category: texte, active: booléen, transferable: booléen, sellable: booléen, icon: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
 | `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
@@ -120,7 +127,7 @@ Ajouter : `bun run new event`.
 | `channelUpdate` | non | `apps/bot/src/discord/events/channel-update.ts` |
 | `channelDelete` | non | `apps/bot/src/discord/events/channel-delete.ts` |
 
-## Migrations (26)
+## Migrations (27)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -152,8 +159,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0024_panel_shop.sql` | Boutique : la page Shop du panneau (catalogue, ventes, inventaires des membres, réglages). |
 | `0025_social.sql` | Social : interactions (/interact), mariage (/marry) et GIF. |
 | `0026_panel_social.sql` | Panneau : Social. Réglages, actions ouvertes ou fermées, GIF du serveur et compteurs d'interactions. |
+| `0027_social_extras.sql` | Social, suite : compteurs « donnés », vie privée (blocage, refus des interactions) et anniversaire de mariage. |
 
-## Tables (46)
+## Tables (49)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -394,6 +402,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - member_a : text
 - member_b : text
 - married_at : timestamp with time zone
+- anniversary_notified_year : integer, nullable
 
 ### `marriage_member`
 
@@ -622,6 +631,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **action** : text
 - enabled : boolean
 
+### `social_block`
+
+- **member_id** : text
+- **blocked_id** : text
+- created_at : timestamp with time zone
+
 ### `social_count`
 
 - **guild_id** : text
@@ -647,6 +662,18 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - action : text
 - url : text
 - added_by : text, nullable
+- created_at : timestamp with time zone
+
+### `social_given`
+
+- **guild_id** : text
+- **member_id** : text
+- **action** : text
+- count : integer
+
+### `social_optout`
+
+- **member_id** : text
 - created_at : timestamp with time zone
 
 ### `social_settings`

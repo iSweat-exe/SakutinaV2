@@ -21,6 +21,7 @@ import { VoiceCoPresence } from "@/domain/phaethon/voice-copresence.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
 import { createAlertPoster, createChannelPoster } from "@/discord/alerts/alert-poster.ts";
 import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
+import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
@@ -40,6 +41,7 @@ import { settleAllGames } from "@/discord/casino/blackjack-flow.ts";
 import { createPanelCommandRunner } from "@/discord/moderation/panel-commands.ts";
 import { startHealthServer } from "@/http/health-server.ts";
 import { logger } from "@/shared/logger.ts";
+import { createAnniversaryRunner } from "./anniversary-runner.ts";
 import { startBackgroundJobs } from "./background-jobs.ts";
 import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
@@ -171,6 +173,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
     expireShopRoles: () => shopService.expireRoles(),
     purgeShop: () => shopService.purgeExpired(),
+    // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
+    celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     auditLog: storage.auditLog,
   });
   registerEvents(client, context);

@@ -163,7 +163,7 @@ test("hors serveur, toute autre commande est refusée en privé, comme avant", a
 
   for (const [section, subcommand] of [
     ["economy", "balance"],
-    ["marry", "status"],
+    ["shop", "view"],
     ["me", "forget"],
     ["server", "info"],
   ] as const) {
