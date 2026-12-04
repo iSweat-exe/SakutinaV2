@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (55)
+## Commandes Discord (82)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -29,6 +29,33 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/player inventory` | member | — | `apps/bot/src/discord/commands/player/inventory.ts` |
 | `/player use` | member | item*: texte | `apps/bot/src/discord/commands/player/use.ts` |
 | `/player gift` | member | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/player/gift.ts` |
+| `/interact hug` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact cuddle` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact sleep` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact confused` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact blush` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact think` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact highfive` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact bite` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact shocked` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact bleh` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact bored` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact nya` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact pat` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact angry` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact kiss` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact handshake` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact cry` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact lappillow` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact blowkiss` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact waifu` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact laugh` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact thumbsup` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact shake` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/interact yawn` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |
+| `/marry propose` | member | member*: membre | `apps/bot/src/discord/commands/marry/propose.ts` |
+| `/marry divorce` | member | — | `apps/bot/src/discord/commands/marry/divorce.ts` |
+| `/marry status` | member | member: membre | `apps/bot/src/discord/commands/marry/status.ts` |
 | `/shop-admin add` | admin | name*: texte, price*: entier, kind*: texte, description: texte, category: texte, stock: entier, limit: entier, effect: texte, role: rôle, duration: texte, boost-target: texte, boost-percent: entier, money-min: entier, money-max: entier, transferable: booléen, sellable: booléen, icon: texte, image-url: texte | `apps/bot/src/discord/commands/shop-admin/add.ts` |
 | `/shop-admin edit` | admin | item*: texte, name: texte, description: texte, price: entier, limit: entier, category: texte, active: booléen, transferable: booléen, sellable: booléen, icon: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
 | `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
@@ -93,7 +120,7 @@ Ajouter : `bun run new event`.
 | `channelUpdate` | non | `apps/bot/src/discord/events/channel-update.ts` |
 | `channelDelete` | non | `apps/bot/src/discord/events/channel-delete.ts` |
 
-## Migrations (24)
+## Migrations (26)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -123,8 +150,10 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0022_modules_and_alerts.sql` | Modules et salon d'alertes. |
 | `0023_shop.sql` | Boutique (shop) : catalogue par serveur, inventaire des membres, boosts et protections actifs. |
 | `0024_panel_shop.sql` | Boutique : la page Shop du panneau (catalogue, ventes, inventaires des membres, réglages). |
+| `0025_social.sql` | Social : interactions (/interact), mariage (/marry) et GIF. |
+| `0026_panel_social.sql` | Panneau : Social. Réglages, actions ouvertes ou fermées, GIF du serveur et compteurs d'interactions. |
 
-## Tables (40)
+## Tables (46)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -359,6 +388,18 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - close : bigint
 - volume : bigint
 
+### `marriage`
+
+- **id** : uuid
+- member_a : text
+- member_b : text
+- married_at : timestamp with time zone
+
+### `marriage_member`
+
+- **member_id** : text
+- marriage_id : uuid
+
 ### `member_effect`
 
 - **guild_id** : text
@@ -575,6 +616,19 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - boost_max_percent : integer
 - updated_at : timestamp with time zone
 
+### `social_action`
+
+- **guild_id** : text
+- **action** : text
+- enabled : boolean
+
+### `social_count`
+
+- **guild_id** : text
+- **member_id** : text
+- **action** : text
+- count : integer
+
 ### `social_edge_daily`
 
 - **guild_id** : text
@@ -585,6 +639,23 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - mentions : integer
 - reactions : integer
 - voice_seconds : integer
+
+### `social_gif`
+
+- **id** : uuid
+- guild_id : text
+- action : text
+- url : text
+- added_by : text, nullable
+- created_at : timestamp with time zone
+
+### `social_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- marriage_enabled : boolean
+- custom_gifs_only : boolean
+- updated_at : timestamp with time zone
 
 ### `treasury_entry`
 
@@ -598,7 +669,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (40)
+## Fonctions du panneau (46)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -624,6 +695,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
 | `panel_request_raid` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
+| `panel_reset_social_counts` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_action text DEFAULT NULL::text` | oui |
 | `panel_revoke_sanction` | `p_guild_id text, p_kind text DEFAULT NULL::text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_role` | `p_guild_id text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
@@ -638,14 +710,19 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_shop_item` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_shop_item_state` | `p_guild_id text, p_item_id uuid DEFAULT NULL::uuid, p_active boolean DEFAULT NULL::boolean, p_archive boolean DEFAULT false` | oui |
 | `panel_set_shop_settings` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_resale_percent integer DEFAULT NULL::integer, p_boost_max_percent integer DEFAULT NULL::integer` | oui |
+| `panel_set_social_action` | `p_guild_id text, p_action text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_social_gif` | `p_guild_id text, p_action text DEFAULT NULL::text, p_url text DEFAULT NULL::text, p_gif_id uuid DEFAULT NULL::uuid, p_delete boolean DEFAULT false` | oui |
+| `panel_set_social_settings` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_marriage_enabled boolean DEFAULT NULL::boolean, p_custom_gifs_only boolean DEFAULT NULL::boolean` | oui |
 | `panel_shop` | `p_guild_id text` | oui |
 | `panel_shop_member` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_shop_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
 | `panel_shop_sales` | `p_guild_id text, p_days integer DEFAULT 30` | oui |
+| `panel_social` | `p_guild_id text` | oui |
+| `panel_social_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (16)
+## Pages du panneau (17)
 
 Routes de `apps/panel/src/app`.
 
@@ -667,6 +744,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/phaethon` | `apps/panel/src/app/servers/[guildId]/phaethon/page.tsx` |
 | `/servers/[guildId]/profiling` | `apps/panel/src/app/servers/[guildId]/profiling/page.tsx` |
 | `/servers/[guildId]/shop` | `apps/panel/src/app/servers/[guildId]/shop/page.tsx` |
+| `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
 
 ## Sections du panneau : branchées ou verrouillées
 
@@ -681,6 +759,7 @@ Routes de `apps/panel/src/app`.
 | `phaethon` | branchée | — |
 | `economy` | branchée | — |
 | `profiling` | branchée | — |
+| `social` | branchée | — |
 | `giveaways` | verrouillée | Giveaways are not built yet |
 
 ## Variables d'environnement

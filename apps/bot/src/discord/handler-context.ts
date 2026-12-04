@@ -6,6 +6,7 @@ import type { VoiceSessionTracker } from "@/domain/activity/voice-session-tracke
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
+import type { SocialService } from "@/domain/social/social-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import type { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
@@ -43,6 +44,8 @@ export type HandlerContext = Readonly<{
   economyService: EconomyService;
   /** La boutique : catalogue, achats, inventaire des membres. */
   shopService: ShopService;
+  /** Interactions (`/interact`), mariage (`/marry`) et GIF. */
+  socialService: SocialService;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Serveurs du bot et réglages propres à chacun. */

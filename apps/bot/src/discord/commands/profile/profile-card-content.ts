@@ -10,6 +10,8 @@ export type ProfileCardData = Readonly<{
   totals: Counters;
   account: Account;
   avatar: Uint8Array | null;
+  /** Nom du conjoint, quand le membre est marié et que le mariage est ouvert sur ce serveur : une 5e statistique. */
+  partnerName?: string | null;
 }>;
 
 /** Décide du contenu de la carte ; le dessin est fait par le moteur de rendu. */
@@ -25,6 +27,7 @@ export function buildProfileCardInput(data: ProfileCardData): ProfileCardInput {
       { label: labels.voice, value: formatVoiceTime(data.totals.voiceSeconds) },
       { label: labels.wallet, value: formatNumber(data.account.wallet) },
       { label: labels.bank, value: formatNumber(data.account.bank) },
+      ...(data.partnerName ? [{ label: labels.partner, value: data.partnerName }] : []),
     ],
   };
 }

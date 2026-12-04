@@ -5,6 +5,10 @@ import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts";
 import { ShopService } from "@/domain/shop/shop-service.ts";
+import { combineEffects } from "@/domain/economy/economy-effects.ts";
+import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
+import { SocialService } from "@/domain/social/social-service.ts";
+import { randomNekosGif } from "@/shared/nekos-best.ts";
 import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
 import { EconomyService } from "@/domain/economy/economy-service.ts";
 import { MemberService } from "@/domain/members/member-service.ts";
@@ -92,7 +96,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
 
   // La boutique accorde boosts et protections que l'économie respecte : elle lui est donnée comme source d'effets.
   const shopService = new ShopService(storage.shopStore, createRoleGateway(client));
-  const economyService = new EconomyService(storage.economyStore, () => new Date(), Math.random, shopService);
+  // Interactions, mariage et GIF. Le mariage accorde en plus un bonus à la récompense quotidienne : source d'effets de l'économie.
+  const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
+  const economyService = new EconomyService(
+    storage.economyStore,
+    () => new Date(),
+    Math.random,
+    combineEffects(shopService, new MarriageEffects(storage.socialStore)),
+  );
   const antiRaidService = new AntiRaidService(storage.raidStore, async (guildId) => (await guildService.settings(guildId)).antiRaid);
   const raidGuard = createRaidGuard({
     client,
@@ -119,6 +130,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     cardRenderer: createCardRenderer(),
     economyService,
     shopService,
+    socialService,
     // Casino coupé : tous les jeux fermés ; chaque jeu garde son propre réglage pour la réouverture.
     casinoService: new CasinoService(economyService, secureRandom, async (guildId) => {
       const settings = await guildService.settings(guildId);

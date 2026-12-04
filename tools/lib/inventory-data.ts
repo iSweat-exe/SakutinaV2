@@ -55,7 +55,10 @@ async function importMap(indexFile: string, prefix: string): Promise<Map<string,
 async function fileOf(value: unknown, imports: Map<string, string>): Promise<string> {
   for (const [identifier, file] of imports) {
     const module = (await import(file)) as Record<string, unknown>;
-    if (module[identifier] === value) return rel(file);
+    const exported = module[identifier];
+
+    // Une liste de commandes (`interactCommands`) est aussi une façon d'exporter : on y cherche la commande.
+    if (exported === value || (Array.isArray(exported) && exported.includes(value))) return rel(file);
   }
   return "?";
 }

@@ -1,16 +1,40 @@
 import { guildIdOf } from "@/discord/guild.ts";
-import { AttachmentBuilder, SlashCommandSubcommandBuilder } from "discord.js";
+import { AttachmentBuilder, SlashCommandSubcommandBuilder, type ChatInputCommandInteraction } from "discord.js";
 
 import type { Command } from "@/discord/commands/command.ts";
+import type { HandlerContext } from "@/discord/handler-context.ts";
 import { buildProfileCardInput } from "@/discord/commands/profile/profile-card-content.ts";
 import { messages } from "@/discord/messages.ts";
 import { createPanel, warningPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
+import { partnerOf } from "@/domain/social/social-types.ts";
 import { fetchBytes } from "@/shared/fetch-bytes.ts";
 
 const AVATAR_TIMEOUT_MS = 3_000;
 const AVATAR_MAX_BYTES = 1024 * 1024;
 const CARD_FILE = "card.png";
+
+/** Le nom du conjoint (global), si le mariage est ouvert sur ce serveur ; `null` sinon ou si Discord ne le donne pas. */
+async function partnerNameOf(
+  interaction: ChatInputCommandInteraction,
+  social: HandlerContext["socialService"],
+  guildId: string,
+): Promise<string | null> {
+  if (!(await social.marriageOpen(guildId))) {
+    return null;
+  }
+
+  const marriage = await social.marriageOf(interaction.user.id);
+
+  if (!marriage) {
+    return null;
+  }
+
+  const partnerId = partnerOf(marriage, interaction.user.id);
+  const member = await interaction.guild?.members.fetch(partnerId).catch(() => null);
+
+  return member?.displayName ?? (await interaction.client.users.fetch(partnerId).catch(() => null))?.displayName ?? null;
+}
 
 /**
  * Carte de profil PNG dessinée par l'addon Rust. Seul le demandeur voit sa
@@ -25,7 +49,7 @@ export const cardCommand: Command = {
   requiredRole: "member",
   async execute(
     interaction,
-    { config, activityService, economyService, cardRenderer },
+    { config, activityService, economyService, cardRenderer, socialService },
   ) {
     if (!cardRenderer) {
       await respondPrivately(
@@ -46,9 +70,11 @@ export const cardCommand: Command = {
     const displayName = interaction.inCachedGuild()
       ? interaction.member.displayName
       : user.displayName;
+    const guildId = guildIdOf(interaction);
+    const partnerName = await partnerNameOf(interaction, socialService, guildId);
     const [totals, account, avatar] = await Promise.all([
-      activityService.totalsForMember(guildIdOf(interaction), user.id),
-      economyService.getAccount(guildIdOf(interaction), user.id),
+      activityService.totalsForMember(guildId, user.id),
+      economyService.getAccount(guildId, user.id),
       fetchBytes(user.displayAvatarURL({ extension: "png", size: 128, forceStatic: true }), {
         timeoutMs: AVATAR_TIMEOUT_MS,
         maxBytes: AVATAR_MAX_BYTES,
@@ -62,6 +88,7 @@ export const cardCommand: Command = {
         totals,
         account,
         avatar,
+        partnerName,
       }),
     );
 
