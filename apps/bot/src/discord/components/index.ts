@@ -4,6 +4,8 @@ import { forgetComponents } from "@/discord/components/forget.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
 import { historyComponents } from "@/discord/components/history.ts";
 import { leaderboardComponents } from "@/discord/components/leaderboard.ts";
+import { inventoryComponents } from "@/discord/components/inventory.ts";
+import { shopComponents } from "@/discord/components/shop.ts";
 import { statsComponents } from "@/discord/components/stats.ts";
 
 /** Seule liste des gestionnaires de composants : un par espace de noms d'identifiant. */
@@ -14,6 +16,8 @@ export const componentHandlers: readonly ComponentHandler[] = [
   balanceComponents,
   forgetComponents,
   blackjackComponents,
+  shopComponents,
+  inventoryComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

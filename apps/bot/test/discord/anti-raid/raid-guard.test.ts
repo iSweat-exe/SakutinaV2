@@ -24,7 +24,7 @@ test("une rafale déclare un raid : salons verrouillés, comptes de la fenêtre 
   expect(raid).toMatchObject({ trigger: "burst", joins: 3, actioned: 3, lockedChannels: 1 });
   expect(overwriteOf(general)?.deny).not.toBe(0n);
   expect(posted).toHaveLength(1);
-  expect(await sanctionStore.hasActive(guild.id, "1000001", "mute", new Date())).toBe(true);
+  expect(await sanctionStore.hasActive(guild.id, "1000001", "mute", new Date("2026-11-06T12:01:00Z"))).toBe(true);
   expect(await actions()).toEqual(["antiraid.quarantine", "antiraid.quarantine", "antiraid.quarantine", "antiraid.started"]);
 
   // Un arrivant suivant fait partie du raid.

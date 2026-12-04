@@ -19,7 +19,13 @@ export type AuditAction =
   | "antiraid.quarantine"
   | "antiraid.kick"
   | "antiraid.ban"
-  | "settings.alerts";
+  | "settings.alerts"
+  | "shop.item.created"
+  | "shop.item.updated"
+  | "shop.item.archived"
+  | "shop.stock"
+  | "shop.give"
+  | "shop.take";
 
 export type AuditEvent = Readonly<{
   id: string;

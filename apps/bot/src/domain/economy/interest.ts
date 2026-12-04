@@ -21,12 +21,19 @@ export type InterestPlan = Readonly<{
  * `INTEREST_TREASURY_SHARE_PERCENT` % de son solde, et si le total dépasse cette limite, chaque part est réduite dans
  * la même proportion. Aucune pièce n'est créée : un trésor vide ne verse rien.
  */
-export function planInterest(candidates: readonly InterestCandidate[], permille: number, treasury: number): InterestPlan {
+export function planInterest(
+  candidates: readonly InterestCandidate[],
+  permille: number,
+  treasury: number,
+  /** Boosts d'intérêts actifs : membre → pourcentage (150 = ×1,5). Le bonus compte dans la part voulue. */
+  boosts: ReadonlyMap<string, number> = new Map(),
+): InterestPlan {
   const wantedBy = candidates
-    .map((candidate) => ({
-      memberId: candidate.memberId,
-      wanted: Math.floor((Math.min(candidate.bank, candidate.bankBefore, INTEREST_BASE_CAP) * permille) / 1000),
-    }))
+    .map((candidate) => {
+      const base = Math.floor((Math.min(candidate.bank, candidate.bankBefore, INTEREST_BASE_CAP) * permille) / 1000);
+
+      return { memberId: candidate.memberId, wanted: Math.floor((base * Math.max(boosts.get(candidate.memberId) ?? 100, 100)) / 100) };
+    })
     .filter((entry) => entry.wanted > 0)
     .sort((a, b) => a.memberId.localeCompare(b.memberId));
   const wanted = wantedBy.reduce((sum, entry) => sum + entry.wanted, 0);

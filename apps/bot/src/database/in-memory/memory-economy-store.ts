@@ -1,4 +1,13 @@
-import type { EconomyStore, InterestRun, Mutation, TransactOptions, TransactionResult, TransferResult } from "@/domain/economy/economy-store.ts";
+import type {
+  AccountOnlyMutation,
+  EconomyStore,
+  InterestRun,
+  LooseResult,
+  Mutation,
+  TransactOptions,
+  TransactionResult,
+  TransferResult,
+} from "@/domain/economy/economy-store.ts";
 import { ACTIVE_WINDOW_MS, CASINO_SEED, CASINO_SHARES, GENESIS_RESERVE } from "@/domain/economy/economy-rules.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { emptyAccount, type Account, type LedgerEntry } from "@/domain/economy/economy-types.ts";
@@ -43,6 +52,26 @@ export class MemoryEconomyStore implements EconomyStore {
     mutate: (account: Account, pools: Pools) => Mutation,
     options: TransactOptions = {},
   ): Promise<TransactionResult> {
+    return this.transactLoose(guildId, memberId, idempotencyKey, mutate, options).then((result) => ({
+      account: result.account,
+      // `mutate` renvoie toujours une écriture au grand livre : l'entrée est donc toujours là.
+      entry: result.entry!,
+      replayed: result.replayed,
+    }));
+  }
+
+  /**
+   * `transact` dont `mutate` peut ne rien écrire (`null`) ou ne changer que le compte, et qui exécute `after` dans la
+   * même file, juste après l'écriture : la boutique y range ses propres écritures, sans interruption possible.
+   */
+  transactLoose(
+    guildId: string,
+    memberId: string,
+    idempotencyKey: string,
+    mutate: (account: Account, pools: Pools) => Mutation | AccountOnlyMutation | null,
+    options: TransactOptions = {},
+    after: (result: LooseResult) => void = () => undefined,
+  ): Promise<LooseResult> {
     return this.serial(() => {
       const current = this.accounts.get(keyOf(guildId, memberId)) ?? emptyAccount(guildId, memberId);
       const existing = this.findEntry(guildId, idempotencyKey);
@@ -52,14 +81,30 @@ export class MemoryEconomyStore implements EconomyStore {
       }
 
       const state = this.stateFor(guildId, options.salaryDay, options.at);
-      const { account, entry, pools } = mutate(current, state);
+      const outcome = mutate(current, state);
+
+      if (!outcome) {
+        const result: LooseResult = { account: current, entry: null, replayed: false };
+        after(result);
+
+        return result;
+      }
+
+      const { account, entry, pools } = outcome;
       const next = this.commit(state, pools);
 
       this.accounts.set(keyOf(guildId, memberId), account);
-      this.ledger.push(entry);
-      this.save(guildId, state, next, pools, entry.createdAt);
 
-      return { account, entry, replayed: false };
+      if (entry) {
+        this.ledger.push(entry);
+      }
+
+      this.save(guildId, state, next, pools, entry?.createdAt ?? options.at ?? new Date());
+
+      const result: LooseResult = { account, entry, replayed: false };
+      after(result);
+
+      return result;
     });
   }
 

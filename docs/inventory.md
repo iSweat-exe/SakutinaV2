@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (43)
+## Commandes Discord (55)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -23,6 +23,18 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/market view` | member | — | `apps/bot/src/discord/commands/market/view.ts` |
 | `/market buy` | member | count*: entier | `apps/bot/src/discord/commands/market/buy.ts` |
 | `/market sell` | member | count*: entier | `apps/bot/src/discord/commands/market/sell.ts` |
+| `/shop view` | member | — | `apps/bot/src/discord/commands/shop/view.ts` |
+| `/shop buy` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/buy.ts` |
+| `/shop sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/sell.ts` |
+| `/player inventory` | member | — | `apps/bot/src/discord/commands/player/inventory.ts` |
+| `/player use` | member | item*: texte | `apps/bot/src/discord/commands/player/use.ts` |
+| `/player gift` | member | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/player/gift.ts` |
+| `/shop-admin add` | admin | name*: texte, price*: entier, kind*: texte, description: texte, category: texte, stock: entier, limit: entier, effect: texte, role: rôle, duration: texte, boost-target: texte, boost-percent: entier, money-min: entier, money-max: entier, transferable: booléen, sellable: booléen, icon: texte, image-url: texte | `apps/bot/src/discord/commands/shop-admin/add.ts` |
+| `/shop-admin edit` | admin | item*: texte, name: texte, description: texte, price: entier, limit: entier, category: texte, active: booléen, transferable: booléen, sellable: booléen, icon: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
+| `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
+| `/shop-admin stock` | admin | item*: texte, count: entier | `apps/bot/src/discord/commands/shop-admin/stock.ts` |
+| `/shop-admin give` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
+| `/shop-admin take` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/me stats` | member | member: membre, days: entier | `apps/bot/src/discord/commands/tracking/stats.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
@@ -81,7 +93,7 @@ Ajouter : `bun run new event`.
 | `channelUpdate` | non | `apps/bot/src/discord/events/channel-update.ts` |
 | `channelDelete` | non | `apps/bot/src/discord/events/channel-delete.ts` |
 
-## Migrations (22)
+## Migrations (24)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -109,8 +121,10 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0020_panel_profiling.sql` | Panneau : Profiling. La fiche de chaque membre : nom, nom d'utilisateur, photo, rôles, date d'arrivée, messages et |
 | `0021_anti_raid.sql` | Anti-raid. Le bot repère une rafale d'arrivées (fenêtre glissante, les comptes Discord récents comptent double), |
 | `0022_modules_and_alerts.sql` | Modules et salon d'alertes. |
+| `0023_shop.sql` | Boutique (shop) : catalogue par serveur, inventaire des membres, boosts et protections actifs. |
+| `0024_panel_shop.sql` | Boutique : la page Shop du panneau (catalogue, ventes, inventaires des membres, réglages). |
 
-## Tables (33)
+## Tables (40)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -345,6 +359,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - close : bigint
 - volume : bigint
 
+### `member_effect`
+
+- **guild_id** : text
+- **member_id** : text
+- **kind** : text
+- percent : integer
+- expires_at : timestamp with time zone
+
 ### `member_hour_daily`
 
 - **guild_id** : text
@@ -478,6 +500,81 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - allow : text
 - deny : text
 
+### `shop_category`
+
+- **id** : uuid
+- guild_id : text
+- name : text
+- position : integer
+- created_at : timestamp with time zone
+
+### `shop_inventory`
+
+- **guild_id** : text
+- **member_id** : text
+- **item_id** : uuid
+- quantity : integer
+- acquired_at : timestamp with time zone
+
+### `shop_item`
+
+- **id** : uuid
+- guild_id : text
+- category_id : uuid, nullable
+- name : text
+- description : text
+- icon : text, nullable
+- image_url : text, nullable
+- kind : text
+- price : bigint
+- effect : jsonb
+- stock : integer, nullable
+- max_per_member : integer, nullable
+- available_from : timestamp with time zone, nullable
+- available_until : timestamp with time zone, nullable
+- required_role_id : text, nullable
+- required_days : integer, nullable
+- required_item_id : uuid, nullable
+- transferable : boolean
+- sellable : boolean
+- active : boolean
+- archived_at : timestamp with time zone, nullable
+- position : integer
+- created_at : timestamp with time zone
+- updated_at : timestamp with time zone
+
+### `shop_purchase`
+
+- **id** : uuid
+- guild_id : text
+- member_id : text
+- item_id : uuid
+- item_name : text
+- kind : text
+- quantity : integer
+- unit_price : bigint
+- total : bigint
+- idempotency_key : text
+- created_at : timestamp with time zone
+- refunded_at : timestamp with time zone, nullable
+
+### `shop_role_grant`
+
+- **id** : uuid
+- guild_id : text
+- member_id : text
+- role_id : text
+- expires_at : timestamp with time zone
+- created_at : timestamp with time zone
+
+### `shop_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- resale_percent : integer
+- boost_max_percent : integer
+- updated_at : timestamp with time zone
+
 ### `social_edge_daily`
 
 - **guild_id** : text
@@ -501,7 +598,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (31)
+## Fonctions du panneau (40)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -536,10 +633,19 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
+| `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
+| `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |
+| `panel_set_shop_item` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
+| `panel_set_shop_item_state` | `p_guild_id text, p_item_id uuid DEFAULT NULL::uuid, p_active boolean DEFAULT NULL::boolean, p_archive boolean DEFAULT false` | oui |
+| `panel_set_shop_settings` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_resale_percent integer DEFAULT NULL::integer, p_boost_max_percent integer DEFAULT NULL::integer` | oui |
+| `panel_shop` | `p_guild_id text` | oui |
+| `panel_shop_member` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
+| `panel_shop_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
+| `panel_shop_sales` | `p_guild_id text, p_days integer DEFAULT 30` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (15)
+## Pages du panneau (16)
 
 Routes de `apps/panel/src/app`.
 
@@ -560,6 +666,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/modules` | `apps/panel/src/app/servers/[guildId]/modules/page.tsx` |
 | `/servers/[guildId]/phaethon` | `apps/panel/src/app/servers/[guildId]/phaethon/page.tsx` |
 | `/servers/[guildId]/profiling` | `apps/panel/src/app/servers/[guildId]/profiling/page.tsx` |
+| `/servers/[guildId]/shop` | `apps/panel/src/app/servers/[guildId]/shop/page.tsx` |
 
 ## Sections du panneau : branchées ou verrouillées
 

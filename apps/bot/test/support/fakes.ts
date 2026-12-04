@@ -10,6 +10,8 @@ import { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import { MemoryAuditLog } from "@/database/in-memory/memory-audit-log.ts";
 import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
+import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
+import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
 import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
@@ -51,7 +53,24 @@ export const user = (id: string, displayName: string): FakeUser => ({
 export function createContext() {
   const tracker = new ActivityTracker();
   const members = new MemoryMemberStore();
-  const economyService = new EconomyService(new MemoryEconomyStore());
+  const economyStore = new MemoryEconomyStore();
+  /** Les rôles donnés et retirés par la boutique, et ce que Discord en dit. */
+  const roles = { state: "ok" as "ok" | "missing" | "too_high", addWorks: true, added: [] as string[], removed: [] as string[] };
+  const gateway: RoleGateway = {
+    check: async () => roles.state,
+    add: async (_guild, member, role) => {
+      if (roles.addWorks) roles.added.push(`${member}:${role}`);
+
+      return roles.addWorks;
+    },
+    remove: async (_guild, member, role) => {
+      roles.removed.push(`${member}:${role}`);
+
+      return "ok";
+    },
+  };
+  const shopService = new ShopService(new MemoryShopStore(economyStore), gateway);
+  const economyService = new EconomyService(economyStore, () => new Date(), Math.random, shopService);
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
   const memberService = new MemberService(members);
   const phaethonTracker = new PhaethonTracker();
@@ -79,6 +98,7 @@ export function createContext() {
     activityService,
     memberService,
     economyService,
+    shopService,
     phaethonTracker,
     phaethonService,
     moderationService,
@@ -90,7 +110,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };
@@ -101,10 +121,13 @@ export const isEphemeral = (sent: Sent | undefined) => ((sent?.flags ?? 0) & EPH
 
 type Calls = { replies: Sent[]; updates: Sent[]; modals: unknown[]; edits: Sent[] };
 
+/** Chaque interaction a son identifiant, comme chez Discord : il sert de clé d'idempotence. */
+let interactionCounter = 0;
+
 function base(options: { id?: string; as?: FakeUser }) {
   const calls: Calls = { replies: [], updates: [], modals: [], edits: [] };
   const common = {
-    id: options.id ?? "interaction-1",
+    id: options.id ?? `interaction-${(interactionCounter += 1)}`,
     deferred: false,
     replied: false,
     user: options.as ?? user(ME, "Moi"),
@@ -135,6 +158,7 @@ export function commandInteraction(options: {
   integers?: Record<string, number>;
   booleans?: Record<string, boolean>;
   users?: Record<string, FakeUser>;
+  roles?: Record<string, { id: string }>;
   id?: string;
   as?: FakeUser;
   guild?: unknown;
@@ -148,7 +172,13 @@ export function commandInteraction(options: {
     channel: options.channel,
     client: { ...common.client, user: { id: "bot" } },
     options: {
-      getString: (name: string) => options.strings?.[name] ?? null,
+      getString: (name: string, required?: boolean) => {
+        const value = options.strings?.[name] ?? null;
+
+        if (value === null && required) throw new Error(`missing ${name}`);
+
+        return value;
+      },
       getInteger: (name: string, required?: boolean) => {
         const value = options.integers?.[name] ?? null;
 
@@ -157,7 +187,16 @@ export function commandInteraction(options: {
         return value;
       },
       getBoolean: (name: string) => options.booleans?.[name] ?? null,
-      getUser: (name: string) => options.users?.[name] ?? null,
+      getUser: (name: string, required?: boolean) => {
+        const value = options.users?.[name] ?? null;
+
+        if (value === null && required) throw new Error(`missing ${name}`);
+
+        return value;
+      },
+      getRole: (name: string) => options.roles?.[name] ?? null,
+      /** Les options absentes valent `null`, comme chez Discord. */
+      get: (name: string) => options.strings?.[name] ?? options.integers?.[name] ?? options.booleans?.[name] ?? null,
     },
   } as unknown as ChatInputCommandInteraction;
 

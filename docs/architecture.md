@@ -22,6 +22,7 @@ apps/bot/src/
     audit/                        Événements d'audit et interface de journal
     cards/                        Interface CardRenderer (le dessin est fait ailleurs)
     economy/                      Comptes, grand livre, règles (/economy work, dépôt, retrait, dépense)
+    shop/                         Boutique : catalogue, achats, inventaire, effets, planificateurs purs (voir « Boutique »)
     health/                       Instantané de santé du bot
     insights/                     Étiquettes explicables (actif, inactif, bavard…) et leurs seuils
     invites/                      Attribution d'une arrivée à une invitation
@@ -45,6 +46,9 @@ apps/bot/src/
       tracking/                     /me stats, /server leaderboard, /server inactive, /server channels, /server stats, /me forget
       phaethon/                     /phaethon profile, /phaethon search, /phaethon compare (admin et owner) et leurs panneaux
       profile/                      /me card et le contenu de la carte
+      shop/                         /shop view, buy, sell et le catalogue interactif
+      player/                       /player inventory, use, gift
+      shop-admin/                   /shop-admin add, edit, remove, stock, give, take (admin)
     alerts/                       Publication des alertes de Phaéthon dans ALERT_CHANNEL_ID
     events/                       Un fichier par événement Discord (+ index.ts, la liste unique)
     invites/                      Lecture des invitations Discord (utilise discord.js)
@@ -187,6 +191,18 @@ Garde-fous en base (migration `0002_economy.sql`) : soldes entre 0 et 10¹² (`C
 
 Les données d'économie ne sont pas soumises à la purge de 30 jours (ce sont des comptes, pas de l'activité).
 
+## Boutique
+
+`domain/shop` : `ShopService` au-dessus d'un `ShopStore`. Un **article** (`shop_item`) a un type (`role`, `boost`, `object`, `consumable`), un prix (1 à 10⁹), un `effect` (JSON : rôle, boost d'argent, coffre, remise à zéro de `/economy work`, bouclier d'impôt) et des limites facultatives (stock du serveur, achats par membre, fenêtre de vente, prérequis : rôle, ancienneté, objet possédé). `shop_inventory` garde les objets et consommables ; un rôle ou un boost s'applique **à l'achat** (jamais dans l'inventaire : ni revendable ni transférable). Les catégories sont libres (`shop_category`). Supprimer un article l'**archive** : il quitte la vente, ceux qui le possèdent le gardent. Aucun achat n'est annoncé publiquement.
+
+- **Circuit fermé** : l'argent dépensé va à la réserve ; la revente (part réglable de 0 à 100 %), un coffre et un remboursement la débitent, jamais au-delà de son solde. Le bonus d'un boost est payé par la réserve **hors du budget de salaire** (il ne mange pas ce que les autres membres peuvent gagner) ; l'intérêt boosté reste sous le plafond de 25 % du trésor. Les boosts d'un même type ne se cumulent pas : la durée s'additionne et le plus fort multiplicateur est gardé, sous le plafond du serveur (`boost_max_percent`, 200 % par défaut). Le bouclier d'impôt exclut du prélèvement du dimanche (le membre compte quand même dans la médiane).
+- **Atomicité** : `ShopStore.run(guild, membre, clé, {at, itemIds, purchaseId}, planner)` lit et verrouille (verrou consultatif du membre → lignes d'articles → compte → caisses), appelle un **planificateur pur** (`planPurchase`, `planSell`, `planUse`, `planRefund` : état en entrée, écritures en sortie) puis écrit le compte, les caisses, le stock, l'inventaire, l'achat et les effets dans **une** transaction (`transactIn` côté PostgreSQL, `transactLoose` côté mémoire). L'idempotence passe par le grand livre : rejouée, une opération n'écrit rien (« Déjà traité »). Les deux stockages (mémoire et PostgreSQL) passent la même suite de tests.
+- **Rôles Discord** : un achat de rôle vérifie la hiérarchie **avant** de payer (`RoleGateway.check`), donne le rôle **après** le paiement et rembourse automatiquement (`planRefund`) si Discord refuse. Un rôle temporaire est enregistré dans `shop_role_grant` ; `expireShopRoles` (toutes les minutes, `app/background-jobs.ts`) le retire à l'échéance, y compris après un redémarrage. L'utilisation d'un consommable-rôle qui échoue rend l'objet.
+- **Effets sur l'économie** : `EconomyService` lit les boosts et le bouclier par l'interface `EconomyEffects` (que `ShopService` implémente) : l'économie ne connaît pas la boutique.
+- **Données** : `/me forget` efface inventaire, achats, boosts et rôles temporaires, **sans remboursement**. Les boosts expirés sont purgés (`purgeExpired`).
+- **Discord** : catalogue et inventaire interactifs (`components/shop.ts`, espace `sh` ; `components/inventory.ts`, espace `iv`), menus et boutons limités à leur auteur, saisie de quantité en modale (1 à 100), autocomplétion des articles (`Command.autocomplete`). Les commandes d'administration (`/shop-admin …`) journalisent dans `audit_event` (`shop.item.created|updated|archived`, `shop.stock`, `shop.give`, `shop.take`).
+- **Panneau** (page Shop, `0024_panel_shop.sql`) : `panel_shop` (réglages, catégories, articles avec ventes et nombre de détenteurs), `panel_shop_sales` (recettes sans les remboursements, un point par jour UTC, meilleures ventes, derniers achats), `panel_shop_members` / `panel_shop_member` (inventaires), et les écritures `panel_set_shop_settings`, `panel_set_shop_category`, `panel_set_shop_item`, `panel_set_shop_item_state`, `panel_set_shop_inventory`. Les bornes sont **revalidées en SQL** (mêmes que `shop-catalog.ts` et la migration 0023), chaque écriture est journalisée avec son auteur (`source: panel`). Le panneau n'a pas accès à Discord : il ne peut ni donner ni retirer un rôle, et ne met dans un inventaire que des objets et consommables de membres connus du serveur.
+
 ## Design des réponses (Components V2)
 
 Toute réponse du bot est un **message Components V2** : un `Container` à couleur d'accent qui contient texte, sections, galerie d'images, séparateurs et contrôles. Un message V2 n'accepte ni `content` ni embed (drapeau `IS_COMPONENTS_V2`, irréversible sur un message) ; tout passe donc par des composants. Les commandes décrivent le contenu ; le style est décidé à un seul endroit, `discord/ui/`.
@@ -230,7 +246,7 @@ Sécurité des contrôles : les droits sont **revérifiés à chaque clic** (jam
 
 ## Commandes et événements Discord
 
-`discord/commands/index.ts` est l'unique liste de commandes, rangées en **sections** : `/economy`, `/me`, `/info`, `/server`, `/phaethon`. Discord ne publie que ces 5 commandes de premier niveau ; chaque commande du code est une **sous-commande** (`/economy balance`). Un groupe (`CommandGroup`) donne son nom et sa description ; ses `commands` sont les sous-commandes. Le rôle minimal se règle **par sous-commande** (le routeur lit `interaction.options.getSubcommand()`), si bien qu'une section mêle sans problème membres et administrateurs. Discord limite une commande à 25 sous-commandes : `applicationCommands()` scinde seul un groupe plus grand en `/casino`, `/casino2`… sans rien changer d'autre. Ajouter une section = un groupe dans `groups`. `discord/events/index.ts` est la liste des événements. Une commande = `{ definition, requiredRole, execute }`, où `definition` est un `SlashCommandSubcommandBuilder` ; un événement = `{ name, once?, execute }`, créé avec `defineEvent` pour typer ses arguments. `discord/events/interaction-create.ts` contrôle le serveur puis le rôle (`domain/permissions`) avant d'exécuter la commande. Ajouter une commande ou un événement = un fichier + une ligne dans son index. Le bot n'a jamais besoin de la permission `Administrator`.
+`discord/commands/index.ts` est l'unique liste de commandes, rangées en **sections** : `/economy`, `/me`, `/info`, `/server`, `/phaethon`. Discord ne publie que ces 5 commandes de premier niveau ; chaque commande du code est une **sous-commande** (`/economy balance`). Un groupe (`CommandGroup`) donne son nom et sa description ; ses `commands` sont les sous-commandes. Le rôle minimal se règle **par sous-commande** (le routeur lit `interaction.options.getSubcommand()`), si bien qu'une section mêle sans problème membres et administrateurs. Discord limite une commande à 25 sous-commandes : `applicationCommands()` scinde seul un groupe plus grand en `/casino`, `/casino2`… sans rien changer d'autre. Ajouter une section = un groupe dans `groups` (la boutique en ajoute trois : `/shop`, `/player`, `/shop-admin`). `discord/events/index.ts` est la liste des événements. Une commande = `{ definition, requiredRole, execute }`, où `definition` est un `SlashCommandSubcommandBuilder` ; un événement = `{ name, once?, execute }`, créé avec `defineEvent` pour typer ses arguments. `discord/events/interaction-create.ts` contrôle le serveur puis le rôle (`domain/permissions`) avant d'exécuter la commande. Ajouter une commande ou un événement = un fichier + une ligne dans son index. Le bot n'a jamais besoin de la permission `Administrator`.
 
 Attention : `scripts/register-commands.ts` publie réellement les commandes sur le serveur configuré dès qu'il est exécuté ou importé.
 

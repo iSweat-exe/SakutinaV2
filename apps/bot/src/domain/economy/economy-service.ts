@@ -7,6 +7,7 @@ import type {
   TransferResult,
 } from "@/domain/economy/economy-store.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
+import { noEffects, type EconomyEffects } from "@/domain/economy/economy-effects.ts";
 import {
   ARRIVAL_ENDOWMENT,
   CASINO_DAILY_LOSS_PERCENT,
@@ -24,6 +25,7 @@ import {
   WORK_COOLDOWN_MS,
 } from "@/domain/economy/economy-rules.ts";
 import { planInterest } from "@/domain/economy/interest.ts";
+import { ledgerMutation, type AccountChanges } from "@/domain/economy/ledger.ts";
 import {
   applyMoves,
   casinoBetLimit,
@@ -60,6 +62,8 @@ export class EconomyService {
     private readonly store: EconomyStore,
     private readonly clock: Clock = () => new Date(),
     private readonly random: Random = Math.random,
+    /** Boosts et protections accordés par la boutique ; sans elle, aucun. */
+    private readonly effects: EconomyEffects = noEffects,
   ) {}
 
   async getAccount(guildId: string, memberId: string): Promise<Account> {
@@ -78,6 +82,7 @@ export class EconomyService {
   async work(guildId: string, memberId: string, idempotencyKey: string, budgetPermille: number): Promise<TransactionResult> {
     const now = this.clock();
     const permille = clampPermille(budgetPermille, SALARY_BUDGET_MAX_PERMILLE);
+    const boost = await this.effects.boostPercent(guildId, memberId, "work", now);
 
     return this.transact(
       guildId,
@@ -99,10 +104,14 @@ export class EconomyService {
           throw new EconomyError("salary_exhausted");
         }
 
-        return this.mutation(account, "earn", paid.amount, "work", idempotencyKey, now, {
-          wallet: account.wallet + paid.amount,
+        // Le bonus d'un boost est payé par la réserve, hors du budget des salaires : les autres membres n'y perdent rien.
+        const bonus = boostBonusFrom(paid.amount, boost, pools.reserve);
+        const total = paid.amount + bonus;
+
+        return this.mutation(account, "earn", total, "work", idempotencyKey, now, {
+          wallet: account.wallet + total,
           lastWorkAt: now,
-        }, { moves: [{ pool: "reserve", amount: -paid.amount, reason: "salary:work" }], salary: paid.salary });
+        }, { moves: salaryMoves("salary:work", "boost:work", paid.amount, bonus), salary: paid.salary });
       },
       { salaryDay: utcDay(now) },
     );
@@ -115,6 +124,7 @@ export class EconomyService {
   async daily(guildId: string, memberId: string, idempotencyKey: string, budgetPermille: number): Promise<TransactionResult> {
     const now = this.clock();
     const permille = clampPermille(budgetPermille, SALARY_BUDGET_MAX_PERMILLE);
+    const boost = await this.effects.boostPercent(guildId, memberId, "daily", now);
 
     return this.transact(
       guildId,
@@ -142,11 +152,14 @@ export class EconomyService {
           throw new EconomyError("salary_exhausted");
         }
 
-        return this.mutation(account, "earn", paid.amount, "daily", idempotencyKey, now, {
-          wallet: account.wallet + paid.amount,
+        const bonus = boostBonusFrom(paid.amount, boost, pools.reserve);
+        const total = paid.amount + bonus;
+
+        return this.mutation(account, "earn", total, "daily", idempotencyKey, now, {
+          wallet: account.wallet + total,
           lastDailyAt: now,
           dailyStreak: streak,
-        }, { moves: [{ pool: "reserve", amount: -paid.amount, reason: "salary:daily" }], salary: paid.salary });
+        }, { moves: salaryMoves("salary:daily", "boost:daily", paid.amount, bonus), salary: paid.salary });
       },
       { salaryDay: utcDay(now) },
     );
@@ -254,15 +267,17 @@ export class EconomyService {
    * Verse les intérêts de la banque du jour (UTC) à `permille` ‰ par jour, payés par la réserve. Une seule fois par
    * jour et par serveur : un second appel le même jour renvoie `null` sans rien changer.
    */
-  accrueInterest(guildId: string, permille: number): Promise<InterestRun | null> {
+  async accrueInterest(guildId: string, permille: number): Promise<InterestRun | null> {
     if (!Number.isInteger(permille) || permille < 1 || permille > INTEREST_MAX_PERMILLE) {
-      return Promise.resolve(null);
+      return null;
     }
 
     const now = this.clock();
+    // Les boosts d'intérêts : leur bonus est dans la part de chacun, sous la limite de 25 % de la réserve.
+    const boosts = await this.effects.boostsOf(guildId, "interest", now);
 
     return this.store.accrueInterest(guildId, utcDay(now), new Date(now.getTime() - 24 * 3_600_000), now, (candidates, reserve) =>
-      planInterest(candidates, permille, reserve),
+      planInterest(candidates, permille, reserve, boosts),
     );
   }
 
@@ -271,18 +286,20 @@ export class EconomyService {
    * comptes inactifs depuis 14 jours, au-delà du seuil), puis dividendes et impôt du casino. Une fois par semaine ;
    * `null` un autre jour ou si la semaine est déjà réglée.
    */
-  weekly(guildId: string, wealthPermille: number, idlePermille: number): Promise<WeeklyPlan | null> {
+  async weekly(guildId: string, wealthPermille: number, idlePermille: number): Promise<WeeklyPlan | null> {
     const now = this.clock();
     const week = weeklyRunDay(now);
 
     if (!week) {
-      return Promise.resolve(null);
+      return null;
     }
 
     const wealth = clampPermille(wealthPermille, WEALTH_TAX_MAX_PERMILLE);
     const idle = clampPermille(idlePermille, IDLE_TAX_MAX_PERMILLE);
+    // Les membres protégés par la boutique ne paient pas l'impôt sur la fortune cette semaine.
+    const shielded = await this.effects.shielded(guildId, now);
 
-    return this.store.weekly(guildId, week, now, (input) => planWeekly(input, wealth, idle, now));
+    return this.store.weekly(guildId, week, now, (input) => planWeekly(input, wealth, idle, now, shielded));
   }
 
   /** Caisses du serveur : réserve, casino, jackpot, actions. */
@@ -584,32 +601,26 @@ export class EconomyService {
     reason: string,
     idempotencyKey: string,
     now: Date,
-    changes: Partial<Pick<Account, "wallet" | "bank" | "lastWorkAt" | "lastDailyAt" | "dailyStreak" | "shares">>,
+    changes: AccountChanges,
     pools?: PoolChange,
   ) {
-    const next: Account = { ...account, ...changes };
-
-    if (next.wallet > MAX_BALANCE || next.bank > MAX_BALANCE) {
-      throw new EconomyError("balance_limit");
-    }
-
-    return {
-      account: next,
-      entry: {
-        id: crypto.randomUUID(),
-        guildId: account.guildId,
-        memberId: account.memberId,
-        kind,
-        amount,
-        walletAfter: next.wallet,
-        bankAfter: next.bank,
-        reason,
-        idempotencyKey,
-        createdAt: now,
-      },
-      ...(pools ? { pools } : {}),
-    };
+    return ledgerMutation(account, kind, amount, reason, idempotencyKey, now, changes, pools);
   }
+}
+
+/** Bonus d'un boost sur un salaire de `base`, sans dépasser ce qui reste dans la réserve une fois `base` versé. */
+function boostBonusFrom(base: number, percent: number, reserve: number): number {
+  return Math.max(Math.min(Math.floor((base * Math.max(percent - 100, 0)) / 100), reserve - base), 0);
+}
+
+/** Déplacements de la réserve pour un salaire : la part du budget, puis le bonus du boost s'il y en a un. */
+function salaryMoves(salaryReason: string, boostReason: string, base: number, bonus: number): PoolMove[] {
+  return bonus > 0
+    ? [
+        { pool: "reserve", amount: -base, reason: salaryReason },
+        { pool: "reserve", amount: -bonus, reason: boostReason },
+      ]
+    : [{ pool: "reserve", amount: -base, reason: salaryReason }];
 }
 
 /** Mise maximale que le casino couvre pour un jeu dont le pire gain net vaut `maxNet` fois la mise. */

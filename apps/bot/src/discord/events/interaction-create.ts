@@ -1,6 +1,7 @@
 import {
   Events,
   PermissionFlagsBits,
+  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type MessageComponentInteraction,
   type ModalSubmitInteraction,
@@ -23,6 +24,7 @@ import {
 } from "@/domain/permissions/permissions.ts";
 
 type GuildInteraction =
+  | AutocompleteInteraction
   | ChatInputCommandInteraction
   | MessageComponentInteraction
   | ModalSubmitInteraction;
@@ -85,6 +87,24 @@ async function handleCommand(
   await command.execute(interaction, context, { role });
 }
 
+/** Complétion automatique d'une option : mêmes contrôles que la commande, sans réponse d'erreur (on ne propose rien). */
+async function handleAutocomplete(context: HandlerContext, interaction: AutocompleteInteraction): Promise<void> {
+  const command = findCommand(interaction.commandName, interaction.options.getSubcommand(false));
+
+  if (!command?.autocomplete || !interaction.guildId) {
+    return;
+  }
+
+  const role = roleOf(interaction, await context.guildService.settings(interaction.guildId));
+
+  if (!hasRole(role, command.requiredRole)) {
+    await interaction.respond([]);
+    return;
+  }
+
+  await command.autocomplete(interaction, context, { role });
+}
+
 /**
  * Boutons, menus et modales : l'identifiant désigne l'espace de noms et le
  * propriétaire. Seul celui qui a lancé la commande peut utiliser ses contrôles.
@@ -122,6 +142,11 @@ export const interactionCreate = defineEvent({
     try {
       if (interaction.isChatInputCommand()) {
         await handleCommand(context, interaction);
+      } else if (interaction.isAutocomplete()) {
+        await handleAutocomplete(context, interaction).catch((error: unknown) => {
+          // Une complétion qui échoue ne montre rien : jamais de message d'erreur à l'utilisateur pendant qu'il tape.
+          logger.warn("Autocomplete failed", { error: error instanceof Error ? error.message : String(error) });
+        });
       } else if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
         await handleComponent(context, interaction);
       }

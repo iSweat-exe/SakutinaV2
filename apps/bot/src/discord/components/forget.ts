@@ -9,7 +9,7 @@ import { update } from "@/discord/ui/replies.ts";
 /** Confirmation de `/me forget` : seul « Effacer » supprime quoi que ce soit. */
 export const forgetComponents: ComponentHandler = {
   namespace: "fg",
-  async handle(interaction, { activityService, economyService, memberService, phaethonService }, id) {
+  async handle(interaction, { activityService, economyService, memberService, phaethonService, shopService }, id) {
     if (!interaction.isButton()) {
       return;
     }
@@ -25,6 +25,8 @@ export const forgetComponents: ComponentHandler = {
         await memberService.forget(guildId, interaction.user.id);
         // L'argent ne disparaît pas : le solde retourne à la réserve du serveur, les actions au serveur.
         await economyService.forget(guildId, interaction.user.id);
+        // Inventaire, achats, boosts et rôles temporaires de la boutique : effacés, sans remboursement.
+        await shopService.forget(guildId, interaction.user.id);
       }
       await update(interaction, buildForgetDone());
     } else if (id.action === "cancel") {
