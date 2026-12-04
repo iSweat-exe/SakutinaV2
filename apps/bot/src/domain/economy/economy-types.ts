@@ -10,6 +10,8 @@ export type Account = Readonly<{
   dailyStreak: number;
   /** Actions Casino détenues. */
   shares: number;
+  /** Actions Nasdaq détenues (cours réel de la bourse). */
+  nasdaqShares: number;
 }>;
 
 export type LedgerKind = "earn" | "spend" | "deposit" | "withdraw";
@@ -29,5 +31,5 @@ export type LedgerEntry = Readonly<{
 }>;
 
 export function emptyAccount(guildId: string, memberId: string): Account {
-  return { guildId, memberId, wallet: 0, bank: 0, lastWorkAt: null, lastDailyAt: null, dailyStreak: 0, shares: 0 };
+  return { guildId, memberId, wallet: 0, bank: 0, lastWorkAt: null, lastDailyAt: null, dailyStreak: 0, shares: 0, nasdaqShares: 0 };
 }

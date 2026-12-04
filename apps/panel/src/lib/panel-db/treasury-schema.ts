@@ -142,6 +142,8 @@ const MOVEMENTS: Readonly<Record<string, string>> = {
   casino_tax: "Casino profit share",
   "market:buy": "Shares sold to a member",
   "market:sell": "Shares bought back",
+  "market:nasdaq:buy": "Nasdaq shares sold to a member",
+  "market:nasdaq:sell": "Nasdaq shares bought back",
   forget: "Erased account returned",
 };
 

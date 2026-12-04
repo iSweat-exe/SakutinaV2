@@ -22,6 +22,8 @@ export const economyAccount = pgTable(
     lastDailyAt: timestamp("last_daily_at", { withTimezone: true }),
     dailyStreak: integer("daily_streak").notNull().default(0),
     casinoShares: bigint("casino_shares", { mode: "number" }).notNull().default(0),
+    /** Actions Nasdaq (cours réel) : colonne ajoutée par `0032_nasdaq.sql`. */
+    nasdaqShares: bigint("nasdaq_shares", { mode: "number" }).notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -158,3 +160,12 @@ export const interestRun = pgTable(
   },
   (table) => [primaryKey({ columns: [table.guildId, table.day] })],
 );
+
+/** Dernier cours lu d'un symbole de bourse (donnée publique de marché, commune à tous les serveurs). `0032_nasdaq.sql`. */
+export const marketQuote = pgTable("market_quote", {
+  symbol: text("symbol").primaryKey(),
+  priceCents: bigint("price_cents", { mode: "number" }).notNull(),
+  previousCloseCents: bigint("previous_close_cents", { mode: "number" }),
+  source: text("source").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+});

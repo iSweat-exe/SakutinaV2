@@ -4,6 +4,7 @@ import type { ActivityService } from "@/domain/activity/activity-service.ts";
 import type { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import type { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
+import type { QuoteService } from "@/domain/market/quote-service.ts";
 import type { EventBoard } from "@/domain/community/event-board.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
@@ -45,6 +46,8 @@ export type HandlerContext = Readonly<{
   /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
   cardRenderer: CardRenderer | null;
   economyService: EconomyService;
+  /** Cours de l'action Nasdaq : lu sur plusieurs sources gratuites, dernier cours gardé. */
+  quoteService: QuoteService;
   /** La boutique : catalogue, achats, inventaire des membres. */
   shopService: ShopService;
   /** Suggestions, vocaux temporaires et journal de messages : réglages (écrits par le panneau) et suivi. */

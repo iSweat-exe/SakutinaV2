@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (94)
+## Commandes Discord (97)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -26,6 +26,9 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/market view` | member | — | `apps/bot/src/discord/commands/market/view.ts` |
 | `/market buy` | member | count*: entier | `apps/bot/src/discord/commands/market/buy.ts` |
 | `/market sell` | member | count*: entier | `apps/bot/src/discord/commands/market/sell.ts` |
+| `/market nasdaq` | member | — | `apps/bot/src/discord/commands/market/nasdaq.ts` |
+| `/market nasdaq-buy` | member | count*: entier | `apps/bot/src/discord/commands/market/nasdaq.ts` |
+| `/market nasdaq-sell` | member | count*: entier | `apps/bot/src/discord/commands/market/nasdaq.ts` |
 | `/shop view` | member | — | `apps/bot/src/discord/commands/shop/view.ts` |
 | `/shop buy` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/buy.ts` |
 | `/shop sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/sell.ts` |
@@ -138,7 +141,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (31)
+## Migrations (32)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -175,8 +178,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0029_server_log.sql` | Journal du serveur : le journal de messages (0028) couvre désormais tout ce qui se passe sur le serveur, au choix précis. |
 | `0030_casino_games.sql` | Casino : trois nouveaux jeux à issue immédiate, réglés comme les autres depuis le panneau (ouvert ou fermé, mise maximale). |
 | `0031_random_events.sql` | Événements aléatoires du bot (pluie de pièces, pluie d'XP, défi de calcul, pendu) et points d'expérience. |
+| `0032_nasdaq.sql` | Action Nasdaq : une entreprise du marché dont le cours est lu sur la bourse (l'ETF QQQ, qui suit le Nasdaq-100), pas |
 
-## Tables (57)
+## Tables (58)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -290,6 +294,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - last_daily_at : timestamp with time zone, nullable
 - daily_streak : integer
 - casino_shares : bigint
+- nasdaq_shares : bigint
 
 ### `economy_ledger`
 
@@ -424,6 +429,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - low : bigint
 - close : bigint
 - volume : bigint
+
+### `market_quote`
+
+- **symbol** : text
+- price_cents : bigint
+- previous_close_cents : bigint, nullable
+- source : text
+- fetched_at : timestamp with time zone
 
 ### `marriage`
 
@@ -783,7 +796,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (52)
+## Fonctions du panneau (53)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -803,6 +816,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
+| `panel_nasdaq` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |

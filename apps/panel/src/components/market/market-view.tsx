@@ -5,11 +5,17 @@ import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { number, short } from "@/lib/format";
+import { number, short, timeAgo } from "@/lib/format";
 import type { Candle, Market, Period } from "@/lib/panel-db/market-schema";
+import { NASDAQ_TRADE_MAX_AGE_MS, nasdaqChange, type Nasdaq } from "@/lib/panel-db/nasdaq-schema";
 
 /** The Casino share: its price, what backs it, who holds it, and its candlestick chart. */
-export function MarketView({ market, candles }: Readonly<{ market: Market; candles: Readonly<Record<Period, ReadonlyArray<Candle>>> }>) {
+export function MarketView({
+  market,
+  candles,
+  nasdaq,
+  now,
+}: Readonly<{ market: Market; candles: Readonly<Record<Period, ReadonlyArray<Candle>>>; nasdaq: Nasdaq | null; now: number }>) {
   const unit = market.currencyName;
   const sold = market.shares - market.serverShares;
   const biggest = market.holders[0]?.shares ?? 1;
@@ -64,6 +70,49 @@ export function MarketView({ market, candles }: Readonly<{ market: Market; candl
           Every Sunday, 20% of the casino&apos;s weekly profit goes to shareholders and 30% to the reserve. Buying and selling costs 1%.
         </p>
       </Card>
+
+      {nasdaq ? <NasdaqCard nasdaq={nasdaq} unit={unit} now={now} /> : null}
     </>
+  );
+}
+
+/**
+ * The Nasdaq-100 share (ETF QQQ): a real quote read by the bot from free sources, not made by the players. Read-only:
+ * members trade it in Discord with /market nasdaq-buy and /market nasdaq-sell, the reserve is the counterparty.
+ */
+function NasdaqCard({ nasdaq, unit, now }: Readonly<{ nasdaq: Nasdaq; unit: string; now: number }>) {
+  const change = nasdaqChange(nasdaq);
+  const age = nasdaq.fetchedAt === null ? null : now - nasdaq.fetchedAt;
+  const read = nasdaq.fetchedAt === null ? "" : `Read ${timeAgo(new Date(nasdaq.fetchedAt), new Date(now)).replace("just now", "just now")}`;
+  const stale = age !== null && age > NASDAQ_TRADE_MAX_AGE_MS;
+
+  return (
+    <section aria-labelledby="h-nasdaq" className="flex flex-col gap-4">
+      <h2 id="h-nasdaq" className="m-0 text-base font-semibold text-white">
+        Nasdaq 100 share
+      </h2>
+      <StatGrid>
+        <StatCard
+          label="Share price"
+          value={nasdaq.priceCents === null ? "No quote yet" : (nasdaq.priceCents / 100).toFixed(2)}
+          sub={
+            nasdaq.priceCents === null
+              ? "The bot has not read the market yet"
+              : `${unit} per share (1 ${unit.replace(/s$/, "")} = 1 US dollar)${change === null ? "" : `, ${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}% on the day`}`
+          }
+        />
+        <StatCard
+          label="Source"
+          value={nasdaq.source ?? "None"}
+          sub={age === null ? "Yahoo, Nasdaq.com, then Stooq" : stale ? `${read}: trading is closed until a fresh quote` : read}
+        />
+        <StatCard label="Members holding" value={number(nasdaq.holders)} sub={`${number(nasdaq.sharesHeld)} ${nasdaq.symbol} shares in total`} />
+        <StatCard label="Reserve exposure" value={short(nasdaq.valueHeld)} sub="What the reserve would pay if every share were sold at this price" />
+      </StatGrid>
+      <p className="m-0 text-[12.5px] leading-snug text-muted">
+        The price is the Nasdaq-100 ETF ({nasdaq.symbol}). The server is the counterparty: money goes through the reserve, which never pays more than 2% of
+        its balance per sale. A member holds 50 shares at most; trading costs 1% and stops when the quote is older than 15 minutes.
+      </p>
+    </section>
   );
 }

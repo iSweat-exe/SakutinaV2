@@ -117,6 +117,18 @@ function refusal(error: EconomyError, currency: string) {
         title: errors.sharesTitle,
         description: errors.shares(error.details.shares ?? 0),
       });
+    case "market_closed":
+      return warningPanel({
+        category: "casino",
+        title: errors.marketClosedTitle,
+        description: errors.marketClosed,
+      });
+    case "holding_limit":
+      return errorPanel({
+        category: "economy",
+        title: errors.holdingLimitTitle,
+        description: errors.holdingLimit(error.details.max ?? 0),
+      });
   }
 }
 

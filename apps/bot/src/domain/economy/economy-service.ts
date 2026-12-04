@@ -20,11 +20,14 @@ import {
   JACKPOT_SHARE_PERCENT,
   MARKET_FEE_PERCENT,
   MAX_BALANCE,
+  NASDAQ_MAX_PAYOUT_PERCENT,
+  NASDAQ_MAX_SHARES,
   SALARY_BUDGET_MAX_PERMILLE,
   WEALTH_TAX_MAX_PERMILLE,
   WORK_COOLDOWN_MS,
 } from "@/domain/economy/economy-rules.ts";
 import { planInterest } from "@/domain/economy/interest.ts";
+import { purchaseCost, saleProceeds } from "@/domain/market/nasdaq.ts";
 import { ledgerMutation, type AccountChanges } from "@/domain/economy/ledger.ts";
 import {
   applyMoves,
@@ -434,6 +437,77 @@ export class EconomyService {
     return { ...result, shares: count, ...trade };
   }
 
+  /**
+   * Achète `count` actions Nasdaq au serveur au cours réel `priceCents` (en centièmes de pièce), arrondi au profit du
+   * serveur, plus 1 % de frais. L'argent va à la réserve. Un membre ne détient jamais plus de `NASDAQ_MAX_SHARES` actions :
+   * c'est ce qui borne ce que la réserve peut devoir si le cours monte.
+   */
+  async buyNasdaq(guildId: string, memberId: string, count: number, idempotencyKey: string, priceCents: number): Promise<ShareTrade> {
+    assertShares(count);
+    assertPrice(priceCents);
+    const now = this.clock();
+    let trade = { value: 0, fee: 0, priceCents };
+
+    const result = await this.transact(guildId, memberId, idempotencyKey, (account) => {
+      if (account.nasdaqShares + count > NASDAQ_MAX_SHARES) {
+        throw new EconomyError("holding_limit", { max: Math.max(NASDAQ_MAX_SHARES - account.nasdaqShares, 0) });
+      }
+
+      const { value, fee, cost } = purchaseCost(count, priceCents);
+
+      if (cost > account.wallet) {
+        throw new EconomyError("insufficient_funds", { available: account.wallet });
+      }
+
+      trade = { value, fee, priceCents };
+
+      return this.mutation(account, "spend", cost, `market:nasdaq:buy:${count}`, idempotencyKey, now, {
+        wallet: account.wallet - cost,
+        nasdaqShares: account.nasdaqShares + count,
+      }, { moves: [{ pool: "reserve", amount: cost, reason: "market:nasdaq:buy" }] });
+    });
+
+    return { ...result, shares: count, ...trade };
+  }
+
+  /**
+   * Vend `count` actions Nasdaq au serveur au cours réel, arrondi au profit du serveur, moins 1 % de frais. La réserve
+   * paie, jamais plus que `NASDAQ_MAX_PAYOUT_PERCENT` % de son solde en une vente : au-delà, `reserve_short` et rien ne
+   * change (on peut vendre moins, ou plus tard).
+   */
+  async sellNasdaq(guildId: string, memberId: string, count: number, idempotencyKey: string, priceCents: number): Promise<ShareTrade> {
+    assertShares(count);
+    assertPrice(priceCents);
+    const now = this.clock();
+    let trade = { value: 0, fee: 0, priceCents };
+
+    const result = await this.transact(guildId, memberId, idempotencyKey, (account, pools) => {
+      if (count > account.nasdaqShares) {
+        throw new EconomyError("shares_unavailable", { shares: account.nasdaqShares });
+      }
+
+      const { value, fee, proceeds } = saleProceeds(count, priceCents);
+      const payable = Math.floor((pools.reserve * NASDAQ_MAX_PAYOUT_PERCENT) / 100);
+
+      if (proceeds <= 0) {
+        throw new EconomyError("invalid_amount");
+      }
+
+      if (proceeds > payable) {
+        throw new EconomyError("reserve_short", { available: payable });
+      }
+
+      trade = { value, fee, priceCents };
+
+      return this.mutation(account, "earn", proceeds, `market:nasdaq:sell:${count}`, idempotencyKey, now, {
+        wallet: account.wallet + proceeds,
+        nasdaqShares: account.nasdaqShares - count,
+      }, { moves: [{ pool: "reserve", amount: -proceeds, reason: "market:nasdaq:sell" }] });
+    });
+
+    return { ...result, shares: count, ...trade };
+  }
+
   /** Mise maximale que le casino accepte maintenant pour un jeu dont le pire gain net vaut `maxNet` fois la mise. */
   async casinoBetCeiling(guildId: string, maxNet: number): Promise<Readonly<{ max: number; closedToday: boolean }>> {
     const pools = await this.store.pools(guildId, this.clock());
@@ -681,6 +755,12 @@ function assertCasinoCovers(pools: Pools, bet: number, maxNet: number): void {
 
 function assertAmount(amount: number): void {
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_BALANCE) {
+    throw new EconomyError("invalid_amount");
+  }
+}
+
+function assertPrice(priceCents: number): void {
+  if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {
     throw new EconomyError("invalid_amount");
   }
 }

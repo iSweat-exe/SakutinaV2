@@ -30,6 +30,7 @@ import { treasuryCommand } from "@/discord/commands/general/treasury.ts";
 import { unlockCommand } from "@/discord/commands/anti-raid/unlock.ts";
 import { userInfoCommand } from "@/discord/commands/general/userinfo.ts";
 import { buyCommand } from "@/discord/commands/market/buy.ts";
+import { nasdaqBuyCommand, nasdaqCommand, nasdaqSellCommand } from "@/discord/commands/market/nasdaq.ts";
 import { sellCommand } from "@/discord/commands/market/sell.ts";
 import { viewCommand } from "@/discord/commands/market/view.ts";
 import { banCommand } from "@/discord/commands/moderation/ban.ts";
@@ -98,7 +99,7 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "market",
     description: messages.groups.market,
-    commands: [viewCommand, buyCommand, sellCommand],
+    commands: [viewCommand, buyCommand, sellCommand, nasdaqCommand, nasdaqBuyCommand, nasdaqSellCommand],
   },
   {
     name: "shop",

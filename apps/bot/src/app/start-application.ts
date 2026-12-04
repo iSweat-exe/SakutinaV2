@@ -9,6 +9,8 @@ import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
 import { MessageCache } from "@/domain/community/message-cache.ts";
 import { CommunityService } from "@/domain/community/community-service.ts";
+import { QuoteService } from "@/domain/market/quote-service.ts";
+import { defaultQuoteSources } from "@/http/stock-sources.ts";
 import { EventBoard } from "@/domain/community/event-board.ts";
 import { createEventRunner } from "@/discord/community/random-events.ts";
 import { SocialService } from "@/domain/social/social-service.ts";
@@ -107,6 +109,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const communityService = new CommunityService(storage.communityStore);
   const messageCache = new MessageCache();
   const eventBoard = new EventBoard();
+  const quoteService = new QuoteService(defaultQuoteSources(), storage.quoteStore);
   const economyService = new EconomyService(
     storage.economyStore,
     () => new Date(),
@@ -138,6 +141,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     auditLog: storage.auditLog,
     cardRenderer: createCardRenderer(),
     economyService,
+    quoteService,
     shopService,
     socialService,
     communityService,
@@ -186,6 +190,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     expireShopRoles: () => shopService.expireRoles(),
     purgeShop: () => shopService.purgeExpired(),
     // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
+    // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).
+    refreshQuote: async () => void (await quoteService.refresh()),
     runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, guildIds: () => [...client.guilds.cache.keys()] }),
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),

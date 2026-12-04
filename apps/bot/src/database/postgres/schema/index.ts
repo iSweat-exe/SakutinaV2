@@ -9,6 +9,7 @@ export {
   guildTreasury,
   interestRun,
   marketCandle,
+  marketQuote,
   treasuryEntry,
 } from "./economy.ts";
 export { memberProfile } from "./member.ts";

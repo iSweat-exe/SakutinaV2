@@ -8,6 +8,7 @@ import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
+import { MemoryQuoteStore } from "@/database/in-memory/memory-quote-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
@@ -22,6 +23,7 @@ import { PostgresMemberStore } from "@/database/postgres/repositories/postgres-m
 import { PostgresEconomyStore } from "@/database/postgres/repositories/postgres-economy-store.ts";
 import { PostgresShopStore } from "@/database/postgres/repositories/postgres-shop-store.ts";
 import { PostgresCommunityStore } from "@/database/postgres/repositories/postgres-community-store.ts";
+import { PostgresQuoteStore } from "@/database/postgres/repositories/postgres-quote-store.ts";
 import { PostgresSocialStore } from "@/database/postgres/repositories/postgres-social-store.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
 import { PostgresSanctionStore } from "@/database/postgres/repositories/postgres-sanction-store.ts";
@@ -31,6 +33,7 @@ import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { EconomyStore } from "@/domain/economy/economy-store.ts";
 import type { ShopStore } from "@/domain/shop/shop-store.ts";
 import type { CommunityStore } from "@/domain/community/community-store.ts";
+import type { QuoteStore } from "@/domain/market/nasdaq.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { SanctionStore } from "@/domain/moderation/sanction-store.ts";
@@ -44,6 +47,8 @@ export type Storage = Readonly<{
   activityStore: ActivityStore;
   auditLog: AuditLog;
   communityStore: CommunityStore;
+  /** Dernier cours lu de l'action Nasdaq. */
+  quoteStore: QuoteStore;
   economyStore: EconomyStore;
   guildStore: GuildStore;
   shopStore: ShopStore;
@@ -71,6 +76,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       activityStore: new MemoryActivityStore(),
       auditLog: new MemoryAuditLog(),
       communityStore: new MemoryCommunityStore(),
+      quoteStore: new MemoryQuoteStore(),
       economyStore,
       shopStore: new MemoryShopStore(economyStore),
       socialStore: new MemorySocialStore(),
@@ -92,6 +98,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     activityStore: new PostgresActivityStore(postgres.db),
     auditLog: new PostgresAuditLog(postgres.db),
     communityStore: new PostgresCommunityStore(postgres.db),
+    quoteStore: new PostgresQuoteStore(postgres.db),
     economyStore: new PostgresEconomyStore(postgres.db),
     shopStore: new PostgresShopStore(postgres.db),
     socialStore: new PostgresSocialStore(postgres.db),

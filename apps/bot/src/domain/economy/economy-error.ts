@@ -13,7 +13,11 @@ export type EconomyErrorCode =
   /** Le casino ne peut pas couvrir la partie (compte trop bas, ou perte maximale du jour atteinte). */
   | "casino_limit"
   /** Pas assez d'actions à acheter (serveur) ou à vendre (membre). */
-  | "shares_unavailable";
+  | "shares_unavailable"
+  /** Le cours de la bourse n'est pas disponible ou trop ancien : aucun échange. */
+  | "market_closed"
+  /** Détenir plus d'actions Nasdaq que la limite par membre. */
+  | "holding_limit";
 
 /** Refus métier attendu (pas un bug) : rien n'est écrit quand elle est levée. */
 export class EconomyError extends Error {

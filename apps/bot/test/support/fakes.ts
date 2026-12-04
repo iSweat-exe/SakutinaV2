@@ -15,6 +15,9 @@ import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
 import { MessageCache } from "@/domain/community/message-cache.ts";
 import { CommunityService } from "@/domain/community/community-service.ts";
+import { MemoryQuoteStore } from "@/database/in-memory/memory-quote-store.ts";
+import { QuoteService } from "@/domain/market/quote-service.ts";
+import type { SourceQuote } from "@/domain/market/nasdaq.ts";
 import { EventBoard } from "@/domain/community/event-board.ts";
 import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
@@ -111,6 +114,12 @@ export function createContext() {
   const guildService = new GuildService(guildStore);
   const casinoService = new CasinoService(economyService, () => rng.next(), async (guildId) => (await guildService.settings(guildId)).casino);
   const sanctionStore = new MemorySanctionStore();
+  /** La bourse : les tests fixent `quotes.next` (`null` = toutes les sources en panne) ; 441,90 $ par défaut. */
+  const quotes = { next: { priceCents: 44_190, previousCloseCents: 43_750, source: "test" } as SourceQuote | null, reads: 0 };
+  const quoteService = new QuoteService(
+    [{ name: "test", fetch: async () => (quotes.reads++, quotes.next) }],
+    new MemoryQuoteStore(),
+  );
   const eventBoard = new EventBoard(() => 0.5);
   const context = {
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
@@ -122,6 +131,7 @@ export function createContext() {
     activityService,
     memberService,
     economyService,
+    quoteService,
     shopService,
     socialService,
     communityService,
@@ -138,7 +148,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, eventBoard, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, eventBoard, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };
