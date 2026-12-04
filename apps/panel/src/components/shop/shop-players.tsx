@@ -9,16 +9,7 @@ import { Tag } from "@/components/ui/tag";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
 import { SHOP_LIMITS, type Shop, type ShopMember, type ShopMemberHit } from "@/lib/panel-db/shop-schema";
-import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, Field, KIND_LABELS, NoticeLine, TARGET_LABELS, multiplier, useShopAction } from "./shop-ui";
-
-const EFFECT_LABELS: Record<string, string> = {
-  boost_work: `Boost on ${TARGET_LABELS.work}`,
-  boost_daily: `Boost on ${TARGET_LABELS.daily}`,
-  boost_interest: `Boost on ${TARGET_LABELS.interest}`,
-  tax_shield: "Tax shield",
-};
-
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, EFFECT_LABELS, Field, KIND_LABELS, NoticeLine, multiplier, useShopAction, when } from "./shop-ui";
 
 /** One member's inventory with give / take, every change being logged with its author. */
 function Inventory({ guildId, shop, member, onMember }: Readonly<{ guildId: string; shop: Shop; member: ShopMember; onMember: (member: ShopMember) => void }>) {

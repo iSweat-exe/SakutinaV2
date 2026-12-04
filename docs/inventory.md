@@ -26,7 +26,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/shop view` | member | — | `apps/bot/src/discord/commands/shop/view.ts` |
 | `/shop buy` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/buy.ts` |
 | `/shop sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop/sell.ts` |
-| `/player inventory` | member | — | `apps/bot/src/discord/commands/player/inventory.ts` |
+| `/player inventory` | member | member: membre | `apps/bot/src/discord/commands/player/inventory.ts` |
 | `/player use` | member | item*: texte | `apps/bot/src/discord/commands/player/use.ts` |
 | `/player gift` | member | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/player/gift.ts` |
 | `/interact hug` | member | member: membre | `apps/bot/src/discord/commands/interact/interact.ts` |

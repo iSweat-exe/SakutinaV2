@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { searchMembers } from "@/app/servers/[guildId]/profiling/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";
+import { MemberInventory } from "@/components/profiling/member-inventory";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
@@ -79,7 +80,7 @@ function MessagesPerDay({ name, days }: Readonly<{ name: string; days: ReadonlyA
   );
 }
 
-function MemberProfileCard({ member, now }: Readonly<{ member: MemberProfile; now: Date }>) {
+function MemberProfileCard({ guildId, member, now }: Readonly<{ guildId: string; member: MemberProfile; now: Date }>) {
   const name = nameOf(member);
   const avatar = memberAvatarUrl(member.memberId, member.avatar)?.replace("size=64", "size=128") ?? null;
   const week = member.days.reduce((sum, d) => sum + d.messages, 0);
@@ -137,6 +138,8 @@ function MemberProfileCard({ member, now }: Readonly<{ member: MemberProfile; no
         </div>
         <MessagesPerDay name={name} days={member.days} />
       </div>
+
+      <MemberInventory key={member.memberId} guildId={guildId} memberId={member.memberId} />
     </>
   );
 }
@@ -267,7 +270,7 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
 
         <Card labelledBy="h-prof" className="flex-[3_1_520px] scroll-mt-20 gap-5 px-[22px] pt-5 pb-[22px]" id="profile">
           {current ? (
-            <MemberProfileCard member={current} now={now} />
+            <MemberProfileCard guildId={guildId} member={current} now={now} />
           ) : (
             <p id="h-prof" className="m-0 py-10 text-center text-sm text-muted">
               Select a member to see their profile.

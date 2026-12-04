@@ -27,6 +27,18 @@ export function formatSeconds(seconds: number): string {
 }
 
 /** "×1.5" for a percent of 150. */
+/** What an active effect of a member's inventory is called (`member_effect.kind`). */
+export const EFFECT_LABELS: Record<string, string> = {
+  boost_work: `Boost on ${TARGET_LABELS.work}`,
+  boost_daily: `Boost on ${TARGET_LABELS.daily}`,
+  boost_interest: `Boost on ${TARGET_LABELS.interest}`,
+  tax_shield: "Tax shield",
+};
+
+/** "Mar 4, 18:30 UTC". */
+export const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+
 export const multiplier = (percent: number) => `×${(percent / 100).toFixed(2).replace(/0$/, "").replace(/\.0$/, "")}`;
 
 /** One line saying what an item does. */
