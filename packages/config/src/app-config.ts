@@ -20,6 +20,13 @@ export type AppConfig = Readonly<{
    * dans le portail développeur Discord : sans elle, la connexion est refusée.
    */
   trackPresence: boolean;
+  /**
+   * Publie les slash commands auprès de Discord au démarrage, seulement si elles ont changé. Activé par défaut ;
+   * `REGISTER_COMMANDS_ON_START=false` le coupe (il reste `bun run commands:register`).
+   */
+  registerCommandsOnStart: boolean;
+  /** Commit déployé (variable fournie par Render), affiché avec la version dans la bio du bot. */
+  gitCommit: string | null;
   /** Chaîne PostgreSQL ; absente seulement hors production (stockage mémoire). */
   databaseUrl: string | null;
   port: number;
@@ -87,6 +94,10 @@ function readOptionalId(environment: NodeJS.ProcessEnv, name: string): string | 
   return value;
 }
 
+function readFlagOnByDefault(environment: NodeJS.ProcessEnv, name: string): boolean {
+  return !["0", "false", "no", "off"].includes(environment[name]?.trim().toLowerCase() ?? "");
+}
+
 function readFlag(environment: NodeJS.ProcessEnv, name: string): boolean {
   return ["1", "true", "yes", "on"].includes(environment[name]?.trim().toLowerCase() ?? "");
 }
@@ -111,6 +122,8 @@ export function readAppConfig(
     moderatorRoleIds: readIdList(environment, "MODERATOR_ROLE_IDS"),
     alertChannelId: readOptionalId(environment, "ALERT_CHANNEL_ID"),
     trackPresence: readFlag(environment, "TRACK_PRESENCE"),
+    registerCommandsOnStart: readFlagOnByDefault(environment, "REGISTER_COMMANDS_ON_START"),
+    gitCommit: optionalValue(environment, "RENDER_GIT_COMMIT"),
     databaseUrl,
     port: readPort(environment),
     environment: nodeEnvironment,

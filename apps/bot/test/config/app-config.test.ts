@@ -17,6 +17,7 @@ test("accepte le port Render et le serveur historique", () => {
     databaseUrl: null,
     alertChannelId: null,
     trackPresence: false,
+    registerCommandsOnStart: true,
     adminRoleIds: [],
     moderatorRoleIds: [],
   });
@@ -72,4 +73,13 @@ test("multi-serveur : le serveur historique est facultatif, mais doit être un i
   expect(() => readAppConfig({ DISCORD_TOKEN: "token", DISCORD_PRIMARY_GUILD_ID: "abc" })).toThrow(
     "DISCORD_PRIMARY_GUILD_ID",
   );
+});
+
+test("la publication des commandes au démarrage est active par défaut et se coupe", () => {
+  expect(readAppConfig({ ...base }).registerCommandsOnStart).toBe(true);
+  expect(readAppConfig({ ...base, REGISTER_COMMANDS_ON_START: "true" }).registerCommandsOnStart).toBe(true);
+
+  for (const off of ["false", "0", "no", "OFF"]) {
+    expect(readAppConfig({ ...base, REGISTER_COMMANDS_ON_START: off }).registerCommandsOnStart).toBe(false);
+  }
 });

@@ -149,7 +149,7 @@ export function planCommand(o: CommandOptions, paths: Paths = path): Generated {
     next: [
       `Écrire le comportement dans ${file.replace(`${paths.root}`, "").replace(/^\//, "")} (options : .addStringOption(...) sur le SlashCommandSubcommandBuilder).`,
       "Mettre à jour les nombres de commandes cités dans README.md (tableau) et Tasks.md si vous les maintenez.",
-      "Republier les commandes sur Discord : bun run commands:register (remplace les anciennes ; à faire une fois le code déployé).",
+      "Rien à publier à la main : le bot republie ses commandes au démarrage quand elles ont changé (sauf REGISTER_COMMANDS_ON_START=false).",
     ],
   };
 }

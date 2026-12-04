@@ -33,7 +33,7 @@ INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('<id du serveur>', 
 
 **Verrou sur `main`** — GitHub : *Settings > Branches > Add rule* sur `main`, cocher *Require a pull request* et *Require status checks* (`bot`, `native`, `docker`, `panel`, `tools`). Sans cela, un push direct peut encore partir en production.
 
-Les migrations de la base s'appliquent seules au démarrage du bot ; les commandes Discord, elles, doivent être republiées à la main (`bun run commands:register`) quand leur définition change.
+Les migrations de la base s'appliquent seules au démarrage du bot ; les commandes Discord aussi : au démarrage, le bot compare ses commandes à celles de Discord et ne les republie que si elles ont changé (`REGISTER_COMMANDS_ON_START=false` pour couper). `bun run commands:register` reste là pour forcer une publication à la main.
 
 ## Outils de développement
 
@@ -69,7 +69,7 @@ Le rôle se règle par sous-commande. Discord limite une commande à 25 sous-com
 
 Modération : permissions Discord à donner au bot (sans `Administrator`) : *Moderate Members* (timeout), *Kick Members*, *Ban Members*, *Manage Messages* (purge). Le bot refuse toute sanction contre soi-même, le propriétaire, un rôle égal ou supérieur, ou un membre que son propre rôle ne domine pas. Chaque action (réussie, refusée ou échouée) est journalisée dans `audit_event` avec l'auteur, la cible, le motif et le résultat.
 
-Pour (re)publier les commandes sur le serveur pilote, renseigner `DISCORD_APPLICATION_ID` dans `apps/bot/.env`, puis :
+Pour (re)publier les commandes à la main (le bot le fait déjà seul au démarrage), renseigner `DISCORD_APPLICATION_ID` dans `apps/bot/.env`, puis :
 
 ```bash
 bun run commands:register
