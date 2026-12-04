@@ -241,6 +241,7 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     [guildId],
   );
   await seedShop(client, guildId);
+  await seedSocial(client, guildId);
   await seedAntiRaid(client, guildId, now);
 }
 
@@ -464,4 +465,19 @@ async function seedShop(client: PGlite, guildId: string): Promise<void> {
     await client.query("INSERT INTO shop_inventory (guild_id, member_id, item_id, quantity) VALUES ($1, $2, $3, $4)", [guildId, member, itemIds[index], quantity]);
   }
   await client.query("INSERT INTO member_effect (guild_id, member_id, kind, percent, expires_at) VALUES ($1, $2, 'boost_work', 150, $3)", [guildId, memberId(0), new Date(now + 5 * hour)]);
+}
+
+/** Social : quelques compteurs d'interactions, un GIF du serveur et une action fermée. Aucun mariage : il est global. */
+async function seedSocial(client: PGlite, guildId: string): Promise<void> {
+  const counts = [
+    [0, "hug", 14], [0, "pat", 6], [0, "kiss", 2],
+    [1, "hug", 9], [1, "cuddle", 4],
+    [2, "pat", 7], [2, "highfive", 3],
+    [3, "bite", 1],
+  ] as const;
+  for (const [member, action, count] of counts) {
+    await client.query("INSERT INTO social_count (guild_id, member_id, action, count) VALUES ($1, $2, $3, $4)", [guildId, memberId(member), action, count]);
+  }
+  await client.query("INSERT INTO social_gif (id, guild_id, action, url) VALUES (gen_random_uuid(), $1, 'hug', 'https://media.example.com/server-hug.gif')", [guildId]);
+  await client.query("INSERT INTO social_action (guild_id, action, enabled) VALUES ($1, 'bite', false)", [guildId]);
 }

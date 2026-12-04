@@ -29,6 +29,12 @@ describe("contenu de la carte", () => {
     });
   });
 
+  test("ajoute le conjoint comme cinquième statistique quand le membre est marié", () => {
+    expect(buildProfileCardInput({ ...data, partnerName: "Aiko" }).stats.at(-1)).toEqual({ label: "Partenaire", value: "Aiko" });
+    expect(buildProfileCardInput({ ...data, partnerName: "Aiko" }).stats).toHaveLength(5);
+    expect(buildProfileCardInput({ ...data, partnerName: null }).stats).toHaveLength(4);
+  });
+
   test("omet l'avatar et le sous-titre quand ils manquent", () => {
     const input = buildProfileCardInput({ ...data, guildName: "" });
 

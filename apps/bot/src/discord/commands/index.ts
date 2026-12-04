@@ -57,6 +57,10 @@ import { editItemCommand } from "@/discord/commands/shop-admin/edit.ts";
 import { giveCommand, takeCommand } from "@/discord/commands/shop-admin/give.ts";
 import { removeItemCommand } from "@/discord/commands/shop-admin/remove.ts";
 import { stockCommand } from "@/discord/commands/shop-admin/stock.ts";
+import { interactCommands } from "@/discord/commands/interact/interact.ts";
+import { divorceCommand } from "@/discord/commands/marry/divorce.ts";
+import { proposeCommand } from "@/discord/commands/marry/propose.ts";
+import { statusCommand } from "@/discord/commands/marry/status.ts";
 import { messages } from "@/discord/messages.ts";
 
 /** Limite de Discord : sous-commandes par commande. */
@@ -91,6 +95,16 @@ export const groups: readonly CommandGroup[] = [
     name: "player",
     description: messages.groups.player,
     commands: [inventoryCommand, useCommand, giftCommand],
+  },
+  {
+    name: "interact",
+    description: messages.groups.interact,
+    commands: interactCommands,
+  },
+  {
+    name: "marry",
+    description: messages.groups.marry,
+    commands: [proposeCommand, divorceCommand, statusCommand],
   },
   {
     name: "shop-admin",

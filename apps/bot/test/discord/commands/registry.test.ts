@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { ROLES } from "@/domain/permissions/permissions.ts";
+import { SOCIAL_ACTIONS } from "@/domain/social/social-types.ts";
 import type { Command, CommandGroup } from "@/discord/commands/command.ts";
 import {
   MAX_SUBCOMMANDS,
@@ -15,13 +16,15 @@ import {
 
 const ApplicationCommandOptionSubcommand = 1;
 
-test("les commandes sont rangées par section : 11 commandes de premier niveau au lieu de 55", () => {
+test("les commandes sont rangées par section : 13 commandes de premier niveau au lieu de 82", () => {
   expect(groups.map((group) => [group.name, group.commands.map((command) => command.definition.name)])).toEqual([
     ["economy", ["balance", "work", "daily", "deposit", "withdraw", "history", "pay"]],
     ["casino", ["slots", "blackjack", "roulette", "coinflip"]],
     ["market", ["view", "buy", "sell"]],
     ["shop", ["view", "buy", "sell"]],
     ["player", ["inventory", "use", "gift"]],
+    ["interact", [...SOCIAL_ACTIONS]],
+    ["marry", ["propose", "divorce", "status"]],
     ["shop-admin", ["add", "edit", "remove", "stock", "give", "take"]],
     ["me", ["stats", "card", "forget"]],
     ["info", ["user", "avatar", "ping"]],
@@ -35,6 +38,8 @@ test("les commandes sont rangées par section : 11 commandes de premier niveau a
     "market",
     "shop",
     "player",
+    "interact",
+    "marry",
     "shop-admin",
     "me",
     "info",
@@ -42,7 +47,7 @@ test("les commandes sont rangées par section : 11 commandes de premier niveau a
     "mod",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(55);
+  expect(commands).toHaveLength(82);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {

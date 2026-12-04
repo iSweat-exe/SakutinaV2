@@ -23,6 +23,7 @@ apps/bot/src/
     cards/                        Interface CardRenderer (le dessin est fait ailleurs)
     economy/                      Comptes, grand livre, règles (/economy work, dépôt, retrait, dépense)
     shop/                         Boutique : catalogue, achats, inventaire, effets, planificateurs purs (voir « Boutique »)
+    social/                       Interactions, mariage, GIF : actions, service, effets du mariage (voir « Social »)
     health/                       Instantané de santé du bot
     insights/                     Étiquettes explicables (actif, inactif, bavard…) et leurs seuils
     invites/                      Attribution d'une arrivée à une invitation
@@ -49,6 +50,8 @@ apps/bot/src/
       shop/                         /shop view, buy, sell et le catalogue interactif
       player/                       /player inventory, use, gift
       shop-admin/                   /shop-admin add, edit, remove, stock, give, take (admin)
+      interact/                     /interact <action> (24 actions) et le bouton « rendre »
+      marry/                        /marry propose, divorce, status
     alerts/                       Publication des alertes de Phaéthon dans ALERT_CHANNEL_ID
     commands/publish.ts           Publication des slash commands : au démarrage seulement si elles ont changé (comparées à celles de Discord)
     status/                       Profil du bot : statut « en ligne » / « Regarde … » (phrase changeante, 5 min, textes dans messages.ts) et ligne « Version x.y.z » en fin de bio (version de apps/bot/package.json + commit Render)
@@ -204,6 +207,17 @@ Les données d'économie ne sont pas soumises à la purge de 30 jours (ce sont d
 - **Données** : `/me forget` efface inventaire, achats, boosts et rôles temporaires, **sans remboursement**. Les boosts expirés sont purgés (`purgeExpired`).
 - **Discord** : catalogue et inventaire interactifs (`components/shop.ts`, espace `sh` ; `components/inventory.ts`, espace `iv`), menus et boutons limités à leur auteur, saisie de quantité en modale (1 à 100), autocomplétion des articles (`Command.autocomplete`). Les commandes d'administration (`/shop-admin …`) journalisent dans `audit_event` (`shop.item.created|updated|archived`, `shop.stock`, `shop.give`, `shop.take`).
 - **Panneau** (page Shop, `0024_panel_shop.sql`) : `panel_shop` (réglages, catégories, articles avec ventes et nombre de détenteurs), `panel_shop_sales` (recettes sans les remboursements, un point par jour UTC, meilleures ventes, derniers achats), `panel_shop_members` / `panel_shop_member` (inventaires), et les écritures `panel_set_shop_settings`, `panel_set_shop_category`, `panel_set_shop_item`, `panel_set_shop_item_state`, `panel_set_shop_inventory`. Les bornes sont **revalidées en SQL** (mêmes que `shop-catalog.ts` et la migration 0023), chaque écriture est journalisée avec son auteur (`source: panel`). Le panneau n'a pas accès à Discord : il ne peut ni donner ni retirer un rôle, et ne met dans un inventaire que des objets et consommables de membres connus du serveur.
+
+## Social
+
+`domain/social` : `SocialService` au-dessus d'un `SocialStore`. Trois choses : les **interactions** (`/interact <action>`, 24 actions : câlin, bisou, tape…, avec ou sans cible), le **mariage** (`/marry propose|divorce|status`) et les **GIF**.
+
+- **Actions** : la liste vit dans `domain/social/social-types.ts` (`SOCIAL_ACTIONS`) et dans la fonction SQL `social_actions()`. Sans réglage, une action est ouverte ; un administrateur la coupe depuis le panneau (`social_action`), ou coupe tout le module / le mariage (`social_settings`). `social_count` retient « combien de fois ce membre a reçu cette action sur ce serveur » : un compteur de jeu, conservé **jusqu'à une remise à zéro (panneau) ou `/me forget`**, sans lien avec la purge de 30 jours. Aucun message n'est jamais conservé. Pas de limite de salon ni de délai d'attente.
+- **GIF** : l'image vient de nekos.best (`shared/nekos-best.ts`, délai de 3 s, https seulement) et/ou des GIF du serveur (`social_gif`, https, 300 caractères, 10 par action). Avec des GIF du serveur, le choix est une pièce à pile ou face, ou 100 % GIF du serveur si `custom_gifs_only` ; sans réponse du fournisseur et sans GIF du serveur, une petite liste de secours est utilisée. Une interaction n'échoue donc jamais faute de GIF.
+- **Mariage global** : c'est la **seule donnée du bot qui n'est pas rangée par `guild_id`** (un partenaire, valable sur tous les serveurs ; `marriage`, `marriage_member`). Personne ne peut le dissoudre sauf les deux époux (`/marry divorce`, jamais bloqué, même module coupé) ; le panneau ne le lit ni ne le modifie. `marriage_member.member_id` est unique et l'écriture se fait dans une transaction : deux demandes qui se croisent ne produisent qu'un mariage. `/me forget` le supprime. Un serveur peut couper `/marry` chez lui sans toucher aux mariages existants.
+- **Circuit fermé** : le bonus quotidien de +10 % pour un membre marié est une source d'effets supplémentaire (`MarriageEffects`) combinée à celle de la boutique par `combineEffects` (les pourcentages en plus s'additionnent) ; il est payé par la réserve du serveur comme un boost de boutique, jamais créé. Il est ignoré là où le mariage est coupé.
+- **Discord** : les boutons « rendre » (`components/interact.ts`, espace `ia`) et accepter/refuser (`components/marry.ts`, espace `mr`) sont réservés à la **cible** ; l'acteur, l'action et l'heure sont dans l'identifiant et l'expiration se calcule à la lecture (10 min pour une interaction, 5 min pour une demande). Un bot ne peut pas être ciblé. `/me card` affiche le partenaire.
+- **Panneau** (page Social, `0026_panel_social.sql`) : `panel_social` (réglages, compteurs reçus et GIF par action), `panel_social_members` (compteurs par membre), et les écritures `panel_set_social_settings`, `panel_set_social_action`, `panel_set_social_gif`, `panel_reset_social_counts` (tout le serveur, un membre ou une action). Valeurs revalidées en SQL, écritures journalisées avec leur auteur. Aucune de ces fonctions ne touche aux tables du mariage.
 
 ## Design des réponses (Components V2)
 

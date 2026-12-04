@@ -11,7 +11,12 @@ import { MemoryAuditLog } from "@/database/in-memory/memory-audit-log.ts";
 import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
+import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
+import { combineEffects } from "@/domain/economy/economy-effects.ts";
+import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
+import { SocialService } from "@/domain/social/social-service.ts";
+import type { Gif, GifProvider } from "@/domain/social/social-types.ts";
 import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
@@ -70,7 +75,19 @@ export function createContext() {
     },
   };
   const shopService = new ShopService(new MemoryShopStore(economyStore), gateway);
-  const economyService = new EconomyService(economyStore, () => new Date(), Math.random, shopService);
+  const socialStore = new MemorySocialStore();
+  /** Le fournisseur de GIF : les tests fixent `gifs.next` (`null` = nekos.best injoignable) et lisent `gifs.asked`. */
+  const gifs = { next: { url: "https://nekos.example/hug.gif", animeName: "Test Anime" } as Gif | null, asked: [] as string[] };
+  const gifProvider: GifProvider = {
+    random: async (action) => {
+      gifs.asked.push(action);
+
+      return gifs.next;
+    },
+  };
+  /** `random` fixe : 0 → les GIF du serveur d'abord, premier de la liste. */
+  const socialService = new SocialService(socialStore, gifProvider, () => 0);
+  const economyService = new EconomyService(economyStore, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(socialStore)));
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
   const memberService = new MemberService(members);
   const phaethonTracker = new PhaethonTracker();
@@ -99,6 +116,7 @@ export function createContext() {
     memberService,
     economyService,
     shopService,
+    socialService,
     phaethonTracker,
     phaethonService,
     moderationService,
@@ -110,7 +128,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };
@@ -148,6 +166,13 @@ function base(options: { id?: string; as?: FakeUser }) {
     showModal: async (modal: unknown) => {
       calls.modals.push(modal);
     },
+    /** Comme chez Discord : après `deferReply` ou `deferUpdate`, la réponse passe par `editReply`. */
+    deferReply: async function (this: { deferred: boolean }) {
+      this.deferred = true;
+    },
+    deferUpdate: async function (this: { deferred: boolean }) {
+      this.deferred = true;
+    },
   };
 
   return { calls, common };
@@ -170,6 +195,7 @@ export function commandInteraction(options: {
     guild: options.guild,
     guildId: GUILD,
     channel: options.channel,
+    inCachedGuild: () => false,
     client: { ...common.client, user: { id: "bot" } },
     options: {
       getString: (name: string, required?: boolean) => {

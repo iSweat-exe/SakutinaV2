@@ -19,6 +19,8 @@ type RespondOptions = Readonly<{
   /** Visible uniquement par l'auteur de la commande. */
   ephemeral?: boolean;
   files?: readonly AttachmentBuilder[];
+  /** Les seuls membres que le message peut notifier ; sans cette option, les mentions du texte notifient. */
+  mentions?: readonly string[];
 }>;
 
 /**
@@ -28,20 +30,21 @@ type RespondOptions = Readonly<{
 export async function respond(
   interaction: Repliable,
   panel: Panel,
-  { ephemeral = false, files = [] }: RespondOptions = {},
+  { ephemeral = false, files = [], mentions }: RespondOptions = {},
 ): Promise<void> {
   const components = [...panel.components];
   const attachments = [...files];
+  const allowedMentions = mentions ? { allowedMentions: { users: [...mentions] } } : {};
 
   if (interaction.deferred) {
     // Le caractère privé d'une réponse différée est fixé au moment de `deferReply`.
-    await interaction.editReply({ components, flags: MessageFlags.IsComponentsV2, files: attachments });
+    await interaction.editReply({ components, flags: MessageFlags.IsComponentsV2, files: attachments, ...allowedMentions });
     return;
   }
 
   const payload = ephemeral
-    ? { components, files: attachments, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral }
-    : { components, files: attachments, flags: MessageFlags.IsComponentsV2 };
+    ? { components, files: attachments, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral, ...allowedMentions }
+    : { components, files: attachments, flags: MessageFlags.IsComponentsV2, ...allowedMentions };
 
   if (interaction.replied) {
     await interaction.followUp(payload);
@@ -64,6 +67,11 @@ export function respondPrivately(
   panel: Panel,
 ): Promise<void> {
   return respond(interaction, panel, { ephemeral: true });
+}
+
+/** Accuse réception d'un bouton ou d'un menu pour répondre plus tard (au-delà de 3 s) en modifiant son message. */
+export async function acknowledge(interaction: MessageComponentInteraction): Promise<void> {
+  await interaction.deferUpdate();
 }
 
 /** Remplace le message qui porte le contrôle utilisé (boutons, menus) : c'est ainsi qu'on « navigue ». */

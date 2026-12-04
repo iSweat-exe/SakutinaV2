@@ -14,7 +14,7 @@ export const palette = {
 } as const;
 
 /** Famille d'une réponse : fixe sa couleur d'accent et le pied de l'embed. */
-export type Category = "general" | "economy" | "casino" | "tracking" | "profile" | "admin";
+export type Category = "general" | "economy" | "casino" | "tracking" | "profile" | "admin" | "social";
 
 export const categories: Readonly<Record<Category, { label: string; color: number }>> = {
   general: { label: "Général", color: palette.brand },
@@ -23,6 +23,7 @@ export const categories: Readonly<Record<Category, { label: string; color: numbe
   tracking: { label: "Suivi", color: 0x4fb3a9 },
   profile: { label: "Profil", color: palette.brand },
   admin: { label: "Administration", color: 0x8892a6 },
+  social: { label: "Social", color: 0xe58fb4 },
 };
 
 /** Ton d'une réponse : remplace la couleur de la catégorie (succès, alerte, erreur…). */

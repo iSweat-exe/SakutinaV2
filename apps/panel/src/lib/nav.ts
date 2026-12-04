@@ -23,6 +23,12 @@ export const NAV_GROUPS: ReadonlyArray<NavGroup> = [
       { name: "Shop", href: "shop", icon: "gift" },
     ],
   },
-  { label: "Community", items: [{ name: "Profiling", href: "profiling", icon: "user" }] },
+  {
+    label: "Community",
+    items: [
+      { name: "Profiling", href: "profiling", icon: "user" },
+      { name: "Social", href: "social", icon: "heart" },
+    ],
+  },
   { label: "Configuration", items: [{ name: "Modules", href: "modules", icon: "cube" }] },
 ];

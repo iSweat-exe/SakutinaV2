@@ -73,7 +73,7 @@ Critères de sortie : un administrateur voit l'état du bot et l'activité du se
 1. **Anti-raid et lockdown réversible** : fait (voir Phase 1). Reste à régler les seuils en production.
 2. **Profilage et inactivité** : fait avec Phaéthon et la page Profiling du panneau ; reste l'export administrateur limité.
 3. **Économie complète** : transferts, classement, casino, anti-triche explicable avec revue humaine (aucune sanction Discord possible).
-4. **Communauté** : onboarding, cartes de bienvenue, salons vocaux temporaires, giveaways, interactions sociales.
+4. **Communauté** : onboarding, cartes de bienvenue, salons vocaux temporaires, giveaways. Interactions sociales : fait (`/interact`, `/marry`, GIF et page Social du panneau).
 5. **Intégrations** : osu!, Geometry Dash.
 6. **Production** : sauvegardes, alertes, modes dégradés, tests de charge, runbooks.
 
