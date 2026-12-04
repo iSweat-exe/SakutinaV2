@@ -6,7 +6,7 @@ import { PageMain } from "@/components/shell/page-main";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function DashboardPage({ params }: PageProps<"/servers/[guildId]/dashboard">) {
+export default function DashboardPage({ params }: PageProps<"/servers/[guildId]/manage/dashboard">) {
   return (
     <PageMain>
       <Suspense fallback={<DashboardHeaderFallback />}>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useGuildHref } from "@/lib/guild-href";
+import { useManageHref } from "@/lib/guild-href";
 import { Icon } from "@/components/ui/icon";
 import { Locked } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
@@ -40,7 +40,7 @@ const OFF_MEANS: Record<ModuleId, string> = {
 };
 
 export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: string; modules: Modules }>) {
-  const guildHref = useGuildHref();
+  const guildHref = useManageHref();
   const { modules, toggle, error, pending } = useModules(guildId, initial);
   const real = MODULES.filter((m) => isModuleId(m.id));
   const enabledCount = real.filter((m) => modules[m.id as ModuleId]).length;

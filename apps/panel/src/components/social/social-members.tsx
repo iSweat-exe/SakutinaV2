@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { findMembers, resetCounts } from "@/app/servers/[guildId]/social/actions";
+import { findMembers, resetCounts } from "@/app/servers/[guildId]/manage/social/actions";
 import { BTN_DANGER, BTN_GHOST, NoticeLine } from "@/components/shop/shop-ui";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";

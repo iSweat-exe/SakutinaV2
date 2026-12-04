@@ -18,6 +18,7 @@ export const FEATURES = {
   economy: { wired: true, needs: "Needs economy functions in the database" },
   profiling: { wired: true, needs: "Needs member names and stats functions in the database" },
   social: { wired: true, needs: "Needs the social functions in the database" },
+  player: { wired: false, needs: "The player side is not built yet: members will use the bot's own games and rewards from here" },
   giveaways: { wired: false, needs: "Giveaways are not built yet" },
 } as const satisfies Record<string, { wired: boolean; needs: string }>;
 

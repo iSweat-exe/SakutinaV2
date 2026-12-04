@@ -412,6 +412,12 @@ async function seedAntiRaid(client: PGlite, guildId: string, now: number): Promi
   }
   await client.query("UPDATE guild_settings SET alert_channel_id = $2 WHERE guild_id = $1", [guildId, channels[2][0]]);
 
+  // Salons vocaux visibles du bot (salon d'origine des vocaux temporaires) et un vocal temporaire déjà créé.
+  const voices = [["1500000000000000011", "Salon vocal", "Vocal", 2001], ["1500000000000000012", "Créer mon salon", "Vocal", 2002]] as const;
+  for (const [id, name, category, position] of voices) {
+    await client.query("INSERT INTO guild_voice_channel (guild_id, channel_id, name, category, position) VALUES ($1, $2, $3, $4, $5)", [guildId, id, name, category, position]);
+  }
+
   // Arrivées récentes : un compte ancien et deux comptes de quelques jours.
   const young = (n: number) => String(((BigInt(now - 3 * day) - 1_420_070_400_000n) << 22n) + BigInt(n));
   for (const [ago, id] of [[2, memberId(3)], [4, young(1)], [7, young(2)]] as const) {

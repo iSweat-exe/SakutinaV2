@@ -42,6 +42,7 @@ Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchen
 Ce n'est pas le Next.js de votre mémoire. Lire `apps/panel/node_modules/next/dist/docs/` avant d'écrire du code Next (voir `apps/panel/AGENTS.md`). En bref : `middleware` s'appelle `proxy.ts` ; `cacheComponents` est actif, donc tout accès aux cookies/à la session se fait **sous `<Suspense>`** ; la page précédente reste montée (`<Activity>`).
 
 - Le design est entièrement construit ; ce qui n'a pas encore de données est enveloppé dans `<Locked feature="…">` (registre `src/lib/features.ts`). Brancher une section = lui donner des données via `lib/panel-db/`, puis `wired: true`.
+- **Deux côtés** : Gestion (`/servers/<id>/manage/…`, pour ceux qui administrent le serveur) et Utilisateur (`/servers/<id>/play/…`, pour qu'un membre réclame son daily, travaille, voie son portefeuille et joue au casino depuis le navigateur ; verrouillé tant que non construit). Les jeux du côté Utilisateur seront ceux du bot, mêmes tirages et mêmes limites : aucun avantage. La navigation est dans `lib/nav.ts` ; les anciens liens `/servers/<id>/<page>` redirigent vers `manage/` (`next.config.ts`).
 - Les composants de vue reçoivent leurs données **en paramètres** (voir `components/dashboard/dashboard-data.tsx` → `dashboard-body.tsx`) : le serveur charge, le client affiche.
 - Textes du panneau en **anglais** (c'est le design). Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
 

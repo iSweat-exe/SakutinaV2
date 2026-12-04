@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Moderation" };
 
-export default function ModerationPage({ params }: PageProps<"/servers/[guildId]/moderation">) {
+export default function ModerationPage({ params }: PageProps<"/servers/[guildId]/manage/moderation">) {
   return (
     <PageMain>
       <PageHeader title="Moderation" description="Review active sanctions and set the rules Sakutina enforces on its own." />

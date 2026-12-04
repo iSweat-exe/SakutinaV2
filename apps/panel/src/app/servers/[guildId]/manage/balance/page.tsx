@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Balance" };
 
-export default function BalancePage({ params }: PageProps<"/servers/[guildId]/balance">) {
+export default function BalancePage({ params }: PageProps<"/servers/[guildId]/manage/balance">) {
   return (
     <PageMain>
       <PageHeader title="Balance" description="See how coins move in your server and set the rules of the economy." />

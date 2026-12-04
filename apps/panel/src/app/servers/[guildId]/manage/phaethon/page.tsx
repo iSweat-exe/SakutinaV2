@@ -5,7 +5,7 @@ import { PageMain } from "@/components/shell/page-main";
 
 export const metadata: Metadata = { title: "Phaethon" };
 
-export default function PhaethonPage({ params }: PageProps<"/servers/[guildId]/phaethon">) {
+export default function PhaethonPage({ params }: PageProps<"/servers/[guildId]/manage/phaethon">) {
   return (
     <PageMain density="dense">
       <Suspense fallback={<PhaethonDataFallback />}>

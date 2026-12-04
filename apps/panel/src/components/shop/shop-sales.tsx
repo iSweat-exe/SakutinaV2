@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { loadSales } from "@/app/servers/[guildId]/shop/actions";
+import { loadSales } from "@/app/servers/[guildId]/manage/shop/actions";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Segmented } from "@/components/ui/segmented";

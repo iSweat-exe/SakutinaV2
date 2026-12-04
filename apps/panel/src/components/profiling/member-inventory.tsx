@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { loadMember } from "@/app/servers/[guildId]/shop/actions";
+import { loadMember } from "@/app/servers/[guildId]/manage/shop/actions";
 import { EFFECT_LABELS, KIND_LABELS, multiplier, when } from "@/components/shop/shop-ui";
 import { Tag } from "@/components/ui/tag";
 import { number } from "@/lib/format";

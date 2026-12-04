@@ -5,7 +5,7 @@ import { PageMain } from "@/components/shell/page-main";
 
 export const metadata: Metadata = { title: "Anti-Raid" };
 
-export default function AntiRaidPage({ params }: PageProps<"/servers/[guildId]/anti-raid">) {
+export default function AntiRaidPage({ params }: PageProps<"/servers/[guildId]/manage/anti-raid">) {
   return (
     <PageMain>
       <Suspense fallback={<AntiRaidDataFallback />}>

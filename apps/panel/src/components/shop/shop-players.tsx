@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { changeInventory, findMembers, loadMember } from "@/app/servers/[guildId]/shop/actions";
+import { changeInventory, findMembers, loadMember } from "@/app/servers/[guildId]/manage/shop/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";

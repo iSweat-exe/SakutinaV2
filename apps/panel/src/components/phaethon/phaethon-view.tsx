@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, useTransition } from "react";
-import { ban, review, type ActionError } from "@/app/servers/[guildId]/phaethon/actions";
+import { ban, review, type ActionError } from "@/app/servers/[guildId]/manage/phaethon/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";

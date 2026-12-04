@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveCasinoGame, type SaveGameResult } from "@/app/servers/[guildId]/casino/actions";
+import { saveCasinoGame, type SaveGameResult } from "@/app/servers/[guildId]/manage/casino/actions";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";

@@ -1,0 +1,208 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { saveMessageLog, saveSuggestions, saveTempVoice, type CommunityResult } from "@/app/servers/[guildId]/manage/community/actions";
+import { BTN_PRIMARY, Field, NoticeLine, type Notice } from "@/components/shop/shop-ui";
+import { Card, CardTitle } from "@/components/ui/card";
+import { SettingRow } from "@/components/ui/setting-row";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { Switch } from "@/components/ui/switch";
+import { number } from "@/lib/format";
+import { COMMUNITY_LIMITS, type Community, type CommunityChannel } from "@/lib/panel-db/community-schema";
+
+/** Runs a server action in a transition and keeps its outcome as a message: each card has its own. */
+function useCommunityAction(onCommunity: (community: Community) => void) {
+  const [pending, start] = useTransition();
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  function run(action: () => Promise<CommunityResult<Community>>, done: string, onFail?: () => void) {
+    setNotice(null);
+    start(async () => {
+      const result = await action();
+
+      if (result.ok) {
+        onCommunity(result.data);
+        setNotice({ tone: "ok", text: done });
+      } else {
+        setNotice({ tone: "error", text: result.message });
+        onFail?.();
+      }
+    });
+  }
+
+  return { pending, notice, run };
+}
+
+/** A channel list: `#name` under its category; a channel the bot can no longer use is kept visible so it can be replaced. */
+function ChannelSelect({
+  id,
+  label,
+  value,
+  channels,
+  voice = false,
+  required = false,
+  disabled,
+  onChange,
+  hint,
+}: Readonly<{ id: string; label: string; value: string | null; channels: readonly CommunityChannel[]; voice?: boolean; required?: boolean; disabled: boolean; onChange: (id: string | null) => void; hint: string }>) {
+  return (
+    <Field label={label} htmlFor={id} hint={hint}>
+      <select id={id} className="field" disabled={disabled} value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}>
+        <option value="" disabled={required}>
+          No channel chosen
+        </option>
+        {value && !channels.some((channel) => channel.id === value) ? <option value={value}>A channel the bot can no longer use</option> : null}
+        {channels.map((channel) => (
+          <option key={channel.id} value={channel.id}>
+            {channel.category ? `${channel.category} › ` : ""}
+            {voice ? "" : "#"}
+            {channel.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function SuggestionsCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
+  const { suggestions } = community;
+  const { pending, notice, run } = useCommunityAction(onCommunity);
+  const [channelId, setChannelId] = useState(suggestions.channelId);
+  const save = (enabled: boolean, channel: string | null, done: string) =>
+    !pending && run(() => saveSuggestions(guildId, { enabled, channelId: channel }), done, () => setChannelId(suggestions.channelId));
+
+  return (
+    <Card labelledBy="h-suggestions" className="gap-4 px-5 pt-[18px] pb-[22px]">
+      <CardTitle id="h-suggestions">Suggestions</CardTitle>
+      <p className="m-0 text-[13px] leading-snug text-muted">
+        Members send an idea with <code>/suggestion send</code>. The bot posts it in the channel below <strong>without the author&apos;s name</strong>, with a thumbs up and a thumbs down to vote: one vote each, and none for their own idea. The bot keeps who sent it for 30 days, only to space out suggestions and trace an abuse; nobody sees it, not even here.
+      </p>
+      <SettingRow label={suggestions.enabled ? "Suggestions are open" : "Suggestions are closed"} description="Closed, /suggestion send answers with a private refusal.">
+        <Switch label={suggestions.enabled ? "Suggestions open" : "Suggestions closed"} checked={suggestions.enabled} onChange={(next) => save(next, channelId, next ? "Suggestions are open." : "Suggestions are closed.")} />
+      </SettingRow>
+      <ChannelSelect
+        id="suggestions-channel"
+        label="Suggestions channel"
+        value={channelId}
+        channels={community.textChannels}
+        required={suggestions.enabled}
+        disabled={pending}
+        onChange={(next) => {
+          setChannelId(next);
+          save(suggestions.enabled, next, "Channel saved.");
+        }}
+        hint="Only channels the bot can read and write in are listed. The bot also needs “Add reactions” there to post the vote buttons, and “Manage messages” to enforce one vote each."
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-[13px] text-muted">
+          {number(suggestions.sent30d)} {suggestions.sent30d === 1 ? "suggestion" : "suggestions"} in the last 30 days
+        </span>
+        <NoticeLine notice={notice} />
+      </div>
+    </Card>
+  );
+}
+
+function TempVoiceCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
+  const { voice } = community;
+  const { pending, notice, run } = useCommunityAction(onCommunity);
+  const [hub, setHub] = useState(voice.hubChannelId);
+  const [template, setTemplate] = useState(voice.nameTemplate);
+  const [limit, setLimit] = useState(String(voice.userLimit));
+  const parsedLimit = Number(limit);
+  const limitOk = limit.trim() !== "" && Number.isInteger(parsedLimit) && parsedLimit >= 0 && parsedLimit <= COMMUNITY_LIMITS.userLimitMax;
+  const save = (enabled: boolean, done: string) =>
+    !pending && limitOk && run(() => saveTempVoice(guildId, { enabled, hubChannelId: hub, nameTemplate: template, userLimit: parsedLimit }), done);
+  const dirty = hub !== voice.hubChannelId || template.trim() !== voice.nameTemplate || parsedLimit !== voice.userLimit;
+
+  return (
+    <Card labelledBy="h-voice" className="gap-4 px-5 pt-[18px] pb-[22px]">
+      <CardTitle id="h-voice">Temporary voice channels</CardTitle>
+      <p className="m-0 text-[13px] leading-snug text-muted">
+        A member who joins the origin channel gets a voice channel of their own, next to it, and is moved there. They can rename it and set its limit. It is deleted as soon as nobody is left in it. Each member has one at a time.
+      </p>
+      <SettingRow label={voice.enabled ? "Temporary channels are on" : "Temporary channels are off"} description={`${number(voice.active)} ${voice.active === 1 ? "channel exists" : "channels exist"} right now. Turning it off keeps cleaning them up.`}>
+        <Switch label={voice.enabled ? "Temporary channels on" : "Temporary channels off"} checked={voice.enabled} onChange={(next) => save(next, next ? "Temporary channels are on." : "Temporary channels are off.")} />
+      </SettingRow>
+      {community.voiceChannels.length === 0 && !voice.hubChannelId ? (
+        <p className="m-0 text-[13px] text-muted">
+          No voice channel to choose from. The bot needs the “Manage Channels” and “Move Members” permissions, and to see at least one voice channel.
+        </p>
+      ) : null}
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+        <ChannelSelect id="voice-hub" label="Origin channel" value={hub} channels={community.voiceChannels} voice required={voice.enabled} disabled={pending} onChange={setHub} hint="The voice channel members join to get their own." />
+        <Field label="Channel name" htmlFor="voice-name" hint="{user} becomes the member's name.">
+          <input id="voice-name" className="field" maxLength={COMMUNITY_LIMITS.nameTemplateMax} value={template} disabled={pending} onChange={(event) => setTemplate(event.target.value)} />
+        </Field>
+        <Field label="Member limit" htmlFor="voice-limit" hint="0 means no limit.">
+          <input id="voice-limit" className="field" type="number" min={0} max={COMMUNITY_LIMITS.userLimitMax} inputMode="numeric" value={limit} disabled={pending} onChange={(event) => setLimit(event.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={BTN_PRIMARY} disabled={pending || !dirty || !limitOk} onClick={() => save(voice.enabled, "Settings saved.")}>
+          Save
+        </button>
+        <NoticeLine notice={notice ?? (limitOk ? null : { tone: "error", text: `The member limit is between 0 and ${COMMUNITY_LIMITS.userLimitMax}.` })} />
+      </div>
+    </Card>
+  );
+}
+
+function MessageLogCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
+  const { messageLog } = community;
+  const { pending, notice, run } = useCommunityAction(onCommunity);
+  const [channelId, setChannelId] = useState(messageLog.channelId);
+  const save = (change: Partial<typeof messageLog>, done: string) =>
+    !pending && run(() => saveMessageLog(guildId, { ...messageLog, channelId, ...change }), done, () => setChannelId(messageLog.channelId));
+
+  return (
+    <Card labelledBy="h-log" className="gap-4 px-5 pt-[18px] pb-[22px]">
+      <CardTitle id="h-log">Message log</CardTitle>
+      <p className="m-0 text-[13px] leading-snug text-muted">
+        Posts deleted and edited messages in the channel below: who wrote it, where, and what it said. <strong>Message text is never saved in the database.</strong> Once on, the bot keeps the last 1,000 messages of your server in memory for 24 hours at most, and forgets them on restart, when a message is deleted, when you turn the log off, or when a member erases their data. It cannot tell who deleted a message.
+      </p>
+      <SettingRow label={messageLog.enabled ? "Message log is on" : "Message log is off"} description="Off, nothing is kept in memory and nothing is posted.">
+        <Switch label={messageLog.enabled ? "Message log on" : "Message log off"} checked={messageLog.enabled} onChange={(next) => save({ enabled: next }, next ? "Message log is on." : "Message log is off.")} />
+      </SettingRow>
+      <ChannelSelect
+        id="log-channel"
+        label="Log channel"
+        value={channelId}
+        channels={community.textChannels}
+        required={messageLog.enabled}
+        disabled={pending}
+        onChange={(next) => {
+          setChannelId(next);
+          save({ channelId: next }, "Channel saved.");
+        }}
+        hint="Choose a channel only your staff can read: it shows what members wrote. Messages posted in it are never logged."
+      />
+      <SettingRow label="Log deleted messages" description="The text and author of a message that is deleted, and a summary of a purge.">
+        <Switch label="Log deleted messages" checked={messageLog.logDeletes} onChange={(next) => save({ logDeletes: next }, next ? "Deletions are logged." : "Deletions are no longer logged.")} />
+      </SettingRow>
+      <SettingRow label="Log edited messages" description="The text before and after an edit.">
+        <Switch label="Log edited messages" checked={messageLog.logEdits} onChange={(next) => save({ logEdits: next }, next ? "Edits are logged." : "Edits are no longer logged.")} />
+      </SettingRow>
+      <NoticeLine notice={notice} />
+    </Card>
+  );
+}
+
+/** The community page: one card per tool, all sharing the data the last action returned. */
+export function CommunityView({ guildId, community: initial }: Readonly<{ guildId: string; community: Community }>) {
+  const [community, setCommunity] = useState(initial);
+  const on = [community.suggestions.enabled, community.voice.enabled, community.messageLog.enabled].filter(Boolean).length;
+
+  return (
+    <>
+      <StatGrid>
+        <StatCard label="Tools on" value={`${on} of 3`} sub="Suggestions, temporary voice, message log" />
+        <StatCard label="Suggestions, 30 days" value={number(community.suggestions.sent30d)} sub="Authors are never shown" />
+        <StatCard label="Temporary channels" value={number(community.voice.active)} sub="Deleted when empty" />
+      </StatGrid>
+      <SuggestionsCard guildId={guildId} community={community} onCommunity={setCommunity} />
+      <TempVoiceCard guildId={guildId} community={community} onCommunity={setCommunity} />
+      <MessageLogCard guildId={guildId} community={community} onCommunity={setCommunity} />
+    </>
+  );
+}

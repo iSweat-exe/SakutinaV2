@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Social" };
 
-export default function SocialPage({ params }: PageProps<"/servers/[guildId]/social">) {
+export default function SocialPage({ params }: PageProps<"/servers/[guildId]/manage/social">) {
   return (
     <PageMain>
       <PageHeader title="Social" description="Hugs, kisses, pat-pats and the other reactions of /interact, their GIFs and their counters. Marriage is shared by every server: only the two spouses can end it, with /marry divorce." />

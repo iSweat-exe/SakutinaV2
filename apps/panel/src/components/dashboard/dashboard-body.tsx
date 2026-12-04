@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useGuildHref } from "@/lib/guild-href";
+import { useManageHref } from "@/lib/guild-href";
 import { ActivityChart, ActivityLegend } from "@/components/charts/activity-chart";
 import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Avatar } from "@/components/ui/avatar";
@@ -68,7 +68,7 @@ function securityOf(modules: Modules) {
  * lock until its data exists (see lib/features.ts).
  */
 export function DashboardBody({ guildId, modules: initialModules, overview, logs, flagged }: Props) {
-  const guildHref = useGuildHref();
+  const guildHref = useManageHref();
   const { modules, toggle, error: toggleError, pending: toggling } = useModules(guildId, initialModules);
   const security = securityOf(modules);
 

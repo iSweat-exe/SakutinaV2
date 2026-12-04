@@ -5,7 +5,7 @@ import { PageMain } from "@/components/shell/page-main";
 
 export const metadata: Metadata = { title: "Modules" };
 
-export default function ModulesPage({ params }: PageProps<"/servers/[guildId]/modules">) {
+export default function ModulesPage({ params }: PageProps<"/servers/[guildId]/manage/modules">) {
   return (
     <PageMain>
       <Suspense>

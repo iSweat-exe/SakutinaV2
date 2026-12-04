@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Market" };
 
-export default function MarketPage({ params }: PageProps<"/servers/[guildId]/market">) {
+export default function MarketPage({ params }: PageProps<"/servers/[guildId]/manage/market">) {
   return (
     <PageMain>
       <PageHeader title="Market" description="The Casino share: its price follows the casino account, members buy and sell it in Discord." />

@@ -807,7 +807,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (17)
+## Pages du panneau (21)
 
 Routes de `apps/panel/src/app`.
 
@@ -819,17 +819,21 @@ Routes de `apps/panel/src/app`.
 | `/login` | `apps/panel/src/app/login/page.tsx` |
 | `/` | `apps/panel/src/app/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/(picker)/page.tsx` |
-| `/servers/[guildId]/anti-raid` | `apps/panel/src/app/servers/[guildId]/anti-raid/page.tsx` |
-| `/servers/[guildId]/balance` | `apps/panel/src/app/servers/[guildId]/balance/page.tsx` |
-| `/servers/[guildId]/casino` | `apps/panel/src/app/servers/[guildId]/casino/page.tsx` |
-| `/servers/[guildId]/dashboard` | `apps/panel/src/app/servers/[guildId]/dashboard/page.tsx` |
-| `/servers/[guildId]/market` | `apps/panel/src/app/servers/[guildId]/market/page.tsx` |
-| `/servers/[guildId]/moderation` | `apps/panel/src/app/servers/[guildId]/moderation/page.tsx` |
-| `/servers/[guildId]/modules` | `apps/panel/src/app/servers/[guildId]/modules/page.tsx` |
-| `/servers/[guildId]/phaethon` | `apps/panel/src/app/servers/[guildId]/phaethon/page.tsx` |
-| `/servers/[guildId]/profiling` | `apps/panel/src/app/servers/[guildId]/profiling/page.tsx` |
-| `/servers/[guildId]/shop` | `apps/panel/src/app/servers/[guildId]/shop/page.tsx` |
-| `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
+| `/servers/[guildId]/manage/anti-raid` | `apps/panel/src/app/servers/[guildId]/manage/anti-raid/page.tsx` |
+| `/servers/[guildId]/manage/balance` | `apps/panel/src/app/servers/[guildId]/manage/balance/page.tsx` |
+| `/servers/[guildId]/manage/casino` | `apps/panel/src/app/servers/[guildId]/manage/casino/page.tsx` |
+| `/servers/[guildId]/manage/community` | `apps/panel/src/app/servers/[guildId]/manage/community/page.tsx` |
+| `/servers/[guildId]/manage/dashboard` | `apps/panel/src/app/servers/[guildId]/manage/dashboard/page.tsx` |
+| `/servers/[guildId]/manage/market` | `apps/panel/src/app/servers/[guildId]/manage/market/page.tsx` |
+| `/servers/[guildId]/manage/moderation` | `apps/panel/src/app/servers/[guildId]/manage/moderation/page.tsx` |
+| `/servers/[guildId]/manage/modules` | `apps/panel/src/app/servers/[guildId]/manage/modules/page.tsx` |
+| `/servers/[guildId]/manage/phaethon` | `apps/panel/src/app/servers/[guildId]/manage/phaethon/page.tsx` |
+| `/servers/[guildId]/manage/profiling` | `apps/panel/src/app/servers/[guildId]/manage/profiling/page.tsx` |
+| `/servers/[guildId]/manage/shop` | `apps/panel/src/app/servers/[guildId]/manage/shop/page.tsx` |
+| `/servers/[guildId]/manage/social` | `apps/panel/src/app/servers/[guildId]/manage/social/page.tsx` |
+| `/servers/[guildId]/play/casino` | `apps/panel/src/app/servers/[guildId]/play/casino/page.tsx` |
+| `/servers/[guildId]/play` | `apps/panel/src/app/servers/[guildId]/play/page.tsx` |
+| `/servers/[guildId]/play/rewards` | `apps/panel/src/app/servers/[guildId]/play/rewards/page.tsx` |
 
 ## Sections du panneau : branchées ou verrouillées
 
@@ -845,6 +849,7 @@ Routes de `apps/panel/src/app`.
 | `economy` | branchée | — |
 | `profiling` | branchée | — |
 | `social` | branchée | — |
+| `player` | verrouillée | The player side is not built yet: members will use the bot's own games and rewards from here |
 | `giveaways` | verrouillée | Giveaways are not built yet |
 
 ## Variables d'environnement

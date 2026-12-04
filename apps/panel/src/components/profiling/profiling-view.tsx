@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { searchMembers } from "@/app/servers/[guildId]/profiling/actions";
+import { searchMembers } from "@/app/servers/[guildId]/manage/profiling/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { MemberInventory } from "@/components/profiling/member-inventory";

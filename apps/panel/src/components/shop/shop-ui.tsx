@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ShopResult } from "@/app/servers/[guildId]/shop/actions";
+import type { ShopResult } from "@/app/servers/[guildId]/manage/shop/actions";
 import { number } from "@/lib/format";
 import type { ItemEffect, ItemKind, ShopItem } from "@/lib/panel-db/shop-schema";
 

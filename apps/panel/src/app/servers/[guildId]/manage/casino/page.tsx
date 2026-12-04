@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Casino" };
 
-export default function CasinoPage({ params }: PageProps<"/servers/[guildId]/casino">) {
+export default function CasinoPage({ params }: PageProps<"/servers/[guildId]/manage/casino">) {
   return (
     <PageMain>
       <PageHeader title="Casino" description="Choose which games are open and how much members can bet." />

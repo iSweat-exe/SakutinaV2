@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { SocialResult } from "@/app/servers/[guildId]/social/actions";
+import type { SocialResult } from "@/app/servers/[guildId]/manage/social/actions";
 import type { Notice } from "@/components/shop/shop-ui";
 import type { SocialActionName } from "@/lib/panel-db/social-schema";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { saveShopSettings } from "@/app/servers/[guildId]/shop/actions";
+import { saveShopSettings } from "@/app/servers/[guildId]/manage/shop/actions";
 import { Card, CardTitle } from "@/components/ui/card";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Stepper } from "@/components/ui/stepper";

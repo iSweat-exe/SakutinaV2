@@ -5,7 +5,7 @@ import { PageMain } from "@/components/shell/page-main";
 
 export const metadata: Metadata = { title: "Profiling" };
 
-export default function ProfilingPage({ params }: PageProps<"/servers/[guildId]/profiling">) {
+export default function ProfilingPage({ params }: PageProps<"/servers/[guildId]/manage/profiling">) {
   return (
     <PageMain>
       <Suspense fallback={<ProfilingDataFallback />}>

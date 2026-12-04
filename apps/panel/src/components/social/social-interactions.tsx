@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addGif, changeAction, removeGif } from "@/app/servers/[guildId]/social/actions";
+import { addGif, changeAction, removeGif } from "@/app/servers/[guildId]/manage/social/actions";
 import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, Field, NoticeLine } from "@/components/shop/shop-ui";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
