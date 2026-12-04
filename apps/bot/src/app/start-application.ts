@@ -1,4 +1,5 @@
 import type { AppConfig } from "@sakutina/config";
+import { Events } from "discord.js";
 
 import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
@@ -19,6 +20,7 @@ import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
+import { createBotStatus } from "@/discord/status/bot-status.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
@@ -157,6 +159,9 @@ export async function startApplication(config: AppConfig): Promise<void> {
     auditLog: storage.auditLog,
   });
   registerEvents(client, context);
+  // Pastille « en ligne » et activité « Regarde … » qui tourne, dès que le client est prêt.
+  const botStatus = createBotStatus();
+  client.once(Events.ClientReady, (ready) => botStatus.start(ready));
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -167,6 +172,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     shuttingDown = true;
     logger.info("Shutdown signal received", { signal });
     jobs.stop();
+    botStatus.stop();
     guildSync.stop();
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
