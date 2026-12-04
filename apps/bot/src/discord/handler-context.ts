@@ -5,6 +5,7 @@ import type { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import type { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
+import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import type { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
@@ -40,6 +41,8 @@ export type HandlerContext = Readonly<{
   /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
   cardRenderer: CardRenderer | null;
   economyService: EconomyService;
+  /** La boutique : catalogue, achats, inventaire des membres. */
+  shopService: ShopService;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Serveurs du bot et réglages propres à chacun. */

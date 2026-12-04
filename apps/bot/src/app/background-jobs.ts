@@ -21,6 +21,8 @@ const ALERT_INTERVAL_MS = 30 * 60_000;
 const PANEL_COMMAND_INTERVAL_MS = 5_000;
 /** Délai entre deux passages des intérêts de la banque (versés une seule fois par jour et par serveur). */
 const INTEREST_INTERVAL_MS = 30 * 60_000;
+/** Délai entre deux retraits des rôles temporaires de la boutique arrivés à échéance. */
+const SHOP_INTERVAL_MS = 60_000;
 
 type Dependencies = Readonly<{
   activityService: ActivityService;
@@ -43,6 +45,10 @@ type Dependencies = Readonly<{
   runWeekly: () => Promise<void>;
   /** Efface les bougies de 15 min trop anciennes du cours de l'action Casino. */
   purgeCandles: () => Promise<number>;
+  /** Retire les rôles temporaires de la boutique arrivés à échéance. */
+  expireShopRoles: () => Promise<number>;
+  /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
+  purgeShop: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
@@ -69,6 +75,8 @@ export function startBackgroundJobs({
   runWeekly,
   purgeCandles,
   purgeRaids,
+  expireShopRoles,
+  purgeShop,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
   const flush = async () => {
@@ -107,6 +115,7 @@ export function startBackgroundJobs({
       const profiles = await memberService.purgeDeparted();
       const candles = await purgeCandles();
       const raids = await purgeRaids();
+      const shopEffects = await purgeShop();
       logger.info("Retention purge done", {
         activityRows: activity,
         auditEvents: audit,
@@ -117,6 +126,7 @@ export function startBackgroundJobs({
         phaethonDeparted,
         marketCandles: candles,
         raids,
+        shopEffects,
       });
     } catch (error) {
       logger.error("Retention purge failed", {
@@ -146,6 +156,21 @@ export function startBackgroundJobs({
   }, PANEL_COMMAND_INTERVAL_MS);
   // Les intérêts, puis le passage du dimanche : l'un après l'autre, jamais en même temps.
   const economyRun = () => payInterest().then(runWeekly, runWeekly);
+  let shopBusy = false;
+  const shopTimer = setInterval(() => {
+    if (shopBusy) {
+      return;
+    }
+
+    shopBusy = true;
+    expireShopRoles()
+      .catch((error: unknown) => {
+        logger.error("Shop role expiry failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        shopBusy = false;
+      });
+  }, SHOP_INTERVAL_MS);
   const interestTimer = setInterval(() => void economyRun(), INTEREST_INTERVAL_MS);
   void purge();
   void economyRun();
@@ -157,6 +182,7 @@ export function startBackgroundJobs({
       clearInterval(alertTimer);
       clearInterval(panelTimer);
       clearInterval(interestTimer);
+      clearInterval(shopTimer);
     },
   };
 }

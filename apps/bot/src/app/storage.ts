@@ -6,6 +6,7 @@ import { MemoryWarningStore } from "@/database/in-memory/memory-warning-store.ts
 import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.ts";
 import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
+import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
 import { MemoryRaidStore } from "@/database/in-memory/memory-raid-store.ts";
@@ -17,12 +18,14 @@ import { PostgresWarningStore } from "@/database/postgres/repositories/postgres-
 import { PostgresPhaethonStore } from "@/database/postgres/repositories/postgres-phaethon-store.ts";
 import { PostgresMemberStore } from "@/database/postgres/repositories/postgres-member-store.ts";
 import { PostgresEconomyStore } from "@/database/postgres/repositories/postgres-economy-store.ts";
+import { PostgresShopStore } from "@/database/postgres/repositories/postgres-shop-store.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
 import { PostgresSanctionStore } from "@/database/postgres/repositories/postgres-sanction-store.ts";
 import { PostgresRaidStore } from "@/database/postgres/repositories/postgres-raid-store.ts";
 import type { ActivityStore } from "@/domain/activity/activity-store.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { EconomyStore } from "@/domain/economy/economy-store.ts";
+import type { ShopStore } from "@/domain/shop/shop-store.ts";
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { SanctionStore } from "@/domain/moderation/sanction-store.ts";
 import type { RaidStore } from "@/domain/anti-raid/raid-store.ts";
@@ -36,6 +39,7 @@ export type Storage = Readonly<{
   auditLog: AuditLog;
   economyStore: EconomyStore;
   guildStore: GuildStore;
+  shopStore: ShopStore;
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
   memberStore: MemberStore;
@@ -52,10 +56,14 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
   if (!config.databaseUrl) {
     logger.warn("DATABASE_URL not set: using in-memory storage (data lost on restart)");
 
+    // La boutique écrit avec l'économie dans la même file : elle partage son stockage.
+    const economyStore = new MemoryEconomyStore();
+
     return {
       activityStore: new MemoryActivityStore(),
       auditLog: new MemoryAuditLog(),
-      economyStore: new MemoryEconomyStore(),
+      economyStore,
+      shopStore: new MemoryShopStore(economyStore),
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
       raidStore: new MemoryRaidStore(),
@@ -74,6 +82,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     activityStore: new PostgresActivityStore(postgres.db),
     auditLog: new PostgresAuditLog(postgres.db),
     economyStore: new PostgresEconomyStore(postgres.db),
+    shopStore: new PostgresShopStore(postgres.db),
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),

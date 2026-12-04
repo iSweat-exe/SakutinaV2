@@ -1,7 +1,9 @@
 import { and, desc, eq, gt, gte, inArray, lt, lte, notInArray, or, sql } from "drizzle-orm";
 
 import type {
+  AccountOnlyMutation,
   EconomyStore,
+  LooseResult,
   InterestRun,
   Mutation,
   TransactOptions,
@@ -38,7 +40,7 @@ import {
 
 type AccountRow = typeof economyAccount.$inferSelect;
 type LedgerRow = typeof economyLedger.$inferSelect;
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** Raisons du grand livre qui ne comptent pas comme une activité du membre (versements automatiques). */
 const PASSIVE_REASONS = ["interest", "wealth_tax", "dividend"];
@@ -67,38 +69,10 @@ export class PostgresEconomyStore implements EconomyStore {
     options: TransactOptions = {},
   ): Promise<TransactionResult> {
     return this.db.transaction(async (tx) => {
-      // Le compte existe, puis on le verrouille : les opérations d'un même membre s'exécutent l'une après l'autre.
-      await tx.insert(economyAccount).values({ guildId, memberId }).onConflictDoNothing();
+      const result = await transactIn(tx, guildId, memberId, idempotencyKey, mutate, options);
 
-      const [locked] = await tx
-        .select()
-        .from(economyAccount)
-        .where(and(eq(economyAccount.guildId, guildId), eq(economyAccount.memberId, memberId)))
-        .for("update");
-
-      if (!locked) {
-        throw new Error("economy account vanished during transaction");
-      }
-
-      const current = toAccount(locked);
-      const [existing] = await tx
-        .select()
-        .from(economyLedger)
-        .where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.idempotencyKey, idempotencyKey)));
-
-      if (existing) {
-        return { account: current, entry: toEntry(existing), replayed: true };
-      }
-
-      const state = await lockPools(tx, guildId, options.at ?? new Date(), options.salaryDay);
-      const { account, entry, pools } = mutate(current, state);
-      const next = commit(state, pools);
-
-      await writeAccount(tx, account, entry.createdAt);
-      await tx.insert(economyLedger).values(entry);
-      await writePools(tx, guildId, state, next, pools, memberId, entry.createdAt);
-
-      return { account, entry, replayed: false };
+      // `mutate` renvoie toujours une écriture au grand livre : l'entrée est donc toujours là.
+      return { account: result.account, entry: result.entry!, replayed: result.replayed };
     });
   }
 
@@ -453,6 +427,63 @@ export class PostgresEconomyStore implements EconomyStore {
 
     return rows.map(toEntry);
   }
+}
+
+/**
+ * `transact` dans une transaction déjà ouverte : la boutique y ajoute ses propres écritures pour qu'un paiement et son
+ * article soient écrits ensemble ou pas du tout. `mutate` peut renvoyer `null` (rien à écrire) ou un changement de
+ * compte sans entrée de grand livre. Même ordre de verrouillage que partout : le compte, puis les caisses.
+ */
+export async function transactIn(
+  tx: Tx,
+  guildId: string,
+  memberId: string,
+  idempotencyKey: string,
+  mutate: (account: Account, pools: Pools) => Mutation | AccountOnlyMutation | null,
+  options: TransactOptions = {},
+): Promise<LooseResult> {
+  // Le compte existe, puis on le verrouille : les opérations d'un même membre s'exécutent l'une après l'autre.
+  await tx.insert(economyAccount).values({ guildId, memberId }).onConflictDoNothing();
+
+  const [locked] = await tx
+    .select()
+    .from(economyAccount)
+    .where(and(eq(economyAccount.guildId, guildId), eq(economyAccount.memberId, memberId)))
+    .for("update");
+
+  if (!locked) {
+    throw new Error("economy account vanished during transaction");
+  }
+
+  const current = toAccount(locked);
+  const [existing] = await tx
+    .select()
+    .from(economyLedger)
+    .where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.idempotencyKey, idempotencyKey)));
+
+  if (existing) {
+    return { account: current, entry: toEntry(existing), replayed: true };
+  }
+
+  const state = await lockPools(tx, guildId, options.at ?? new Date(), options.salaryDay);
+  const outcome = mutate(current, state);
+
+  if (!outcome) {
+    return { account: current, entry: null, replayed: false };
+  }
+
+  const { account, entry, pools } = outcome;
+  const next = commit(state, pools);
+
+  await writeAccount(tx, account, entry?.createdAt ?? options.at ?? new Date());
+
+  if (entry) {
+    await tx.insert(economyLedger).values(entry);
+  }
+
+  await writePools(tx, guildId, state, next, pools, memberId, entry?.createdAt ?? options.at ?? new Date());
+
+  return { account, entry, replayed: false };
 }
 
 /** La réserve du serveur, créée si besoin (le déclencheur lui donne sa dotation et ouvre le casino), verrouillée. */

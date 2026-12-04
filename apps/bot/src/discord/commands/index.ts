@@ -46,6 +46,17 @@ import { inactiveCommand } from "@/discord/commands/tracking/inactive.ts";
 import { leaderboardCommand } from "@/discord/commands/tracking/leaderboard.ts";
 import { serverStatsCommand } from "@/discord/commands/tracking/serverstats.ts";
 import { statsCommand } from "@/discord/commands/tracking/stats.ts";
+import { giftCommand } from "@/discord/commands/player/gift.ts";
+import { inventoryCommand } from "@/discord/commands/player/inventory.ts";
+import { useCommand } from "@/discord/commands/player/use.ts";
+import { shopBuyCommand } from "@/discord/commands/shop/buy.ts";
+import { shopSellCommand } from "@/discord/commands/shop/sell.ts";
+import { shopViewCommand } from "@/discord/commands/shop/view.ts";
+import { addItemCommand } from "@/discord/commands/shop-admin/add.ts";
+import { editItemCommand } from "@/discord/commands/shop-admin/edit.ts";
+import { giveCommand, takeCommand } from "@/discord/commands/shop-admin/give.ts";
+import { removeItemCommand } from "@/discord/commands/shop-admin/remove.ts";
+import { stockCommand } from "@/discord/commands/shop-admin/stock.ts";
 import { messages } from "@/discord/messages.ts";
 
 /** Limite de Discord : sous-commandes par commande. */
@@ -70,6 +81,21 @@ export const groups: readonly CommandGroup[] = [
     name: "market",
     description: messages.groups.market,
     commands: [viewCommand, buyCommand, sellCommand],
+  },
+  {
+    name: "shop",
+    description: messages.groups.shop,
+    commands: [shopViewCommand, shopBuyCommand, shopSellCommand],
+  },
+  {
+    name: "player",
+    description: messages.groups.player,
+    commands: [inventoryCommand, useCommand, giftCommand],
+  },
+  {
+    name: "shop-admin",
+    description: messages.groups.shopAdmin,
+    commands: [addItemCommand, editItemCommand, removeItemCommand, stockCommand, giveCommand, takeCommand],
   },
   {
     name: "me",

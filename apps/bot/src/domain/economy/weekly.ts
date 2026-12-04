@@ -61,9 +61,17 @@ export function medianWealth(accounts: readonly WeeklyAccount[]): number {
   return totals.length % 2 === 1 ? totals[middle]! : Math.floor((totals[middle - 1]! + totals[middle]!) / 2);
 }
 
-export function planWeekly(input: WeeklyInput, wealthPermille: number, idlePermille: number, now: Date): WeeklyPlan {
+export function planWeekly(
+  input: WeeklyInput,
+  wealthPermille: number,
+  idlePermille: number,
+  now: Date,
+  /** Membres protégés de l'impôt (boutique) : ils comptent dans la médiane, mais ne paient rien. */
+  shielded: ReadonlySet<string> = new Set(),
+): WeeklyPlan {
   const threshold = Math.max(WEALTH_TAX_FLOOR, WEALTH_TAX_MEDIAN_MULTIPLE * medianWealth(input.accounts));
   const taxes = input.accounts
+    .filter((account) => !shielded.has(account.memberId))
     .map((account) => {
       const idle = account.lastActiveAt === null || now.getTime() - account.lastActiveAt.getTime() >= IDLE_AFTER_MS;
       const permille = idle ? idlePermille : wealthPermille;

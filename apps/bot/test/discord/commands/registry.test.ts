@@ -15,11 +15,14 @@ import {
 
 const ApplicationCommandOptionSubcommand = 1;
 
-test("les commandes sont rangées par section : 8 commandes de premier niveau au lieu de 43", () => {
+test("les commandes sont rangées par section : 11 commandes de premier niveau au lieu de 55", () => {
   expect(groups.map((group) => [group.name, group.commands.map((command) => command.definition.name)])).toEqual([
     ["economy", ["balance", "work", "daily", "deposit", "withdraw", "history", "pay"]],
     ["casino", ["slots", "blackjack", "roulette", "coinflip"]],
     ["market", ["view", "buy", "sell"]],
+    ["shop", ["view", "buy", "sell"]],
+    ["player", ["inventory", "use", "gift"]],
+    ["shop-admin", ["add", "edit", "remove", "stock", "give", "take"]],
     ["me", ["stats", "card", "forget"]],
     ["info", ["user", "avatar", "ping"]],
     ["server", ["info", "leaderboard", "channels", "stats", "inactive", "health", "treasury", "lockdown", "unlock", "alerts"]],
@@ -30,13 +33,16 @@ test("les commandes sont rangées par section : 8 commandes de premier niveau au
     "economy",
     "casino",
     "market",
+    "shop",
+    "player",
+    "shop-admin",
     "me",
     "info",
     "server",
     "mod",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(43);
+  expect(commands).toHaveLength(55);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {
@@ -76,6 +82,24 @@ test("chaque commande a un rôle valide et une description Discord valide", () =
     expect(ROLES).toContain(command.requiredRole);
     expect(command.definition.description.length).toBeGreaterThan(0);
     expect(command.definition.description.length).toBeLessThanOrEqual(100);
+  }
+});
+
+test("la boutique : les membres achètent et revendent, seuls les administrateurs gèrent le catalogue et l'inventaire des autres", () => {
+  for (const [section, name] of [["shop", "view"], ["shop", "buy"], ["shop", "sell"], ["player", "inventory"], ["player", "use"], ["player", "gift"]] as const) {
+    expect(findCommand(section, name)!.requiredRole).toBe("member");
+  }
+
+  for (const command of groups.find((group) => group.name === "shop-admin")!.commands) {
+    expect(["admin", "owner"]).toContain(command.requiredRole);
+  }
+});
+
+test("chaque option à complétion automatique a un gestionnaire, et inversement", () => {
+  for (const command of commands) {
+    const autocompleted = (command.definition.options ?? []).some((option) => (option as { autocomplete?: boolean }).autocomplete === true);
+
+    expect(typeof command.autocomplete === "function", command.definition.name).toBe(autocompleted);
   }
 });
 

@@ -1,5 +1,6 @@
 import type {
   APIApplicationCommandSubcommandOption,
+  AutocompleteInteraction,
   ChatInputCommandInteraction,
 } from "discord.js";
 
@@ -21,6 +22,11 @@ export type Command = Readonly<{
     context: HandlerContext,
     invoker: Invoker,
   ) => Promise<void>;
+  /**
+   * Propositions d'une option à complétion automatique (au plus 25). Le routeur a déjà contrôlé le serveur et le rôle ;
+   * ce que la commande propose ne doit venir que du serveur de l'interaction.
+   */
+  autocomplete?: (interaction: AutocompleteInteraction, context: HandlerContext, invoker: Invoker) => Promise<void>;
 }>;
 
 /**

@@ -15,6 +15,12 @@ export type Mutation = Readonly<{
   pools?: PoolChange;
 }>;
 
+/** Un changement de compte sans écriture au grand livre (il n'y a pas de montant), par exemple remettre le délai de travail à zéro. */
+export type AccountOnlyMutation = Readonly<{ account: Account; entry: null; pools?: PoolChange }>;
+
+/** Résultat d'une opération qui peut ne rien écrire au grand livre : `entry` est alors `null`. */
+export type LooseResult = Readonly<{ account: Account; entry: LedgerEntry | null; replayed: boolean }>;
+
 export type TransactionResult = Readonly<{
   account: Account;
   entry: LedgerEntry;
