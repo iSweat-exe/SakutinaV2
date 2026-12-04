@@ -92,9 +92,10 @@ export async function update(
 }
 
 /** Publie un panneau dans un salon, sans jamais mentionner personne (les `<@id>` du texte restent inertes). Renvoie le message publié. */
-export async function post(channel: SendableChannels, panel: Panel): Promise<Message> {
+export async function post(channel: SendableChannels, panel: Panel, files: readonly AttachmentBuilder[] = []): Promise<Message> {
   return channel.send({
     components: [...panel.components],
+    files: [...files],
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] },
   });

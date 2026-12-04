@@ -1,5 +1,5 @@
 import { Collection } from "discord.js";
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 
 import { excerpt, logBulkDelete, logDelete, logEdit, rememberMessage } from "@/discord/community/message-log.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -29,7 +29,7 @@ function world(settings: MessageLogSettings | null = OPEN) {
     partial: false,
     author: { id: "aiko", bot: false },
     content,
-    attachments: { size: 0 },
+    attachments: new Map<string, unknown>(),
     createdTimestamp: Date.now(),
     editedTimestamp: null,
     client,
@@ -177,4 +177,114 @@ test("l'extrait cite chaque ligne, coupe les longs textes et n'affiche jamais ri
   expect(excerpt("a\nb")).toBe("> a\n> b");
   expect(excerpt("x".repeat(2_000)).length).toBeLessThan(1_000);
   expect(excerpt("   ")).toContain(messages.messageLog.noText);
+});
+
+// ------------------------------------------------------------------ pièces jointes
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+const attachment = (name: string, overrides: Record<string, unknown> = {}) => ({
+  name,
+  url: `https://cdn.discordapp.com/attachments/1/2/${name}`,
+  size: 12,
+  contentType: "image/png",
+  ...overrides,
+});
+
+const withAttachments = (...list: ReturnType<typeof attachment>[]) => ({ attachments: new Map(list.map((entry, index) => [String(index), entry])) });
+
+/** Fait répondre le « CDN » : `served` donne les octets par adresse ; les autres adresses répondent 404. */
+function serve(served: Record<string, Uint8Array>) {
+  const asked: string[] = [];
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    asked.push(url);
+
+    return url in served ? new Response(served[url]) : new Response("", { status: 404 });
+  }) as typeof fetch;
+
+  return asked;
+}
+
+const sentFiles = (sent: Sent | undefined) => ((sent as { files?: { name?: string; attachment?: Buffer }[] }).files ?? []);
+
+test("un message supprimé avec une image est renvoyé avec l'image, qui s'affiche dans le panneau", async () => {
+  const { context, posted, message } = world();
+  const image = attachment("chat.png");
+  serve({ [image.url]: new Uint8Array([1, 2, 3]) });
+  const sent = message("1", "regardez", withAttachments(image));
+
+  const { downloads } = await rememberMessage(context, sent as never);
+  await downloads;
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+
+  expect(posted).toHaveLength(1);
+  const [file] = sentFiles(posted[0]);
+  expect(file?.name).toBe("1-chat.png");
+  expect([...(file?.attachment as Buffer)]).toEqual([1, 2, 3]);
+  expect(JSON.stringify(posted[0])).toContain("attachment://1-chat.png");
+  expect(textOf(posted[0])).toContain("> regardez");
+  expect(textOf(posted[0])).not.toContain(messages.messageLog.notResent.toUpperCase());
+  expect(context.messageCache.bytes).toBe(0);
+});
+
+test("un fichier qui n'est pas une image est joint au message du journal", async () => {
+  const { context, posted, message } = world();
+  const pdf = attachment("devoir.pdf", { contentType: "application/pdf" });
+  serve({ [pdf.url]: new Uint8Array([9]) });
+
+  const { downloads } = await rememberMessage(context, message("1", "", withAttachments(pdf)) as never);
+  await downloads;
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+
+  expect(sentFiles(posted[0]).map((file) => file.name)).toEqual(["1-devoir.pdf"]);
+  expect(JSON.stringify(posted[0])).toContain("attachment://1-devoir.pdf");
+});
+
+test("une pièce trop grosse, introuvable ou d'ailleurs n'est pas renvoyée : son nom et son lien sont listés", async () => {
+  const { context, posted, message } = world();
+  const big = attachment("film.mp4", { size: 50 * 1024 * 1024, contentType: "video/mp4" });
+  const gone = attachment("perdu.png");
+  const elsewhere = attachment("piege.png", { url: "https://exemple.test/piege.png" });
+  const asked = serve({});
+
+  const { downloads } = await rememberMessage(context, message("1", "", withAttachments(big, gone, elsewhere)) as never);
+  await downloads;
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+
+  // Seule la pièce plausible a été demandée au CDN de Discord.
+  expect(asked).toEqual([gone.url]);
+  expect(sentFiles(posted[0])).toEqual([]);
+  expect(textOf(posted[0])).toContain(messages.messageLog.notResent.toUpperCase());
+  for (const entry of [big, gone, elsewhere]) expect(textOf(posted[0])).toContain(entry.name);
+});
+
+test("un message supprimé avant la fin du téléchargement est journalisé avec des liens, sans planter", async () => {
+  const { context, posted, message } = world();
+  const image = attachment("vite.png");
+  serve({ [image.url]: new Uint8Array([1]) });
+
+  const { downloads } = await rememberMessage(context, message("1", "oups", withAttachments(image)) as never);
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+  await downloads;
+
+  expect(sentFiles(posted[0])).toEqual([]);
+  expect(textOf(posted[0])).toContain("vite.png");
+  expect(context.messageCache.bytes).toBe(0);
+});
+
+test("suppressions non journalisées : aucune pièce jointe n'est téléchargée", async () => {
+  const { context, message } = world({ ...OPEN, logDeletes: false });
+  const image = attachment("inutile.png");
+  const asked = serve({ [image.url]: new Uint8Array([1]) });
+
+  const { downloads } = await rememberMessage(context, message("1", "", withAttachments(image)) as never);
+  await downloads;
+
+  expect(asked).toEqual([]);
+  expect(context.messageCache.bytes).toBe(0);
 });

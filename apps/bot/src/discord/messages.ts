@@ -44,6 +44,7 @@ export const messages = {
     before: "Avant",
     after: "Après",
     messageLink: "Voir le message",
+    notResent: "Pièces jointes non renvoyées",
     attachments: (count: number) => `${count} pièce${count > 1 ? "s" : ""} jointe${count > 1 ? "s" : ""}`,
     unknownContent: "Contenu indisponible : le message est antérieur au journal, ou a plus de 24 h.",
     noText: "Aucun texte",

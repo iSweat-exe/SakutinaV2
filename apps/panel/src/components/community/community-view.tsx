@@ -159,7 +159,7 @@ function MessageLogCard({ guildId, community, onCommunity }: Readonly<{ guildId:
     <Card labelledBy="h-log" className="gap-4 px-5 pt-[18px] pb-[22px]">
       <CardTitle id="h-log">Message log</CardTitle>
       <p className="m-0 text-[13px] leading-snug text-muted">
-        Posts deleted and edited messages in the channel below: who wrote it, where, and what it said. <strong>Message text is never saved in the database.</strong> Once on, the bot keeps the last 1,000 messages of your server in memory for 24 hours at most, and forgets them on restart, when a message is deleted, when you turn the log off, or when a member erases their data. It cannot tell who deleted a message.
+        Posts deleted messages in the channel below, resent as they were: who wrote it, where, the text and the attachments (images and files up to 8 MB). Edited messages show the text before and after. <strong>Nothing is saved in the database.</strong> Once on, the bot keeps the last 1,000 messages of your server, with their attachments, in memory for 24 hours at most, and forgets them on restart, when a message is deleted, when you turn the log off, or when a member erases their data. An attachment too big or not downloaded in time is listed with its link instead. It cannot tell who deleted a message.
       </p>
       <SettingRow label={messageLog.enabled ? "Message log is on" : "Message log is off"} description="Off, nothing is kept in memory and nothing is posted.">
         <Switch label={messageLog.enabled ? "Message log on" : "Message log off"} checked={messageLog.enabled} onChange={(next) => save({ enabled: next }, next ? "Message log is on." : "Message log is off.")} />
@@ -177,7 +177,7 @@ function MessageLogCard({ guildId, community, onCommunity }: Readonly<{ guildId:
         }}
         hint="Choose a channel only your staff can read: it shows what members wrote. Messages posted in it are never logged."
       />
-      <SettingRow label="Log deleted messages" description="The text and author of a message that is deleted, and a summary of a purge.">
+      <SettingRow label="Log deleted messages" description="The author, text and attachments of a deleted message, resent in the channel, and a summary of a purge.">
         <Switch label="Log deleted messages" checked={messageLog.logDeletes} onChange={(next) => save({ logDeletes: next }, next ? "Deletions are logged." : "Deletions are no longer logged.")} />
       </SettingRow>
       <SettingRow label="Log edited messages" description="The text before and after an edit.">

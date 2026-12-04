@@ -7,6 +7,7 @@ import {
   TextDisplayBuilder,
   ThumbnailBuilder,
   MediaGalleryBuilder,
+  FileBuilder,
   type ActionRowBuilder,
   type ButtonBuilder,
   type MessageActionRowComponentBuilder,
@@ -49,6 +50,8 @@ export type PanelOptions = Readonly<{
   thumbnail?: string;
   /** Galerie d'images sous le contenu (1 à 10). `attachment://nom` pour une pièce jointe. */
   images?: readonly PanelImage[];
+  /** Fichiers joints affichés sous les images, `attachment://nom` (le message doit les envoyer en pièces jointes). */
+  files?: readonly string[];
   blocks?: readonly PanelBlock[];
   /** Rangées de boutons ou de menus. Elles sont toujours **sous** le panneau, jamais dedans : on les trouve au même endroit partout. */
   rows?: readonly ActionRowBuilder<MessageActionRowComponentBuilder>[];
@@ -183,6 +186,10 @@ export function createPanel(options: PanelOptions): Panel {
         })),
       ),
     );
+  }
+
+  for (const file of options.files?.slice(0, 10) ?? []) {
+    container.addFileComponents(new FileBuilder().setURL(file));
   }
 
   let queued = 0;
