@@ -11,6 +11,8 @@ export type InteractionView = Readonly<{
   targetId: string | null;
   gif: Gif;
   count: number | null;
+  /** Message privé : le compteur est celui de la conversation, pas d'un serveur. */
+  direct?: boolean;
   /** `true` pour la réponse de la cible : le texte « rendu » et aucun bouton. */
   back?: boolean;
   /** Secondes depuis 1970 : le bouton « rendre » expire avec ce délai (voir `INTERACTION_REPLY_MS`). */
@@ -25,7 +27,7 @@ export function buildInteractionPanel(view: InteractionView): Panel {
   const lines = [target ? (view.back ? text.back(user, target) : text.to(user, target)) : text.alone(user)];
 
   if (target && view.count !== null) {
-    lines.push(messages.social.interact.received(target, view.count));
+    lines.push(messages.social.interact.received(target, view.count, view.direct === true));
   }
 
   if (view.gif.animeName) {

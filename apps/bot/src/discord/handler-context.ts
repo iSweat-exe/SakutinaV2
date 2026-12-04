@@ -4,6 +4,8 @@ import type { ActivityService } from "@/domain/activity/activity-service.ts";
 import type { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import type { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
+import type { MessageCache } from "@/domain/community/message-cache.ts";
+import type { CommunityService } from "@/domain/community/community-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
@@ -44,6 +46,10 @@ export type HandlerContext = Readonly<{
   economyService: EconomyService;
   /** La boutique : catalogue, achats, inventaire des membres. */
   shopService: ShopService;
+  /** Suggestions, vocaux temporaires et journal de messages : réglages (écrits par le panneau) et suivi. */
+  communityService: CommunityService;
+  /** Copie en mémoire des messages récents, pour le journal de messages : jamais écrite en base. */
+  messageCache: MessageCache;
   /** Interactions (`/interact`), mariage (`/marry`) et GIF. */
   socialService: SocialService;
   healthService: HealthService;

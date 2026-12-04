@@ -10,7 +10,7 @@ import { forgetComponents } from "@/discord/components/forget.ts";
 import { interactComponents } from "@/discord/components/interact.ts";
 import { marryComponents } from "@/discord/components/marry.ts";
 import { messages } from "@/discord/messages.ts";
-import { SOCIAL_ACTIONS, type SocialAction } from "@/domain/social/social-types.ts";
+import { SOCIAL_ACTIONS, directMessageScope, type SocialAction } from "@/domain/social/social-types.ts";
 import {
   ME,
   OTHER,
@@ -163,6 +163,61 @@ test("« Rendre » expire au bout de 10 minutes, et un module fermé entre-temps
   await interactComponents.handle(garbage.fake, context, parseId(`ia:back:${OTHER}:${ME}:hug:abc`)!, { role: "member" });
   expect(garbage.calls.replies).toHaveLength(0);
   expect(garbage.calls.edits).toHaveLength(0);
+});
+
+// ------------------------------------------------------------------ messages privés
+
+const dm = (channelId: string) => directMessageScope(channelId);
+
+test("en message privé : compteur par conversation, séparé de celui des serveurs, et aucun réglage de serveur n'y joue", async () => {
+  const { context, socialStore, gifs } = createContext();
+
+  // Les réglages d'un serveur ne s'appliquent pas à une conversation privée.
+  socialStore.setSettings("guild", { enabled: false, customGifsOnly: true });
+  socialStore.setActionEnabled("guild", "hug", false);
+  socialStore.addGif("guild", "hug", "https://serveur.example/hug.gif");
+
+  const service = context.socialService;
+
+  expect(await service.interact(dm("c1"), ME, OTHER, "hug")).toMatchObject({ count: 1, gif: { url: "https://nekos.example/hug.gif" } });
+  expect(await service.interact(dm("c1"), ME, OTHER, "hug")).toMatchObject({ count: 2 });
+  expect(await service.interact(dm("c1"), OTHER, ME, "hug")).toMatchObject({ count: 1 });
+  expect(await service.interact(dm("c2"), ME, OTHER, "hug")).toMatchObject({ count: 1 });
+  // Le serveur garde ses propres compteurs (il est fermé : on passe par le magasin).
+  expect(await socialStore.increment("guild", OTHER, "hug")).toBe(1);
+  expect(gifs.asked).toEqual(["hug", "hug", "hug", "hug"]);
+
+  await expect(service.interact(dm("c1"), ME, ME, "hug")).rejects.toMatchObject({ code: "self" });
+});
+
+test("/me forget efface aussi les compteurs des conversations privées du membre, pas ceux des autres", async () => {
+  const { context, socialStore } = createContext();
+
+  await socialStore.increment(dm("c1"), ME, "hug");
+  await socialStore.increment(dm("c2"), ME, "pat");
+  await socialStore.increment(dm("c1"), OTHER, "hug");
+  await socialStore.increment("guild", ME, "hug");
+
+  const confirm = buttonInteraction({});
+  await forgetComponents.handle(confirm.fake, context, parseId(`fg:confirm:${ME}`)!, { role: "member" });
+
+  expect(await socialStore.increment(dm("c1"), ME, "hug")).toBe(1);
+  expect(await socialStore.increment(dm("c2"), ME, "pat")).toBe(1);
+  expect(await socialStore.increment(dm("c1"), OTHER, "hug")).toBe(2);
+});
+
+test("« Rendre » fonctionne en message privé : compteur de la conversation, bouton remplacé", async () => {
+  const { context } = createContext();
+  const sent = await run(interactOf("kiss"), context, { users: { member: marryUser }, guildId: null, channelId: "c1" });
+
+  expect(textOf(sent.edits[0])).toContain(messages.social.actions.kiss.to(`<@${ME}>`, `<@${OTHER}>`));
+
+  const click = buttonInteraction({ as: marryUser, guildId: null, channelId: "c1" });
+  await interactComponents.handle(click.fake, context, parseId(buttonsOf(sent.edits[0])[0]!.custom_id!)!, { role: "member" });
+
+  expect(click.calls.edits).toHaveLength(1);
+  expect(textOf(click.calls.edits[0])).toContain(messages.social.interact.received(`<@${ME}>`, 1, true));
+  expect(await context.socialService.interact(dm("c1"), OTHER, ME, "kiss")).toMatchObject({ count: 2 });
 });
 
 // ------------------------------------------------------------------ mariage

@@ -3,7 +3,7 @@ import { SlashCommandSubcommandBuilder } from "discord.js";
 import type { Command } from "@/discord/commands/command.ts";
 import { buildProposalPanel } from "@/discord/commands/marry/marry-panels.ts";
 import { refusalPanel } from "@/discord/commands/social-refusals.ts";
-import { guildIdOf } from "@/discord/guild.ts";
+import { socialScopeOf } from "@/discord/guild.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
@@ -20,7 +20,7 @@ export const proposeCommand: Command = {
     .toJSON(),
   requiredRole: "member",
   async execute(interaction, { socialService }) {
-    const guildId = guildIdOf(interaction);
+    const scope = socialScopeOf(interaction);
     const target = interaction.options.getUser("member", true);
     const text = messages.social.marry;
 
@@ -30,7 +30,7 @@ export const proposeCommand: Command = {
     }
 
     try {
-      await socialService.checkProposal(guildId, interaction.user.id, target.id);
+      await socialService.checkProposal(scope, interaction.user.id, target.id);
     } catch (error) {
       if (error instanceof SocialError) {
         await respondPrivately(interaction, refusalPanel(error, `<@${target.id}>`));
@@ -42,7 +42,7 @@ export const proposeCommand: Command = {
 
     await interaction.deferReply();
 
-    const gif = await socialService.gifFor(guildId, "kiss");
+    const gif = await socialService.gifFor(scope, "kiss");
 
     await respond(
       interaction,

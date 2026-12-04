@@ -17,6 +17,9 @@ export interface GuildStore {
   /** Remplace la liste des salons où le bot peut écrire (choix du salon d'alertes dans le panneau). */
   replaceChannels(guildId: string, channels: readonly GuildChannelEntry[]): Promise<void>;
 
+  /** Remplace la liste des salons vocaux que le bot voit (choix du salon d'origine des vocaux temporaires). */
+  replaceVoiceChannels(guildId: string, channels: readonly GuildChannelEntry[]): Promise<void>;
+
   /** Change le salon d'alertes (`null` le retire) ; crée les réglages du serveur s'il n'en a pas. */
   setAlertChannel(guildId: string, channelId: string | null): Promise<void>;
 

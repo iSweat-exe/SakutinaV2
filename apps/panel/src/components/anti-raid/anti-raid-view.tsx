@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/anti-raid/actions";
+import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/manage/anti-raid/actions";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";

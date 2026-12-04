@@ -7,7 +7,7 @@ import {
   type ModalSubmitInteraction,
 } from "discord.js";
 
-import { commandPath, findCommand } from "@/discord/commands/index.ts";
+import { allowsDirectMessages, commandPath, findCommand } from "@/discord/commands/index.ts";
 import { parseId } from "@/discord/components/custom-id.ts";
 import { findComponentHandler } from "@/discord/components/index.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -50,6 +50,11 @@ function roleOf(interaction: GuildInteraction, settings: GuildSettings): Role {
   );
 }
 
+/** Hors serveur, personne n'a de rôle du bot : seules les commandes ouvertes à tous (`member`) y sont proposées. */
+async function roleIn(context: HandlerContext, interaction: GuildInteraction): Promise<Role> {
+  return interaction.guildId ? roleOf(interaction, await context.guildService.settings(interaction.guildId)) : "member";
+}
+
 async function refuse(
   interaction: Repliable,
   title: string,
@@ -71,13 +76,14 @@ async function handleCommand(
     return;
   }
 
-  // Les commandes ne fonctionnent que sur un serveur : toutes les données sont rangées par serveur.
-  if (!interaction.guildId) {
+  // Les commandes ne fonctionnent que sur un serveur (toutes les données sont rangées par serveur), sauf celles d'un
+  // groupe `directMessages`, qui comptent par conversation.
+  if (!interaction.guildId && !allowsDirectMessages(interaction.commandName)) {
     await refuse(interaction, messages.errors.wrongGuildTitle, messages.errors.wrongGuild);
     return;
   }
 
-  const role = roleOf(interaction, await context.guildService.settings(interaction.guildId));
+  const role = await roleIn(context, interaction);
 
   if (!hasRole(role, command.requiredRole)) {
     await refuse(interaction, messages.errors.unauthorizedTitle, messages.errors.unauthorized);
@@ -91,11 +97,11 @@ async function handleCommand(
 async function handleAutocomplete(context: HandlerContext, interaction: AutocompleteInteraction): Promise<void> {
   const command = findCommand(interaction.commandName, interaction.options.getSubcommand(false));
 
-  if (!command?.autocomplete || !interaction.guildId) {
+  if (!command?.autocomplete || (!interaction.guildId && !allowsDirectMessages(interaction.commandName))) {
     return;
   }
 
-  const role = roleOf(interaction, await context.guildService.settings(interaction.guildId));
+  const role = await roleIn(context, interaction);
 
   if (!hasRole(role, command.requiredRole)) {
     await interaction.respond([]);
@@ -120,7 +126,7 @@ async function handleComponent(
     return;
   }
 
-  if (!interaction.guildId) {
+  if (!interaction.guildId && !handler.directMessages) {
     await refuse(interaction, messages.errors.wrongGuildTitle, messages.errors.wrongGuild);
     return;
   }
@@ -130,9 +136,7 @@ async function handleComponent(
     return;
   }
 
-  await handler.handle(interaction, context, id, {
-    role: roleOf(interaction, await context.guildService.settings(interaction.guildId)),
-  });
+  await handler.handle(interaction, context, id, { role: await roleIn(context, interaction) });
 }
 
 /** Route commandes, boutons, menus et modales après contrôle du serveur, du rôle et du propriétaire. */

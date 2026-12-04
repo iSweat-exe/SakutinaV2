@@ -12,6 +12,9 @@ import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
+import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
+import { MessageCache } from "@/domain/community/message-cache.ts";
+import { CommunityService } from "@/domain/community/community-service.ts";
 import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
@@ -75,6 +78,8 @@ export function createContext() {
     },
   };
   const shopService = new ShopService(new MemoryShopStore(economyStore), gateway);
+  const communityStore = new MemoryCommunityStore();
+  const communityService = new CommunityService(communityStore);
   const socialStore = new MemorySocialStore();
   /** Le fournisseur de GIF : les tests fixent `gifs.next` (`null` = nekos.best injoignable) et lisent `gifs.asked`. */
   const gifs = { next: { url: "https://nekos.example/hug.gif", animeName: "Test Anime" } as Gif | null, asked: [] as string[] };
@@ -117,6 +122,8 @@ export function createContext() {
     economyService,
     shopService,
     socialService,
+    communityService,
+    messageCache: new MessageCache(),
     phaethonTracker,
     phaethonService,
     moderationService,
@@ -128,7 +135,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };
@@ -142,14 +149,16 @@ type Calls = { replies: Sent[]; updates: Sent[]; modals: unknown[]; edits: Sent[
 /** Chaque interaction a son identifiant, comme chez Discord : il sert de clé d'idempotence. */
 let interactionCounter = 0;
 
-function base(options: { id?: string; as?: FakeUser }) {
+function base(options: { id?: string; as?: FakeUser; guildId?: string | null; channelId?: string }) {
   const calls: Calls = { replies: [], updates: [], modals: [], edits: [] };
   const common = {
     id: options.id ?? `interaction-${(interactionCounter += 1)}`,
     deferred: false,
     replied: false,
     user: options.as ?? user(ME, "Moi"),
-    guildId: GUILD,
+    // `guildId: null` : un message privé (ou une conversation privée), sans serveur.
+    guildId: options.guildId === undefined ? GUILD : options.guildId,
+    channelId: options.channelId ?? "channel-1",
     client: {
       users: { fetch: async (id: string) => user(id, `Membre ${id}`) },
       guilds: { cache: new Map([[GUILD, { id: GUILD }]]) },
@@ -188,12 +197,13 @@ export function commandInteraction(options: {
   as?: FakeUser;
   guild?: unknown;
   channel?: unknown;
+  guildId?: string | null;
+  channelId?: string;
 }) {
   const { calls, common } = base(options);
   const fake = {
     ...common,
     guild: options.guild,
-    guildId: GUILD,
     channel: options.channel,
     inCachedGuild: () => false,
     client: { ...common.client, user: { id: "bot" } },
@@ -229,7 +239,7 @@ export function commandInteraction(options: {
   return { fake, ...calls, calls };
 }
 
-export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemeralMessage?: boolean }) {
+export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemeralMessage?: boolean; guildId?: string | null; channelId?: string }) {
   const { calls, common } = base(options);
   const fake = {
     ...common,

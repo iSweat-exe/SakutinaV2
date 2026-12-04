@@ -6,7 +6,11 @@ export type SocialErrorCode =
   | "self"
   | "already_married"
   | "target_married"
-  | "not_married";
+  | "not_married"
+  /** La personne visée ne veut pas de vos interactions : refus, ou blocage. Même message pour ne rien révéler. */
+  | "target_declined"
+  | "block_self"
+  | "block_limit";
 
 export class SocialError extends Error {
   constructor(readonly code: SocialErrorCode) {

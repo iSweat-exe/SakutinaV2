@@ -1,7 +1,7 @@
 import { buildInteractionPanel } from "@/discord/commands/interact/interact-panel.ts";
 import { refusalPanel } from "@/discord/commands/social-refusals.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
-import { guildIdOf } from "@/discord/guild.ts";
+import { socialScopeOf } from "@/discord/guild.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
 import { acknowledge, respond, respondPrivately } from "@/discord/ui/replies.ts";
@@ -15,6 +15,7 @@ import { INTERACTION_REPLY_MS, isSocialAction } from "@/domain/social/social-typ
  */
 export const interactComponents: ComponentHandler = {
   namespace: "ia",
+  directMessages: true,
   async handle(interaction, { socialService }, id) {
     if (!interaction.isButton() || id.action !== "back") {
       return;
@@ -34,11 +35,11 @@ export const interactComponents: ComponentHandler = {
       return;
     }
 
-    const guildId = guildIdOf(interaction);
+    const scope = socialScopeOf(interaction);
     const targetId = interaction.user.id;
 
     try {
-      await socialService.assertOpen(guildId, action, targetId, actorId);
+      await socialService.assertOpen(scope, action, targetId, actorId);
     } catch (error) {
       if (error instanceof SocialError) {
         await respondPrivately(interaction, refusalPanel(error));
@@ -52,7 +53,7 @@ export const interactComponents: ComponentHandler = {
     await acknowledge(interaction);
 
     // Les rôles s'inversent : celui qui clique « fait » l'action, l'auteur d'origine la reçoit.
-    const result = await socialService.interact(guildId, targetId, actorId, action);
+    const result = await socialService.interact(scope, targetId, actorId, action);
 
     await respond(
       interaction,
@@ -62,6 +63,7 @@ export const interactComponents: ComponentHandler = {
         targetId: actorId,
         gif: result.gif,
         count: result.count,
+        direct: !interaction.guildId,
         back: true,
         issuedAt,
       }),

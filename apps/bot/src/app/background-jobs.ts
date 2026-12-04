@@ -10,6 +10,7 @@ import type { PresenceSessions } from "@/domain/phaethon/presence-sessions.ts";
 import type { VoiceCoPresence } from "@/domain/phaethon/voice-copresence.ts";
 import type { AlertPoster } from "@/discord/alerts/alert-poster.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
+import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import { logger } from "@/shared/logger.ts";
@@ -21,6 +22,8 @@ const ALERT_INTERVAL_MS = 30 * 60_000;
 const PANEL_COMMAND_INTERVAL_MS = 5_000;
 /** Délai entre deux passages des intérêts de la banque (versés une seule fois par jour et par serveur). */
 const INTEREST_INTERVAL_MS = 30 * 60_000;
+/** Délai entre deux passages des anniversaires de mariage (souhaités une seule fois par an et par mariage). */
+const ANNIVERSARY_INTERVAL_MS = 60 * 60_000;
 /** Délai entre deux retraits des rôles temporaires de la boutique arrivés à échéance. */
 const SHOP_INTERVAL_MS = 60_000;
 
@@ -37,6 +40,8 @@ type Dependencies = Readonly<{
   guildIds: () => readonly string[];
   sanctionService: SanctionService;
   spamWindow: SpamWindow;
+  /** Copies en mémoire du journal de messages : celles de plus de 24 h sont effacées chaque minute. */
+  messageCache: MessageCache;
   /** Exécute les demandes en attente écrites par le panneau. */
   runPanelCommands: () => Promise<void>;
   /** Verse les intérêts de la banque dus aujourd'hui, serveur par serveur. */
@@ -45,10 +50,14 @@ type Dependencies = Readonly<{
   runWeekly: () => Promise<void>;
   /** Efface les bougies de 15 min trop anciennes du cours de l'action Casino. */
   purgeCandles: () => Promise<number>;
+  /** Souhaite les anniversaires de mariage du jour (message privé aux deux époux). */
+  celebrateAnniversaries: () => Promise<number>;
   /** Retire les rôles temporaires de la boutique arrivés à échéance. */
   expireShopRoles: () => Promise<number>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
   purgeShop: () => Promise<number>;
+  /** Suggestions de plus de 30 jours (l'auteur gardé côté bot pour le délai et les abus). */
+  purgeSuggestions: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
@@ -70,12 +79,15 @@ export function startBackgroundJobs({
   guildIds,
   sanctionService,
   spamWindow,
+  messageCache,
   runPanelCommands,
   payInterest,
   runWeekly,
   purgeCandles,
   purgeRaids,
+  purgeSuggestions,
   expireShopRoles,
+  celebrateAnniversaries,
   purgeShop,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
@@ -87,6 +99,7 @@ export function startBackgroundJobs({
     await activityService.flush();
     await phaethonService.flush();
     spamWindow.sweep(now.getTime());
+    messageCache.sweep(now.getTime());
   };
 
   const evaluateAlerts = async () => {
@@ -115,6 +128,7 @@ export function startBackgroundJobs({
       const profiles = await memberService.purgeDeparted();
       const candles = await purgeCandles();
       const raids = await purgeRaids();
+      const suggestions = await purgeSuggestions();
       const shopEffects = await purgeShop();
       logger.info("Retention purge done", {
         activityRows: activity,
@@ -126,6 +140,7 @@ export function startBackgroundJobs({
         phaethonDeparted,
         marketCandles: candles,
         raids,
+        suggestions,
         shopEffects,
       });
     } catch (error) {
@@ -172,8 +187,14 @@ export function startBackgroundJobs({
       });
   }, SHOP_INTERVAL_MS);
   const interestTimer = setInterval(() => void economyRun(), INTEREST_INTERVAL_MS);
+  const anniversaryRun = () =>
+    celebrateAnniversaries().catch((error: unknown) => {
+      logger.error("Marriage anniversary run failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+  const anniversaryTimer = setInterval(() => void anniversaryRun(), ANNIVERSARY_INTERVAL_MS);
   void purge();
   void economyRun();
+  void anniversaryRun();
 
   return {
     stop: () => {
@@ -183,6 +204,7 @@ export function startBackgroundJobs({
       clearInterval(panelTimer);
       clearInterval(interestTimer);
       clearInterval(shopTimer);
+      clearInterval(anniversaryTimer);
     },
   };
 }

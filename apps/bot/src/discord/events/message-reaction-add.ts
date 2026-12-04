@@ -1,10 +1,11 @@
 import { Events } from "discord.js";
 
+import { enforceSuggestionVote } from "@/discord/community/suggestion-votes.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
 export const messageReactionAdd = defineEvent({
   name: Events.MessageReactionAdd,
-  async execute({ activityTracker, phaethonTracker }, reaction, user) {
+  async execute({ activityTracker, communityService, phaethonTracker }, reaction, user) {
     const guildId = reaction.message.guildId;
 
     if (user.bot || !guildId) {
@@ -19,6 +20,9 @@ export const messageReactionAdd = defineEvent({
       ? await reaction.message.fetch().catch(() => null)
       : reaction.message;
     const author = message?.author;
+
+    // Suggestions : un vote par membre, pas pour la sienne.
+    await enforceSuggestionVote(communityService, reaction.client.user?.id, message, reaction, user);
 
     if (author && !author.bot && author.id !== user.id) {
       activityTracker.recordReactionReceived(guildId, author.id, at);

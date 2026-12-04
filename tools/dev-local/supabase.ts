@@ -117,7 +117,7 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
         const session = { access_token: token, refresh_token: "dev", token_type: "bearer", expires_in: 7 * 24 * 3600, expires_at: exp, user: { id: target.id } };
         // Même nom de cookie que @supabase/ssr : « sb-<premier libellé de l'hôte>-auth-token ».
         const cookie = `sb-${new URL(options.panelUrl).hostname.split(".")[0]}-auth-token`;
-        const to = new URL(url.searchParams.get("to") ?? "/dashboard", options.panelUrl).toString();
+        const to = new URL(url.searchParams.get("to") ?? "/servers", options.panelUrl).toString();
 
         return new Response(null, {
           status: 302,

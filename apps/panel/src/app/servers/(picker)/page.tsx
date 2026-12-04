@@ -91,7 +91,7 @@ function ManagedRow({ guild }: Readonly<{ guild: PanelGuild }>) {
 
   return (
     <ServerLink
-      href={`/servers/${guild.id}/dashboard`}
+      href={`/servers/${guild.id}/manage/dashboard`}
       server={{
         name,
         meta: [role, members(guild.memberCount)].filter(Boolean).join(" • "),

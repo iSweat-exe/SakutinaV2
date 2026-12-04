@@ -1,5 +1,7 @@
-import type {
-  RESTPostAPIChatInputApplicationCommandsJSONBody,
+import {
+  ApplicationIntegrationType,
+  InteractionContextType,
+  type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord.js";
 
 import { activityCommand } from "@/discord/commands/administration/activity.ts";
@@ -61,6 +63,14 @@ import { interactCommands } from "@/discord/commands/interact/interact.ts";
 import { divorceCommand } from "@/discord/commands/marry/divorce.ts";
 import { proposeCommand } from "@/discord/commands/marry/propose.ts";
 import { statusCommand } from "@/discord/commands/marry/status.ts";
+import { helpCommand } from "@/discord/commands/bot/help.ts";
+import { blockCommand } from "@/discord/commands/social/block.ts";
+import { blockedCommand } from "@/discord/commands/social/blocked.ts";
+import { privacyCommand } from "@/discord/commands/social/privacy.ts";
+import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
+import { socialTopCommand } from "@/discord/commands/social/top.ts";
+import { unblockCommand } from "@/discord/commands/social/unblock.ts";
+import { sendSuggestionCommand } from "@/discord/commands/suggestion/send.ts";
 import { messages } from "@/discord/messages.ts";
 
 /** Limite de Discord : sous-commandes par commande. */
@@ -100,11 +110,30 @@ export const groups: readonly CommandGroup[] = [
     name: "interact",
     description: messages.groups.interact,
     commands: interactCommands,
+    directMessages: true,
   },
   {
     name: "marry",
     description: messages.groups.marry,
     commands: [proposeCommand, divorceCommand, statusCommand],
+    directMessages: true,
+  },
+  {
+    name: "social",
+    description: messages.groups.social,
+    commands: [socialStatsCommand, socialTopCommand, privacyCommand, blockCommand, unblockCommand, blockedCommand],
+    directMessages: true,
+  },
+  {
+    name: "bot",
+    description: messages.groups.bot,
+    commands: [helpCommand],
+    directMessages: true,
+  },
+  {
+    name: "suggestion",
+    description: messages.groups.suggestion,
+    commands: [sendSuggestionCommand],
   },
   {
     name: "shop-admin",
@@ -164,7 +193,7 @@ export function chunkName(name: string, index: number): string {
   return index === 0 ? name : `${name}${index + 1}`;
 }
 
-type Part = Readonly<{ name: string; description: string; commands: readonly Command[] }>;
+type Part = Readonly<{ name: string; description: string; commands: readonly Command[]; directMessages: boolean }>;
 
 /** Découpe chaque groupe en commandes Discord de 25 sous-commandes au plus. */
 function parts(list: readonly CommandGroup[]): Part[] {
@@ -176,6 +205,7 @@ function parts(list: readonly CommandGroup[]): Part[] {
         name: chunkName(group.name, start / MAX_SUBCOMMANDS),
         description: group.description,
         commands: group.commands.slice(start, start + MAX_SUBCOMMANDS),
+        directMessages: group.directMessages === true,
       });
     }
 
@@ -193,7 +223,19 @@ export function buildApplicationCommands(
     name: part.name,
     description: part.description,
     options: part.commands.map((command) => command.definition),
+    // Par défaut : sur un serveur où le bot est installé, jamais en message privé.
+    contexts: part.directMessages
+      ? [InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel]
+      : [InteractionContextType.Guild],
+    integration_types: part.directMessages
+      ? [ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall]
+      : [ApplicationIntegrationType.GuildInstall],
   }));
+}
+
+/** La commande de premier niveau `section` fonctionne-t-elle hors serveur ? */
+export function allowsDirectMessages(section: string): boolean {
+  return allParts.find((part) => part.name === section)?.directMessages === true;
 }
 
 /** Les commandes de premier niveau à publier sur Discord. */

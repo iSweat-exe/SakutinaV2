@@ -1,15 +1,14 @@
-import { ApplicationIntegrationType, InteractionContextType, Routes, type REST } from "discord.js";
+import { Routes, type REST } from "discord.js";
 
 import { applicationCommands } from "@/discord/commands/index.ts";
 import { logger } from "@/shared/logger.ts";
 
-/** Les commandes telles que Discord les reçoit : sur un serveur seulement (jamais en message privé). */
+/**
+ * Les commandes telles que Discord les reçoit : sur un serveur seulement, sauf les groupes déclarés `directMessages`
+ * (`/interact`), aussi proposés en message privé et à l'installation sur un compte (voir `buildApplicationCommands`).
+ */
 export function commandPayload() {
-  return applicationCommands().map((command) => ({
-    ...command,
-    contexts: [InteractionContextType.Guild],
-    integration_types: [ApplicationIntegrationType.GuildInstall],
-  }));
+  return applicationCommands();
 }
 
 type Json = unknown;

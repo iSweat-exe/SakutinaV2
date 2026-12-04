@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useId, useTransition, type ReactNode } from "react";
-import { saveEconomyRules } from "@/app/servers/[guildId]/balance/actions";
+import { saveEconomyRules } from "@/app/servers/[guildId]/manage/balance/actions";
 import { CirculationChart } from "@/components/charts/circulation-chart";
 import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Card, CardTitle } from "@/components/ui/card";

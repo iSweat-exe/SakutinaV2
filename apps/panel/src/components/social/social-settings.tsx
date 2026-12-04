@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { resetCounts, saveSocialSettings } from "@/app/servers/[guildId]/social/actions";
+import { resetCounts, saveSocialSettings } from "@/app/servers/[guildId]/manage/social/actions";
 import { BTN_DANGER, BTN_GHOST, NoticeLine } from "@/components/shop/shop-ui";
 import { Card, CardTitle } from "@/components/ui/card";
 import { SettingRow } from "@/components/ui/setting-row";

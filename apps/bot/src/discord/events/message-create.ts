@@ -1,5 +1,6 @@
 import { Events, MessageType, type Message, type User } from "discord.js";
 
+import { rememberMessage } from "@/discord/community/message-log.ts";
 import { enforceAutomod } from "@/discord/automod/enforce.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { logger } from "@/shared/logger.ts";
@@ -60,6 +61,11 @@ export const messageCreate = defineEvent({
         });
       }
     }
+
+    // Journal de messages : copie en mémoire (jamais en base), seulement si le serveur l'a ouvert depuis le panneau.
+    await rememberMessage(context, message).catch((error: unknown) => {
+      logger.warn("Message log failed", { error: error instanceof Error ? error.message : String(error) });
+    });
 
     // Auto-modération du serveur : supprime le message et, selon la règle, réduit son auteur au silence.
     await enforceAutomod(context, message).catch((error: unknown) => {

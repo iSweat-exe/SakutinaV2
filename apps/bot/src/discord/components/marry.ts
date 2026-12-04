@@ -5,7 +5,7 @@ import {
 } from "@/discord/commands/marry/marry-panels.ts";
 import { refusalPanel } from "@/discord/commands/social-refusals.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
-import { guildIdOf } from "@/discord/guild.ts";
+import { socialScopeOf } from "@/discord/guild.ts";
 import { acknowledge, respond, update } from "@/discord/ui/replies.ts";
 import { SocialError } from "@/domain/social/social-error.ts";
 import { PROPOSAL_MS } from "@/domain/social/social-types.ts";
@@ -17,6 +17,7 @@ import { PROPOSAL_MS } from "@/domain/social/social-types.ts";
  */
 export const marryComponents: ComponentHandler = {
   namespace: "mr",
+  directMessages: true,
   async handle(interaction, { socialService }, id) {
     if (!interaction.isButton() || (id.action !== "accept" && id.action !== "decline")) {
       return;
@@ -41,13 +42,13 @@ export const marryComponents: ComponentHandler = {
       return;
     }
 
-    const guildId = guildIdOf(interaction);
+    const scope = socialScopeOf(interaction);
 
     // L'écriture et le GIF peuvent dépasser 3 s ; chaque issue remplace de toute façon le message (les boutons disparaissent).
     await acknowledge(interaction);
 
     try {
-      await socialService.marry(guildId, proposerId, targetId);
+      await socialService.marry(scope, proposerId, targetId);
     } catch (error) {
       if (error instanceof SocialError) {
         // Le store parle du « premier » (l'auteur de la demande) et du « second » (celui qui clique) : ici, les rôles s'inversent.
@@ -65,7 +66,7 @@ export const marryComponents: ComponentHandler = {
       throw error;
     }
 
-    await respond(interaction, buildMarriedPanel(proposerId, targetId, await socialService.gifFor(guildId, "kiss")), {
+    await respond(interaction, buildMarriedPanel(proposerId, targetId, await socialService.gifFor(scope, "kiss")), {
       mentions: [proposerId],
     });
   },

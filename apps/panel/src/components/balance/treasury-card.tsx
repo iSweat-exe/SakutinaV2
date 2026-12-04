@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
-import { payOutFromTreasury, searchMembers, type PayOutResult } from "@/app/servers/[guildId]/balance/actions";
+import { payOutFromTreasury, searchMembers, type PayOutResult } from "@/app/servers/[guildId]/manage/balance/actions";
 import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { memberAvatarUrl } from "@/lib/discord-guilds";

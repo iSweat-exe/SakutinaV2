@@ -12,6 +12,8 @@ export type ComponentInteraction = MessageComponentInteraction | ModalSubmitInte
  */
 export type ComponentHandler = Readonly<{
   namespace: string;
+  /** Fonctionne aussi hors serveur (messages privés, installation utilisateur) ; sinon le routeur le refuse. */
+  directMessages?: boolean;
   handle: (
     interaction: ComponentInteraction,
     context: HandlerContext,

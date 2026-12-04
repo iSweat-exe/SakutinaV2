@@ -26,8 +26,11 @@ function boostLines(effects: readonly MemberEffect[]): string[] {
   );
 }
 
-/** L'inventaire d'un membre : objets, boosts, protection d'impôt, rôles temporaires, et un menu pour utiliser un objet. */
-export async function buildInventoryPanel(context: HandlerContext, guildId: string, ownerId: string): Promise<Panel> {
+/**
+ * L'inventaire d'un membre : objets, boosts, protection d'impôt, rôles temporaires, et un menu pour utiliser un objet.
+ * `readOnly` (un administrateur qui regarde l'inventaire d'un autre) : le même contenu, sans menu et sans pied d'usage.
+ */
+export async function buildInventoryPanel(context: HandlerContext, guildId: string, ownerId: string, readOnly = false): Promise<Panel> {
   const text = messages.player.inventory;
   const [{ stacks, effects, roleGrants }, { currencyName: currency }, account] = await Promise.all([
     context.shopService.inventory(guildId, ownerId),
@@ -53,14 +56,17 @@ export async function buildInventoryPanel(context: HandlerContext, guildId: stri
       : null,
   ];
   const present = fields.filter((field): field is { name: string; value: string } => field !== null);
-  const usable = usableStacks(stacks).slice(0, 25);
+  const usable = readOnly ? [] : usableStacks(stacks).slice(0, 25);
+  const description = [readOnly ? text.ofMember(`<@${ownerId}>`) : null, present.length === 0 ? (readOnly ? text.emptyOther : text.empty) : null]
+    .filter((line): line is string => line !== null)
+    .join("\n");
 
   return createPanel({
     category: "economy",
     title: text.title,
-    ...(present.length === 0 ? { description: text.empty } : {}),
+    ...(description ? { description } : {}),
     fields: present,
-    footer: `${formatCoins(account.wallet, currency)} · ${text.footer}`,
+    footer: `${formatCoins(account.wallet, currency)} · ${readOnly ? text.footerOther : text.footer}`,
     rows:
       usable.length > 0
         ? [

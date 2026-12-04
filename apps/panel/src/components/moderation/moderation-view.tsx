@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
-import { revoke, saveAutomod, type ActionError } from "@/app/servers/[guildId]/moderation/actions";
+import { revoke, saveAutomod, type ActionError } from "@/app/servers/[guildId]/manage/moderation/actions";
 import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";

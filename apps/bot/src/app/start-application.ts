@@ -7,6 +7,8 @@ import { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts"
 import { ShopService } from "@/domain/shop/shop-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
+import { MessageCache } from "@/domain/community/message-cache.ts";
+import { CommunityService } from "@/domain/community/community-service.ts";
 import { SocialService } from "@/domain/social/social-service.ts";
 import { randomNekosGif } from "@/shared/nekos-best.ts";
 import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
@@ -21,6 +23,7 @@ import { VoiceCoPresence } from "@/domain/phaethon/voice-copresence.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
 import { createAlertPoster, createChannelPoster } from "@/discord/alerts/alert-poster.ts";
 import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
+import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
@@ -40,6 +43,7 @@ import { settleAllGames } from "@/discord/casino/blackjack-flow.ts";
 import { createPanelCommandRunner } from "@/discord/moderation/panel-commands.ts";
 import { startHealthServer } from "@/http/health-server.ts";
 import { logger } from "@/shared/logger.ts";
+import { createAnniversaryRunner } from "./anniversary-runner.ts";
 import { startBackgroundJobs } from "./background-jobs.ts";
 import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
@@ -98,6 +102,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const shopService = new ShopService(storage.shopStore, createRoleGateway(client));
   // Interactions, mariage et GIF. Le mariage accorde en plus un bonus à la récompense quotidienne : source d'effets de l'économie.
   const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
+  const communityService = new CommunityService(storage.communityStore);
+  const messageCache = new MessageCache();
   const economyService = new EconomyService(
     storage.economyStore,
     () => new Date(),
@@ -131,6 +137,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     economyService,
     shopService,
     socialService,
+    communityService,
+    messageCache,
     // Casino coupé : tous les jeux fermés ; chaque jeu garde son propre réglage pour la réouverture.
     casinoService: new CasinoService(economyService, secureRandom, async (guildId) => {
       const settings = await guildService.settings(guildId);
@@ -158,6 +166,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     guildIds: () => [...client.guilds.cache.keys()],
     sanctionService,
     spamWindow,
+    messageCache,
     // Toutes les 5 s : demandes du panneau (modération, anti-raid) et fin des raids calmes depuis 2 minutes.
     runPanelCommands: async () => {
       await runModerationCommands();
@@ -165,12 +174,15 @@ export async function startApplication(config: AppConfig): Promise<void> {
       await raidGuard.sweep();
     },
     purgeRaids: () => antiRaidService.purgeExpired(),
+    purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
     payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     purgeCandles: () => economyService.purgeCandles(),
     // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
     expireShopRoles: () => shopService.expireRoles(),
     purgeShop: () => shopService.purgeExpired(),
+    // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
+    celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     auditLog: storage.auditLog,
   });
   registerEvents(client, context);

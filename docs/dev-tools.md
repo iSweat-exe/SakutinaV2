@@ -51,7 +51,7 @@ bun run dev:local --no-panel       # seulement la base et le bot factices
 bun run dev:local --panel-port 3100 --port 54400 --bot-port 3998
 ```
 
-Ouvrir `http://localhost:54321/__dev`, puis se connecter comme **Mika** (propriétaire), **Aiko** (admin) ou **Visiteur** (doit être refusé). Ou directement : `http://localhost:54321/__dev/login?as=owner&to=/dashboard`.
+Ouvrir `http://localhost:54321/__dev`, puis se connecter comme **Mika** (propriétaire), **Aiko** (admin) ou **Visiteur** (doit être refusé). Ou directement : `http://localhost:54321/__dev/login?as=owner&to=/servers/1317931106993180763/manage/dashboard`.
 
 Ce n'est pas une maquette : les **vraies** migrations et les **vraies** fonctions `panel_*` tournent sur PGlite, avec environ 80 membres, 72 h d'activité, une économie et des sanctions de démonstration. Un visiteur est donc refusé par la base elle-même. Un changement de migration ou de fonction se voit au redémarrage de la pile. Faux bot « Discord déconnecté » : `http://localhost:3999/api/v1/health?state=degraded`.
 

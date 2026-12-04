@@ -207,6 +207,39 @@ test("/player inventory : objets, boosts actifs et menu pour utiliser un objet",
   expect(JSON.stringify(command.replies[0])).toContain(`iv:use:${ME}`);
 });
 
+test("/player inventory member : un administrateur voit l'inventaire d'un autre en lecture seule, un membre est refusé", async () => {
+  const { context, shopService, economyService, item } = await stocked();
+
+  await economyService.grantStartingBalance(GUILD, OTHER, 1_000);
+  await shopService.buy(GUILD, OTHER, item.id, 2, { roleIds: [], joinedAt: null }, "setup-other");
+
+  const admin = commandInteraction({ users: { member: user(OTHER, "Autre") } });
+  await inventoryCommand.execute(admin.fake, context, { role: "admin" });
+
+  const seen = textOf(admin.replies[0]);
+  expect(isEphemeral(admin.replies[0])).toBe(true);
+  expect(seen).toContain(messages.player.inventory.ofMember(`<@${OTHER}>`));
+  expect(seen).toContain("Épée");
+  expect(seen).toContain("×2");
+  // Rien ne s'utilise depuis la vue de l'administrateur : pas de menu.
+  expect(JSON.stringify(admin.replies[0])).not.toContain("iv:use:");
+
+  const empty = commandInteraction({ users: { member: user("999", "Inconnu") } });
+  await inventoryCommand.execute(empty.fake, context, { role: "admin" });
+  expect(textOf(empty.replies[0])).toContain(messages.player.inventory.emptyOther);
+
+  const refused = commandInteraction({ users: { member: user(OTHER, "Autre") } });
+  await inventoryCommand.execute(refused.fake, context, { role: "member" });
+  expect(isEphemeral(refused.replies[0])).toBe(true);
+  expect(textOf(refused.replies[0])).toContain(messages.errors.adminOnly);
+  expect(textOf(refused.replies[0])).not.toContain("Épée");
+
+  // Se viser soi-même reste permis à tous : c'est l'inventaire habituel, avec son menu.
+  const own = commandInteraction({ users: { member: user(ME, "Moi") } });
+  await inventoryCommand.execute(own.fake, context, { role: "member" });
+  expect(textOf(own.replies[0])).not.toContain(messages.errors.adminOnly);
+});
+
 test("l'inventaire vide renvoie vers la boutique", async () => {
   const { context } = createContext();
   const command = commandInteraction({});

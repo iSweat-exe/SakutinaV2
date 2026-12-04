@@ -240,6 +240,101 @@ test("/me forget : compteurs du serveur et mariage, pas ceux des autres serveurs
   expect((await call("panel_social_members", "g", "m2")).length).toBe(1);
 });
 
+test("conversations privées : un compteur par salon (`dm:<salon>`), séparé des serveurs, effacé par /me forget sans toucher aux autres", async () => {
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(2);
+  expect(await store.increment("dm:c2", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p2", "hug")).toBe(1);
+  expect(await store.increment("g", "p1", "hug")).toBe(1);
+
+  // Une portée `dm:` n'est le serveur de personne : le panneau d'un serveur ne voit jamais ces lignes.
+  expect((await call("panel_social_members", "g", "p1")).length).toBe(1);
+
+  // Oublier un serveur ne touche pas aux conversations privées.
+  await store.forget("g", "p1");
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(3);
+
+  await store.forgetDirectMessages("p1");
+  expect(await store.increment("dm:c1", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c2", "p1", "hug")).toBe(1);
+  expect(await store.increment("dm:c1", "p2", "hug")).toBe(2);
+});
+
+test("compteurs donnés : séparés des reçus, classement par portée, remise à zéro du panneau et /me forget", async () => {
+  await store.increment("g2", "r1", "hug");
+  await store.increment("g2", "r1", "hug");
+  await store.increment("g2", "r2", "kiss");
+  await store.incrementGiven("g2", "r2", "hug");
+  expect(await store.incrementGiven("g2", "r2", "hug")).toBe(2);
+  await store.incrementGiven("dm:z", "r2", "hug");
+
+  expect(await store.counts("g2", "r1")).toEqual({ received: { hug: 2 }, given: {} });
+  expect(await store.counts("g2", "r2")).toEqual({ received: { kiss: 1 }, given: { hug: 2 } });
+  expect(await store.counts("dm:z", "r2")).toEqual({ received: {}, given: { hug: 1 } });
+
+  expect(await store.ranking("g2", "received", null, 10)).toEqual([
+    { memberId: "r1", total: 2 },
+    { memberId: "r2", total: 1 },
+  ]);
+  expect(await store.ranking("g2", "received", "kiss", 10)).toEqual([{ memberId: "r2", total: 1 }]);
+  expect(await store.ranking("g2", "given", null, 10)).toEqual([{ memberId: "r2", total: 2 }]);
+  expect(await store.ranking("g2", "received", null, 1)).toHaveLength(1);
+  expect(await store.ranking("vide", "received", null, 10)).toEqual([]);
+
+  // Remise à zéro du panneau : les compteurs donnés partent avec les reçus du même serveur, pas ceux des autres portées.
+  await client.exec("INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('g2', 'd-admin', 'admin')");
+  await call("panel_reset_social_counts", "g2", "r2");
+  expect(await store.counts("g2", "r2")).toEqual({ received: {}, given: {} });
+  expect((await store.counts("g2", "r1")).received).toEqual({ hug: 2 });
+  expect((await store.counts("dm:z", "r2")).given).toEqual({ hug: 1 });
+
+  await store.incrementGiven("g2", "r1", "pat");
+  await store.forget("g2", "r1");
+  expect(await store.counts("g2", "r1")).toEqual({ received: {}, given: {} });
+
+  await store.forgetDirectMessages("r2");
+  expect(await store.counts("dm:z", "r2")).toEqual({ received: {}, given: {} });
+});
+
+test("refus et blocages : globaux, sans doublon, jamais soi-même, effacés par /me forget (ceux posés par le membre seulement)", async () => {
+  expect(await store.isOptedOut("o1")).toBe(false);
+  await store.setOptedOut("o1", true);
+  await store.setOptedOut("o1", true);
+  expect(await store.isOptedOut("o1")).toBe(true);
+  await store.setOptedOut("o1", false);
+  expect(await store.isOptedOut("o1")).toBe(false);
+
+  expect(await store.block("b1", "x1")).toBe(true);
+  expect(await store.block("b1", "x1")).toBe(false);
+  expect(await store.block("b1", "x2")).toBe(true);
+  expect(await store.block("b2", "b1")).toBe(true);
+  expect(await store.hasBlocked("b1", "x1")).toBe(true);
+  expect(await store.hasBlocked("x1", "b1")).toBe(false);
+  expect([...(await store.blockedBy("b1"))].sort()).toEqual(["x1", "x2"]);
+  await expect(store.block("b1", "b1")).rejects.toThrow();
+
+  expect(await store.unblock("b1", "x2")).toBe(true);
+  expect(await store.unblock("b1", "x2")).toBe(false);
+
+  await store.setOptedOut("b1", true);
+  await store.forget("g", "b1");
+  expect(await store.isOptedOut("b1")).toBe(false);
+  expect(await store.blockedBy("b1")).toEqual([]);
+  // Le blocage posé par un autre contre ce membre appartient à cet autre.
+  expect(await store.hasBlocked("b2", "b1")).toBe(true);
+});
+
+test("anniversaire de mariage : proposé tant qu'il n'est pas noté pour l'année, noté une fois par an", async () => {
+  const wedding = await store.marry("an1", "an2", new Date("2024-03-04T00:00:00Z"));
+
+  expect((await store.marriagesToCelebrate(2026)).map((entry) => entry.id)).toContain(wedding.id);
+  await store.markCelebrated(wedding.id, 2026);
+  expect((await store.marriagesToCelebrate(2026)).map((entry) => entry.id)).not.toContain(wedding.id);
+  expect((await store.marriagesToCelebrate(2027)).map((entry) => entry.id)).toContain(wedding.id);
+
+  await store.divorce("an1");
+});
+
 test("les réglages lus par le bot suivent le panneau", async () => {
   expect(await store.settings("nouveau")).toEqual({ enabled: true, marriageEnabled: true, customGifsOnly: false });
   await call("panel_set_social_settings", "g", false, false, true);

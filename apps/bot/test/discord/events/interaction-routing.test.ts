@@ -99,3 +99,80 @@ test("une section ou une sous-commande inconnue, ou une section seule, ne répon
     expect(replies).toEqual([]);
   }
 });
+
+// ------------------------------------------------------------------ hors serveur (messages privés)
+
+/** Une interaction sans serveur : le salon est la conversation privée. */
+function direct(section: string, subcommand: string | null, channelId = "dm-1", as = "toi") {
+  const replies: Sent[] = [];
+  const edits: Sent[] = [];
+  const interaction = {
+    isChatInputCommand: () => true,
+    commandName: section,
+    guildId: null,
+    channelId,
+    user: { id: as, bot: false },
+    deferred: false,
+    replied: false,
+    options: { getSubcommand: () => subcommand, getUser: () => null },
+    reply: async (payload: Sent) => {
+      replies.push(payload);
+    },
+    deferReply: async function (this: { deferred: boolean }) {
+      this.deferred = true;
+    },
+    editReply: async (payload: Sent) => {
+      edits.push(payload);
+    },
+  };
+
+  return { interaction: interaction as never, replies, edits };
+}
+
+test("hors serveur, /interact répond (rôle membre, sans réglages de serveur) et compte par conversation", async () => {
+  const context = routed();
+  const target = { id: "ami", bot: false };
+  const withTarget = (channelId: string) => {
+    const call = direct("interact", "hug", channelId);
+
+    (call.interaction as { options: { getUser: () => unknown } }).options.getUser = () => target;
+
+    return call;
+  };
+
+  const first = withTarget("dm-1");
+  await interactionCreate.execute(context, first.interaction);
+  expect(first.replies).toHaveLength(0);
+  expect(textOf(first.edits[0])).toContain("<@toi> fait un câlin à <@ami>.");
+  expect(textOf(first.edits[0])).toContain(messages.social.interact.received("<@ami>", 1, true));
+
+  await interactionCreate.execute(context, withTarget("dm-1").interaction);
+  const second = withTarget("dm-1");
+  await interactionCreate.execute(context, second.interaction);
+  expect(textOf(second.edits[0])).toContain("l'a reçue 3 fois dans cette conversation");
+
+  // Une autre conversation privée repart de zéro, et un serveur aussi : les compteurs sont séparés.
+  const other = withTarget("dm-2");
+  await interactionCreate.execute(context, other.interaction);
+  expect(textOf(other.edits[0])).toContain(messages.social.interact.received("<@ami>", 1, true));
+  expect(await context.socialService.interact(GUILD, "toi", "ami", "hug")).toMatchObject({ count: 1 });
+});
+
+test("hors serveur, toute autre commande est refusée en privé, comme avant", async () => {
+  const context = routed();
+
+  for (const [section, subcommand] of [
+    ["economy", "balance"],
+    ["shop", "view"],
+    ["me", "forget"],
+    ["server", "info"],
+  ] as const) {
+    const { interaction, replies, edits } = direct(section, subcommand);
+
+    await interactionCreate.execute(context, interaction);
+
+    expect(isEphemeral(replies[0])).toBe(true);
+    expect(textOf(replies[0])).toContain(messages.errors.wrongGuild);
+    expect(edits).toEqual([]);
+  }
+});

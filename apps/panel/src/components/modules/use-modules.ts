@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
+import { toggleModule } from "@/app/servers/[guildId]/manage/modules/actions";
 import type { ModuleId, Modules } from "@/lib/panel-db/modules-schema";
 
 const ERRORS = {

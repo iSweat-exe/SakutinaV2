@@ -7,6 +7,7 @@ import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.
 import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
+import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
@@ -20,6 +21,7 @@ import { PostgresPhaethonStore } from "@/database/postgres/repositories/postgres
 import { PostgresMemberStore } from "@/database/postgres/repositories/postgres-member-store.ts";
 import { PostgresEconomyStore } from "@/database/postgres/repositories/postgres-economy-store.ts";
 import { PostgresShopStore } from "@/database/postgres/repositories/postgres-shop-store.ts";
+import { PostgresCommunityStore } from "@/database/postgres/repositories/postgres-community-store.ts";
 import { PostgresSocialStore } from "@/database/postgres/repositories/postgres-social-store.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
 import { PostgresSanctionStore } from "@/database/postgres/repositories/postgres-sanction-store.ts";
@@ -28,6 +30,7 @@ import type { ActivityStore } from "@/domain/activity/activity-store.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { EconomyStore } from "@/domain/economy/economy-store.ts";
 import type { ShopStore } from "@/domain/shop/shop-store.ts";
+import type { CommunityStore } from "@/domain/community/community-store.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { SanctionStore } from "@/domain/moderation/sanction-store.ts";
@@ -40,6 +43,7 @@ import { logger } from "@/shared/logger.ts";
 export type Storage = Readonly<{
   activityStore: ActivityStore;
   auditLog: AuditLog;
+  communityStore: CommunityStore;
   economyStore: EconomyStore;
   guildStore: GuildStore;
   shopStore: ShopStore;
@@ -66,6 +70,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     return {
       activityStore: new MemoryActivityStore(),
       auditLog: new MemoryAuditLog(),
+      communityStore: new MemoryCommunityStore(),
       economyStore,
       shopStore: new MemoryShopStore(economyStore),
       socialStore: new MemorySocialStore(),
@@ -86,6 +91,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
   return {
     activityStore: new PostgresActivityStore(postgres.db),
     auditLog: new PostgresAuditLog(postgres.db),
+    communityStore: new PostgresCommunityStore(postgres.db),
     economyStore: new PostgresEconomyStore(postgres.db),
     shopStore: new PostgresShopStore(postgres.db),
     socialStore: new PostgresSocialStore(postgres.db),

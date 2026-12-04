@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
-/** Pages of a server before the panel went multi-server (`/dashboard`…): now under `/servers/<id>/`. */
+/** Pages of a server before the panel went multi-server (`/dashboard`…): now under `/servers/<id>/manage/`. */
 const LEGACY_PAGES = ["dashboard", "anti-raid", "moderation", "phaethon", "balance", "casino", "profiling", "modules"];
+
+/** Every management page. Before the Management/Player split they lived at `/servers/<id>/<page>`: those links keep working. */
+const MANAGE_PAGES = ["dashboard", "anti-raid", "moderation", "phaethon", "balance", "casino", "market", "shop", "profiling", "social", "community", "modules"];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -18,7 +21,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/servers/:guildId(\\d{5,25})", destination: "/servers/:guildId/dashboard", permanent: false },
+      { source: "/servers/:guildId(\\d{5,25})", destination: "/servers/:guildId/manage/dashboard", permanent: false },
+      ...MANAGE_PAGES.map((page) => ({ source: `/servers/:guildId(\\d{5,25})/${page}`, destination: `/servers/:guildId/manage/${page}`, permanent: false })),
       ...LEGACY_PAGES.map((page) => ({ source: `/${page}`, destination: "/servers", permanent: false })),
     ];
   },
