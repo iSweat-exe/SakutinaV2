@@ -27,6 +27,7 @@ export const ICONS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6 6 18",
   chat: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 11h.01M15 11h.01",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
 } as const;
 
 export type IconName = keyof typeof ICONS;

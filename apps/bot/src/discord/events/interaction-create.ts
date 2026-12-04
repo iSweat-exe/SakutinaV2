@@ -131,7 +131,7 @@ async function handleComponent(
     return;
   }
 
-  if (id.ownerId !== interaction.user.id) {
+  if (!handler.anyone && id.ownerId !== interaction.user.id) {
     await refuse(interaction, messages.errors.notYoursTitle, messages.errors.notYours);
     return;
   }

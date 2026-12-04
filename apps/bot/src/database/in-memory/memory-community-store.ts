@@ -1,3 +1,4 @@
+import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CommunityStore } from "@/domain/community/community-store.ts";
 import {
   DEFAULT_COMMUNITY_SETTINGS,
@@ -11,6 +12,7 @@ export class MemoryCommunityStore implements CommunityStore {
   readonly configured = new Map<string, CommunitySettings>();
   readonly suggestions: SuggestionRecord[] = [];
   readonly voices = new Map<string, TempVoiceChannel>();
+  readonly xp = new Map<string, number>();
 
   async settings(guildId: string): Promise<CommunitySettings> {
     return this.configured.get(guildId) ?? DEFAULT_COMMUNITY_SETTINGS;
@@ -63,5 +65,28 @@ export class MemoryCommunityStore implements CommunityStore {
 
   async allTempVoice(): Promise<readonly TempVoiceChannel[]> {
     return [...this.voices.values()];
+  }
+
+  async addXp(guildId: string, memberId: string, amount: number): Promise<number> {
+    const total = Math.min((this.xp.get(`${guildId}:${memberId}`) ?? 0) + amount, MAX_XP);
+    this.xp.set(`${guildId}:${memberId}`, total);
+
+    return total;
+  }
+
+  async xpOf(guildId: string, memberId: string): Promise<Readonly<{ xp: number; rank: number }> | null> {
+    const xp = this.xp.get(`${guildId}:${memberId}`);
+
+    if (!xp) {
+      return null;
+    }
+
+    const better = [...this.xp].filter(([key, value]) => key.startsWith(`${guildId}:`) && value > xp).length;
+
+    return { xp, rank: better + 1 };
+  }
+
+  async forgetXp(guildId: string, memberId: string): Promise<void> {
+    this.xp.delete(`${guildId}:${memberId}`);
   }
 }

@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (93)
+## Commandes Discord (94)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -74,6 +74,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/shop-admin give` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/shop-admin take` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/me stats` | member | member: membre, days: entier | `apps/bot/src/discord/commands/tracking/stats.ts` |
+| `/me xp` | member | — | `apps/bot/src/discord/commands/tracking/xp.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
 | `/info user` | member | member: membre | `apps/bot/src/discord/commands/general/userinfo.ts` |
@@ -137,7 +138,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (30)
+## Migrations (31)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -173,8 +174,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0028_community.sql` | Communauté : suggestions anonymes, vocaux temporaires, journal de messages. Chaque outil est réglé depuis le panneau |
 | `0029_server_log.sql` | Journal du serveur : le journal de messages (0028) couvre désormais tout ce qui se passe sur le serveur, au choix précis. |
 | `0030_casino_games.sql` | Casino : trois nouveaux jeux à issue immédiate, réglés comme les autres depuis le panneau (ouvert ou fermé, mise maximale). |
+| `0031_random_events.sql` | Événements aléatoires du bot (pluie de pièces, pluie d'XP, défi de calcul, pendu) et points d'expérience. |
 
-## Tables (55)
+## Tables (57)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -465,6 +467,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - username : text, nullable
 - role_names : ARRAY
 
+### `member_xp`
+
+- **guild_id** : text
+- **member_id** : text
+- xp : integer
+- updated_at : timestamp with time zone
+
 ### `message_log_settings`
 
 - **guild_id** : text
@@ -584,6 +593,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - had_overwrite : boolean
 - allow : text
 - deny : text
+
+### `random_event_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- channel_id : text, nullable
+- interval_minutes : integer
+- kinds : ARRAY
+- money_reward : integer
+- xp_reward : integer
+- updated_at : timestamp with time zone
 
 ### `shop_category`
 
@@ -763,7 +783,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (50)
+## Fonctions du panneau (52)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -787,6 +807,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
+| `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
 | `panel_request_raid` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
@@ -801,6 +822,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
+| `panel_set_random_events` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_interval_minutes integer DEFAULT NULL::integer, p_kinds text[] DEFAULT NULL::text[], p_money_reward integer DEFAULT NULL::integer, p_xp_reward integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
 | `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_item` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
@@ -820,7 +842,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (21)
+## Pages du panneau (22)
 
 Routes de `apps/panel/src/app`.
 
@@ -837,6 +859,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/manage/casino` | `apps/panel/src/app/servers/[guildId]/manage/casino/page.tsx` |
 | `/servers/[guildId]/manage/community` | `apps/panel/src/app/servers/[guildId]/manage/community/page.tsx` |
 | `/servers/[guildId]/manage/dashboard` | `apps/panel/src/app/servers/[guildId]/manage/dashboard/page.tsx` |
+| `/servers/[guildId]/manage/events` | `apps/panel/src/app/servers/[guildId]/manage/events/page.tsx` |
 | `/servers/[guildId]/manage/market` | `apps/panel/src/app/servers/[guildId]/manage/market/page.tsx` |
 | `/servers/[guildId]/manage/moderation` | `apps/panel/src/app/servers/[guildId]/manage/moderation/page.tsx` |
 | `/servers/[guildId]/manage/modules` | `apps/panel/src/app/servers/[guildId]/manage/modules/page.tsx` |

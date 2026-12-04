@@ -135,6 +135,7 @@ const MOVEMENTS: Readonly<Record<string, string>> = {
   "casino:seed": "Casino opening capital",
   "salary:work": "Salary · work",
   "salary:daily": "Salary · daily reward",
+  "salary:event": "Salary · random event",
   starting: "Starting balance",
   wealth_tax: "Wealth tax",
   dividend: "Dividends on the server's shares",

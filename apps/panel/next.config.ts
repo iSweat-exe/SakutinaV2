@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 const LEGACY_PAGES = ["dashboard", "anti-raid", "moderation", "phaethon", "balance", "casino", "profiling", "modules"];
 
 /** Every management page. Before the Management/Player split they lived at `/servers/<id>/<page>`: those links keep working. */
-const MANAGE_PAGES = ["dashboard", "anti-raid", "moderation", "phaethon", "balance", "casino", "market", "shop", "profiling", "social", "community", "modules"];
+const MANAGE_PAGES = ["dashboard", "anti-raid", "moderation", "phaethon", "balance", "casino", "market", "shop", "profiling", "social", "community", "events", "modules"];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

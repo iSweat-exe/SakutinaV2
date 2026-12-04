@@ -49,16 +49,20 @@ export type MessageLogSettings = Readonly<{
 /** Cet événement est-il coché ? */
 export const logs = (settings: Pick<MessageLogSettings, "events">, event: LogEvent): boolean => settings.events.includes(event);
 
+import { DEFAULT_EVENT_SETTINGS, type RandomEventSettings } from "@/domain/community/random-events.ts";
+
 export type CommunitySettings = Readonly<{
   suggestions: SuggestionSettings;
   voice: TempVoiceSettings;
   messageLog: MessageLogSettings;
+  events: RandomEventSettings;
 }>;
 
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
   suggestions: { enabled: false, channelId: null },
   voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0 },
   messageLog: { enabled: false, channelId: null, events: LOG_EVENTS },
+  events: DEFAULT_EVENT_SETTINGS,
 };
 
 /**

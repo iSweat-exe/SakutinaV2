@@ -72,9 +72,20 @@ export class CommunityService {
     return this.store.purgeSuggestions(new Date(now.getTime() - SUGGESTION_RETENTION_DAYS * 24 * 60 * 60_000));
   }
 
-  /** `/me forget` : ce que le bot garde des suggestions de ce membre sur ce serveur. */
-  forget(guildId: string, memberId: string): Promise<void> {
-    return this.store.forgetSuggestions(guildId, memberId);
+  /** `/me forget` : ce que le bot garde de ce membre sur ce serveur (suggestions envoyées, XP). */
+  async forget(guildId: string, memberId: string): Promise<void> {
+    await this.store.forgetSuggestions(guildId, memberId);
+    await this.store.forgetXp(guildId, memberId);
+  }
+
+  /** Ajoute de l'XP à un membre (gain d'événement) et renvoie son total. */
+  addXp(guildId: string, memberId: string, amount: number): Promise<number> {
+    return this.store.addXp(guildId, memberId, amount);
+  }
+
+  /** L'XP d'un membre et son rang ; `null` s'il n'en a pas. */
+  xp(guildId: string, memberId: string): Promise<Readonly<{ xp: number; rank: number }> | null> {
+    return this.store.xpOf(guildId, memberId);
   }
 
   registerTempVoice(guildId: string, channelId: string, ownerId: string): Promise<void> {

@@ -15,6 +15,7 @@ import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
 import { MessageCache } from "@/domain/community/message-cache.ts";
 import { CommunityService } from "@/domain/community/community-service.ts";
+import { EventBoard } from "@/domain/community/event-board.ts";
 import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
@@ -110,6 +111,7 @@ export function createContext() {
   const guildService = new GuildService(guildStore);
   const casinoService = new CasinoService(economyService, () => rng.next(), async (guildId) => (await guildService.settings(guildId)).casino);
   const sanctionStore = new MemorySanctionStore();
+  const eventBoard = new EventBoard(() => 0.5);
   const context = {
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
     guildService,
@@ -123,6 +125,7 @@ export function createContext() {
     shopService,
     socialService,
     communityService,
+    eventBoard,
     messageCache: new MessageCache(),
     phaethonTracker,
     phaethonService,
@@ -135,7 +138,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, eventBoard, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };

@@ -176,6 +176,51 @@ export class EconomyService {
   }
 
   /**
+   * Gain d'un événement aléatoire (pluie de pièces, défi remporté). Il est payé par la réserve **sur le budget des
+   * salaires du jour** : jamais plus que ce qu'il en reste, jamais plus que la réserve, donc aucune pièce n'est créée
+   * et un jour de gains ne peut pas vider la réserve. Renvoie ce qui a été versé : 0 quand le budget du jour est épuisé
+   * (ou le portefeuille plein) ; le même `idempotencyKey` ne paie qu'une fois.
+   */
+  async eventReward(guildId: string, memberId: string, amount: number, idempotencyKey: string, budgetPermille: number): Promise<number> {
+    if (amount <= 0) {
+      return 0;
+    }
+
+    assertAmount(amount);
+    const now = this.clock();
+    const permille = clampPermille(budgetPermille, SALARY_BUDGET_MAX_PERMILLE);
+
+    try {
+      const result = await this.transact(
+        guildId,
+        memberId,
+        idempotencyKey,
+        (account, pools) => {
+          const paid = paySalary(pools.salary, pools.reserve, permille, amount);
+
+          if (paid.amount <= 0) {
+            throw new EconomyError("salary_exhausted");
+          }
+
+          return this.mutation(account, "earn", paid.amount, "event", idempotencyKey, now, { wallet: account.wallet + paid.amount }, {
+            moves: [{ pool: "reserve", amount: -paid.amount, reason: "salary:event" }],
+            salary: paid.salary,
+          });
+        },
+        { salaryDay: utcDay(now) },
+      );
+
+      return result.entry.amount;
+    } catch (error) {
+      if (error instanceof EconomyError && (error.code === "salary_exhausted" || error.code === "balance_limit")) {
+        return 0;
+      }
+
+      throw error;
+    }
+  }
+
+  /**
    * Solde de départ d'un nouveau membre, payé par la réserve dans la limite de ce qu'elle contient. La clé
    * d'idempotence est propre au membre : un membre qui quitte puis revient ne le reçoit pas une seconde fois. `null`
    * quand rien n'est versé.

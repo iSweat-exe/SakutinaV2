@@ -22,3 +22,15 @@ test("la liste des événements du journal est la même dans le bot, le panneau 
   expect(panel).toEqual([...LOG_EVENTS]);
   expect([...migration].sort()).toEqual([...LOG_EVENTS].sort());
 });
+
+// Même garde-fou pour les genres d'événements aléatoires : bot, panneau et base (colonne, contrainte et fonction) disent la même liste.
+test("la liste des genres d'événements aléatoires est la même dans le bot, le panneau et la migration", async () => {
+  const { EVENT_KINDS } = await import("@/domain/community/random-events.ts");
+  const panel = quoted(read("../../../../panel/src/lib/panel-db/events-schema.ts"), "export const EVENT_KINDS");
+  const migrationSource = read("../../../src/database/postgres/migrations/0031_random_events.sql");
+
+  expect(panel).toEqual([...EVENT_KINDS]);
+  expect(quoted(migrationSource, "DEFAULT ARRAY")).toEqual([...EVENT_KINDS]);
+  expect([...quoted(migrationSource, "CONSTRAINT random_event_kinds")].sort()).toEqual([...EVENT_KINDS].sort());
+  expect([...quoted(migrationSource, "NOT (p_kinds <@ ARRAY")].sort()).toEqual([...EVENT_KINDS].sort());
+});

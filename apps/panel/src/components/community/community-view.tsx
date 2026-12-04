@@ -34,7 +34,7 @@ function useCommunityAction(onCommunity: (community: Community) => void) {
 }
 
 /** A channel list: `#name` under its category; a channel the bot can no longer use is kept visible so it can be replaced. */
-function ChannelSelect({
+export function ChannelSelect({
   id,
   label,
   value,

@@ -44,6 +44,7 @@ export const NAV_GROUPS: Readonly<Record<NavSide, ReadonlyArray<NavGroup>>> = {
         { name: "Profiling", href: "manage/profiling", icon: "user" },
         { name: "Social", href: "manage/social", icon: "heart" },
         { name: "Community tools", href: "manage/community", icon: "chat" },
+        { name: "Random events", href: "manage/events", icon: "bolt" },
       ],
     },
     { label: "Configuration", items: [{ name: "Modules", href: "manage/modules", icon: "cube" }] },

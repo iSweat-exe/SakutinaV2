@@ -9,6 +9,8 @@ import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
 import { MessageCache } from "@/domain/community/message-cache.ts";
 import { CommunityService } from "@/domain/community/community-service.ts";
+import { EventBoard } from "@/domain/community/event-board.ts";
+import { createEventRunner } from "@/discord/community/random-events.ts";
 import { SocialService } from "@/domain/social/social-service.ts";
 import { randomNekosGif } from "@/shared/nekos-best.ts";
 import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
@@ -104,6 +106,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
   const communityService = new CommunityService(storage.communityStore);
   const messageCache = new MessageCache();
+  const eventBoard = new EventBoard();
   const economyService = new EconomyService(
     storage.economyStore,
     () => new Date(),
@@ -138,6 +141,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     shopService,
     socialService,
     communityService,
+    eventBoard,
     messageCache,
     // Casino coupé : tous les jeux fermés ; chaque jeu garde son propre réglage pour la réouverture.
     casinoService: new CasinoService(economyService, secureRandom, async (guildId) => {
@@ -181,6 +185,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
     expireShopRoles: () => shopService.expireRoles(),
     purgeShop: () => shopService.purgeExpired(),
+    // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
+    runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, guildIds: () => [...client.guilds.cache.keys()] }),
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     auditLog: storage.auditLog,

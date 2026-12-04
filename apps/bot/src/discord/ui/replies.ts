@@ -1,6 +1,7 @@
 import {
   MessageFlags,
   type Message,
+  type MessageEditOptions,
   type SendableChannels,
   type AttachmentBuilder,
   type ChatInputCommandInteraction,
@@ -96,6 +97,28 @@ export async function post(channel: SendableChannels, panel: Panel, files: reado
   return channel.send({
     components: [...panel.components],
     files: [...files],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { parse: [] },
+  });
+}
+
+/** Répond à un message d'un salon avec un panneau, sans notifier personne (ni l'auteur du message, ni les `<@id>` du texte). */
+export async function replyTo(message: Message, panel: Panel): Promise<Message> {
+  return message.reply({
+    components: [...panel.components],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { parse: [], repliedUser: false },
+  });
+}
+
+/** Remplace le contenu d'un message déjà publié (un événement qui avance ou se termine), sans rien notifier. */
+export async function editPosted(
+  channel: Readonly<{ messages: Readonly<{ edit: (id: string, options: MessageEditOptions) => Promise<unknown> }> }>,
+  messageId: string,
+  panel: Panel,
+): Promise<void> {
+  await channel.messages.edit(messageId, {
+    components: [...panel.components],
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] },
   });

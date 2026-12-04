@@ -135,7 +135,7 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 const isString = (value: unknown): value is string => typeof value === "string";
 const idOrNull = (value: unknown): string | null | undefined => (value === null ? null : isString(value) ? value : undefined);
 
-function parseChannels(value: unknown): CommunityChannel[] | null {
+export function parseChannels(value: unknown): CommunityChannel[] | null {
   if (!Array.isArray(value)) return null;
 
   const channels: CommunityChannel[] = [];
