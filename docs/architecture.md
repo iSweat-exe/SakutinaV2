@@ -50,7 +50,8 @@ apps/bot/src/
       player/                       /player inventory, use, gift
       shop-admin/                   /shop-admin add, edit, remove, stock, give, take (admin)
     alerts/                       Publication des alertes de Phaéthon dans ALERT_CHANNEL_ID
-    status/                       Statut du bot : « en ligne », « Regarde … » avec une phrase qui change toutes les 5 min (textes dans messages.ts)
+    commands/publish.ts           Publication des slash commands : au démarrage seulement si elles ont changé (comparées à celles de Discord)
+    status/                       Profil du bot : statut « en ligne » / « Regarde … » (phrase changeante, 5 min, textes dans messages.ts) et ligne « Version x.y.z » en fin de bio (version de apps/bot/package.json + commit Render)
     events/                       Un fichier par événement Discord (+ index.ts, la liste unique)
     invites/                      Lecture des invitations Discord (utilise discord.js)
   database/                     Implémentations des stockages définis dans domain/
