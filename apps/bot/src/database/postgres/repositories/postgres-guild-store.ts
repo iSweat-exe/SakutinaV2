@@ -4,7 +4,7 @@ import { RAID_ACTIONS, type RaidAction } from "@/domain/anti-raid/anti-raid-rule
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { BotGuild, GuildChannelEntry, GuildSettings } from "@/domain/guilds/guild-types.ts";
 import type { Database } from "../connection.ts";
-import { botGuild, guildChannel, guildManager, guildSettings } from "../schema/index.ts";
+import { botGuild, guildChannel, guildManager, guildSettings, guildVoiceChannel, tempVoice } from "../schema/index.ts";
 
 export class PostgresGuildStore implements GuildStore {
   constructor(private readonly db: Database) {}
@@ -29,6 +29,9 @@ export class PostgresGuildStore implements GuildStore {
     await this.db.transaction(async (tx) => {
       await tx.delete(guildManager).where(eq(guildManager.guildId, guildId));
       await tx.delete(guildChannel).where(eq(guildChannel.guildId, guildId));
+      await tx.delete(guildVoiceChannel).where(eq(guildVoiceChannel.guildId, guildId));
+      // Les vocaux temporaires suivis n'ont plus de bot pour les supprimer : on les oublie (les salons restent sur Discord).
+      await tx.delete(tempVoice).where(eq(tempVoice.guildId, guildId));
       await tx.delete(botGuild).where(eq(botGuild.guildId, guildId));
     });
   }
@@ -61,6 +64,16 @@ export class PostgresGuildStore implements GuildStore {
 
       if (channels.length > 0) {
         await tx.insert(guildChannel).values(channels.map((channel) => ({ guildId, ...channel })));
+      }
+    });
+  }
+
+  async replaceVoiceChannels(guildId: string, channels: readonly GuildChannelEntry[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(guildVoiceChannel).where(eq(guildVoiceChannel.guildId, guildId));
+
+      if (channels.length > 0) {
+        await tx.insert(guildVoiceChannel).values(channels.map((channel) => ({ guildId, ...channel })));
       }
     });
   }

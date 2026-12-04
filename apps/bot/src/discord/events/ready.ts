@@ -3,6 +3,7 @@ import { Events, type Guild } from "discord.js";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
 import { logger } from "@/shared/logger.ts";
+import { sweepTempVoice } from "@/discord/community/temp-voice.ts";
 import { observePresence } from "@/discord/presence.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { identityOf } from "@/discord/members/identity.ts";
@@ -98,6 +99,11 @@ export const ready = defineEvent({
 
     // Un raid ouvert avant l'arrêt reprend : ses salons verrouillés seront rétablis à sa fin.
     await context.raidGuard.resume().catch((error: unknown) => logger.warn("Could not resume open raids", { error: errorText(error) }));
+
+    // Vocaux temporaires vides ou supprimés pendant l'arrêt.
+    await sweepTempVoice(context, client)
+      .then((swept) => (swept > 0 ? logger.info("Temporary voice channels swept", { count: swept }) : undefined))
+      .catch((error: unknown) => logger.warn("Could not sweep temporary voice channels", { error: errorText(error) }));
 
     // Un serveur à la fois : `members.fetch()` passe par la passerelle, qui limite le débit.
     for (const guild of guilds) {

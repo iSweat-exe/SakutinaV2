@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (89)
+## Commandes Discord (90)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -63,6 +63,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/social unblock` | member | member*: membre | `apps/bot/src/discord/commands/social/unblock.ts` |
 | `/social blocked` | member | — | `apps/bot/src/discord/commands/social/blocked.ts` |
 | `/bot help` | member | — | `apps/bot/src/discord/commands/bot/help.ts` |
+| `/suggestion send` | member | text*: texte | `apps/bot/src/discord/commands/suggestion/send.ts` |
 | `/shop-admin add` | admin | name*: texte, price*: entier, kind*: texte, description: texte, category: texte, stock: entier, limit: entier, effect: texte, role: rôle, duration: texte, boost-target: texte, boost-percent: entier, money-min: entier, money-max: entier, transferable: booléen, sellable: booléen, icon: texte, image-url: texte | `apps/bot/src/discord/commands/shop-admin/add.ts` |
 | `/shop-admin edit` | admin | item*: texte, name: texte, description: texte, price: entier, limit: entier, category: texte, active: booléen, transferable: booléen, sellable: booléen, icon: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
 | `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
@@ -99,7 +100,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
 
-## Événements Discord (21)
+## Événements Discord (24)
 
 Ajouter : `bun run new event`.
 
@@ -107,6 +108,9 @@ Ajouter : `bun run new event`.
 | --- | --- | --- |
 | `clientReady` | oui | `apps/bot/src/discord/events/ready.ts` |
 | `messageCreate` | non | `apps/bot/src/discord/events/message-create.ts` |
+| `messageUpdate` | non | `apps/bot/src/discord/events/message-update.ts` |
+| `messageDelete` | non | `apps/bot/src/discord/events/message-delete.ts` |
+| `messageDeleteBulk` | non | `apps/bot/src/discord/events/message-delete-bulk.ts` |
 | `voiceStateUpdate` | non | `apps/bot/src/discord/events/voice-state-update.ts` |
 | `guildMemberAdd` | non | `apps/bot/src/discord/events/guild-member-add.ts` |
 | `guildMemberRemove` | non | `apps/bot/src/discord/events/guild-member-remove.ts` |
@@ -127,7 +131,7 @@ Ajouter : `bun run new event`.
 | `channelUpdate` | non | `apps/bot/src/discord/events/channel-update.ts` |
 | `channelDelete` | non | `apps/bot/src/discord/events/channel-delete.ts` |
 
-## Migrations (27)
+## Migrations (28)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -160,8 +164,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0025_social.sql` | Social : interactions (/interact), mariage (/marry) et GIF. |
 | `0026_panel_social.sql` | Panneau : Social. Réglages, actions ouvertes ou fermées, GIF du serveur et compteurs d'interactions. |
 | `0027_social_extras.sql` | Social, suite : compteurs « donnés », vie privée (blocage, refus des interactions) et anniversaire de mariage. |
+| `0028_community.sql` | Communauté : suggestions anonymes, vocaux temporaires, journal de messages. Chaque outil est réglé depuis le panneau |
 
-## Tables (49)
+## Tables (55)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -366,6 +371,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - salary_paid : bigint
 - salary_active : integer
 
+### `guild_voice_channel`
+
+- **guild_id** : text
+- **channel_id** : text
+- name : text
+- category : text, nullable
+- position : integer
+
 ### `identity_event`
 
 - **id** : uuid
@@ -437,6 +450,15 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - avatar : text, nullable
 - username : text, nullable
 - role_names : ARRAY
+
+### `message_log_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- channel_id : text, nullable
+- log_edits : boolean
+- log_deletes : boolean
+- updated_at : timestamp with time zone
 
 ### `moderation_command`
 
@@ -684,6 +706,38 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - custom_gifs_only : boolean
 - updated_at : timestamp with time zone
 
+### `suggestion`
+
+- **id** : uuid
+- guild_id : text
+- author_id : text
+- channel_id : text
+- message_id : text
+- created_at : timestamp with time zone
+
+### `suggestion_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- channel_id : text, nullable
+- updated_at : timestamp with time zone
+
+### `temp_voice`
+
+- **channel_id** : text
+- guild_id : text
+- owner_id : text
+- created_at : timestamp with time zone
+
+### `temp_voice_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- hub_channel_id : text, nullable
+- name_template : text
+- user_limit : integer
+- updated_at : timestamp with time zone
+
 ### `treasury_entry`
 
 - seq : bigint
@@ -696,7 +750,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (46)
+## Fonctions du panneau (50)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -708,6 +762,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
 | `panel_casino` | `p_guild_id text` | oui |
+| `panel_community` | `p_guild_id text` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
@@ -730,6 +785,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean, p_max_bet integer DEFAULT NULL::integer` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
+| `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_log_edits boolean DEFAULT true, p_log_deletes boolean DEFAULT true` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
@@ -740,6 +796,8 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_social_action` | `p_guild_id text, p_action text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_social_gif` | `p_guild_id text, p_action text DEFAULT NULL::text, p_url text DEFAULT NULL::text, p_gif_id uuid DEFAULT NULL::uuid, p_delete boolean DEFAULT false` | oui |
 | `panel_set_social_settings` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_marriage_enabled boolean DEFAULT NULL::boolean, p_custom_gifs_only boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_suggestions` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text` | oui |
+| `panel_set_temp_voice` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_hub_channel_id text DEFAULT NULL::text, p_name_template text DEFAULT '{user}'::text, p_user_limit integer DEFAULT 0` | oui |
 | `panel_shop` | `p_guild_id text` | oui |
 | `panel_shop_member` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_shop_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |

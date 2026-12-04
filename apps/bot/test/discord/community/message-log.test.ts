@@ -1,0 +1,180 @@
+import { Collection } from "discord.js";
+import { expect, test } from "bun:test";
+
+import { excerpt, logBulkDelete, logDelete, logEdit, rememberMessage } from "@/discord/community/message-log.ts";
+import type { HandlerContext } from "@/discord/handler-context.ts";
+import { messages } from "@/discord/messages.ts";
+import { DEFAULT_COMMUNITY_SETTINGS, type MessageLogSettings } from "@/domain/community/community-types.ts";
+import { GUILD, createContext, type Sent } from "../../support/fakes.ts";
+import { textOf } from "../../support/panel-text.ts";
+
+const LOG = "journal";
+const OPEN: MessageLogSettings = { enabled: true, channelId: LOG, logEdits: true, logDeletes: true };
+
+/** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
+function world(settings: MessageLogSettings | null = OPEN) {
+  const { context, communityStore } = createContext();
+  const posted: Sent[] = [];
+  const channel = { isSendable: () => true, send: async (payload: Sent) => void posted.push(payload) };
+  const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([[LOG, channel]]) } }]]) } };
+
+  if (settings) {
+    communityStore.configured.set(GUILD, { ...DEFAULT_COMMUNITY_SETTINGS, messageLog: settings });
+  }
+
+  const message = (id: string, content: string, overrides: Record<string, unknown> = {}) => ({
+    id,
+    guildId: GUILD,
+    channelId: "general",
+    partial: false,
+    author: { id: "aiko", bot: false },
+    content,
+    attachments: { size: 0 },
+    createdTimestamp: Date.now(),
+    editedTimestamp: null,
+    client,
+    ...overrides,
+  });
+
+  return { context: context as HandlerContext, communityStore, posted, message };
+}
+
+const remember = (context: HandlerContext, message: unknown) => rememberMessage(context, message as never);
+
+test("journal fermé : rien n'est gardé en mémoire ni publié", async () => {
+  const { context, posted, message } = world(null);
+  const sent = message("1", "bonjour");
+
+  await remember(context, sent);
+  await logDelete(context, sent as never);
+
+  expect(context.messageCache.size).toBe(0);
+  expect(posted).toEqual([]);
+});
+
+test("un message supprimé est publié avec son auteur et son contenu, puis oublié de la mémoire", async () => {
+  const { context, posted, message } = world();
+  const sent = message("1", "un secret de polichinelle");
+
+  await remember(context, sent);
+  expect(context.messageCache.size).toBe(1);
+
+  // Discord ne renvoie plus que l'identifiant : tout vient de la mémoire du journal.
+  await logDelete(context, message("1", "", { partial: true, author: null, content: null }) as never);
+
+  expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(messages.messageLog.deletedTitle);
+  expect(textOf(posted[0])).toContain("<@aiko>");
+  expect(textOf(posted[0])).toContain("<#general>");
+  expect(textOf(posted[0])).toContain("> un secret de polichinelle");
+  expect((posted[0] as { allowedMentions?: unknown }).allowedMentions).toEqual({ parse: [] });
+  expect(context.messageCache.size).toBe(0);
+});
+
+test("un message supprimé que le journal ne connaît pas, et que Discord ne détaille pas, n'est pas publié", async () => {
+  const { context, posted, message } = world();
+
+  await logDelete(context, message("9", "", { partial: true, author: null }) as never);
+
+  expect(posted).toEqual([]);
+});
+
+test("les bots, le salon du journal lui-même et les suppressions coupées par le panneau sont ignorés", async () => {
+  const { context, posted, message } = world({ ...OPEN, logDeletes: false });
+
+  await remember(context, message("1", "texte"));
+  await logDelete(context, message("1", "texte") as never);
+  expect(posted).toEqual([]);
+
+  const open = world();
+  await remember(open.context, open.message("2", "du bot", { author: { id: "robot", bot: true } }));
+  // Les messages du bot sont gardés par le gestionnaire d'événement seulement hors bots : ici, la suppression est ignorée.
+  await logDelete(open.context, open.message("2", "du bot", { author: { id: "robot", bot: true } }) as never);
+  await logDelete(open.context, open.message("3", "dans le journal", { channelId: LOG }) as never);
+  expect(open.posted).toEqual([]);
+});
+
+test("une modification est publiée avec l'avant et l'après ; un simple aperçu de lien ne l'est pas", async () => {
+  const { context, posted, message } = world();
+
+  await remember(context, message("1", "version un"));
+  await logEdit(context, message("1", "version un") as never, message("1", "version deux", { editedTimestamp: Date.now() }) as never);
+
+  expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(messages.messageLog.editedTitle);
+  expect(textOf(posted[0])).toContain("> version un");
+  expect(textOf(posted[0])).toContain("> version deux");
+
+  // Même texte (aperçu ajouté par Discord) : rien de plus.
+  await logEdit(context, message("1", "version deux") as never, message("1", "version deux") as never);
+  expect(posted).toHaveLength(1);
+
+  // La mémoire suit : la suppression montre la dernière version.
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+  expect(textOf(posted[1])).toContain("> version deux");
+});
+
+test("une modification d'un message antérieur au journal est publiée avec « contenu indisponible » si Discord ne donne pas l'ancien texte", async () => {
+  const { context, posted, message } = world();
+
+  await logEdit(context, message("5", "", { partial: true, content: null }) as never, message("5", "nouveau texte", { editedTimestamp: Date.now() }) as never);
+
+  expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(messages.messageLog.unknownContent);
+  expect(textOf(posted[0])).toContain("> nouveau texte");
+
+  // Sans date de modification et sans ancien texte, ce n'est qu'un aperçu : rien.
+  await logEdit(context, message("6", "", { partial: true, content: null }) as never, message("6", "autre", { editedTimestamp: null }) as never);
+  expect(posted).toHaveLength(1);
+});
+
+test("modifications coupées par le panneau : pas de publication, mais la suppression garde la dernière version", async () => {
+  const { context, posted, message } = world({ ...OPEN, logEdits: false });
+
+  await remember(context, message("1", "avant"));
+  await logEdit(context, message("1", "avant") as never, message("1", "après", { editedTimestamp: Date.now() }) as never);
+  expect(posted).toEqual([]);
+
+  await logDelete(context, message("1", "", { partial: true, author: null }) as never);
+  expect(textOf(posted[0])).toContain("> après");
+});
+
+test("une purge est publiée en un seul message : le nombre, puis un extrait de ce qu'on connaît", async () => {
+  const { context, posted, message } = world();
+
+  await remember(context, message("1", "premier"));
+  await remember(context, message("2", "deuxième"));
+  const deleted = new Collection<string, unknown>([
+    ["1", message("1", "", { partial: true, author: null })],
+    ["2", message("2", "", { partial: true, author: null })],
+    ["3", message("3", "", { partial: true, author: null })],
+  ]);
+
+  await logBulkDelete(context, deleted as never);
+
+  expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(messages.messageLog.bulkTitle(3));
+  expect(textOf(posted[0])).toContain("> premier");
+  expect(textOf(posted[0])).toContain("> deuxième");
+  expect(context.messageCache.size).toBe(0);
+});
+
+test("fermer le journal vide la mémoire du serveur au message suivant", async () => {
+  const { context, communityStore, message } = world();
+
+  await remember(context, message("1", "texte"));
+  expect(context.messageCache.size).toBe(1);
+
+  communityStore.configured.set(GUILD, { ...DEFAULT_COMMUNITY_SETTINGS, messageLog: { ...OPEN, enabled: false } });
+  // Le cache des réglages dure quelques secondes : on le contourne avec un nouveau service sur le même stockage.
+  const fresh = { ...context, communityService: new (context.communityService.constructor as new (store: unknown) => typeof context.communityService)(communityStore) };
+  await remember(fresh as HandlerContext, message("2", "texte"));
+
+  expect(context.messageCache.size).toBe(0);
+});
+
+test("l'extrait cite chaque ligne, coupe les longs textes et n'affiche jamais rien de vide", () => {
+  expect(excerpt("a\nb")).toBe("> a\n> b");
+  expect(excerpt("x".repeat(2_000)).length).toBeLessThan(1_000);
+  expect(excerpt("   ")).toContain(messages.messageLog.noText);
+});

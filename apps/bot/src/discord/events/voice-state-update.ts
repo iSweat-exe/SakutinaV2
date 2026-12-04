@@ -1,10 +1,13 @@
 import { Events } from "discord.js";
 
+import { handleTempVoice } from "@/discord/community/temp-voice.ts";
+import { logger } from "@/shared/logger.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
 export const voiceStateUpdate = defineEvent({
   name: Events.VoiceStateUpdate,
-  execute({ voiceSessionTracker, voiceCoPresence }, oldState, newState) {
+  async execute(context, oldState, newState) {
+    const { voiceSessionTracker, voiceCoPresence } = context;
     const member = newState.member ?? oldState.member;
 
     if (!member || member.user.bot) {
@@ -24,5 +27,10 @@ export const voiceStateUpdate = defineEvent({
       voiceSessionTracker.leave(guildId, member.id, at);
       voiceCoPresence.leave(guildId, member.id, at);
     }
+
+    // Vocaux temporaires : une erreur ici ne doit jamais gêner le suivi vocal ci-dessus.
+    await handleTempVoice(context, oldState, newState).catch((error: unknown) =>
+      logger.warn("Temporary voice handling failed", { guildId, error: error instanceof Error ? error.message : String(error) }),
+    );
   },
 });

@@ -70,6 +70,7 @@ import { privacyCommand } from "@/discord/commands/social/privacy.ts";
 import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
 import { socialTopCommand } from "@/discord/commands/social/top.ts";
 import { unblockCommand } from "@/discord/commands/social/unblock.ts";
+import { sendSuggestionCommand } from "@/discord/commands/suggestion/send.ts";
 import { messages } from "@/discord/messages.ts";
 
 /** Limite de Discord : sous-commandes par commande. */
@@ -128,6 +129,11 @@ export const groups: readonly CommandGroup[] = [
     description: messages.groups.bot,
     commands: [helpCommand],
     directMessages: true,
+  },
+  {
+    name: "suggestion",
+    description: messages.groups.suggestion,
+    commands: [sendSuggestionCommand],
   },
   {
     name: "shop-admin",

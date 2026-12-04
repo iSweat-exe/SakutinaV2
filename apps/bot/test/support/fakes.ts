@@ -12,6 +12,9 @@ import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
+import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
+import { MessageCache } from "@/domain/community/message-cache.ts";
+import { CommunityService } from "@/domain/community/community-service.ts";
 import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
@@ -75,6 +78,8 @@ export function createContext() {
     },
   };
   const shopService = new ShopService(new MemoryShopStore(economyStore), gateway);
+  const communityStore = new MemoryCommunityStore();
+  const communityService = new CommunityService(communityStore);
   const socialStore = new MemorySocialStore();
   /** Le fournisseur de GIF : les tests fixent `gifs.next` (`null` = nekos.best injoignable) et lisent `gifs.asked`. */
   const gifs = { next: { url: "https://nekos.example/hug.gif", animeName: "Test Anime" } as Gif | null, asked: [] as string[] };
@@ -117,6 +122,8 @@ export function createContext() {
     economyService,
     shopService,
     socialService,
+    communityService,
+    messageCache: new MessageCache(),
     phaethonTracker,
     phaethonService,
     moderationService,
@@ -128,7 +135,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };

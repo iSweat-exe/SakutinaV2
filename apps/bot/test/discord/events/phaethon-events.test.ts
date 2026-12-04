@@ -8,6 +8,8 @@ import { presenceUpdate } from "@/discord/events/presence-update.ts";
 import { userUpdate } from "@/discord/events/user-update.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { observePresence } from "@/discord/presence.ts";
+import { DEFAULT_COMMUNITY_SETTINGS } from "@/domain/community/community-types.ts";
+import { MessageCache } from "@/domain/community/message-cache.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import { PhaethonTracker } from "@/domain/phaethon/phaethon-tracker.ts";
 import { PresenceSessions } from "@/domain/phaethon/presence-sessions.ts";
@@ -33,6 +35,8 @@ function context(trackPresence = true) {
       config: { legacyGuildId: null, trackPresence },
       guildSync: { schedule: () => undefined },
       memberService: { setIdentity: async () => undefined },
+      communityService: { settings: async () => DEFAULT_COMMUNITY_SETTINGS },
+      messageCache: new MessageCache(),
       activityTracker,
       phaethonTracker,
       presenceSessions,
@@ -106,13 +110,13 @@ test("une réaction relie le réacteur à l'auteur du message", async () => {
 
   await messageReactionAdd.execute(
     ctx,
-    { message: { guildId: GUILD, partial: false, author: person("auteur") } } as never,
+    { client: { user: { id: "bot" } }, emoji: { name: "x" }, message: { guildId: GUILD, partial: false, author: person("auteur") } } as never,
     person("lecteur") as never,
     {} as never,
   );
   await messageReactionAdd.execute(
     ctx,
-    { message: { guildId: GUILD, partial: false, author: person("lecteur") } } as never,
+    { client: { user: { id: "bot" } }, emoji: { name: "x" }, message: { guildId: GUILD, partial: false, author: person("lecteur") } } as never,
     person("lecteur") as never,
     {} as never,
   );

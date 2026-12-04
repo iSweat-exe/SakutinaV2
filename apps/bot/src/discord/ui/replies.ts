@@ -1,5 +1,6 @@
 import {
   MessageFlags,
+  type Message,
   type SendableChannels,
   type AttachmentBuilder,
   type ChatInputCommandInteraction,
@@ -90,9 +91,9 @@ export async function update(
   });
 }
 
-/** Publie un panneau dans un salon, sans jamais mentionner personne (les `<@id>` du texte restent inertes). */
-export async function post(channel: SendableChannels, panel: Panel): Promise<void> {
-  await channel.send({
+/** Publie un panneau dans un salon, sans jamais mentionner personne (les `<@id>` du texte restent inertes). Renvoie le message publié. */
+export async function post(channel: SendableChannels, panel: Panel): Promise<Message> {
+  return channel.send({
     components: [...panel.components],
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] },

@@ -1,0 +1,117 @@
+import { and, desc, eq, lt } from "drizzle-orm";
+
+import type { Database } from "@/database/postgres/connection.ts";
+import {
+  messageLogSettings,
+  suggestion,
+  suggestionSettings,
+  tempVoice,
+  tempVoiceSettings,
+} from "@/database/postgres/schema/index.ts";
+import type { CommunityStore } from "@/domain/community/community-store.ts";
+import {
+  DEFAULT_COMMUNITY_SETTINGS,
+  type CommunitySettings,
+  type SuggestionRecord,
+  type TempVoiceChannel,
+} from "@/domain/community/community-types.ts";
+
+const toSuggestion = (row: typeof suggestion.$inferSelect): SuggestionRecord => ({
+  id: row.id,
+  guildId: row.guildId,
+  authorId: row.authorId,
+  channelId: row.channelId,
+  messageId: row.messageId,
+  createdAt: row.createdAt,
+});
+
+const toVoice = (row: typeof tempVoice.$inferSelect): TempVoiceChannel => ({
+  channelId: row.channelId,
+  guildId: row.guildId,
+  ownerId: row.ownerId,
+  createdAt: row.createdAt,
+});
+
+/** Communauté sur PostgreSQL. Les trois tables de réglages sont écrites par le panneau (fonctions `panel_set_*`). */
+export class PostgresCommunityStore implements CommunityStore {
+  constructor(private readonly db: Database) {}
+
+  async settings(guildId: string): Promise<CommunitySettings> {
+    const [suggestions] = await this.db.select().from(suggestionSettings).where(eq(suggestionSettings.guildId, guildId));
+    const [voice] = await this.db.select().from(tempVoiceSettings).where(eq(tempVoiceSettings.guildId, guildId));
+    const [messageLog] = await this.db.select().from(messageLogSettings).where(eq(messageLogSettings.guildId, guildId));
+
+    return {
+      suggestions: suggestions
+        ? { enabled: suggestions.enabled, channelId: suggestions.channelId }
+        : DEFAULT_COMMUNITY_SETTINGS.suggestions,
+      voice: voice
+        ? { enabled: voice.enabled, hubChannelId: voice.hubChannelId, nameTemplate: voice.nameTemplate, userLimit: voice.userLimit }
+        : DEFAULT_COMMUNITY_SETTINGS.voice,
+      messageLog: messageLog
+        ? { enabled: messageLog.enabled, channelId: messageLog.channelId, logEdits: messageLog.logEdits, logDeletes: messageLog.logDeletes }
+        : DEFAULT_COMMUNITY_SETTINGS.messageLog,
+    };
+  }
+
+  async addSuggestion(record: SuggestionRecord): Promise<void> {
+    await this.db.insert(suggestion).values(record);
+  }
+
+  async lastSuggestionAt(guildId: string, authorId: string): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ createdAt: suggestion.createdAt })
+      .from(suggestion)
+      .where(and(eq(suggestion.guildId, guildId), eq(suggestion.authorId, authorId)))
+      .orderBy(desc(suggestion.createdAt))
+      .limit(1);
+
+    return row?.createdAt ?? null;
+  }
+
+  async suggestionByMessage(messageId: string): Promise<SuggestionRecord | null> {
+    const [row] = await this.db.select().from(suggestion).where(eq(suggestion.messageId, messageId)).limit(1);
+
+    return row ? toSuggestion(row) : null;
+  }
+
+  async purgeSuggestions(before: Date): Promise<number> {
+    const removed = await this.db.delete(suggestion).where(lt(suggestion.createdAt, before)).returning({ id: suggestion.id });
+
+    return removed.length;
+  }
+
+  async forgetSuggestions(guildId: string, authorId: string): Promise<void> {
+    await this.db.delete(suggestion).where(and(eq(suggestion.guildId, guildId), eq(suggestion.authorId, authorId)));
+  }
+
+  async addTempVoice(channel: TempVoiceChannel): Promise<void> {
+    await this.db.insert(tempVoice).values(channel).onConflictDoNothing();
+  }
+
+  async tempVoice(channelId: string): Promise<TempVoiceChannel | null> {
+    const [row] = await this.db.select().from(tempVoice).where(eq(tempVoice.channelId, channelId));
+
+    return row ? toVoice(row) : null;
+  }
+
+  async tempVoiceOwnedBy(guildId: string, ownerId: string): Promise<TempVoiceChannel | null> {
+    const [row] = await this.db
+      .select()
+      .from(tempVoice)
+      .where(and(eq(tempVoice.guildId, guildId), eq(tempVoice.ownerId, ownerId)))
+      .limit(1);
+
+    return row ? toVoice(row) : null;
+  }
+
+  async removeTempVoice(channelId: string): Promise<boolean> {
+    const removed = await this.db.delete(tempVoice).where(eq(tempVoice.channelId, channelId)).returning({ id: tempVoice.channelId });
+
+    return removed.length > 0;
+  }
+
+  async allTempVoice(): Promise<readonly TempVoiceChannel[]> {
+    return (await this.db.select().from(tempVoice)).map(toVoice);
+  }
+}

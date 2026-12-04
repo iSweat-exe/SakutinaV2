@@ -61,6 +61,24 @@ export function writableChannelsOf(guild: Guild): GuildChannelEntry[] {
   });
 }
 
+/**
+ * Salons vocaux que le bot voit, candidats au salon d'origine des vocaux temporaires. Vide si le bot ne peut pas créer de
+ * salons ni déplacer de membres : le panneau ne propose rien qui ne pourrait pas fonctionner.
+ */
+export function voiceChannelsOf(guild: Guild): GuildChannelEntry[] {
+  const me = guild.members.me;
+
+  if (!me?.permissions.has([PermissionFlagsBits.ManageChannels, PermissionFlagsBits.MoveMembers])) {
+    return [];
+  }
+
+  return [...guild.channels.cache.values()].flatMap((channel) =>
+    channel.type === ChannelType.GuildVoice && channel.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)
+      ? [{ channelId: channel.id, name: channel.name, category: channel.parent?.name ?? null, position: channel.rawPosition + (channel.parent?.rawPosition ?? 0) * 1_000 }]
+      : [],
+  );
+}
+
 /** Tient à jour, pour chaque serveur, sa fiche, ses gestionnaires (accès au panneau) et les salons où le bot écrit. */
 export class GuildSync {
   private readonly pending = new Map<string, ReturnType<typeof setTimeout>>();
@@ -72,7 +90,7 @@ export class GuildSync {
     this.cancel(guild.id);
 
     try {
-      await this.guildService.sync(snapshotGuild(guild), managerIdsOf(guild), writableChannelsOf(guild));
+      await this.guildService.sync(snapshotGuild(guild), managerIdsOf(guild), writableChannelsOf(guild), voiceChannelsOf(guild));
     } catch (error) {
       logger.warn("Guild sync failed", {
         guildId: guild.id,

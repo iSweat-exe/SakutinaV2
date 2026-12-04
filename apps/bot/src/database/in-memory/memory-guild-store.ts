@@ -7,6 +7,7 @@ export class MemoryGuildStore implements GuildStore {
   readonly managers = new Map<string, readonly string[]>();
   readonly settings = new Map<string, GuildSettings>();
   readonly channels = new Map<string, readonly GuildChannelEntry[]>();
+  readonly voiceChannels = new Map<string, readonly GuildChannelEntry[]>();
 
   async upsertGuild(guild: BotGuild): Promise<void> {
     this.guilds.set(guild.guildId, guild);
@@ -16,6 +17,7 @@ export class MemoryGuildStore implements GuildStore {
     this.guilds.delete(guildId);
     this.managers.delete(guildId);
     this.channels.delete(guildId);
+    this.voiceChannels.delete(guildId);
   }
 
   async retainGuilds(guildIds: readonly string[]): Promise<number> {
@@ -38,6 +40,10 @@ export class MemoryGuildStore implements GuildStore {
 
   async replaceChannels(guildId: string, channels: readonly GuildChannelEntry[]): Promise<void> {
     this.channels.set(guildId, [...channels]);
+  }
+
+  async replaceVoiceChannels(guildId: string, channels: readonly GuildChannelEntry[]): Promise<void> {
+    this.voiceChannels.set(guildId, [...channels]);
   }
 
   async setAlertChannel(guildId: string, channelId: string | null): Promise<void> {

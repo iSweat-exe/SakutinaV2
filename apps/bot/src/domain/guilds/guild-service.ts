@@ -19,12 +19,21 @@ export class GuildService {
   ) {}
 
   /** Arrivée ou mise à jour d'un serveur : sa fiche, ses gestionnaires et, si donnés, les salons où le bot écrit. */
-  async sync(guild: BotGuild, managerIds: readonly string[], channels?: readonly GuildChannelEntry[]): Promise<void> {
+  async sync(
+    guild: BotGuild,
+    managerIds: readonly string[],
+    channels?: readonly GuildChannelEntry[],
+    voiceChannels?: readonly GuildChannelEntry[],
+  ): Promise<void> {
     await this.store.upsertGuild(guild);
     await this.store.replaceManagers(guild.guildId, [...new Set(managerIds)]);
 
     if (channels) {
       await this.store.replaceChannels(guild.guildId, channels);
+    }
+
+    if (voiceChannels) {
+      await this.store.replaceVoiceChannels(guild.guildId, voiceChannels);
     }
   }
 
