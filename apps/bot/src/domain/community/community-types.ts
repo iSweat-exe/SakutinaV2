@@ -12,30 +12,42 @@ export type TempVoiceSettings = Readonly<{
 }>;
 
 /**
- * Le journal du serveur (la table et ce nom viennent du journal de messages) : un salon et sept catégories d'événements
- * publiés dedans. Seuls les messages passent par la copie en mémoire ; le reste est publié puis oublié.
+ * Les événements que le journal du serveur sait publier, dans l'ordre où le panneau les présente. L'administrateur coche
+ * exactement ceux qu'il veut (la base ne connaît que cette liste). Seuls les messages passent par la copie en mémoire ;
+ * tout le reste est publié puis oublié.
  */
+export const LOG_EVENTS = [
+  "message_delete",
+  "message_edit",
+  "member_join",
+  "member_leave",
+  "member_role_add",
+  "member_role_remove",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
+  "role_create",
+  "role_update",
+  "role_delete",
+  "channel_create",
+  "channel_update",
+  "channel_delete",
+  "emoji_create",
+  "emoji_update",
+  "emoji_delete",
+] as const;
+
+export type LogEvent = (typeof LOG_EVENTS)[number];
+
+/** Le journal du serveur (la table et ce nom viennent du journal de messages) : un salon et les événements publiés dedans. */
 export type MessageLogSettings = Readonly<{
   enabled: boolean;
   channelId: string | null;
-  /** Messages modifiés (avant et après). */
-  logEdits: boolean;
-  /** Messages supprimés (contenu et pièces jointes). */
-  logDeletes: boolean;
-  /** Arrivées et départs de membres. */
-  logMembers: boolean;
-  /** Connexions, déconnexions et changements de salon vocal. */
-  logVoice: boolean;
-  /** Rôles créés, modifiés, supprimés, donnés ou retirés. */
-  logRoles: boolean;
-  /** Salons créés, modifiés, supprimés. */
-  logChannels: boolean;
-  /** Emojis ajoutés, renommés, supprimés. */
-  logEmojis: boolean;
+  events: readonly LogEvent[];
 }>;
 
-/** Les catégories que le journal peut publier (hors messages, gardés à part). */
-export type LogCategory = "members" | "voice" | "roles" | "channels" | "emojis";
+/** Cet événement est-il coché ? */
+export const logs = (settings: Pick<MessageLogSettings, "events">, event: LogEvent): boolean => settings.events.includes(event);
 
 export type CommunitySettings = Readonly<{
   suggestions: SuggestionSettings;
@@ -46,17 +58,7 @@ export type CommunitySettings = Readonly<{
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
   suggestions: { enabled: false, channelId: null },
   voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0 },
-  messageLog: {
-    enabled: false,
-    channelId: null,
-    logEdits: true,
-    logDeletes: true,
-    logMembers: true,
-    logVoice: true,
-    logRoles: true,
-    logChannels: true,
-    logEmojis: true,
-  },
+  messageLog: { enabled: false, channelId: null, events: LOG_EVENTS },
 };
 
 /**

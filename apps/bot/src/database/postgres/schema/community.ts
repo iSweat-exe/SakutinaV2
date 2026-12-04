@@ -1,5 +1,7 @@
 import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
+import { LOG_EVENTS } from "@/domain/community/community-types.ts";
+
 /**
  * Communauté : suggestions, vocaux temporaires, journal de messages. Doit rester identique à
  * `migrations/0028_community.sql` (les migrations font foi).
@@ -63,12 +65,7 @@ export const messageLogSettings = pgTable("message_log_settings", {
   guildId: text("guild_id").primaryKey(),
   enabled: boolean("enabled").notNull().default(false),
   channelId: text("channel_id"),
-  logEdits: boolean("log_edits").notNull().default(true),
-  logDeletes: boolean("log_deletes").notNull().default(true),
-  logMembers: boolean("log_members").notNull().default(true),
-  logVoice: boolean("log_voice").notNull().default(true),
-  logRoles: boolean("log_roles").notNull().default(true),
-  logChannels: boolean("log_channels").notNull().default(true),
-  logEmojis: boolean("log_emojis").notNull().default(true),
+  /** Les événements journalisés (valeurs de `LOG_EVENTS`, validées en base). Colonne ajoutée par `0029_server_log.sql`. */
+  logEvents: text("log_events").array().notNull().default([...LOG_EVENTS]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -18,13 +18,15 @@ import {
 } from "@/discord/community/server-log.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
-import { DEFAULT_COMMUNITY_SETTINGS, type MessageLogSettings } from "@/domain/community/community-types.ts";
+import { DEFAULT_COMMUNITY_SETTINGS, type LogEvent, type MessageLogSettings } from "@/domain/community/community-types.ts";
 import { GUILD, createContext, type Sent } from "../../support/fakes.ts";
 import { textOf } from "../../support/panel-text.ts";
 
 const text = messages.serverLog;
 const LOG = "journal";
 const OPEN: MessageLogSettings = { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: LOG };
+const only = (...events: LogEvent[]): MessageLogSettings => ({ ...OPEN, events });
+const without = (...removed: LogEvent[]): MessageLogSettings => ({ ...OPEN, events: OPEN.events.filter((event) => !removed.includes(event)) });
 
 /** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
 function world(settings: MessageLogSettings | null = OPEN) {
@@ -98,14 +100,45 @@ test("journal fermé, ou sans salon : rien n'est publié", async () => {
   expect(noChannel.posted).toEqual([]);
 });
 
-test("une catégorie décochée n'est pas publiée, les autres le sont", async () => {
-  const { context, posted, member, role } = world({ ...OPEN, logMembers: false });
+test("chaque événement se choisit seul : décoché il n'est pas publié, les autres le sont", async () => {
+  const { context, posted, member, role } = world(without("member_join"));
 
   await logMemberJoin(context, asAny(member("aiko")));
   expect(posted).toEqual([]);
 
+  await logMemberLeave(context, asAny(member("aiko")));
   await logRoleCreate(context, asAny(role("r1")));
+  expect(posted).toHaveLength(2);
+});
+
+test("un seul événement coché : rien d'autre n'est publié, même dans sa famille", async () => {
+  const { context, posted, member, role, guild } = world(only("voice_move"));
+  const state = (channelId: string | null) => ({ channelId, member: member("aiko"), guild });
+
+  await logVoice(context, asAny(state(null)), asAny(state("v1")));
+  await logVoice(context, asAny(state("v1")), asAny(state(null)));
+  await logRoleCreate(context, asAny(role("r1")));
+  expect(posted).toEqual([]);
+
+  await logVoice(context, asAny(state("v1")), asAny(state("v2")));
   expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(text.voiceMoved);
+});
+
+test("rôle donné et rôle retiré à un membre se choisissent séparément", async () => {
+  const { context, posted, member, roleSet } = world(only("member_role_add"));
+
+  await logMemberRoles(context, asAny(member("aiko", { roles: { cache: roleSet("r1") } })), asAny(member("aiko", { roles: { cache: roleSet("r2") } })));
+
+  expect(posted).toHaveLength(1);
+  expect(textOf(posted[0])).toContain(text.roleGiven);
+});
+
+test("aucun événement coché : le journal reste muet même ouvert", async () => {
+  const { context, posted, member } = world(only());
+
+  await logMemberJoin(context, asAny(member("aiko")));
+  expect(posted).toEqual([]);
 });
 
 test("membre arrivé : mention, compte créé, nombre de membres et identifiant", async () => {

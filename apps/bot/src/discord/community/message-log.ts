@@ -2,6 +2,7 @@ import { AttachmentBuilder, type Attachment, type Collection, type Message, type
 
 import { openServerLog, publish, type OpenLog } from "@/discord/community/log-channel.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
+import { logs } from "@/domain/community/community-types.ts";
 import { messages } from "@/discord/messages.ts";
 import { clamp, createPanel, type Panel, type PanelField } from "@/discord/ui/panels.ts";
 import { MAX_CONTENT_LENGTH, MAX_FILE_BYTES, MAX_MESSAGE_FILE_BYTES, type CachedFile } from "@/domain/community/message-cache.ts";
@@ -54,7 +55,7 @@ async function downloadFiles(context: HandlerContext, guildId: string, messageId
 async function openLog(context: HandlerContext, guildId: string): Promise<OpenLog | null> {
   const settings = await openServerLog(context, guildId);
 
-  if (!settings || !(settings.logEdits || settings.logDeletes)) {
+  if (!settings || !(logs(settings, "message_edit") || logs(settings, "message_delete"))) {
     context.messageCache.forgetGuild(guildId);
 
     return null;
@@ -97,7 +98,7 @@ export async function rememberMessage(context: HandlerContext, message: Message<
     createdAt: message.createdTimestamp,
   });
 
-  if (!settings.logDeletes || files.length === 0) {
+  if (!logs(settings, "message_delete") || files.length === 0) {
     return none;
   }
 
@@ -146,7 +147,7 @@ export async function logEdit(context: HandlerContext, oldMessage: AnyMessage, n
     return;
   }
 
-  if (!settings.logEdits) {
+  if (!logs(settings, "message_edit")) {
     return;
   }
 
@@ -234,7 +235,7 @@ export async function logDelete(context: HandlerContext, message: AnyMessage): P
   const cached = context.messageCache.take(guildId, message.id, Date.now());
   const known = knownContent(cached ? { authorId: cached.authorId, body: cached.text, files: cached.files, data: cached.data } : null, message);
 
-  if (!settings.logDeletes || !known || (!message.partial && message.author.bot)) {
+  if (!logs(settings, "message_delete") || !known || (!message.partial && message.author.bot)) {
     return;
   }
 
@@ -288,7 +289,7 @@ export async function logBulkDelete(
     return known && !(!message.partial && message.author.bot) ? [known] : [];
   });
 
-  if (!settings.logDeletes) {
+  if (!logs(settings, "message_delete")) {
     return;
   }
 

@@ -56,17 +56,10 @@ test("sans réglage : tout est coupé, les salons du serveur sont listés", asyn
 
   expect(community.suggestions).toEqual({ enabled: false, channel_id: null, sent_30d: 0 });
   expect(community.voice).toEqual({ enabled: false, hub_channel_id: null, name_template: "{user}", user_limit: 0, active: 0 });
-  expect(community.message_log).toEqual({
-    enabled: false,
-    channel_id: null,
-    log_edits: true,
-    log_deletes: true,
-    log_members: true,
-    log_voice: true,
-    log_roles: true,
-    log_channels: true,
-    log_emojis: true,
-  });
+  expect(community.message_log.enabled).toBe(false);
+  expect(community.message_log.channel_id).toBeNull();
+  expect(community.message_log.events).toHaveLength(18);
+  expect(community.message_log.events).toContain('message_edit');
   expect((community.text_channels as Json[]).map((channel) => channel.id)).toEqual(["t1", "t2"]);
   expect((community.voice_channels as Json[]).map((channel) => channel.id)).toEqual(["v1", "v2"]);
 });
@@ -127,44 +120,46 @@ test("vocaux temporaires : un salon créé par le bot ne peut pas devenir le sal
   expect(community.voice.active).toBe(1);
 });
 
-test("journal du serveur : salon exigé, au moins une catégorie, valeurs omises refusées", async () => {
-  const set = (enabled: boolean | null, channel: string | null, flags: boolean[]) => ["panel_set_message_log", "g", enabled, channel, ...flags] as const;
-  const all = (value: boolean) => [value, value, value, value, value, value, value];
+test("journal du serveur : salon exigé, au moins un événement, valeurs inconnues ou omises refusées", async () => {
+  const set = (enabled: boolean | null, channel: string | null, events: string[] | null) => ["panel_set_message_log", "g", enabled, channel, events] as const;
+  const all = (await call("panel_community", "g")).message_log.events as string[];
 
-  expect(await refused(...set(true, null, all(true)))).toContain("channel required");
-  expect(await refused(...set(true, "v1", all(true)))).toContain("invalid channel");
-  expect(await refused(...set(true, "t2", all(false)))).toContain("nothing to log");
-  expect(await refused(...set(null, "t2", all(true)))).toContain("invalid value");
+  expect(await refused(...set(true, null, all))).toContain("channel required");
+  expect(await refused(...set(true, "v1", all))).toContain("invalid channel");
+  expect(await refused(...set(true, "t2", []))).toContain("nothing to log");
+  expect(await refused(...set(null, "t2", all))).toContain("invalid value");
+  expect(await refused(...set(true, "t2", null))).toContain("invalid value");
+  expect(await refused(...set(true, "t2", ["voice_join", "ban_everyone"]))).toContain("invalid event");
 
-  // Une seule catégorie suffit, même si les messages sont coupés.
-  expect((await call(...set(true, "t2", [false, false, false, true, false, false, false]))).message_log).toMatchObject({ enabled: true, log_voice: true, log_members: false });
+  // Un seul événement suffit.
+  expect((await call(...set(true, "t2", ["voice_move"]))).message_log).toEqual({ enabled: true, channel_id: "t2", events: ["voice_move"] });
 
-  const community = await call("panel_set_message_log", "g", true, "t2", false, true, true, false, true, false, true);
-  expect(community.message_log).toEqual({
-    enabled: true,
-    channel_id: "t2",
-    log_edits: false,
-    log_deletes: true,
-    log_members: true,
-    log_voice: false,
-    log_roles: true,
-    log_channels: false,
-    log_emojis: true,
-  });
+  // Les doublons sont écartés, l'ordre est stable.
+  const community = await call(...set(true, "t2", ["voice_join", "message_delete", "voice_join"]));
+  expect(community.message_log).toEqual({ enabled: true, channel_id: "t2", events: ["message_delete", "voice_join"] });
 
-  // On peut le couper sans salon ni type : rien n'est exigé d'un module fermé.
-  expect((await call(...set(false, null, all(true)))).message_log).toMatchObject({ enabled: false, channel_id: null });
+  // Tout cocher : la liste complète est acceptée telle quelle.
+  expect((await call(...set(true, "t2", all))).message_log.events).toHaveLength(18);
+
+  // On peut le couper sans salon ni événement : rien n'est exigé d'un module fermé.
+  expect((await call(...set(false, null, []))).message_log).toEqual({ enabled: false, channel_id: null, events: [] });
 
   const entries = await audit("settings.message_log");
-  expect(entries).toHaveLength(3);
-  expect(entries[1]).toMatchObject({
-    actor_id: "d-admin",
-    metadata: { enabled: true, channel: "t2", edits: false, deletes: true, members: true, voice: false, roles: true, channels: false, emojis: true, source: "panel" },
-  });
+  expect(entries).toHaveLength(4);
+  expect(entries[1]).toMatchObject({ actor_id: "d-admin", metadata: { enabled: true, channel: "t2", events: ["message_delete", "voice_join"], source: "panel" } });
 });
 
-test("journal du serveur : l'ancienne signature à cinq arguments n'existe plus", async () => {
+test("journal du serveur : l'ancienne signature n'existe plus, la colonne ne sort que des valeurs connues", async () => {
   const { rows } = await client.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'panel_set_message_log'");
-
   expect(rows[0]!.n).toBe(1);
+
+  let message = "";
+
+  try {
+    await client.exec("UPDATE message_log_settings SET log_events = ARRAY['inconnu'] WHERE guild_id = 'g'");
+  } catch (error) {
+    message = (error as Error).message;
+  }
+
+  expect(message).toContain("message_log_events_known");
 });

@@ -2,7 +2,7 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { setMessageLog, setSuggestions, setTempVoice } from "@/lib/panel-db/community";
-import { COMMUNITY_LIMITS, LOG_KINDS, logsSomething, nameTemplateProblem, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "@/lib/panel-db/community-schema";
+import { COMMUNITY_LIMITS, LOG_EVENTS, nameTemplateProblem, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "@/lib/panel-db/community-schema";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 
 /** What every community action answers: the new data, or why not. `message` is ready to show. */
@@ -21,7 +21,8 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/invalid channel/, "That channel is not available any more: the bot cannot use it. Reload the page."],
   [/invalid name template/, `A channel name is 1 to ${COMMUNITY_LIMITS.nameTemplateMax} characters, on one line.`],
   [/invalid user limit/, `The member limit is between 0 and ${COMMUNITY_LIMITS.userLimitMax}.`],
-  [/nothing to log/, "Log at least one kind of event."],
+  [/nothing to log/, "Choose at least one event to log."],
+  [/invalid event/, "One of the chosen events does not exist. Reload the page."],
 ];
 
 async function run<T>(work: () => Promise<T>): Promise<CommunityResult<T>> {
@@ -71,9 +72,14 @@ export async function saveTempVoice(
 export async function saveMessageLog(guildId: string, change: MessageLogSettings): Promise<CommunityResult<Community>> {
   const id = guildIdOrNotFound(guildId);
 
-  if (typeof change?.enabled !== "boolean" || !isChannel(change.channelId) || LOG_KINDS.some((kind) => typeof change[kind] !== "boolean")) {
+  if (
+    typeof change?.enabled !== "boolean" ||
+    !isChannel(change.channelId) ||
+    !Array.isArray(change.events) ||
+    !change.events.every((event) => (LOG_EVENTS as readonly unknown[]).includes(event))
+  ) {
     return invalid("That value is out of range.");
   }
 
-  return change.enabled && !logsSomething(change) ? invalid("Log at least one kind of event.") : run(() => setMessageLog(id, change));
+  return change.enabled && change.events.length === 0 ? invalid("Choose at least one event to log.") : run(() => setMessageLog(id, change));
 }

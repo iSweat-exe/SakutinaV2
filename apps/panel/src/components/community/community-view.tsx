@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { saveMessageLog, saveSuggestions, saveTempVoice, type CommunityResult } from "@/app/servers/[guildId]/manage/community/actions";
-import { BTN_PRIMARY, Field, NoticeLine, type Notice } from "@/components/shop/shop-ui";
+import { BTN_GHOST, BTN_PRIMARY, Field, NoticeLine, type Notice } from "@/components/shop/shop-ui";
 import { Card, CardTitle } from "@/components/ui/card";
 import { SettingRow } from "@/components/ui/setting-row";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { number } from "@/lib/format";
-import { COMMUNITY_LIMITS, type Community, type CommunityChannel, type LogKind } from "@/lib/panel-db/community-schema";
+import { COMMUNITY_LIMITS, LOG_EVENTS, LOG_GROUPS, orderedEvents, type Community, type CommunityChannel, type LogEvent } from "@/lib/panel-db/community-schema";
 
 /** Runs a server action in a transition and keeps its outcome as a message: each card has its own. */
 function useCommunityAction(onCommunity: (community: Community) => void) {
@@ -148,31 +148,75 @@ function TempVoiceCard({ guildId, community, onCommunity }: Readonly<{ guildId: 
   );
 }
 
-/** What the server log can post, one switch each: what it shows, and the words for the confirmation. */
-const LOG_OPTIONS: ReadonlyArray<Readonly<{ kind: LogKind; label: string; description: string; noun: string }>> = [
-  { kind: "logDeletes", label: "Deleted messages", description: "The author, text and attachments of a deleted message, resent in the channel, and a summary of a purge.", noun: "Deleted messages" },
-  { kind: "logEdits", label: "Edited messages", description: "The text before and after an edit, with a link to the message.", noun: "Edited messages" },
-  { kind: "logMembers", label: "Members joining and leaving", description: "Who arrived, when the account was created, and who left with their roles. Bots included.", noun: "Joins and leaves" },
-  { kind: "logVoice", label: "Voice activity", description: "Who joined, left or switched voice channel. Temporary channels are not announced.", noun: "Voice activity" },
-  { kind: "logRoles", label: "Roles", description: "Roles created, renamed, recolored, deleted or given new permissions, and roles given to or taken from a member.", noun: "Role changes" },
-  { kind: "logChannels", label: "Channels", description: "Channels created, renamed, deleted, and changes to their topic, slowmode and permissions.", noun: "Channel changes" },
-  { kind: "logEmojis", label: "Emojis", description: "Emojis added, renamed or deleted.", noun: "Emoji changes" },
-];
+/** One group of events: a header with "All" and "None" for the group, then one checkbox per event. */
+function LogGroup({
+  group,
+  chosen,
+  disabled,
+  onChange,
+}: Readonly<{ group: (typeof LOG_GROUPS)[number]; chosen: ReadonlySet<LogEvent>; disabled: boolean; onChange: (next: ReadonlySet<LogEvent>) => void }>) {
+  const ids = group.events.map((entry) => entry.event);
+  const count = ids.filter((event) => chosen.has(event)).length;
+  const set = (events: readonly LogEvent[], on: boolean) => {
+    const next = new Set(chosen);
+
+    for (const event of events) {
+      if (on) next.add(event);
+      else next.delete(event);
+    }
+
+    onChange(next);
+  };
+
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-line p-3.5">
+      <legend className="px-1.5 text-sm font-semibold">
+        {group.label} <span className="font-normal text-muted">· {count} of {ids.length}</span>
+      </legend>
+      <p className="m-0 text-xs leading-snug text-muted">{group.description}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={BTN_GHOST} disabled={disabled || count === ids.length} onClick={() => set(ids, true)}>
+          All
+        </button>
+        <button type="button" className={BTN_GHOST} disabled={disabled || count === 0} onClick={() => set(ids, false)}>
+          None
+        </button>
+      </div>
+      {group.events.map((entry) => (
+        <label key={entry.event} className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            className="size-[18px] accent-[var(--color-accent)]"
+            checked={chosen.has(entry.event)}
+            disabled={disabled}
+            onChange={(event) => set([entry.event], event.target.checked)}
+          />
+          {entry.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 function ServerLogCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
   const { messageLog } = community;
   const { pending, notice, run } = useCommunityAction(onCommunity);
   const [channelId, setChannelId] = useState(messageLog.channelId);
+  const [chosen, setChosen] = useState<ReadonlySet<LogEvent>>(() => new Set(messageLog.events));
+  const saved = new Set(messageLog.events);
+  const dirty = chosen.size !== saved.size || [...chosen].some((event) => !saved.has(event));
+  const none = chosen.size === 0;
   const save = (change: Partial<typeof messageLog>, done: string) =>
     !pending && run(() => saveMessageLog(guildId, { ...messageLog, channelId, ...change }), done, () => setChannelId(messageLog.channelId));
-  const messages = messageLog.logEdits || messageLog.logDeletes;
+  const saveEvents = () => save({ events: orderedEvents(chosen) }, `${chosen.size} of ${LOG_EVENTS.length} events are logged.`);
+  const messages = chosen.has("message_delete") || chosen.has("message_edit");
 
   return (
     <Card labelledBy="h-log" className="gap-4 px-5 pt-[18px] pb-[22px]">
       <CardTitle id="h-log">Server log</CardTitle>
       <p className="m-0 text-[13px] leading-snug text-muted">
-        Posts what happens on your server in the channel below, one message per event: messages edited or deleted, members joining and leaving, voice activity, roles, channels and emojis. Choose what to log with the switches. Nothing is saved in the database; only messages need memory.{" "}
-        <strong>Messages:</strong> once on, the bot keeps the last 1,000 messages of your server, with their attachments (up to 8 MB each), in memory for 24 hours at most. It forgets them on restart, when a message is deleted, when you stop logging messages, or when a member erases their data. It cannot tell who deleted a message.
+        Posts what happens on your server in the channel below, one message per event. Tick exactly the events you want, or everything. Nothing is saved in the database; only messages need memory.{" "}
+        <strong>Messages:</strong> once on, the bot keeps the last 1,000 messages of your server, with their attachments (up to 8 MB each), in memory for 24 hours at most. It forgets them on restart, when a message is deleted, when you stop logging messages, or when a member erases their data. It cannot tell who did something.
       </p>
       <SettingRow label={messageLog.enabled ? "Server log is on" : "Server log is off"} description={messages ? "Off, nothing is kept in memory and nothing is posted." : "Off, nothing is posted."}>
         <Switch label={messageLog.enabled ? "Server log on" : "Server log off"} checked={messageLog.enabled} onChange={(next) => save({ enabled: next }, next ? "Server log is on." : "Server log is off.")} />
@@ -190,16 +234,29 @@ function ServerLogCard({ guildId, community, onCommunity }: Readonly<{ guildId: 
         }}
         hint="Choose a channel only your staff can read: it shows what members wrote. Events in this channel are never logged."
       />
-      {LOG_OPTIONS.map((option) => (
-        <SettingRow key={option.kind} label={option.label} description={option.description}>
-          <Switch
-            label={`Log: ${option.label.toLowerCase()}`}
-            checked={messageLog[option.kind]}
-            onChange={(next) => save({ [option.kind]: next }, next ? `${option.noun} are logged.` : `${option.noun} are no longer logged.`)}
-          />
-        </SettingRow>
-      ))}
-      <NoticeLine notice={notice} />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm font-semibold">Events</span>
+        <button type="button" className={BTN_GHOST} disabled={pending || chosen.size === LOG_EVENTS.length} onClick={() => setChosen(new Set(LOG_EVENTS))}>
+          Select all
+        </button>
+        <button type="button" className={BTN_GHOST} disabled={pending || none} onClick={() => setChosen(new Set())}>
+          Select none
+        </button>
+        <span className="text-[13px] text-muted">
+          {chosen.size} of {LOG_EVENTS.length} selected
+        </span>
+      </div>
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+        {LOG_GROUPS.map((group) => (
+          <LogGroup key={group.id} group={group} chosen={chosen} disabled={pending} onChange={setChosen} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={BTN_PRIMARY} disabled={pending || !dirty || (none && messageLog.enabled)} onClick={saveEvents}>
+          Save events
+        </button>
+        <NoticeLine notice={notice ?? (none && messageLog.enabled ? { tone: "error", text: "Choose at least one event, or turn the log off." } : null)} />
+      </div>
     </Card>
   );
 }

@@ -11,6 +11,7 @@ import {
 import type { CommunityStore } from "@/domain/community/community-store.ts";
 import {
   DEFAULT_COMMUNITY_SETTINGS,
+  LOG_EVENTS,
   type CommunitySettings,
   type SuggestionRecord,
   type TempVoiceChannel,
@@ -52,13 +53,7 @@ export class PostgresCommunityStore implements CommunityStore {
         ? {
             enabled: messageLog.enabled,
             channelId: messageLog.channelId,
-            logEdits: messageLog.logEdits,
-            logDeletes: messageLog.logDeletes,
-            logMembers: messageLog.logMembers,
-            logVoice: messageLog.logVoice,
-            logRoles: messageLog.logRoles,
-            logChannels: messageLog.logChannels,
-            logEmojis: messageLog.logEmojis,
+            events: LOG_EVENTS.filter((event) => messageLog.logEvents.includes(event)),
           }
         : DEFAULT_COMMUNITY_SETTINGS.messageLog,
     };

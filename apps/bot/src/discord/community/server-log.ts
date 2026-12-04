@@ -9,13 +9,13 @@ import {
   type VoiceState,
 } from "discord.js";
 
-import { openCategory, publish } from "@/discord/community/log-channel.ts";
+import { openEvent, publish } from "@/discord/community/log-channel.ts";
 import { overwriteChanges, permissionChanges, type OverwriteBits } from "@/discord/community/log-diff.ts";
 import { tempVoiceBusy } from "@/discord/community/temp-voice.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
 import { clamp, createPanel, type PanelField } from "@/discord/ui/panels.ts";
-import type { LogCategory } from "@/domain/community/community-types.ts";
+import type { LogEvent } from "@/domain/community/community-types.ts";
 import { logger } from "@/shared/logger.ts";
 
 const text = messages.serverLog;
@@ -49,8 +49,8 @@ async function guarded(what: string, run: () => Promise<void>): Promise<void> {
 }
 
 /** Publie une entrée si le journal de ce serveur est ouvert avec cette catégorie. */
-async function write(context: HandlerContext, guild: Guild, category: LogCategory, entry: Entry): Promise<void> {
-  const settings = await openCategory(context, guild.id, category);
+async function write(context: HandlerContext, guild: Guild, event: LogEvent, entry: Entry): Promise<void> {
+  const settings = await openEvent(context, guild.id, event);
 
   if (!settings) {
     return;
@@ -81,7 +81,7 @@ const roleMentions = (member: GuildMember | PartialGuildMember) =>
 /** Un membre arrive : qui, depuis quand son compte existe, combien de membres le serveur compte maintenant. */
 export function logMemberJoin(context: HandlerContext, member: GuildMember): Promise<void> {
   return guarded("member join", () =>
-    write(context, member.guild, "members", {
+    write(context, member.guild, "member_join", {
       tone: "success",
       title: text.memberJoined,
       description: `<@${member.id}> · ${member.user.username}${member.user.bot ? ` · ${text.bot}` : ""}`,
@@ -101,7 +101,7 @@ export function logMemberLeave(context: HandlerContext, member: GuildMember | Pa
     const user = member.user;
     const roles = roleMentions(member);
 
-    return write(context, member.guild, "members", {
+    return write(context, member.guild, "member_leave", {
       tone: "danger",
       title: text.memberLeft,
       description: user ? `<@${member.id}> · ${user.username}${user.bot ? ` · ${text.bot}` : ""}` : `<@${member.id}>`,
@@ -136,17 +136,17 @@ export function logVoice(context: HandlerContext, oldState: VoiceState, newState
     });
 
     if (!oldState.channelId && newState.channelId) {
-      return write(context, newState.guild, "voice", entry("success", text.voiceJoined, text.voiceJoinedLine(who, `<#${newState.channelId}>`)));
+      return write(context, newState.guild, "voice_join", entry("success", text.voiceJoined, text.voiceJoinedLine(who, `<#${newState.channelId}>`)));
     }
 
     if (oldState.channelId && !newState.channelId) {
-      return write(context, oldState.guild, "voice", entry("danger", text.voiceLeft, text.voiceLeftLine(who, `<#${oldState.channelId}>`)));
+      return write(context, oldState.guild, "voice_leave", entry("danger", text.voiceLeft, text.voiceLeftLine(who, `<#${oldState.channelId}>`)));
     }
 
     return write(
       context,
       newState.guild,
-      "voice",
+      "voice_move",
       entry("info", text.voiceMoved, text.voiceMovedLine(who, `<#${oldState.channelId}>`, `<#${newState.channelId}>`)),
     );
   });
@@ -158,7 +158,7 @@ const colorOf = (role: Role) => (role.color === 0 ? text.noColor : role.hexColor
 
 export function logRoleCreate(context: HandlerContext, role: Role): Promise<void> {
   return guarded("role create", () =>
-    write(context, role.guild, "roles", {
+    write(context, role.guild, "role_create", {
       tone: "success",
       title: text.roleCreated,
       description: `<@&${role.id}> · ${role.name}`,
@@ -169,7 +169,7 @@ export function logRoleCreate(context: HandlerContext, role: Role): Promise<void
 
 export function logRoleDelete(context: HandlerContext, role: Role): Promise<void> {
   return guarded("role delete", () =>
-    write(context, role.guild, "roles", {
+    write(context, role.guild, "role_delete", {
       tone: "danger",
       title: text.roleDeleted,
       description: role.name,
@@ -197,7 +197,7 @@ export function logRoleUpdate(context: HandlerContext, oldRole: Role, role: Role
       return Promise.resolve();
     }
 
-    return write(context, role.guild, "roles", {
+    return write(context, role.guild, "role_update", {
       tone: "warning",
       title: text.roleUpdated,
       description: `<@&${role.id}> · ${role.name}`,
@@ -212,15 +212,15 @@ export function logMemberRoles(context: HandlerContext, oldMember: GuildMember, 
     const added = newMember.roles.cache.filter((role) => !oldMember.roles.cache.has(role.id));
     const removed = oldMember.roles.cache.filter((role) => !newMember.roles.cache.has(role.id));
 
-    for (const [roles, tone, title] of [
-      [added, "success", text.roleGiven],
-      [removed, "danger", text.roleTaken],
+    for (const [roles, event, tone, title] of [
+      [added, "member_role_add", "success", text.roleGiven],
+      [removed, "member_role_remove", "danger", text.roleTaken],
     ] as const) {
       if (roles.size === 0) {
         continue;
       }
 
-      await write(context, newMember.guild, "roles", {
+      await write(context, newMember.guild, event, {
         tone,
         title,
         description: `<@${newMember.id}>`,
@@ -274,7 +274,7 @@ export function logChannelCreate(context: HandlerContext, channel: NonThreadGuil
       return Promise.resolve();
     }
 
-    return write(context, channel.guild, "channels", {
+    return write(context, channel.guild, "channel_create", {
       tone: "success",
       title: text.channelCreated,
       description: `<#${channel.id}> · ${channel.name}`,
@@ -290,7 +290,7 @@ export function logChannelDelete(context: HandlerContext, channel: NonThreadGuil
       return;
     }
 
-    await write(context, channel.guild, "channels", {
+    await write(context, channel.guild, "channel_delete", {
       tone: "danger",
       title: text.channelDeleted,
       description: channel.name,
@@ -335,7 +335,7 @@ export function logChannelUpdate(context: HandlerContext, oldChannel: NonThreadG
       return Promise.resolve();
     }
 
-    return write(context, channel.guild, "channels", {
+    return write(context, channel.guild, "channel_update", {
       tone: "warning",
       title: text.channelUpdated,
       description: `<#${channel.id}> · ${channel.name}`,
@@ -348,7 +348,7 @@ export function logChannelUpdate(context: HandlerContext, oldChannel: NonThreadG
 
 export function logEmojiCreate(context: HandlerContext, emoji: GuildEmoji): Promise<void> {
   return guarded("emoji create", () =>
-    write(context, emoji.guild, "emojis", {
+    write(context, emoji.guild, "emoji_create", {
       tone: "success",
       title: text.emojiCreated,
       description: `${emoji.toString()} · :${emoji.name}:`,
@@ -364,7 +364,7 @@ export function logEmojiUpdate(context: HandlerContext, oldEmoji: GuildEmoji, em
       return Promise.resolve();
     }
 
-    return write(context, emoji.guild, "emojis", {
+    return write(context, emoji.guild, "emoji_update", {
       tone: "warning",
       title: text.emojiUpdated,
       description: emoji.toString(),
@@ -376,7 +376,7 @@ export function logEmojiUpdate(context: HandlerContext, oldEmoji: GuildEmoji, em
 
 export function logEmojiDelete(context: HandlerContext, emoji: GuildEmoji): Promise<void> {
   return guarded("emoji delete", () =>
-    write(context, emoji.guild, "emojis", {
+    write(context, emoji.guild, "emoji_delete", {
       tone: "danger",
       title: text.emojiDeleted,
       description: `:${emoji.name}:`,
