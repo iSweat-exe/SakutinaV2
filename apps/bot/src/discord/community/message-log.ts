@@ -1,13 +1,11 @@
 import { AttachmentBuilder, type Attachment, type Collection, type Message, type PartialMessage, type ReadonlyCollection, type Snowflake } from "discord.js";
 
+import { openServerLog, publish, type OpenLog } from "@/discord/community/log-channel.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
 import { clamp, createPanel, type Panel, type PanelField } from "@/discord/ui/panels.ts";
-import { post } from "@/discord/ui/replies.ts";
-import type { MessageLogSettings } from "@/domain/community/community-types.ts";
 import { MAX_CONTENT_LENGTH, MAX_FILE_BYTES, MAX_MESSAGE_FILE_BYTES, type CachedFile } from "@/domain/community/message-cache.ts";
 import { fetchBytes } from "@/shared/fetch-bytes.ts";
-import { logger } from "@/shared/logger.ts";
 
 const text = messages.messageLog;
 /** Extrait affiché par message : le journal n'est pas une archive. */
@@ -52,32 +50,17 @@ async function downloadFiles(context: HandlerContext, guildId: string, messageId
   }
 }
 
-/** Les réglages du journal de ce serveur ; `null` s'il est fermé (la mémoire du serveur est alors vidée). */
-async function openLog(context: HandlerContext, guildId: string): Promise<MessageLogSettings & { channelId: string } | null> {
-  const { messageLog } = await context.communityService.settings(guildId);
+/** Les réglages du journal pour les messages ; `null` s'il est fermé ou sans messages (la mémoire du serveur est alors vidée). */
+async function openLog(context: HandlerContext, guildId: string): Promise<OpenLog | null> {
+  const settings = await openServerLog(context, guildId);
 
-  if (!messageLog.enabled || !messageLog.channelId || !(messageLog.logEdits || messageLog.logDeletes)) {
+  if (!settings || !(settings.logEdits || settings.logDeletes)) {
     context.messageCache.forgetGuild(guildId);
 
     return null;
   }
 
-  return { ...messageLog, channelId: messageLog.channelId };
-}
-
-async function publish(context: HandlerContext, guildId: string, channelId: string, panel: Panel, client: Message["client"], files: readonly AttachmentBuilder[] = []): Promise<void> {
-  const channel = client.guilds.cache.get(guildId)?.channels.cache.get(channelId);
-
-  // Le salon du journal est celui de ce serveur : jamais un salon d'ailleurs.
-  if (!channel || !channel.isSendable()) {
-    logger.warn("Message log channel is not available", { guildId, channelId });
-
-    return;
-  }
-
-  await post(channel, panel, files).catch((error: unknown) =>
-    logger.warn("Could not write to the message log channel", { guildId, error: error instanceof Error ? error.message : String(error) }),
-  );
+  return settings;
 }
 
 const link = (guildId: string, channelId: string, messageId: string) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
@@ -168,7 +151,7 @@ export async function logEdit(context: HandlerContext, oldMessage: AnyMessage, n
   }
 
   await publish(
-    context,
+    current.client,
     guildId,
     settings.channelId,
     createPanel({
@@ -184,7 +167,6 @@ export async function logEdit(context: HandlerContext, oldMessage: AnyMessage, n
       footer: text.footer,
       timestamp: true,
     }),
-    current.client,
   );
 }
 
@@ -259,7 +241,7 @@ export async function logDelete(context: HandlerContext, message: AnyMessage): P
   const attachments = attachmentsOf(known);
 
   await publish(
-    context,
+    message.client,
     guildId,
     settings.channelId,
     createPanel({
@@ -276,7 +258,6 @@ export async function logDelete(context: HandlerContext, message: AnyMessage): P
       footer: text.footer,
       timestamp: true,
     }),
-    message.client,
     attachments.uploads,
   );
 }
@@ -314,7 +295,7 @@ export async function logBulkDelete(
   const shown = details.slice(0, BULK_DETAILS);
 
   await publish(
-    context,
+    first.client,
     guildId,
     settings.channelId,
     createPanel({
@@ -329,6 +310,5 @@ export async function logBulkDelete(
       footer: text.footer,
       timestamp: true,
     }),
-    first.client,
   );
 }

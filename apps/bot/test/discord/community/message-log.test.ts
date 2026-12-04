@@ -9,7 +9,7 @@ import { GUILD, createContext, type Sent } from "../../support/fakes.ts";
 import { textOf } from "../../support/panel-text.ts";
 
 const LOG = "journal";
-const OPEN: MessageLogSettings = { enabled: true, channelId: LOG, logEdits: true, logDeletes: true };
+const OPEN: MessageLogSettings = { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: LOG };
 
 /** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
 function world(settings: MessageLogSettings | null = OPEN) {

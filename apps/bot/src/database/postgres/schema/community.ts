@@ -65,5 +65,10 @@ export const messageLogSettings = pgTable("message_log_settings", {
   channelId: text("channel_id"),
   logEdits: boolean("log_edits").notNull().default(true),
   logDeletes: boolean("log_deletes").notNull().default(true),
+  logMembers: boolean("log_members").notNull().default(true),
+  logVoice: boolean("log_voice").notNull().default(true),
+  logRoles: boolean("log_roles").notNull().default(true),
+  logChannels: boolean("log_channels").notNull().default(true),
+  logEmojis: boolean("log_emojis").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -11,7 +11,7 @@ export default function CommunityPage({ params }: PageProps<"/servers/[guildId]/
     <PageMain>
       <PageHeader
         title="Community tools"
-        description="Anonymous suggestions, temporary voice channels and a log of deleted and edited messages. Everything is off until you choose a channel and turn it on."
+        description="Anonymous suggestions, temporary voice channels and a server log that posts messages, members, voice, roles, channels and emojis. Everything is off until you choose a channel and turn it on."
       />
       <Suspense fallback={<CommunityDataFallback />}>
         <CommunityData params={params} />

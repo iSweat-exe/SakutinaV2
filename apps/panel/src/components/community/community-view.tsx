@@ -8,7 +8,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { number } from "@/lib/format";
-import { COMMUNITY_LIMITS, type Community, type CommunityChannel } from "@/lib/panel-db/community-schema";
+import { COMMUNITY_LIMITS, type Community, type CommunityChannel, type LogKind } from "@/lib/panel-db/community-schema";
 
 /** Runs a server action in a transition and keeps its outcome as a message: each card has its own. */
 function useCommunityAction(onCommunity: (community: Community) => void) {
@@ -148,21 +148,34 @@ function TempVoiceCard({ guildId, community, onCommunity }: Readonly<{ guildId: 
   );
 }
 
-function MessageLogCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
+/** What the server log can post, one switch each: what it shows, and the words for the confirmation. */
+const LOG_OPTIONS: ReadonlyArray<Readonly<{ kind: LogKind; label: string; description: string; noun: string }>> = [
+  { kind: "logDeletes", label: "Deleted messages", description: "The author, text and attachments of a deleted message, resent in the channel, and a summary of a purge.", noun: "Deleted messages" },
+  { kind: "logEdits", label: "Edited messages", description: "The text before and after an edit, with a link to the message.", noun: "Edited messages" },
+  { kind: "logMembers", label: "Members joining and leaving", description: "Who arrived, when the account was created, and who left with their roles. Bots included.", noun: "Joins and leaves" },
+  { kind: "logVoice", label: "Voice activity", description: "Who joined, left or switched voice channel. Temporary channels are not announced.", noun: "Voice activity" },
+  { kind: "logRoles", label: "Roles", description: "Roles created, renamed, recolored, deleted or given new permissions, and roles given to or taken from a member.", noun: "Role changes" },
+  { kind: "logChannels", label: "Channels", description: "Channels created, renamed, deleted, and changes to their topic, slowmode and permissions.", noun: "Channel changes" },
+  { kind: "logEmojis", label: "Emojis", description: "Emojis added, renamed or deleted.", noun: "Emoji changes" },
+];
+
+function ServerLogCard({ guildId, community, onCommunity }: Readonly<{ guildId: string; community: Community; onCommunity: (community: Community) => void }>) {
   const { messageLog } = community;
   const { pending, notice, run } = useCommunityAction(onCommunity);
   const [channelId, setChannelId] = useState(messageLog.channelId);
   const save = (change: Partial<typeof messageLog>, done: string) =>
     !pending && run(() => saveMessageLog(guildId, { ...messageLog, channelId, ...change }), done, () => setChannelId(messageLog.channelId));
+  const messages = messageLog.logEdits || messageLog.logDeletes;
 
   return (
     <Card labelledBy="h-log" className="gap-4 px-5 pt-[18px] pb-[22px]">
-      <CardTitle id="h-log">Message log</CardTitle>
+      <CardTitle id="h-log">Server log</CardTitle>
       <p className="m-0 text-[13px] leading-snug text-muted">
-        Posts deleted messages in the channel below, resent as they were: who wrote it, where, the text and the attachments (images and files up to 8 MB). Edited messages show the text before and after. <strong>Nothing is saved in the database.</strong> Once on, the bot keeps the last 1,000 messages of your server, with their attachments, in memory for 24 hours at most, and forgets them on restart, when a message is deleted, when you turn the log off, or when a member erases their data. An attachment too big or not downloaded in time is listed with its link instead. It cannot tell who deleted a message.
+        Posts what happens on your server in the channel below, one message per event: messages edited or deleted, members joining and leaving, voice activity, roles, channels and emojis. Choose what to log with the switches. Nothing is saved in the database; only messages need memory.{" "}
+        <strong>Messages:</strong> once on, the bot keeps the last 1,000 messages of your server, with their attachments (up to 8 MB each), in memory for 24 hours at most. It forgets them on restart, when a message is deleted, when you stop logging messages, or when a member erases their data. It cannot tell who deleted a message.
       </p>
-      <SettingRow label={messageLog.enabled ? "Message log is on" : "Message log is off"} description="Off, nothing is kept in memory and nothing is posted.">
-        <Switch label={messageLog.enabled ? "Message log on" : "Message log off"} checked={messageLog.enabled} onChange={(next) => save({ enabled: next }, next ? "Message log is on." : "Message log is off.")} />
+      <SettingRow label={messageLog.enabled ? "Server log is on" : "Server log is off"} description={messages ? "Off, nothing is kept in memory and nothing is posted." : "Off, nothing is posted."}>
+        <Switch label={messageLog.enabled ? "Server log on" : "Server log off"} checked={messageLog.enabled} onChange={(next) => save({ enabled: next }, next ? "Server log is on." : "Server log is off.")} />
       </SettingRow>
       <ChannelSelect
         id="log-channel"
@@ -175,14 +188,17 @@ function MessageLogCard({ guildId, community, onCommunity }: Readonly<{ guildId:
           setChannelId(next);
           save({ channelId: next }, "Channel saved.");
         }}
-        hint="Choose a channel only your staff can read: it shows what members wrote. Messages posted in it are never logged."
+        hint="Choose a channel only your staff can read: it shows what members wrote. Events in this channel are never logged."
       />
-      <SettingRow label="Log deleted messages" description="The author, text and attachments of a deleted message, resent in the channel, and a summary of a purge.">
-        <Switch label="Log deleted messages" checked={messageLog.logDeletes} onChange={(next) => save({ logDeletes: next }, next ? "Deletions are logged." : "Deletions are no longer logged.")} />
-      </SettingRow>
-      <SettingRow label="Log edited messages" description="The text before and after an edit.">
-        <Switch label="Log edited messages" checked={messageLog.logEdits} onChange={(next) => save({ logEdits: next }, next ? "Edits are logged." : "Edits are no longer logged.")} />
-      </SettingRow>
+      {LOG_OPTIONS.map((option) => (
+        <SettingRow key={option.kind} label={option.label} description={option.description}>
+          <Switch
+            label={`Log: ${option.label.toLowerCase()}`}
+            checked={messageLog[option.kind]}
+            onChange={(next) => save({ [option.kind]: next }, next ? `${option.noun} are logged.` : `${option.noun} are no longer logged.`)}
+          />
+        </SettingRow>
+      ))}
       <NoticeLine notice={notice} />
     </Card>
   );
@@ -196,13 +212,13 @@ export function CommunityView({ guildId, community: initial }: Readonly<{ guildI
   return (
     <>
       <StatGrid>
-        <StatCard label="Tools on" value={`${on} of 3`} sub="Suggestions, temporary voice, message log" />
+        <StatCard label="Tools on" value={`${on} of 3`} sub="Suggestions, temporary voice, server log" />
         <StatCard label="Suggestions, 30 days" value={number(community.suggestions.sent30d)} sub="Authors are never shown" />
         <StatCard label="Temporary channels" value={number(community.voice.active)} sub="Deleted when empty" />
       </StatGrid>
       <SuggestionsCard guildId={guildId} community={community} onCommunity={setCommunity} />
       <TempVoiceCard guildId={guildId} community={community} onCommunity={setCommunity} />
-      <MessageLogCard guildId={guildId} community={community} onCommunity={setCommunity} />
+      <ServerLogCard guildId={guildId} community={community} onCommunity={setCommunity} />
     </>
   );
 }

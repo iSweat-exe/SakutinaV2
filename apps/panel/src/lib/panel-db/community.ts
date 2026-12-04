@@ -3,7 +3,7 @@ import { callGuildFunction } from "./rpc";
 import { parseCommunity, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "./community-schema";
 
 /**
- * Suggestions, temporary voice channels and the message log of one server, with the signed-in user's session. Throws
+ * Suggestions, temporary voice channels and the server log (the former message log) of one server, with the signed-in user's session. Throws
  * PanelForbiddenError / PanelDataError. Every write is checked by the database (the caller manages the server, the
  * channel is one the bot can use, an enabled tool needs its channel) and logged in the audit trail with its author;
  * each returns the whole page as it is now. The panel never sees who sent a suggestion, nor any message content.
@@ -39,6 +39,11 @@ export const setMessageLog = (guildId: string, change: MessageLogSettings): Prom
       p_enabled: change.enabled,
       p_log_edits: change.logEdits,
       p_log_deletes: change.logDeletes,
+      p_log_members: change.logMembers,
+      p_log_voice: change.logVoice,
+      p_log_roles: change.logRoles,
+      p_log_channels: change.logChannels,
+      p_log_emojis: change.logEmojis,
       ...(change.channelId ? { p_channel_id: change.channelId } : {}),
     },
     parseCommunity,

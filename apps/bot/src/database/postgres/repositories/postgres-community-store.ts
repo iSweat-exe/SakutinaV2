@@ -49,7 +49,17 @@ export class PostgresCommunityStore implements CommunityStore {
         ? { enabled: voice.enabled, hubChannelId: voice.hubChannelId, nameTemplate: voice.nameTemplate, userLimit: voice.userLimit }
         : DEFAULT_COMMUNITY_SETTINGS.voice,
       messageLog: messageLog
-        ? { enabled: messageLog.enabled, channelId: messageLog.channelId, logEdits: messageLog.logEdits, logDeletes: messageLog.logDeletes }
+        ? {
+            enabled: messageLog.enabled,
+            channelId: messageLog.channelId,
+            logEdits: messageLog.logEdits,
+            logDeletes: messageLog.logDeletes,
+            logMembers: messageLog.logMembers,
+            logVoice: messageLog.logVoice,
+            logRoles: messageLog.logRoles,
+            logChannels: messageLog.logChannels,
+            logEmojis: messageLog.logEmojis,
+          }
         : DEFAULT_COMMUNITY_SETTINGS.messageLog,
     };
   }

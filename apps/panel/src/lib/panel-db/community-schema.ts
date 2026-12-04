@@ -18,7 +18,25 @@ export type TempVoiceSettings = Readonly<{
   active: number;
 }>;
 
-export type MessageLogSettings = Readonly<{ enabled: boolean; channelId: string | null; logEdits: boolean; logDeletes: boolean }>;
+/** The server log (its table and function keep the name of the message log it grew from): one channel, seven kinds of event. */
+export type MessageLogSettings = Readonly<{
+  enabled: boolean;
+  channelId: string | null;
+  logEdits: boolean;
+  logDeletes: boolean;
+  logMembers: boolean;
+  logVoice: boolean;
+  logRoles: boolean;
+  logChannels: boolean;
+  logEmojis: boolean;
+}>;
+
+/** The switches of the server log, in the order the page shows them. */
+export const LOG_KINDS = ["logDeletes", "logEdits", "logMembers", "logVoice", "logRoles", "logChannels", "logEmojis"] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
+
+/** True when at least one kind of event is logged: the database refuses to open a log that logs nothing. */
+export const logsSomething = (log: Pick<MessageLogSettings, LogKind>): boolean => LOG_KINDS.some((kind) => log[kind]);
 
 export type Community = Readonly<{
   suggestions: SuggestionsSettings;
@@ -83,7 +101,12 @@ export function parseCommunity(value: unknown): Community | null {
     typeof m.enabled !== "boolean" ||
     logChannel === undefined ||
     typeof m.log_edits !== "boolean" ||
-    typeof m.log_deletes !== "boolean"
+    typeof m.log_deletes !== "boolean" ||
+    typeof m.log_members !== "boolean" ||
+    typeof m.log_voice !== "boolean" ||
+    typeof m.log_roles !== "boolean" ||
+    typeof m.log_channels !== "boolean" ||
+    typeof m.log_emojis !== "boolean"
   ) {
     return null;
   }
@@ -91,7 +114,17 @@ export function parseCommunity(value: unknown): Community | null {
   return {
     suggestions: { enabled: s.enabled, channelId: suggestionChannel, sent30d: s.sent_30d },
     voice: { enabled: v.enabled, hubChannelId: hub, nameTemplate: v.name_template, userLimit: v.user_limit, active: v.active },
-    messageLog: { enabled: m.enabled, channelId: logChannel, logEdits: m.log_edits, logDeletes: m.log_deletes },
+    messageLog: {
+      enabled: m.enabled,
+      channelId: logChannel,
+      logEdits: m.log_edits,
+      logDeletes: m.log_deletes,
+      logMembers: m.log_members,
+      logVoice: m.log_voice,
+      logRoles: m.log_roles,
+      logChannels: m.log_channels,
+      logEmojis: m.log_emojis,
+    },
     textChannels,
     voiceChannels,
   };

@@ -12,7 +12,10 @@ const ITEM =
 
 function Groups({ side, children }: Readonly<{ side: NavSide; children: (item: (typeof NAV_GROUPS)[NavSide][number]["items"][number]) => React.ReactNode }>) {
   return (
-    <nav aria-label={side === "play" ? "Player sections" : "Server sections"} className="flex flex-1 flex-col gap-3">
+    <nav
+      aria-label={side === "play" ? "Player sections" : "Server sections"}
+      className="-mx-1.5 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-1.5 [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]"
+    >
       {NAV_GROUPS[side].map((group) => (
         <div key={group.label} className="flex flex-col gap-1">
           <span className="px-2.5 text-xs font-medium tracking-[0.04em] text-muted group-data-[collapsed=true]/side:hidden">
@@ -74,7 +77,7 @@ function SideSwitch({ side }: Readonly<{ side: NavSide }>) {
 /** The switch itself; without `hrefOf` (before the URL is known) the two sides are shown without links. */
 function SideSwitchView({ side, hrefOf }: Readonly<{ side: NavSide; hrefOf?: (page: string) => string }>) {
   return (
-    <nav aria-label="Panel side" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-raised p-1 group-data-[collapsed=true]/side:grid-cols-1">
+    <nav aria-label="Panel side" className="grid flex-none grid-cols-2 gap-1 rounded-xl border border-line bg-raised p-1 group-data-[collapsed=true]/side:grid-cols-1">
       {SIDES.map((entry) => {
         const current = entry.side === side;
         const classes = cn(

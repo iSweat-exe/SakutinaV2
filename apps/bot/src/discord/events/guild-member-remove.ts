@@ -1,11 +1,16 @@
 import { Events } from "discord.js";
 
+import { logMemberLeave } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
 export const guildMemberRemove = defineEvent({
   name: Events.GuildMemberRemove,
-  async execute({ activityTracker, memberService, guildSync }, member) {
+  async execute(context, member) {
+    const { activityTracker, memberService, guildSync } = context;
+
+    void logMemberLeave(context, member);
+
     // Un gestionnaire qui part perd l'accès au panneau.
     guildSync.schedule(member.guild);
 

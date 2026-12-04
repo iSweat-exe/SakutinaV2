@@ -11,12 +11,31 @@ export type TempVoiceSettings = Readonly<{
   userLimit: number;
 }>;
 
+/**
+ * Le journal du serveur (la table et ce nom viennent du journal de messages) : un salon et sept catégories d'événements
+ * publiés dedans. Seuls les messages passent par la copie en mémoire ; le reste est publié puis oublié.
+ */
 export type MessageLogSettings = Readonly<{
   enabled: boolean;
   channelId: string | null;
+  /** Messages modifiés (avant et après). */
   logEdits: boolean;
+  /** Messages supprimés (contenu et pièces jointes). */
   logDeletes: boolean;
+  /** Arrivées et départs de membres. */
+  logMembers: boolean;
+  /** Connexions, déconnexions et changements de salon vocal. */
+  logVoice: boolean;
+  /** Rôles créés, modifiés, supprimés, donnés ou retirés. */
+  logRoles: boolean;
+  /** Salons créés, modifiés, supprimés. */
+  logChannels: boolean;
+  /** Emojis ajoutés, renommés, supprimés. */
+  logEmojis: boolean;
 }>;
+
+/** Les catégories que le journal peut publier (hors messages, gardés à part). */
+export type LogCategory = "members" | "voice" | "roles" | "channels" | "emojis";
 
 export type CommunitySettings = Readonly<{
   suggestions: SuggestionSettings;
@@ -27,7 +46,17 @@ export type CommunitySettings = Readonly<{
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
   suggestions: { enabled: false, channelId: null },
   voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0 },
-  messageLog: { enabled: false, channelId: null, logEdits: true, logDeletes: true },
+  messageLog: {
+    enabled: false,
+    channelId: null,
+    logEdits: true,
+    logDeletes: true,
+    logMembers: true,
+    logVoice: true,
+    logRoles: true,
+    logChannels: true,
+    logEmojis: true,
+  },
 };
 
 /**

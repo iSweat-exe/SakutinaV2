@@ -36,13 +36,13 @@ test("sans réglage : les valeurs par défaut ; réglé par le panneau (écrit e
   await client.exec(`
     INSERT INTO suggestion_settings (guild_id, enabled, channel_id) VALUES ('g', true, 'c1');
     INSERT INTO temp_voice_settings (guild_id, enabled, hub_channel_id, name_template, user_limit) VALUES ('g', true, 'v1', 'Salon de {user}', 4);
-    INSERT INTO message_log_settings (guild_id, enabled, channel_id, log_edits, log_deletes) VALUES ('g', true, 'c2', false, true);
+    INSERT INTO message_log_settings (guild_id, enabled, channel_id, log_edits, log_deletes, log_voice) VALUES ('g', true, 'c2', false, true, false);
   `);
 
   expect(await store.settings("g")).toEqual({
     suggestions: { enabled: true, channelId: "c1" },
     voice: { enabled: true, hubChannelId: "v1", nameTemplate: "Salon de {user}", userLimit: 4 },
-    messageLog: { enabled: true, channelId: "c2", logEdits: false, logDeletes: true },
+    messageLog: { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: "c2", logEdits: false, logVoice: false },
   });
   expect(await store.settings("autre")).toEqual(DEFAULT_COMMUNITY_SETTINGS);
 });
