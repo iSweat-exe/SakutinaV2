@@ -1,42 +1,24 @@
-import { ApplicationIntegrationType, InteractionContextType, REST, Routes } from "discord.js";
+import { REST } from "discord.js";
 
 import { readAppConfig } from "@sakutina/config";
 
-import { applicationCommands } from "@/discord/commands/index.ts";
+import { publishCommands } from "@/discord/commands/publish.ts";
 import { logger } from "@/shared/logger.ts";
 
 /**
- * Publie les slash commands pour tous les serveurs (`bun run commands:register`). Elles ne sont
- * proposées que sur un serveur (jamais en message privé) et pour une installation sur serveur.
- * Les anciennes commandes du serveur historique (époque mono-serveur) sont retirées : sans cela,
- * elles apparaîtraient en double sur ce serveur.
+ * Publie les slash commands pour tous les serveurs (`bun run commands:register`), même si Discord les a déjà. Le bot
+ * fait la même chose seul au démarrage quand elles ont changé (`REGISTER_COMMANDS_ON_START`).
  */
 async function main(): Promise<void> {
   const config = readAppConfig();
 
   if (!config.discordApplicationId) {
-    throw new Error(
-      "DISCORD_APPLICATION_ID is required to register Discord commands.",
-    );
+    throw new Error("DISCORD_APPLICATION_ID is required to register Discord commands.");
   }
 
   const rest = new REST({ version: "10" }).setToken(config.discordToken);
-  const body = applicationCommands().map((command) => ({
-    ...command,
-    contexts: [InteractionContextType.Guild],
-    integration_types: [ApplicationIntegrationType.GuildInstall],
-  }));
 
-  await rest.put(Routes.applicationCommands(config.discordApplicationId), { body });
-
-  logger.info("Global commands registered", {
-    commands: body.map((command) => command.name),
-  });
-
-  if (config.legacyGuildId) {
-    await rest.put(Routes.applicationGuildCommands(config.discordApplicationId, config.legacyGuildId), { body: [] });
-    logger.info("Legacy guild commands removed", { guildId: config.legacyGuildId });
-  }
+  await publishCommands({ rest, applicationId: config.discordApplicationId, legacyGuildId: config.legacyGuildId, force: true });
 }
 
 try {

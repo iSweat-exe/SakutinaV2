@@ -49,3 +49,6 @@ services:
       # À mettre à true seulement après avoir activé l'intention « Presence » dans le portail Discord.
       - key: TRACK_PRESENCE
         value: "false"
+      # Publie les slash commands au démarrage quand elles ont changé ; "false" pour ne le faire qu'à la main.
+      - key: REGISTER_COMMANDS_ON_START
+        value: "true"

@@ -698,6 +698,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `MODERATOR_ROLE_IDS` | — | — |
 | `ALERT_CHANNEL_ID` | — | — |
 | `TRACK_PRESENCE` | `false` | Suivi de la présence (statut, jeux). Active l'intention privilégiée « Presence » : l'activer d'abord dans le portail développeur Discord (Bot > Privileged Gateway Intents), sinon la connexion est refusée. Désactivé par défaut. |
+| `REGISTER_COMMANDS_ON_START` | `true` | Publie les slash commands au démarrage quand elles ont changé (false = seulement avec `bun run commands:register`). |
 | `DATABASE_URL` | — | Chaîne de connexion PostgreSQL (Supabase, mode « session pooler » ou directe). Obligatoire en production ; sans elle, stockage en mémoire (données perdues au redémarrage). |
 | `PORT` | `3000` | Render supplies PORT automatically; 3000 is the local default. |
 | `NODE_ENV` | `development` | — |

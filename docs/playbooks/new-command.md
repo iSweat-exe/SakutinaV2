@@ -12,4 +12,4 @@ Arguments : `$ARGUMENTS` (par exemple `economy shop --role member --description 
 3. Écrire le vrai comportement dans le fichier créé (options : `.addStringOption(...)` etc.). Règles : textes français dans `messages.ts`, réponse via `ui/replies.ts`, rôle minimal adapté (sanction = modérateur ou plus ; données sur les autres membres = admin), garde-fous de hiérarchie pour toute modération (voir `commands/moderation/shared.ts`), jamais de contenu de message conservé.
 4. Compléter le test généré pour couvrir le comportement réel (cas nominal, refus de rôle, cas limites) avec les fakes de `test/support/fakes.ts`.
 5. `bun run verify --changed`.
-6. Rappeler à l'utilisateur de republier les commandes (`bun run commands:register`) **après** déploiement ; ne pas le faire soi-même.
+6. Rien à publier à la main : le bot republie ses commandes au démarrage quand elles ont changé (sauf si `REGISTER_COMMANDS_ON_START=false`). Ne pas lancer `bun run commands:register` soi-même.

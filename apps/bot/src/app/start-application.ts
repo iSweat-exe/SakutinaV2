@@ -1,4 +1,5 @@
 import type { AppConfig } from "@sakutina/config";
+import { Events } from "discord.js";
 
 import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
@@ -19,6 +20,10 @@ import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
+import { createBotStatus } from "@/discord/status/bot-status.ts";
+import { syncBotBio } from "@/discord/status/bot-profile.ts";
+import packageJson from "../../package.json" with { type: "json" };
+import { publishCommands } from "@/discord/commands/publish.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
@@ -157,6 +162,21 @@ export async function startApplication(config: AppConfig): Promise<void> {
     auditLog: storage.auditLog,
   });
   registerEvents(client, context);
+  // Pastille « en ligne » et activité « Regarde … » qui tourne, dès que le client est prêt.
+  const botStatus = createBotStatus();
+  client.once(Events.ClientReady, (ready) => botStatus.start(ready));
+  // La bio du bot (« À propos de moi ») se termine par son numéro de version, mis à jour à chaque nouvelle version.
+  client.once(Events.ClientReady, (ready) => void syncBotBio(ready, packageJson.version, config.gitCommit));
+  // Les commandes sont publiées seules quand elles ont changé : un déploiement n'attend plus un `commands:register` manuel.
+  // Un échec (limite de Discord, réseau) est seulement journalisé : le bot reste utilisable avec les commandes déjà publiées.
+  if (config.registerCommandsOnStart) {
+    client.once(Events.ClientReady, (ready) => {
+      publishCommands({ rest: ready.rest, applicationId: ready.application.id, legacyGuildId: config.legacyGuildId }).then(
+        (result) => logger.info("Slash commands checked", result),
+        (error: unknown) => logger.warn("Could not publish the slash commands", { error: error instanceof Error ? error.message : String(error) }),
+      );
+    });
+  }
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -167,6 +187,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     shuttingDown = true;
     logger.info("Shutdown signal received", { signal });
     jobs.stop();
+    botStatus.stop();
     guildSync.stop();
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
