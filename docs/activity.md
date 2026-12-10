@@ -41,8 +41,9 @@ Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|
 
 ## Déploiement
 
-- Domaine : `activity.isweat.pro` (CNAME vers `sakutina.isweat.pro`, service Render du bot). Le bot ne sert l'Activity
-  que pour les requêtes dont l'hôte commence par `activity.` ; `sakutina.isweat.pro` reste l'API de santé.
+- Domaine : `activity.isweat.pro` (CNAME vers `sakutina.isweat.pro`, service Render du bot). Le bot reconnaît l'Activity à ses
+  **chemins** (`/ws`, `/api/activity/*`, fichiers de l'interface), jamais à l'en-tête `Host` (les proxys de Render et de
+  Discord peuvent le réécrire) ; `/api/v1/*` (santé) reste au bot. Les deux domaines servent donc la même interface.
 - Portail Discord : Activités activées, mapping racine `/` → `activity.isweat.pro`, plateforme Web.
 - `DISCORD_CLIENT_SECRET` (Render) active l'Activity ; sans lui, rien ne change pour le reste du bot. Le Client ID est
   `DISCORD_APPLICATION_ID` côté serveur et `VITE_DISCORD_CLIENT_ID` (public, `apps/activity/.env.production`) côté interface.

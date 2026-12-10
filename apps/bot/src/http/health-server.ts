@@ -1,7 +1,7 @@
 import type { AppConfig } from "@sakutina/config";
 import { logger } from "@/shared/logger.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
-import { isActivityHost, type ActivityHandler, type SocketData } from "@/http/activity-server.ts";
+import type { ActivityHandler, SocketData } from "@/http/activity-server.ts";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -20,7 +20,7 @@ export function startHealthServer(
       const handled = await activity?.handle(request, server);
 
       // Réponse déjà donnée, ou connexion WebSocket passée au gestionnaire (Bun n'attend alors aucune réponse).
-      if (handled || (activity && isActivityHost(request) && request.headers.get("upgrade")?.toLowerCase() === "websocket")) {
+      if (handled || (activity && request.headers.get("upgrade")?.toLowerCase() === "websocket" && new URL(request.url).pathname === "/ws")) {
         return handled as Response;
       }
 

@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createActivityHandler, isActivityHost, type SocketData } from "@/http/activity-server.ts";
+import { createActivityHandler, type SocketData } from "@/http/activity-server.ts";
 import { verifyToken } from "@/tables/session-token.ts";
 import { TableRegistry, type TableBank } from "@/tables/table-room.ts";
 import type { ServerMessage } from "@sakutina/activity-protocol";
@@ -56,11 +56,29 @@ function handler(fake: ReturnType<typeof discord>, knowsGuild = true) {
   return createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => knowsGuild, distDirectory: dist, fetch: fake.fetchLike, now: () => 1_000 });
 }
 
-describe("hôte de l'Activity", () => {
-  test("seules les requêtes du sous-domaine activity. sont prises en charge", async () => {
-    expect(isActivityHost(request("/", { host: "activity.isweat.pro" }))).toBe(true);
-    expect(isActivityHost(request("/", { host: "sakutina.isweat.pro" }))).toBe(false);
-    expect(await handler(discord()).handle(request("/api/activity/token", { host: "sakutina.isweat.pro", method: "POST" }), server)).toBeUndefined();
+describe("routage par chemin", () => {
+  test("la santé du bot reste au bot, quel que soit l'hôte", async () => {
+    for (const host of ["activity.isweat.pro", "sakutina.isweat.pro", "x.discordsays.com"]) {
+      expect(await handler(discord()).handle(request("/api/v1/health", { host }), server)).toBeUndefined();
+    }
+  });
+
+  test("l'Activity répond quel que soit l'en-tête Host (les proxys le réécrivent)", async () => {
+    for (const host of ["activity.isweat.pro", "sakutina.isweat.pro", "1566435489974845590.discordsays.com", "localhost"]) {
+      const response = await handler(discord()).handle(request("/", { host }), server);
+
+      expect(await response!.text()).toContain("accueil");
+    }
+  });
+
+  test("interface non construite : la page de statut du bot reste en place", async () => {
+    const h = createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => true, distDirectory: join(dist, "absent") });
+
+    expect(await h.handle(request("/"), server)).toBeUndefined();
+  });
+
+  test("une méthode autre que GET sur une page inconnue est laissée au bot", async () => {
+    expect(await handler(discord()).handle(request("/", { method: "POST" }), server)).toBeUndefined();
   });
 });
 

@@ -27,9 +27,6 @@ export type ActivityDeps = Readonly<{
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status });
 
-/** L'Activity est servie sur son propre sous-domaine : le reste du bot (santé, API) n'est pas touché. */
-export const isActivityHost = (request: Request): boolean => (request.headers.get("host") ?? "").toLowerCase().startsWith("activity.");
-
 type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: string; username?: string; global_name?: string | null }> }>;
 
 /**
@@ -77,13 +74,14 @@ export function createActivityHandler(deps: ActivityDeps) {
     return json({ token: issueToken(claims, deps.clientSecret), userId, username: name });
   }
 
-  async function asset(pathname: string): Promise<Response> {
+  async function asset(pathname: string): Promise<Response | undefined> {
     const requested = normalize(join(deps.distDirectory, pathname === "/" ? "index.html" : pathname));
     const inside = requested === deps.distDirectory || requested.startsWith(deps.distDirectory + sep);
     const file = Bun.file(inside ? requested : join(deps.distDirectory, "index.html"));
     const target = (await file.exists()) ? file : Bun.file(join(deps.distDirectory, "index.html"));
 
-    if (!(await target.exists())) return json({ error: "Interface non construite" }, 503);
+    // Interface non construite (développement du bot seul) : la page de statut du bot répond comme avant.
+    if (!(await target.exists())) return undefined;
 
     const hashed = pathname.startsWith("/assets/");
 
@@ -91,11 +89,15 @@ export function createActivityHandler(deps: ActivityDeps) {
   }
 
   return {
-    /** Répond aux requêtes de l'Activity ; `undefined` laisse la main au reste du serveur. */
+    /**
+     * Répond aux requêtes de l'Activity ; `undefined` laisse la main au reste du serveur. Les chemins décident, pas
+     * l'hôte : l'en-tête `Host` n'est pas fiable derrière les proxys de Render et de Discord.
+     */
     async handle(request: Request, server: Bun.Server<SocketData>): Promise<Response | undefined> {
-      if (!isActivityHost(request)) return undefined;
-
       const url = new URL(request.url);
+
+      // La santé du bot (et sa lecture par le panneau) reste au bot.
+      if (url.pathname.startsWith("/api/v1/")) return undefined;
 
       if (url.pathname === "/api/activity/token" && request.method === "POST") {
         return token(request).catch((error: unknown) => {
@@ -115,7 +117,7 @@ export function createActivityHandler(deps: ActivityDeps) {
 
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
 
-      return request.method === "GET" || request.method === "HEAD" ? asset(url.pathname) : json({ error: "Method not allowed" }, 405);
+      return request.method === "GET" || request.method === "HEAD" ? asset(url.pathname) : undefined;
     },
 
     websocket: {
