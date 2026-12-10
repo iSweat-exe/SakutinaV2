@@ -1,11 +1,12 @@
 import { HANGMAN_WORDS, Hangman, makeFlagChallenge, makeMathChallenge, makeQuiz, makeRiddle, makeSequenceChallenge, REACTION_EMOJIS, makeTypingChallenge, makeUnscrambleChallenge, type TextChallenge } from "@/domain/community/challenges.ts";
+import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import {
   EVENT_LIFETIME_MS,
   type EventKind,
   type RandomEventSettings,
 } from "@/domain/community/random-events.ts";
 
-/** Un événement en cours : en mémoire seulement, il disparaît avec le processus (le message Discord reste, sans effet). */
+/** Un événement en cours : en mémoire seulement, il disparaît avec le processus ; son message est retenu (`event_post`) pour être supprimé au démarrage suivant. */
 export type ActiveEvent = Readonly<{
   id: string;
   guildId: string;
@@ -87,7 +88,14 @@ export class EventBoard {
   constructor(
     private readonly random: () => number = () => Math.random(),
     private readonly now: () => number = Date.now,
+    /** Retient le message de l'événement ouvert, pour que le prochain démarrage nettoie un événement perdu. */
+    private readonly posts: EventPostStore | null = null,
+    private readonly onStoreError: (error: unknown) => void = () => undefined,
   ) {}
+
+  private persist(action: Promise<void> | undefined): void {
+    action?.catch(this.onStoreError);
+  }
 
   /** L'événement en cours sur ce serveur ; jamais un événement dont le délai est passé (il attend d'être clos au prochain passage). */
   current(guildId: string): ActiveEvent | null {
@@ -118,6 +126,10 @@ export class EventBoard {
   open(event: ActiveEvent, settings: Pick<RandomEventSettings, "intervalMinutes">): void {
     this.active.set(event.guildId, event);
     this.postpone(event.guildId, event.startedAt, settings);
+
+    if (event.messageId) {
+      this.persist(this.posts?.save({ guildId: event.guildId, channelId: event.channelId, messageId: event.messageId }));
+    }
   }
 
   /** Repousse le prochain événement d'un délai moyen (salon introuvable, publication refusée) : on n'insiste pas à chaque passage. */
@@ -134,7 +146,13 @@ export class EventBoard {
 
   /** Clôt l'événement s'il est encore en cours ; `false` si quelqu'un l'a déjà clos. Synchrone : c'est ce qui désigne un seul gagnant. */
   close(guildId: string, id: string): boolean {
-    return this.active.get(guildId)?.id === id && this.active.delete(guildId);
+    const closed = this.active.get(guildId)?.id === id && this.active.delete(guildId);
+
+    if (closed) {
+      this.persist(this.posts?.remove(guildId));
+    }
+
+    return closed;
   }
 
   /** Clôt et renvoie les événements dont le délai est passé. */
@@ -143,6 +161,7 @@ export class EventBoard {
 
     for (const event of expired) {
       this.active.delete(event.guildId);
+      this.persist(this.posts?.remove(event.guildId));
     }
 
     return expired;

@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.13.1",
+    date: "2026-12-10",
+    title: "Événements aléatoires : plus de défi resté sans réponse",
+    items: [
+      "Après une mise à jour du bot, un défi en cours (calcul, pendu, quiz…) n'est plus laissé dans le salon sans que personne ne puisse le gagner : son message est supprimé au redémarrage.",
+      "Un défi sans réponse disparaît à son échéance exacte (plus de message qui reste affiché sans réagir) et, si Discord refuse la suppression, le bot réessaie.",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2026-12-10",
     title: "Journal des nouveautés",
