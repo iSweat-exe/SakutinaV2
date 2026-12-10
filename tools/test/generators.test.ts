@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, exis
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { planCasinoGame } from "../generators/casino-game.ts";
 import { planCommand } from "../generators/command.ts";
 import { planEvent, resolveEvent } from "../generators/event.ts";
 import { nextMigrationNumber, planMigration } from "../generators/migration.ts";
@@ -17,6 +18,16 @@ import { pathsFor, ROOT } from "../lib/paths.ts";
 const TOUCHED = [
   "apps/bot/src/discord/commands/index.ts",
   "apps/bot/src/discord/messages.ts",
+  "apps/bot/src/discord/messages/general.ts",
+  "apps/bot/src/discord/messages/economy.ts",
+  "apps/bot/src/discord/messages/casino.ts",
+  "apps/bot/src/domain/casino/casino-rules.ts",
+  "apps/bot/src/domain/casino/casino-service.ts",
+  "apps/bot/src/discord/casino/panels.ts",
+  "apps/bot/src/database/postgres/schema/guild.ts",
+  "apps/panel/src/lib/panel-db/casino/casino-schema.ts",
+  "apps/panel/src/lib/panel-db/treasury/treasury-schema.ts",
+  "apps/panel/src/components/casino/casino-view.tsx",
   "apps/bot/src/discord/events/index.ts",
   "apps/bot/src/database/postgres/schema/index.ts",
   "apps/bot/test/discord/commands/registry.test.ts",
@@ -64,7 +75,7 @@ test("command : crée le fichier et son test, enregistre dans la section, ajoute
   expect(index).toContain('import { helloWorldCommand } from "@/discord/commands/general/hello-world.ts";');
   expect(index).toContain("commands: [userInfoCommand, avatarCommand, pingCommand, helloWorldCommand],");
 
-  expect(read("apps/bot/src/discord/messages.ts")).toMatch(/helloWorld: \{\n\s+description: "Dire bonjour",\n\s+title: "Hello world",/);
+  expect(read("apps/bot/src/discord/messages/general.ts")).toMatch(/\n  helloWorld: \{\n\s+description: "Dire bonjour",\n\s+title: "Hello world",/);
 
   const registry = read("apps/bot/test/discord/commands/registry.test.ts");
   expect(registry).toContain('["info", ["user", "avatar", "ping", "hello-world"]]');
@@ -72,6 +83,17 @@ test("command : crée le fichier et son test, enregistre dans la section, ajoute
   expect(registry).toContain(`toHaveLength(${COMMANDS + 1})`);
 
   expect(read("apps/bot/test/discord/commands/general/hello-world.test.ts")).toContain('findCommand("info", "hello-world")');
+});
+
+test("command : un dossier sans textes crée messages/<clé>.ts et l'ajoute à messages.ts", async () => {
+  const { plan } = planCommand({ group: "info", name: "greet", role: "member", dir: "nouveautes", isPublic: false }, pathsFor(root));
+  await plan.apply({ dryRun: false });
+
+  expect(read("apps/bot/src/discord/messages/nouveautes.ts")).toMatch(/^export const nouveautesMessages = \{\n  greet: \{/);
+
+  const assembled = read("apps/bot/src/discord/messages.ts");
+  expect(assembled).toContain('import { nouveautesMessages } from "./messages/nouveautes.ts";');
+  expect(assembled).toContain("  nouveautes: nouveautesMessages,\n} as const;");
 });
 
 test("command : une section multiligne (server) est complétée ligne à ligne", async () => {
@@ -160,7 +182,46 @@ test("panel-fn : migration sécurisée, test de base, lecteur et validation côt
   expect(sql).toContain("PERFORM panel_assert_admin(p_guild_id);");
   expect(sql).toContain("REVOKE ALL ON FUNCTION panel_economy_summary(text) FROM PUBLIC;");
 
-  expect(read("apps/panel/src/lib/panel-db/economy-summary.ts")).toContain('callPanelFunction("panel_economy_summary", {}, parseEconomySummary)');
-  expect(read("apps/panel/src/lib/panel-db/economy-summary-schema.ts")).toContain("export function parseEconomySummary");
+  expect(read("apps/panel/src/lib/panel-db/economy-summary/economy-summary.ts")).toContain('callPanelFunction("panel_economy_summary", {}, parseEconomySummary)');
+  expect(read("apps/panel/src/lib/panel-db/economy-summary/economy-summary-schema.ts")).toContain("export function parseEconomySummary");
   expect(existsSync(join(root, "apps/bot/test/database/postgres/panel-economy-summary.test.ts"))).toBe(true);
+});
+
+test("casino-game : crée le jeu, le branche partout (règles, service, commande, panneau, base, panneau web) et réécrit les fonctions SQL", async () => {
+  const { plan } = planCasinoGame({ name: "crash", maxBet: 300, worstNet: 4, description: "Crash : test" }, pathsFor(root));
+  await plan.apply({ dryRun: false });
+
+  const rules = read("apps/bot/src/domain/casino/casino-rules.ts");
+  expect(rules).toMatch(/export const GAMES = \[[^\]]*"plinko", "crash"\] as const;/);
+  expect(rules).toContain("  crash: 300,");
+  expect(rules).toMatch(/WORST_NET[^\n]*plinko: \d+, crash: 4 \};/);
+
+  const service = read("apps/bot/src/domain/casino/casino-service.ts");
+  expect(service).toContain('import { settleCrash, type CrashResult } from "./crash.ts";');
+  expect(service).toContain("async crash(guildId: string, memberId: string, bet: number, key: string): Promise<Played<CrashResult>>");
+
+  expect(read("apps/bot/src/discord/casino/panels.ts")).toContain("export function crashPanel(played: Played<CrashResult>, currency: string): Panel {");
+  expect(read("apps/bot/src/discord/messages/casino.ts")).toMatch(/\n  crash: \{\n    description: "Crash : test",/);
+  expect(read("apps/bot/src/database/postgres/schema/guild.ts")).toContain('casinoCrashMaxBet: integer("casino_crash_max_bet").notNull().default(300),');
+  expect(read("apps/panel/src/lib/panel-db/casino/casino-schema.ts")).toContain('"plinko", "crash"] as const;');
+  expect(read("apps/panel/src/lib/panel-db/treasury/treasury-schema.ts")).toContain('crash: "Crash" };');
+  expect(read("apps/panel/src/components/casino/casino-view.tsx")).toContain('crash: { title: "Crash", command: "/casino crash"');
+  expect(read("apps/bot/src/discord/commands/index.ts")).toContain("plinkoCommand, crashCommand]");
+  expect(read("apps/bot/test/discord/commands/registry.test.ts")).toContain('"plinko", "crash"]');
+
+  const migration = read(`apps/bot/src/database/postgres/migrations/${NEXT}_casino_crash.sql`);
+  expect(migration).toContain("ADD COLUMN IF NOT EXISTS casino_crash_enabled boolean NOT NULL DEFAULT true");
+  expect(migration).toContain("p_game NOT IN ('slots', 'blackjack', 'roulette', 'coinflip', 'dice', 'wheel', 'plinko', 'crash')");
+  expect(migration).toContain("(8, 'crash', 300, 4)");
+  expect(migration).toContain("WHEN 'plinko' THEN coalesce(s.casino_plinko_enabled, true)\n        ELSE coalesce(s.casino_crash_enabled, true)");
+
+  expect(read("apps/bot/src/domain/casino/crash.ts")).toContain("export function settleCrash(");
+});
+
+test("casino-game : refuse un jeu existant ou un nom invalide", () => {
+  const paths = pathsFor(root);
+
+  expect(() => planCasinoGame({ name: "dice", maxBet: 100, worstNet: 1 }, paths)).toThrow(/existe déjà/);
+  expect(() => planCasinoGame({ name: "Mauvais Nom", maxBet: 100, worstNet: 1 }, paths)).toThrow(/invalide/);
+  expect(() => planCasinoGame({ name: "crash", maxBet: 5, worstNet: 1 }, paths)).toThrow(/--max-bet/);
 });

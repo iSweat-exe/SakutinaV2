@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { WatchEntry } from "@/lib/panel-db/phaethon-schema";
+import type { WatchEntry } from "@/lib/panel-db/phaethon/phaethon-schema";
 import { ago, drawDossier, toEntity, when } from "./model";
 
 const NOW = Date.parse("2026-11-06T10:00:00Z");

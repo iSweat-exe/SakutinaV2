@@ -6,7 +6,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
-import type { Shop } from "@/lib/panel-db/shop-schema";
+import type { Shop } from "@/lib/panel-db/shop/shop-schema";
 import { BTN_GHOST, BTN_PRIMARY, NoticeLine, multiplier, useShopAction } from "./shop-ui";
 
 /** Open or close the shop, the share paid back on resale, and the highest boost multiplier. */

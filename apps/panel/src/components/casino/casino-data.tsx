@@ -1,8 +1,8 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getCasino } from "@/lib/panel-db/casino";
-import { getModules } from "@/lib/panel-db/modules";
+import { getCasino } from "@/lib/panel-db/casino/casino";
+import { getModules } from "@/lib/panel-db/modules/modules";
 import { CasinoView } from "./casino-view";
 
 /**

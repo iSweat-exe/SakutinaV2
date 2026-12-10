@@ -8,7 +8,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { number } from "@/lib/format";
-import { COMMUNITY_LIMITS, LOG_EVENTS, LOG_GROUPS, orderedEvents, type Community, type CommunityChannel, type LogEvent } from "@/lib/panel-db/community-schema";
+import { COMMUNITY_LIMITS, LOG_EVENTS, LOG_GROUPS, orderedEvents, type Community, type CommunityChannel, type LogEvent } from "@/lib/panel-db/community/community-schema";
 
 /** Runs a server action in a transition and keeps its outcome as a message: each card has its own. */
 function useCommunityAction(onCommunity: (community: Community) => void) {

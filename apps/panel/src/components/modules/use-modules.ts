@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toggleModule } from "@/app/servers/[guildId]/manage/modules/actions";
-import type { ModuleId, Modules } from "@/lib/panel-db/modules-schema";
+import type { ModuleId, Modules } from "@/lib/panel-db/modules/modules-schema";
 
 const ERRORS = {
   forbidden: "You no longer manage this server.",

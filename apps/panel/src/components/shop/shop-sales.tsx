@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Segmented } from "@/components/ui/segmented";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { dayShort, dayTitle, number, short } from "@/lib/format";
-import type { ShopSales } from "@/lib/panel-db/shop-schema";
+import type { ShopSales } from "@/lib/panel-db/shop/shop-schema";
 import { NoticeLine, useShopAction } from "./shop-ui";
 
 const PERIODS = [

@@ -107,7 +107,7 @@ export function parse${type}(value: unknown): ${type} | null {
 export function readerSource(type: string, fn: string, file: string): string {
   return `import "server-only";
 import { parse${type}, type ${type} } from "./${file}-schema";
-import { callPanelFunction } from "./rpc";
+import { callPanelFunction } from "../rpc";
 
 /** Appelle \`${fn}\` avec la session de l'utilisateur. Lève PanelForbiddenError / PanelDataError. */
 export function get${type}(): Promise<${type}> {
@@ -140,7 +140,7 @@ export function planPanelFunction(o: { name: string; summary?: string; existing?
   const file = kebab(base);
   const type = pascal(base);
   const migration = `${nextMigrationNumber(o.existing ?? migrationFiles(paths.migrations))}_${fn}.sql`;
-  const lib = join(paths.panelSrc, "lib/panel-db");
+  const lib = join(paths.panelSrc, "lib/panel-db", file);
 
   const plan = new Plan()
     .create(join(paths.migrations, migration), panelFunctionSql(fn, o.summary ?? base.replaceAll("_", " ")))

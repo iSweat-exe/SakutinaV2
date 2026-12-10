@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
-import { MAX_BET, WORST_NET } from "@/domain/casino/casino-rules.ts";
+import { GAMES, MAX_BET, WORST_NET, defaultCasinoSettings } from "@/domain/casino/casino-rules.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
 
 // Le refus des non-administrateurs est déjà vérifié pour toute fonction panel_* par
@@ -64,7 +64,7 @@ test("un serveur sans réglages voit tout ouvert avec les plafonds historiques",
 
   expect(result).toMatchObject({ min_bet: 10, bet_ceiling: 100_000, currency_name: "pièces" });
   expect(result.generated_at).toBeString();
-  expect(result.games.map((game) => game.game)).toEqual(["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko"]);
+  expect(result.games.map((game) => game.game)).toEqual([...GAMES]);
 
   for (const game of result.games) {
     expect(game).toMatchObject({
@@ -122,13 +122,9 @@ test("le bot lit ces réglages tels que le panneau les a écrits", async () => {
   const settings = await new PostgresGuildStore(db).getSettings("g");
 
   expect(settings?.casino).toEqual({
-    slots: { enabled: true, maxBet: MAX_BET.slots },
-    blackjack: { enabled: true, maxBet: MAX_BET.blackjack },
+    ...defaultCasinoSettings(),
     roulette: { enabled: false, maxBet: 80 },
     coinflip: { enabled: true, maxBet: 1234 },
-    dice: { enabled: true, maxBet: MAX_BET.dice },
-    wheel: { enabled: true, maxBet: MAX_BET.wheel },
-    plinko: { enabled: true, maxBet: MAX_BET.plinko },
   });
 });
 

@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getSocial, searchSocialMembers } from "@/lib/panel-db/social";
+import { getSocial, searchSocialMembers } from "@/lib/panel-db/social/social";
 import { SocialView } from "./social-view";
 
 /**

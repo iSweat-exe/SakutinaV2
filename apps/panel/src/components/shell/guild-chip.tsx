@@ -1,7 +1,7 @@
 import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { guildIconUrl } from "@/lib/discord-guilds";
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { getGuild } from "@/lib/panel-db/guilds";
+import { getGuild } from "@/lib/panel-db/guilds/guilds";
 
 const AVATAR = "border border-[#55555a] bg-selected";
 const NAME = "min-w-0 flex-1 truncate text-sm font-semibold group-data-[collapsed=true]/side:hidden";

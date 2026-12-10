@@ -22,26 +22,10 @@ export function readAmount(
 
 /** Nom français d'un jeu du casino, pour dire lequel est fermé. */
 function gameName(game: string | undefined): string {
-  const { casino } = messages;
+  const entry: unknown = game === undefined ? undefined : (messages.casino as Readonly<Record<string, unknown>>)[game];
+  const title = typeof entry === "object" && entry !== null && "title" in entry ? entry.title : undefined;
 
-  switch (game) {
-    case "slots":
-      return casino.slots.title;
-    case "blackjack":
-      return casino.blackjack.title;
-    case "roulette":
-      return casino.roulette.title;
-    case "coinflip":
-      return casino.coinflip.title;
-    case "dice":
-      return casino.dice.title;
-    case "wheel":
-      return casino.wheel.title;
-    case "plinko":
-      return casino.plinko.title;
-    default:
-      return "Ce jeu";
-  }
+  return typeof title === "string" ? title : "Ce jeu";
 }
 
 function refusal(error: EconomyError, currency: string) {

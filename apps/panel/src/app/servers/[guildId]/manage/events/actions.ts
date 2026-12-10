@@ -2,8 +2,8 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
-import { setRandomEvents, type RandomEventsChange } from "@/lib/panel-db/events";
-import { EVENT_KINDS, EVENT_LIMITS, type RandomEvents } from "@/lib/panel-db/events-schema";
+import { setRandomEvents, type RandomEventsChange } from "@/lib/panel-db/events/events";
+import { EVENT_KINDS, EVENT_LIMITS, type RandomEvents } from "@/lib/panel-db/events/events-schema";
 
 /** What the action answers: the new data, or why not. `message` is ready to show. */
 export type EventsResult =

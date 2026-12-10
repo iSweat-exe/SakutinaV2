@@ -2,8 +2,8 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
-import { requestBan, setReview } from "@/lib/panel-db/phaethon";
-import { BAN_REASON_MAX, type Review } from "@/lib/panel-db/phaethon-schema";
+import { requestBan, setReview } from "@/lib/panel-db/phaethon/phaethon";
+import { BAN_REASON_MAX, type Review } from "@/lib/panel-db/phaethon/phaethon-schema";
 
 export type ActionError = "forbidden" | "invalid" | "unavailable";
 export type ReviewResult = Readonly<{ ok: true; status: Review | "clear" }> | Readonly<{ ok: false; error: ActionError }>;

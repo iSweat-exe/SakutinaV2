@@ -1,0 +1,37 @@
+import type { Client } from "discord.js";
+
+import type { CoreContext, EconomyContext } from "@/discord/handler-context.ts";
+import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
+import { closeAllGames, secureRandom } from "@/domain/casino/casino-rules.ts";
+import { CasinoService } from "@/domain/casino/casino-service.ts";
+import { combineEffects } from "@/domain/economy/economy-effects.ts";
+import { EconomyService } from "@/domain/economy/economy-service.ts";
+import { QuoteService } from "@/domain/market/quote-service.ts";
+import { ShopService } from "@/domain/shop/shop-service.ts";
+import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
+import { SocialService } from "@/domain/social/social-service.ts";
+import { defaultQuoteSources } from "@/http/stock-sources.ts";
+import { randomNekosGif } from "@/shared/nekos-best.ts";
+import type { Storage } from "../storage.ts";
+
+/** Argent : économie, boutique, mariage (bonus du daily), bourse et casino. */
+export function composeEconomy(storage: Storage, client: Client, { guildService }: Pick<CoreContext, "guildService">): EconomyContext {
+  // La boutique accorde boosts et protections que l'économie respecte : elle lui est donnée comme source d'effets.
+  const shopService = new ShopService(storage.shopStore, createRoleGateway(client));
+  // Interactions, mariage et GIF. Le mariage accorde en plus un bonus à la récompense quotidienne : source d'effets de l'économie.
+  const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
+  const economyService = new EconomyService(storage.economyStore, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(storage.socialStore)));
+
+  return {
+    economyService,
+    shopService,
+    socialService,
+    quoteService: new QuoteService(defaultQuoteSources(), storage.quoteStore),
+    // Casino coupé : tous les jeux fermés ; chaque jeu garde son propre réglage pour la réouverture.
+    casinoService: new CasinoService(economyService, secureRandom, async (guildId) => {
+      const settings = await guildService.settings(guildId);
+
+      return settings.modules.casino ? settings.casino : closeAllGames(settings.casino);
+    }),
+  };
+}

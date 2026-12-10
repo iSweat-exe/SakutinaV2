@@ -5,7 +5,7 @@ import { loadMember } from "@/app/servers/[guildId]/manage/shop/actions";
 import { EFFECT_LABELS, KIND_LABELS, multiplier, when } from "@/components/shop/shop-ui";
 import { Tag } from "@/components/ui/tag";
 import { number } from "@/lib/format";
-import type { ShopMember } from "@/lib/panel-db/shop-schema";
+import type { ShopMember } from "@/lib/panel-db/shop/shop-schema";
 
 type State = Readonly<{ kind: "loading" }> | Readonly<{ kind: "error"; message: string }> | Readonly<{ kind: "ready"; member: ShopMember }>;
 

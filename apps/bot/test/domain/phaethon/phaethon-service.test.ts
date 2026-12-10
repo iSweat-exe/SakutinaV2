@@ -6,12 +6,8 @@ import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.
 import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import { MemberService } from "@/domain/members/member-service.ts";
-import {
-  contactsOf,
-  nightShareOf,
-  PhaethonService,
-  rhythmSimilarity,
-} from "@/domain/phaethon/phaethon-service.ts";
+import { contactsOf, nightShareOf, rhythmSimilarity } from "@/domain/phaethon/phaethon-analysis.ts";
+import { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
 import { PhaethonTracker } from "@/domain/phaethon/phaethon-tracker.ts";
 import type { EdgeSnapshot } from "@/domain/phaethon/phaethon-types.ts";
 

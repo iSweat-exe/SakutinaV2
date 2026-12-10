@@ -1,8 +1,8 @@
 "use server";
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { setCasinoGame } from "@/lib/panel-db/casino";
-import { BET_LIMITS, GAMES, type Casino, type GameName } from "@/lib/panel-db/casino-schema";
+import { setCasinoGame } from "@/lib/panel-db/casino/casino";
+import { BET_LIMITS, GAMES, type Casino, type GameName } from "@/lib/panel-db/casino/casino-schema";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 
 export type SaveGameResult =

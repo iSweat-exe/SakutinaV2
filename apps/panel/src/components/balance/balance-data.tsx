@@ -1,8 +1,8 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getEconomy } from "@/lib/panel-db/economy";
-import { getTreasury } from "@/lib/panel-db/treasury";
+import { getEconomy } from "@/lib/panel-db/economy/economy";
+import { getTreasury } from "@/lib/panel-db/treasury/treasury";
 import { BalanceView } from "./balance-view";
 
 /**

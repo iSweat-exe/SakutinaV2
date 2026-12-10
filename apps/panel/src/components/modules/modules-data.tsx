@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getModules } from "@/lib/panel-db/modules";
+import { getModules } from "@/lib/panel-db/modules/modules";
 import { ModulesView } from "./modules-view";
 
 /** Loads which modules are on with the signed-in user's session. Reads cookies and the route: render it in <Suspense>. */

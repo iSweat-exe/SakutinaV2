@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getShop, getShopSales, searchShopMembers } from "@/lib/panel-db/shop";
+import { getShop, getShopSales, searchShopMembers } from "@/lib/panel-db/shop/shop";
 import { ShopView } from "./shop-view";
 
 /**

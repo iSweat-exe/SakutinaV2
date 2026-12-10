@@ -1,8 +1,8 @@
 "use server";
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { setMessageLog, setSuggestions, setTempVoice } from "@/lib/panel-db/community";
-import { COMMUNITY_LIMITS, LOG_EVENTS, nameTemplateProblem, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "@/lib/panel-db/community-schema";
+import { setMessageLog, setSuggestions, setTempVoice } from "@/lib/panel-db/community/community";
+import { COMMUNITY_LIMITS, LOG_EVENTS, nameTemplateProblem, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "@/lib/panel-db/community/community-schema";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 
 /** What every community action answers: the new data, or why not. `message` is ready to show. */

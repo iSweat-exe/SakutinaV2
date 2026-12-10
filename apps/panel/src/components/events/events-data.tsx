@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getRandomEvents } from "@/lib/panel-db/events";
+import { getRandomEvents } from "@/lib/panel-db/events/events";
 import { EventsView } from "./events-view";
 
 /**

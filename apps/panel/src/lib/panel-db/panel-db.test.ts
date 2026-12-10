@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { axisLabels, compact, short, formatUptime, hourRangeTitle, signed, timeAgo } from "../format";
-import { toAuditLine } from "./audit-lines";
+import { toAuditLine } from "./audit/audit-lines";
 import { parseAudit, parseOverview } from "./schema";
 
 const slot = (hour: number, messages = 0) => ({ hour, messages, voiceMinutes: messages, at: `2026-11-05T${String(hour).padStart(2, "0")}:00:00Z` });

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ShopResult } from "@/app/servers/[guildId]/manage/shop/actions";
 import { number } from "@/lib/format";
-import type { ItemEffect, ItemKind, ShopItem } from "@/lib/panel-db/shop-schema";
+import type { ItemEffect, ItemKind, ShopItem } from "@/lib/panel-db/shop/shop-schema";
 
 /** Button looks shared by the shop sections (44 px tall, like the rest of the panel). */
 export const BTN_PRIMARY =

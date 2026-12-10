@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { PageMain } from "@/components/shell/page-main";
 import { ServerDisabled, ServerInvite, ServerLink } from "@/components/servers/server-row";
 import { decodeGuilds, GUILDS_COOKIE, guildBannerUrl, guildIconUrl, inviteUrl, type UserGuild } from "@/lib/discord-guilds";
-import { getMyGuilds } from "@/lib/panel-db/guilds";
-import type { PanelGuild } from "@/lib/panel-db/guilds-schema";
+import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
+import type { PanelGuild } from "@/lib/panel-db/guilds/guilds-schema";
 import { short } from "@/lib/format";
 import { getPanelUser } from "@/lib/user";
 

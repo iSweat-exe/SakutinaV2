@@ -6,7 +6,7 @@ import { BTN_DANGER, BTN_GHOST, NoticeLine } from "@/components/shop/shop-ui";
 import { Card, CardTitle } from "@/components/ui/card";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
-import type { Social } from "@/lib/panel-db/social-schema";
+import type { Social } from "@/lib/panel-db/social/social-schema";
 import { useSocialAction } from "./social-ui";
 
 /** Switch the module, marriage and the GIF source, and reset every counter of the server. */

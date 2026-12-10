@@ -9,7 +9,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { number } from "@/lib/format";
-import { EVENT_INFO, EVENT_KINDS, EVENT_LIMITS, describeInterval, orderedKinds, type EventKind, type RandomEvents } from "@/lib/panel-db/events-schema";
+import { EVENT_INFO, EVENT_KINDS, EVENT_LIMITS, describeInterval, orderedKinds, type EventKind, type RandomEvents } from "@/lib/panel-db/events/events-schema";
 
 /** A whole number typed in a field, or `null` when it is empty, not whole or outside `min`..`max`. */
 function parsed(text: string, min: number, max: number): number | null {

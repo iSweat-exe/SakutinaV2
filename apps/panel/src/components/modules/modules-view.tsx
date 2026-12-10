@@ -7,8 +7,8 @@ import { Locked } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
 import type { IconName } from "@/lib/icons";
-import type { ModuleId, Modules } from "@/lib/panel-db/modules-schema";
-import { isModuleId } from "@/lib/panel-db/modules-schema";
+import type { ModuleId, Modules } from "@/lib/panel-db/modules/modules-schema";
+import { isModuleId } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "./use-modules";
 
 type ModuleDef = Readonly<{

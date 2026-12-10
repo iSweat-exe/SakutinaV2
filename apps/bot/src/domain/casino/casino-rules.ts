@@ -48,15 +48,7 @@ export type CasinoSettings = Readonly<Record<Game, GameSettings>>;
 
 /** Tout ouvert, plafonds historiques : ce que voit un serveur qui n'a rien réglé. */
 export function defaultCasinoSettings(): CasinoSettings {
-  return {
-    slots: { enabled: true, maxBet: MAX_BET.slots },
-    blackjack: { enabled: true, maxBet: MAX_BET.blackjack },
-    roulette: { enabled: true, maxBet: MAX_BET.roulette },
-    coinflip: { enabled: true, maxBet: MAX_BET.coinflip },
-    dice: { enabled: true, maxBet: MAX_BET.dice },
-    wheel: { enabled: true, maxBet: MAX_BET.wheel },
-    plinko: { enabled: true, maxBet: MAX_BET.plinko },
-  };
+  return Object.fromEntries(GAMES.map((game) => [game, { enabled: true, maxBet: MAX_BET[game] }])) as unknown as CasinoSettings;
 }
 
 /** Casino coupé (interrupteur général) : tous les jeux fermés, plafonds inchangés pour la réouverture. */

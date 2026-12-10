@@ -28,48 +28,74 @@ import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { RaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 
-/** Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord. */
-export type HandlerContext = Readonly<{
+/** Ce que tout le monde utilise : configuration, serveurs, journal d'audit, santé, alertes. */
+export type CoreContext = Readonly<{
   config: AppConfig;
-  activityTracker: ActivityTracker;
-  activityService: ActivityService;
-  memberService: MemberService;
-  voiceSessionTracker: VoiceSessionTracker;
-  moderationService: ModerationService;
-  phaethonTracker: PhaethonTracker;
-  phaethonService: PhaethonService;
-  presenceSessions: PresenceSessions;
-  voiceCoPresence: VoiceCoPresence;
   /** Publie les alertes de Phaéthon dans le salon des administrateurs. */
   alerts: AlertPoster;
   auditLog: AuditLog;
   /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
   cardRenderer: CardRenderer | null;
-  economyService: EconomyService;
-  /** Cours de l'action Nasdaq : lu sur plusieurs sources gratuites, dernier cours gardé. */
-  quoteService: QuoteService;
-  /** La boutique : catalogue, achats, inventaire des membres. */
-  shopService: ShopService;
-  /** Suggestions, vocaux temporaires et journal de messages : réglages (écrits par le panneau) et suivi. */
-  communityService: CommunityService;
-  /** Événements aléatoires en cours (un par serveur), en mémoire. */
-  eventBoard: EventBoard;
-  /** Copie en mémoire des messages récents, pour le journal de messages : jamais écrite en base. */
-  messageCache: MessageCache;
-  /** Interactions (`/interact`), mariage (`/marry`) et GIF. */
-  socialService: SocialService;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Serveurs du bot et réglages propres à chacun. */
   guildService: GuildService;
   /** Tient la fiche et les gestionnaires de chaque serveur à jour pour le panneau. */
   guildSync: GuildSync;
+}>;
+
+/** Suivi de l'activité : compteurs, fiches des membres, vocal. */
+export type ActivityContext = Readonly<{
+  activityTracker: ActivityTracker;
+  activityService: ActivityService;
+  memberService: MemberService;
+  voiceSessionTracker: VoiceSessionTracker;
+}>;
+
+/** Phaéthon : profilage, présence, vocal commun. */
+export type PhaethonContext = Readonly<{
+  phaethonTracker: PhaethonTracker;
+  phaethonService: PhaethonService;
+  presenceSessions: PresenceSessions;
+  voiceCoPresence: VoiceCoPresence;
+}>;
+
+/** Modération, filtre de spam et anti-raid. */
+export type ModerationContext = Readonly<{
+  moderationService: ModerationService;
   /** Mutes et bannissements actifs (ce que le panneau affiche et peut lever). */
   sanctionService: SanctionService;
-  /** Les jeux d'argent (machine à sous, blackjack, roulette, pile ou face). */
-  casinoService: CasinoService;
   /** Mémoire à court terme du filtre de spam. */
   spamWindow: SpamWindow;
   /** Anti-raid : détection des rafales d'arrivées, verrouillage et restauration du serveur. */
   raidGuard: RaidGuard;
 }>;
+
+/** Argent : économie, bourse, boutique, social (mariage), jeux d'argent. */
+export type EconomyContext = Readonly<{
+  economyService: EconomyService;
+  /** Cours de l'action Nasdaq : lu sur plusieurs sources gratuites, dernier cours gardé. */
+  quoteService: QuoteService;
+  /** La boutique : catalogue, achats, inventaire des membres. */
+  shopService: ShopService;
+  /** Interactions (`/interact`), mariage (`/marry`) et GIF. */
+  socialService: SocialService;
+  /** Les jeux d'argent (machine à sous, blackjack, roulette, pile ou face…). */
+  casinoService: CasinoService;
+}>;
+
+/** Communauté : suggestions, vocaux temporaires, journal du serveur, événements aléatoires. */
+export type CommunityContext = Readonly<{
+  /** Suggestions, vocaux temporaires et journal de messages : réglages (écrits par le panneau) et suivi. */
+  communityService: CommunityService;
+  /** Événements aléatoires en cours (un par serveur), en mémoire. */
+  eventBoard: EventBoard;
+  /** Copie en mémoire des messages récents, pour le journal de messages : jamais écrite en base. */
+  messageCache: MessageCache;
+}>;
+
+/**
+ * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
+ * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
+ */
+export type HandlerContext = CoreContext & ActivityContext & PhaethonContext & ModerationContext & EconomyContext & CommunityContext;

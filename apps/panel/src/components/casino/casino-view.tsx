@@ -10,8 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tag } from "@/components/ui/tag";
 import { number, short, signed } from "@/lib/format";
 import type { IconName } from "@/lib/icons";
-import type { Casino, CasinoGame, GameName } from "@/lib/panel-db/casino-schema";
-import type { Modules } from "@/lib/panel-db/modules-schema";
+import type { Casino, CasinoGame, GameName } from "@/lib/panel-db/casino/casino-schema";
+import type { Modules } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "@/components/modules/use-modules";
 import { cn } from "@/lib/cn";
 

@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { short } from "@/lib/format";
 import type { Overview } from "@/lib/panel-db/schema";
 import { useModules } from "@/components/modules/use-modules";
-import type { ModuleId, Modules } from "@/lib/panel-db/modules-schema";
+import type { ModuleId, Modules } from "@/lib/panel-db/modules/modules-schema";
 
 /** The dashboard's quick switches, in the order shown. */
 const TOGGLES: ReadonlyArray<Readonly<{ id: ModuleId; label: string }>> = [

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { SocialResult } from "@/app/servers/[guildId]/manage/social/actions";
 import type { Notice } from "@/components/shop/shop-ui";
-import type { SocialActionName } from "@/lib/panel-db/social-schema";
+import type { SocialActionName } from "@/lib/panel-db/social/social-schema";
 
 /** How each action reads in the panel; the command is `/interact <name>`. */
 export const ACTION_LABELS: Record<SocialActionName, string> = {

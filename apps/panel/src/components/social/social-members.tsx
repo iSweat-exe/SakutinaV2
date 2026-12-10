@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { Tag } from "@/components/ui/tag";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
-import { SOCIAL_ACTIONS, type Social, type SocialMemberHit } from "@/lib/panel-db/social-schema";
+import { SOCIAL_ACTIONS, type Social, type SocialMemberHit } from "@/lib/panel-db/social/social-schema";
 import { ACTION_LABELS, useSocialAction } from "./social-ui";
 
 /** One member's counters, with a reset that asks for a second click. */

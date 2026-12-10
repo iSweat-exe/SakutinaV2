@@ -1,8 +1,8 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getModules } from "@/lib/panel-db/modules";
-import { getPhaethon } from "@/lib/panel-db/phaethon";
+import { getModules } from "@/lib/panel-db/modules/modules";
+import { getPhaethon } from "@/lib/panel-db/phaethon/phaethon";
 import { ModuleOff } from "@/components/modules/module-off";
 import { PhaethonView } from "./phaethon-view";
 

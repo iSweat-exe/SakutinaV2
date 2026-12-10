@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { groups } from "../../apps/bot/src/discord/commands/index.ts";
@@ -10,7 +11,7 @@ import { Plan } from "../lib/plan.ts";
 
 /** Dossier de `discord/commands/` rangeant chaque section (les sections ne suivent pas toujours les dossiers). */
 const GROUP_DIR: Record<string, string> = { economy: "economy", me: "tracking", info: "general", server: "general", mod: "moderation", phaethon: "phaethon" };
-/** Clé de `messages.ts` des textes de chaque dossier. */
+/** Clé de `messages.ts` (fichier `messages/<clé>.ts`) des textes de chaque dossier. */
 const DIR_MESSAGES: Record<string, string> = { general: "general", economy: "economy", tracking: "tracking", moderation: "moderation", phaethon: "phaethon", administration: "admin", profile: "card" };
 /** Catégorie d'UI (couleur d'accent) de chaque dossier. */
 const DIR_CATEGORY: Record<string, string> = { general: "general", economy: "economy", tracking: "tracking", profile: "profile" };
@@ -88,6 +89,26 @@ test("/${o.group} ${o.name} répond d'un seul panneau", async () => {
 `;
 }
 
+/** Enregistre une commande dans sa section (`commands/index.ts`) et dans le test du registre (liste et nombre de commandes). */
+export function registerCommand(plan: Plan, o: { group: string; dir: string; name: string; id: string }, paths: Paths): Plan {
+  const { group, dir, name, id } = o;
+
+  return plan
+    .edit(join(paths.botSrc, "discord/commands/index.ts"), "registre des commandes", (source) => {
+      const withImport = insertImport(source, `import { ${id}Command } from "@/discord/commands/${dir}/${kebab(name)}.ts";`, "@/discord/commands/", "registre");
+      return appendToArray(withImport, new RegExp(`name:\\s*"${group}",[\\s\\S]*?commands:\\s*`), `${id}Command`, "registre");
+    })
+    .edit(join(paths.botTest, "discord/commands/registry.test.ts"), "test du registre", (source) => {
+      const withList = replaceOnce(source, new RegExp(`(\\["${group}", \\[[^\\]]*)(\\]\\])`), (_m, head, tail) => `${head}, ${str(name)}${tail}`, "liste des commandes du test");
+      // Le nombre se lit dans le fichier (et non dans le registre en mémoire) : deux générations de suite restent cohérentes.
+      const count = Number(/expect\(commands\)\.toHaveLength\((\d+)\)/.exec(withList)?.[1]);
+
+      if (!Number.isInteger(count)) throw new EditError("test du registre : `expect(commands).toHaveLength(N)` introuvable");
+
+      return replaceOnce(withList.replace(/au lieu de \d+/, `au lieu de ${count + 1}`), `expect(commands).toHaveLength(${count})`, `expect(commands).toHaveLength(${count + 1})`, "nombre de commandes du test");
+    });
+}
+
 export function planCommand(o: CommandOptions, paths: Paths = path): Generated {
   const group = groups.find((g) => g.name === o.group);
 
@@ -116,29 +137,29 @@ export function planCommand(o: CommandOptions, paths: Paths = path): Generated {
 
   if (description.length > 100) throw new Error("La description d'une commande Discord est limitée à 100 caractères.");
 
-  const messageBlock = `    ${id}: {\n      description: ${str(description)},\n      title: ${str(o.title ?? titleCase(o.name))},\n      body: "À compléter.",\n    },`;
+  const messageBlock = `  ${id}: {\n    description: ${str(description)},\n    title: ${str(o.title ?? titleCase(o.name))},\n    body: "À compléter.",\n  },`;
+  const messagesFile = join(paths.botSrc, "discord/messages", `${kebab(key)}.ts`);
+  const messagesExist = existsSync(messagesFile);
 
   const plan = new Plan()
     .create(file, commandSource({ name: o.name, id, key, role: o.role, category, isPublic: o.isPublic }))
-    .create(testFile, commandTestSource({ group: o.group, name: o.name, id, key, dir, role: o.role, isPublic: o.isPublic }))
-    .edit(join(paths.botSrc, "discord/commands/index.ts"), "registre des commandes", (source) => {
-      const withImport = insertImport(source, `import { ${id}Command } from "@/discord/commands/${dir}/${kebab(o.name)}.ts";`, "@/discord/commands/", "registre");
-      return appendToArray(withImport, new RegExp(`name:\\s*"${o.group}",[\\s\\S]*?commands:\\s*`), `${id}Command`, "registre");
-    })
-    .edit(join(paths.botSrc, "discord/messages.ts"), "textes (messages.ts)", (source) =>
-      new RegExp(`\\n  ${key}: \\{`).test(source)
-        ? insertInBlock(source, new RegExp(`\\n  ${key}: \\{`), messageBlock, "messages.ts")
-        : replaceOnce(source, /\n\} as const;\s*$/, `\n  ${key}: {\n${messageBlock}\n  },\n} as const;\n`, "messages.ts"),
-    )
-    .edit(join(paths.botTest, "discord/commands/registry.test.ts"), "test du registre", (source) => {
-      const withList = replaceOnce(source, new RegExp(`(\\["${o.group}", \\[[^\\]]*)(\\]\\])`), (_m, head, tail) => `${head}, ${str(o.name)}${tail}`, "liste des commandes du test");
-      // Le nombre se lit dans le fichier (et non dans le registre en mémoire) : deux générations de suite restent cohérentes.
-      const count = Number(/expect\(commands\)\.toHaveLength\((\d+)\)/.exec(withList)?.[1]);
+    .create(testFile, commandTestSource({ group: o.group, name: o.name, id, key, dir, role: o.role, isPublic: o.isPublic }));
 
-      if (!Number.isInteger(count)) throw new EditError("test du registre : `expect(commands).toHaveLength(N)` introuvable");
+  registerCommand(plan, { group: o.group, dir, name: o.name, id }, paths);
 
-      return replaceOnce(withList.replace(/au lieu de \d+/, `au lieu de ${count + 1}`), `expect(commands).toHaveLength(${count})`, `expect(commands).toHaveLength(${count + 1})`, "nombre de commandes du test");
-    });
+  if (messagesExist) {
+    plan.edit(messagesFile, `textes (messages/${kebab(key)}.ts)`, (source) =>
+      insertInBlock(source, new RegExp(`export const ${key}Messages = \\{`), messageBlock, `messages/${kebab(key)}.ts`),
+    );
+  } else {
+    plan
+      .create(messagesFile, `export const ${key}Messages = {\n${messageBlock}\n} as const;\n`)
+      .edit(join(paths.botSrc, "discord/messages.ts"), "assemblage des textes (messages.ts)", (source) => {
+        const withImport = insertImport(source, `import { ${key}Messages } from "./messages/${kebab(key)}.ts";`, "./messages/", "messages.ts");
+
+        return replaceOnce(withImport, /\n\} as const;\s*$/, `\n  ${key}: ${key}Messages,\n} as const;\n`, "messages.ts");
+      });
+  }
 
   return {
     plan,

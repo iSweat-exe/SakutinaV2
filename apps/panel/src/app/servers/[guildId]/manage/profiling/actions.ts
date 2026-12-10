@@ -2,8 +2,8 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelForbiddenError } from "@/lib/panel-db/errors";
-import { getProfiling } from "@/lib/panel-db/profiling";
-import { PROFILING_QUERY_MAX, type MemberProfile } from "@/lib/panel-db/profiling-schema";
+import { getProfiling } from "@/lib/panel-db/profiling/profiling";
+import { PROFILING_QUERY_MAX, type MemberProfile } from "@/lib/panel-db/profiling/profiling-schema";
 
 export type SearchResult =
   | Readonly<{ ok: true; query: string; members: ReadonlyArray<MemberProfile> }>

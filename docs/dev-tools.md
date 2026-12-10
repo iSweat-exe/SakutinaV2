@@ -30,15 +30,17 @@ bun run new command economy shop --role member --description "Voir la boutique"
 bun run new event GuildBanAdd
 bun run new migration shop_items --table shop_item
 bun run new panel-fn economy_summary
+bun run new casino-game crash --max-bet 300 --worst-net 9
 ```
 
 Chaque générateur calcule **tout en mémoire d'abord** : si une modification ne s'applique pas (motif introuvable), rien n'est écrit et le message dit quoi chercher ; un fichier existant n'est jamais écrasé. `--dry-run` montre sans écrire. Ensuite : inventaire régénéré, vérifications ciblées, et la liste de ce qu'il reste à écrire à la main.
 
 | Générateur | Crée | Modifie |
 | --- | --- | --- |
-| `command` | fichier de commande, test | registre (import + section), `messages.ts`, test du registre |
+| `command` | fichier de commande, test | registre (import + section), `messages/<domaine>.ts` (et `messages.ts` si le fichier est nouveau), test du registre |
 | `event` | fichier d'événement, test | liste des événements |
 | `migration` | `NNNN_nom.sql` ; avec `--table` : table + RLS + définition Drizzle | `schema/index.ts` |
+| `casino-game` | règles du jeu (modèle pile ou face à remplacer) et son test, commande `/casino <nom>` et son test, migration (colonnes de `guild_settings` + réécriture de `panel_casino` et `panel_set_casino_game` pour tous les jeux) | `casino-rules.ts`, `casino-service.ts`, panneau de résultat, `messages/casino.ts`, `schema/guild.ts`, registre, listes de jeux du panneau web |
 | `panel-fn` | migration sécurisée `panel_<nom>`, test de base, lecteur serveur, validation et test côté panneau | — |
 
 Les générateurs sont testés sur une copie jetable des fichiers réels ([`tools/test/generators.test.ts`](../tools/test/generators.test.ts)) : si la mise en forme du registre change, c'est ce test qui échoue.

@@ -2,10 +2,10 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
-import { setEconomyRules } from "@/lib/panel-db/economy";
-import { RULE_LIMITS, type EconomyRules } from "@/lib/panel-db/economy-schema";
-import { findMembers, payOutTreasury } from "@/lib/panel-db/treasury";
-import { PAYOUT_LIMITS, type MemberHit } from "@/lib/panel-db/treasury-schema";
+import { setEconomyRules } from "@/lib/panel-db/economy/economy";
+import { RULE_LIMITS, type EconomyRules } from "@/lib/panel-db/economy/economy-schema";
+import { findMembers, payOutTreasury } from "@/lib/panel-db/treasury/treasury";
+import { PAYOUT_LIMITS, type MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 
 export type SaveRulesResult =
   | Readonly<{ ok: true; rules: EconomyRules }>

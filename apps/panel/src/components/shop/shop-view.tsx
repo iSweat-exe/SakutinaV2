@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { number, short } from "@/lib/format";
-import type { Shop, ShopMemberHit, ShopSales } from "@/lib/panel-db/shop-schema";
+import type { Shop, ShopMemberHit, ShopSales } from "@/lib/panel-db/shop/shop-schema";
 import { ShopCatalogue } from "./shop-catalogue";
 import { ShopPlayers } from "./shop-players";
 import { ShopSalesView } from "./shop-sales";

@@ -14,7 +14,7 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
-import { LIMITS, RAID_ACTIONS, type AntiRaid, type RaidAction, type RaidRecord, type SettingsPatch } from "@/lib/panel-db/anti-raid-schema";
+import { LIMITS, RAID_ACTIONS, type AntiRaid, type RaidAction, type RaidRecord, type SettingsPatch } from "@/lib/panel-db/anti-raid/anti-raid-schema";
 
 const ACTION_LABELS: Record<RaidAction, string> = { watch: "Watch only", quarantine: "Quarantine", kick: "Kick", ban: "Ban" };
 

@@ -10,9 +10,9 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Stepper } from "@/components/ui/stepper";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { TreasuryCard } from "@/components/balance/treasury-card";
-import type { Economy, EconomyRules } from "@/lib/panel-db/economy-schema";
-import type { Treasury } from "@/lib/panel-db/treasury-schema";
-import { RULE_LIMITS } from "@/lib/panel-db/economy-schema";
+import type { Economy, EconomyRules } from "@/lib/panel-db/economy/economy-schema";
+import type { Treasury } from "@/lib/panel-db/treasury/treasury-schema";
+import { RULE_LIMITS } from "@/lib/panel-db/economy/economy-schema";
 import type { IconName } from "@/lib/icons";
 import { capitalize, dayShort, dayTitle, number, short } from "@/lib/format";
 
