@@ -141,7 +141,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (36)
+## Migrations (37)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -183,8 +183,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0034_event_minigames_2.sql` | Événements aléatoires : quatre mini-jeux de plus (devine le drapeau, premier à réagir, quiz à boutons, complète la |
 | `0035_panel_activity_trend.sql` | Panneau : activité par période (24 h, 7 j, 30 j) avec la période précédente, pour les tendances. Lecture seule, |
 | `0036_audit_actor_avatar.sql` | Panneau : la modération récente montre aussi la photo de qui a agi (`actor_avatar`), comme `target_avatar` pour le membre visé. |
+| `0037_progression.sql` | Progression, lot 1 : XP gagnée en parlant, en vocal et en réagissant ; niveaux qui rapportent une part de la réserve ; |
 
-## Tables (58)
+## Tables (62)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -490,6 +491,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **member_id** : text
 - xp : integer
 - updated_at : timestamp with time zone
+- rewarded_level : integer
 
 ### `message_log_settings`
 
@@ -574,6 +576,36 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **status** : text
 - seconds : integer
 
+### `progress_event`
+
+- seq : bigint
+- **id** : uuid
+- guild_id : text
+- member_id : text
+- kind : text
+- ref : text, nullable
+- xp : integer
+- coins : bigint
+- detail : jsonb
+- occurred_at : timestamp with time zone
+
+### `progress_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- message_xp : integer
+- message_cooldown_seconds : integer
+- voice_xp : integer
+- reaction_xp : integer
+- decay_percent : integer
+- daily_xp_cap : integer
+- level_reward_bp : integer
+- level_reward_min : integer
+- level_reward_max : integer
+- reward_budget_permille : integer
+- announce_level_up : boolean
+- updated_at : timestamp with time zone
+
 ### `raid_command`
 
 - **id** : uuid
@@ -621,6 +653,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - money_reward : integer
 - xp_reward : integer
 - updated_at : timestamp with time zone
+
+### `reward_budget`
+
+- **guild_id** : text
+- **day** : date
+- budget : bigint
+- paid : bigint
 
 ### `shop_category`
 
@@ -800,7 +839,16 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (54)
+### `xp_hourly`
+
+- **guild_id** : text
+- **member_id** : text
+- **hour** : timestamp with time zone
+- **source** : text
+- xp : integer
+- gains : integer
+
+## Fonctions du panneau (57)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -818,6 +866,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
+| `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
@@ -826,6 +875,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
+| `panel_progress` | `p_guild_id text` | oui |
 | `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
@@ -841,6 +891,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
+| `panel_set_progress` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_message_xp integer DEFAULT NULL::integer, p_message_cooldown_seconds integer DEFAULT NULL::integer, p_voice_xp integer DEFAULT NULL::integer, p_reaction_xp integer DEFAULT NULL::integer, p_decay_percent integer DEFAULT NULL::integer, p_daily_xp_cap integer DEFAULT NULL::integer, p_level_reward_bp integer DEFAULT NULL::integer, p_level_reward_min integer DEFAULT NULL::integer, p_level_reward_max integer DEFAULT NULL::integer, p_reward_budget_permille integer DEFAULT NULL::integer, p_announce_level_up boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_random_events` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_interval_minutes integer DEFAULT NULL::integer, p_kinds text[] DEFAULT NULL::text[], p_money_reward integer DEFAULT NULL::integer, p_xp_reward integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
 | `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |

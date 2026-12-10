@@ -2,6 +2,7 @@ import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
 import { createEventRunner } from "@/discord/community/random-events.ts";
+import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
@@ -23,6 +24,7 @@ import { composeCore } from "./composition/core.ts";
 import { composeEconomy } from "./composition/economy.ts";
 import { composeModeration } from "./composition/moderation.ts";
 import { composePhaethon } from "./composition/phaethon.ts";
+import { composeProgress } from "./composition/progress.ts";
 import { createStorage } from "./storage.ts";
 
 const SHUTDOWN_FLUSH_TIMEOUT_MS = 8_000;
@@ -39,14 +41,16 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, { guildService: core.guildService, postToChannel });
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage);
+  const progress = composeProgress(storage, economy);
 
-  const context: HandlerContext = { ...core, ...activity, ...phaethon, ...moderation, ...economy, ...community };
+  const context: HandlerContext = { ...core, ...activity, ...phaethon, ...moderation, ...economy, ...community, ...progress };
   const { guildService, guildSync, alerts, healthService } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
   const { moderationService, sanctionService, spamWindow, raidGuard } = moderation;
   const { economyService, shopService, socialService, quoteService } = economy;
   const { communityService, messageCache, eventBoard } = community;
+  const { progressService } = progress;
 
   const healthServer = startHealthServer(config, healthService);
   const jobs = startBackgroundJobs({
@@ -82,6 +86,9 @@ export async function startApplication(config: AppConfig): Promise<void> {
     runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, guildIds: () => [...client.guilds.cache.keys()] }),
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
+    // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).
+    runProgress: createVoiceXpRunner({ client, progressService }),
+    purgeProgress: () => progressService.purgeExpired(new Date()),
     auditLog: storage.auditLog,
   });
   registerEvents(client, context);

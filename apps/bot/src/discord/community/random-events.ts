@@ -95,7 +95,7 @@ function closedPanel(title: string, description: string, tone?: "success" | "war
   return createPanel({ category: "community", title, description, ...(tone ? { tone } : {}) });
 }
 
-type Payer = Pick<HandlerContext, "economyService" | "communityService" | "guildService">;
+type Payer = Pick<HandlerContext, "economyService" | "communityService" | "guildService" | "progressService">;
 
 /**
  * Verse le gain : l'argent sur le budget des salaires du jour (jamais créé), l'XP sur le compte du membre. Renvoie le
@@ -119,9 +119,10 @@ export async function settleWinner(payer: Payer, event: ActiveEvent, winnerId: s
   }
 
   if (event.xp > 0) {
-    const total = await payer.communityService.addXp(event.guildId, winnerId, event.xp);
+    // Par la progression : l'XP est comptée dans la chronologie du membre, et un niveau franchi paie sa récompense.
+    const gain = await payer.progressService.grantXp(event.guildId, winnerId, event.xp, "event");
     xp = event.xp;
-    level = levelOf(total) > levelOf(total - event.xp) ? levelOf(total) : null;
+    level = levelOf(gain.total) > levelOf(gain.total - event.xp) ? levelOf(gain.total) : null;
   }
 
   const gained = coins > 0 || xp > 0 ? describeReward(coins, xp, currencyName) : text.nothing;

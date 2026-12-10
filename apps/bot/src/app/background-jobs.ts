@@ -28,6 +28,8 @@ const ANNIVERSARY_INTERVAL_MS = 60 * 60_000;
 const SHOP_INTERVAL_MS = 60_000;
 /** Délai entre deux passages des événements aléatoires (clôture des événements expirés, lancement de ceux qui sont dus). */
 const EVENT_INTERVAL_MS = 30_000;
+/** Délai entre deux passages de la progression (XP du vocal). */
+const PROGRESS_INTERVAL_MS = 60_000;
 /** Délai entre deux relectures du cours de l'action Nasdaq. */
 const QUOTE_INTERVAL_MS = 10 * 60_000;
 
@@ -62,6 +64,10 @@ type Dependencies = Readonly<{
   refreshQuote: () => Promise<void>;
   /** Événements aléatoires : clôt ceux dont le délai est passé et lance ceux qui sont dus. */
   runRandomEvents: () => Promise<void>;
+  /** Progression : XP du vocal, chaque minute. */
+  runProgress: () => Promise<void>;
+  /** Efface l'XP par heure de plus de 30 jours et les budgets de récompenses passés. */
+  purgeProgress: () => Promise<number>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
   purgeShop: () => Promise<number>;
   /** Suggestions de plus de 30 jours (l'auteur gardé côté bot pour le délai et les abus). */
@@ -99,6 +105,8 @@ export function startBackgroundJobs({
   purgeShop,
   runRandomEvents,
   refreshQuote,
+  runProgress,
+  purgeProgress,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
   const flush = async () => {
@@ -140,6 +148,7 @@ export function startBackgroundJobs({
       const raids = await purgeRaids();
       const suggestions = await purgeSuggestions();
       const shopEffects = await purgeShop();
+      const progress = await purgeProgress();
       logger.info("Retention purge done", {
         activityRows: activity,
         auditEvents: audit,
@@ -152,6 +161,7 @@ export function startBackgroundJobs({
         raids,
         suggestions,
         shopEffects,
+        progress,
       });
     } catch (error) {
       logger.error("Retention purge failed", {
@@ -211,6 +221,21 @@ export function startBackgroundJobs({
         eventBusy = false;
       });
   }, EVENT_INTERVAL_MS);
+  let progressBusy = false;
+  const progressTimer = setInterval(() => {
+    if (progressBusy) {
+      return;
+    }
+
+    progressBusy = true;
+    runProgress()
+      .catch((error: unknown) => {
+        logger.error("Progress run failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        progressBusy = false;
+      });
+  }, PROGRESS_INTERVAL_MS);
   const quoteRun = () =>
     refreshQuote().catch((error: unknown) => {
       logger.error("Stock quote refresh failed", { error: error instanceof Error ? error.message : String(error) });
@@ -236,6 +261,7 @@ export function startBackgroundJobs({
       clearInterval(interestTimer);
       clearInterval(shopTimer);
       clearInterval(eventTimer);
+      clearInterval(progressTimer);
       clearInterval(quoteTimer);
       clearInterval(anniversaryTimer);
     },

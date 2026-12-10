@@ -1,6 +1,7 @@
 import { Events } from "discord.js";
 
 import { handleEventReaction } from "@/discord/community/random-events.ts";
+import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
 import { enforceSuggestionVote } from "@/discord/community/suggestion-votes.ts";
 import { logger } from "@/shared/logger.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -18,6 +19,8 @@ export const messageReactionAdd = defineEvent({
     await handleEventReaction(context, reaction, user).catch((error: unknown) =>
       logger.warn("Random event reaction failed", { error: error instanceof Error ? error.message : String(error) }),
     );
+
+    await awardAutoXp(context, guildId, user.id, "reaction", reaction.message.channel);
 
     const at = new Date();
     activityTracker.recordReactionGiven(guildId, user.id, at);

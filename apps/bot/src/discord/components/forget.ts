@@ -9,7 +9,7 @@ import { update } from "@/discord/ui/replies.ts";
 /** Confirmation de `/me forget` : seul « Effacer » supprime quoi que ce soit. */
 export const forgetComponents: ComponentHandler = {
   namespace: "fg",
-  async handle(interaction, { activityService, communityService, messageCache, economyService, memberService, phaethonService, shopService, socialService }, id) {
+  async handle(interaction, { activityService, communityService, progressService, messageCache, economyService, memberService, phaethonService, shopService, socialService }, id) {
     if (!interaction.isButton()) {
       return;
     }
@@ -31,6 +31,8 @@ export const forgetComponents: ComponentHandler = {
         await socialService.forget(guildId, interaction.user.id);
         // Suggestions envoyées : l'auteur que le bot gardait. Le texte publié reste sur Discord, sans nom.
         await communityService.forget(guildId, interaction.user.id);
+        // XP gagnée par heure et chronologie de progression.
+        await progressService.forget(guildId, interaction.user.id);
       }
       // Compteurs d'interactions des conversations privées : une seule fois, ils ne dépendent d'aucun serveur.
       await socialService.forgetDirectMessages(interaction.user.id);

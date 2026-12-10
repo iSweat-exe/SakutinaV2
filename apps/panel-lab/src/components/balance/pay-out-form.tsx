@@ -20,7 +20,7 @@ const MESSAGES: Record<Extract<PayOutResult, { ok: false }>["error"], string> = 
 };
 
 /** Qui reçoit : deux lettres d'un nom, on choisit le membre. */
-function MemberPicker({ guildId, chosen, onChoose }: Readonly<{ guildId: string; chosen: MemberHit | null; onChoose: (member: MemberHit | null) => void }>) {
+export function MemberPicker({ guildId, chosen, onChoose }: Readonly<{ guildId: string; chosen: MemberHit | null; onChoose: (member: MemberHit | null) => void }>) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<readonly MemberHit[]>([]);
   const [searching, setSearching] = useState(false);
