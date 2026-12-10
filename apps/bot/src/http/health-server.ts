@@ -1,6 +1,7 @@
 import type { AppConfig } from "@sakutina/config";
 import { logger } from "@/shared/logger.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
+import { isActivityHost, type ActivityHandler, type SocketData } from "@/http/activity-server.ts";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -9,10 +10,20 @@ function json(body: unknown, status = 200): Response {
 export function startHealthServer(
   config: AppConfig,
   healthService: HealthService,
+  activity?: ActivityHandler,
 ): ReturnType<typeof Bun.serve> {
-  const server = Bun.serve({
+  const server = Bun.serve<SocketData>({
     port: config.port,
-    fetch(request) {
+    // Sans Activity, aucune connexion WebSocket n'est jamais acceptée : ce gestionnaire ne reçoit rien.
+    websocket: activity?.websocket ?? { message() {} },
+    async fetch(request, server) {
+      const handled = await activity?.handle(request, server);
+
+      // Réponse déjà donnée, ou connexion WebSocket passée au gestionnaire (Bun n'attend alors aucune réponse).
+      if (handled || (activity && isActivityHost(request) && request.headers.get("upgrade")?.toLowerCase() === "websocket")) {
+        return handled as Response;
+      }
+
       const { pathname } = new URL(request.url);
 
       if (pathname === "/") {

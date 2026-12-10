@@ -165,6 +165,43 @@ export class CasinoService {
     };
   }
 
+  /** Limites du blackjack pour un serveur : ouvert ou non, mise minimale et maximale (réglage du serveur et plafond absolu). */
+  async blackjackLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
+    const rules = (await this.settingsOf(guildId)).blackjack;
+
+    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+  }
+
+  async walletOf(guildId: string, memberId: string): Promise<number> {
+    return (await this.economy.getAccount(guildId, memberId)).wallet;
+  }
+
+  /**
+   * Mise d'une place à une table partagée : mêmes contrôles et même prélèvement qu'une main solo. `key` rend l'écriture
+   * idempotente (une manche, un joueur, une mise).
+   */
+  async stakeSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
+    await this.assertPlayable(guildId, "blackjack", bet);
+    await this.economy.casinoStake(guildId, memberId, bet, "casino:blackjack:bet", key, WORST_NET.blackjack);
+  }
+
+  /** Seconde mise d'un « double » à une table : le pire cas était couvert à la première mise. */
+  async doubleSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
+    await this.economy.casinoStake(guildId, memberId, bet, "casino:blackjack:double", key, null);
+  }
+
+  /** Verse ce que le joueur récupère à la fin d'une manche (mise comprise) ; rien n'est écrit pour une main perdue. */
+  async paySeat(guildId: string, memberId: string, outcome: Outcome, payout: number, key: string): Promise<void> {
+    if (payout > 0) {
+      await this.economy.casinoReturn(guildId, memberId, payout, `casino:blackjack:${outcome}`, key);
+    }
+  }
+
+  /** Rend une mise engagée mais jamais jouée (le joueur quitte la table avant la donne). */
+  async refundSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
+    await this.economy.casinoReturn(guildId, memberId, bet, "casino:blackjack:refund", key);
+  }
+
   private async finish<T>(
     guildId: string,
     memberId: string,

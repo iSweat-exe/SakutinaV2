@@ -4,6 +4,11 @@ export type AppConfig = Readonly<{
   discordToken: string;
   discordApplicationId: string | null;
   /**
+   * Secret OAuth2 de l'application : ne sert qu'à identifier les joueurs de l'Activity (casino à plusieurs). Absent,
+   * l'Activity est coupée et le reste du bot ne change pas. Jamais envoyé au navigateur.
+   */
+  discordClientSecret: string | null;
+  /**
    * Serveur historique (époque mono-serveur), facultatif. Le bot sert tous les serveurs qui
    * l'invitent ; cette valeur sert seulement à reprendre les anciens réglages ci-dessous dans
    * `guild_settings` et à retirer les anciennes commandes de serveur à l'enregistrement.
@@ -117,6 +122,7 @@ export function readAppConfig(
   return {
     discordToken: requiredValue(environment, "DISCORD_TOKEN"),
     discordApplicationId: optionalValue(environment, "DISCORD_APPLICATION_ID"),
+    discordClientSecret: optionalValue(environment, "DISCORD_CLIENT_SECRET"),
     legacyGuildId: readOptionalId(environment, "DISCORD_PRIMARY_GUILD_ID"),
     adminRoleIds: readIdList(environment, "ADMIN_ROLE_IDS"),
     moderatorRoleIds: readIdList(environment, "MODERATOR_ROLE_IDS"),

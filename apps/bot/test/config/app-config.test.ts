@@ -15,6 +15,7 @@ test("accepte le port Render et le serveur historique", () => {
     port: 3000,
     environment: "test",
     databaseUrl: null,
+    discordClientSecret: null,
     alertChannelId: null,
     trackPresence: false,
     registerCommandsOnStart: true,
@@ -82,4 +83,8 @@ test("la publication des commandes au démarrage est active par défaut et se co
   for (const off of ["false", "0", "no", "OFF"]) {
     expect(readAppConfig({ ...base, REGISTER_COMMANDS_ON_START: off }).registerCommandsOnStart).toBe(false);
   }
+});
+
+test("le secret OAuth de l'Activity est facultatif", () => {
+  expect(readAppConfig({ ...base, NODE_ENV: "test", DISCORD_CLIENT_SECRET: " abc " }).discordClientSecret).toBe("abc");
 });

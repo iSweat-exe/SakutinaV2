@@ -23,10 +23,36 @@ partagées (blackjack d'abord), avec les pièces du bot.
 - Les jeux ont les mêmes tirages et limites que le bot (`assertPlayable`, `WORST_NET`) : aucun avantage côté web.
 - Le Client Secret Discord n'existe que dans l'environnement du serveur (Render), jamais dans le navigateur.
 
+## Déroulement d'une manche
+
+1. Le joueur ouvre l'Activity dans un salon vocal. Le SDK Discord lui donne un code ; l'interface l'envoie à
+   `POST /api/activity/token`. Le serveur l'échange contre le jeton OAuth du joueur (avec le Client Secret), vérifie que le
+   joueur est **membre** du serveur annoncé et que le bot y est, puis renvoie un jeton signé (HMAC, 6 h, sans secret).
+2. L'interface ouvre `wss://…/ws?token=…`. Une table existe par salon vocal (`TableRegistry`), créée à la première
+   connexion et supprimée quand elle est vide.
+3. S'asseoir, miser, tirer, rester, doubler : le serveur applique chaque action l'une après l'autre (file par table) et
+   renvoie à chacun sa vue (`tableViewFor`). Les mises passent par `CasinoService` (`stakeSeat`, `doubleSeat`,
+   `paySeat`, `refundSeat`), donc par les mêmes limites et le même grand livre que `/casino blackjack`.
+4. La donne part quand tous ont misé, ou 20 s après la première mise (sans ceux qui n'ont pas misé). Un joueur sans
+   action pendant 30 s « reste » ; un joueur déconnecté aussi, aussitôt. Les résultats restent 8 s, puis la manche suivante.
+5. À l'arrêt du bot, les mises d'une manche inachevée sont rendues (`TableRegistry.abortAll`).
+
+Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|double|out|refund>`).
+
 ## Déploiement
 
-- Domaine : `activity.isweat.pro` (CNAME vers `sakutina.isweat.pro`, service Render du bot), mappé en racine `/` dans le
-  portail Discord (Activités → Mappings d'URL).
-- Client ID : `1566435489974845590` (public). Variable du front : `VITE_DISCORD_CLIENT_ID`.
-- Reste à faire côté serveur : variable `DISCORD_CLIENT_SECRET`, service des fichiers de `apps/activity/dist`, WebSocket
-  `/ws`, échange du code OAuth (`/api/activity/token`), construction du front dans le `Dockerfile`.
+- Domaine : `activity.isweat.pro` (CNAME vers `sakutina.isweat.pro`, service Render du bot). Le bot ne sert l'Activity
+  que pour les requêtes dont l'hôte commence par `activity.` ; `sakutina.isweat.pro` reste l'API de santé.
+- Portail Discord : Activités activées, mapping racine `/` → `activity.isweat.pro`, plateforme Web.
+- `DISCORD_CLIENT_SECRET` (Render) active l'Activity ; sans lui, rien ne change pour le reste du bot. Le Client ID est
+  `DISCORD_APPLICATION_ID` côté serveur et `VITE_DISCORD_CLIENT_ID` (public, `apps/activity/.env.production`) côté interface.
+- Le `Dockerfile` construit `apps/activity` dans une étape à part et copie `dist/` dans l'image du bot.
+- Développement : `bun run --cwd apps/activity dev` (le serveur du bot sur le port 3000 reçoit `/api` et `/ws` par proxy).
+  L'Activity ne s'ouvre qu'à l'intérieur de Discord (le SDK en a besoin) : tester dans un salon vocal, avec un tunnel
+  HTTPS en Cible du mapping.
+
+## Limites connues
+
+- Pas de limitation de débit sur `/api/activity/token` ni sur les messages WebSocket (au plus 1 Kio par message).
+- Une seule table de blackjack par salon vocal, 5 places ; pas de division, d'assurance ni de reddition.
+- L'état des tables est en mémoire : un redémarrage du bot interrompt les manches (mises rendues à l'arrêt propre).

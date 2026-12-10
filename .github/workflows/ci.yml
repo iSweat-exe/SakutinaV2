@@ -14,6 +14,7 @@ jobs:
       bot: ${{ steps.areas.outputs.bot }}
       docker: ${{ steps.areas.outputs.docker }}
       panel: ${{ steps.areas.outputs.panel }}
+      activity: ${{ steps.areas.outputs.activity }}
       tools: ${{ steps.areas.outputs.tools }}
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +93,22 @@ jobs:
         working-directory: apps/panel
       - run: bun run build
         working-directory: apps/panel
+
+  # Interface de l'Activity Discord (apps/activity) : séparée du bot, vérifiée à part.
+  activity:
+    needs: changes
+    if: needs.changes.outputs.activity == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+        working-directory: apps/activity
+      - run: bun run build
+        working-directory: apps/activity
+        env:
+          VITE_DISCORD_CLIENT_ID: build-only
 
   # Outils internes (tools/) et inventaire généré : docs/inventory.md doit refléter le code.
   tools:

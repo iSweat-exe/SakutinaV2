@@ -6,12 +6,14 @@ test("les fichiers sont rattachés au bon dossier", () => {
   expect([...areasOf(["packages/config/src/index.ts"])]).toEqual(["bot"]);
   expect([...areasOf(["apps/panel/src/app/layout.tsx"])]).toEqual(["panel"]);
   expect([...areasOf(["tools/verify.ts"])]).toEqual(["tools"]);
+  expect([...areasOf(["apps/activity/src/main.tsx"])]).toEqual(["activity"]);
+  expect([...areasOf(["packages/activity-protocol/src/index.ts"])].sort()).toEqual(["activity", "bot"]);
   expect([...areasOf(["README.md", "docs/architecture.md"])]).toEqual([]);
 });
 
 test("une dépendance ou la CI concerne tout le monde", () => {
   for (const file of ["bun.lock", "package.json", "tsconfig.base.json", ".github/workflows/ci.yml"]) {
-    expect([...areasOf([file])].sort()).toEqual(["bot", "panel", "tools"]);
+    expect([...areasOf([file])].sort()).toEqual(["activity", "bot", "panel", "tools"]);
   }
 });
 

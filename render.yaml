@@ -21,6 +21,7 @@ services:
     buildFilter:
       paths:
         - apps/bot/**
+        - apps/activity/**
         - packages/**
         - Dockerfile
         - package.json
@@ -39,6 +40,9 @@ services:
       - key: DISCORD_APPLICATION_ID
         sync: false
       - key: DATABASE_URL
+        sync: false
+      # Secret OAuth2 (portail Discord > OAuth2) : active l'Activity (casino à plusieurs). Facultatif.
+      - key: DISCORD_CLIENT_SECRET
         sync: false
       - key: ADMIN_ROLE_IDS
         sync: false

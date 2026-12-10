@@ -15,6 +15,8 @@ export type Outcome = "blackjack" | "win" | "push" | "lose";
 
 export type SeatView = Readonly<{
   memberId: string;
+  /** Nom affiché sur le serveur (pseudo, sinon nom Discord). */
+  name: string;
   bet: number;
   hand: readonly CardView[];
   /** Total de la main ; `null` quand elle n'a pas encore de cartes. */
@@ -36,6 +38,10 @@ export type TableView = Readonly<{
   turn: string | null;
   /** Identifiant du joueur qui reçoit cette vue. */
   you: string;
+  /** Portefeuille du joueur qui reçoit cette vue ; `null` tant qu'il n'est pas connu. */
+  balance: number | null;
+  /** Limites de mise du blackjack sur ce serveur. */
+  limits: Readonly<{ min: number; max: number }>;
 }>;
 
 export type ClientMessage =
@@ -54,6 +60,7 @@ export type ErrorCode =
   | "not_your_turn"
   | "cannot_double"
   | "bad_bet"
+  | "no_bets"
   | "insufficient_funds"
   | "bet_limits"
   | "game_closed"

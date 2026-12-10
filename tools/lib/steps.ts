@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { path } from "./paths.ts";
 
-export type Area = "bot" | "panel" | "tools";
+export type Area = "bot" | "panel" | "tools" | "activity";
 
 export type Step = Readonly<{
   id: string;
@@ -32,6 +32,8 @@ const PANEL_BUILD_ENV = {
 export const STEPS: readonly Step[] = [
   { id: "bot:types", description: "TypeScript du bot (tsc)", cwd: path.bot, command: ["bun", "run", "check"], areas: ["bot"] },
   { id: "bot:test", description: "Tests du bot (règles d'architecture, base PGlite, commandes)", cwd: path.bot, command: ["bun", "test"], areas: ["bot"] },
+  { id: "activity:types", description: "TypeScript de l'interface de l'Activity (tsc)", cwd: path.activity, command: ["bun", "run", "check"], areas: ["activity"] },
+  { id: "activity:build", description: "Build de l'interface de l'Activity (Vite)", cwd: path.activity, command: ["bun", "run", "build"], areas: ["activity"], env: { VITE_DISCORD_CLIENT_ID: "build-only" } },
   { id: "panel:lint", description: "ESLint du panneau", cwd: path.panel, command: ["bun", "run", "lint"], areas: ["panel"] },
   {
     id: "panel:types",
@@ -58,12 +60,15 @@ export function areasOf(files: readonly string[]): ReadonlySet<Area> {
   const areas = new Set<Area>();
 
   for (const file of files) {
-    if (file.startsWith("apps/bot/") || file.startsWith("packages/")) areas.add("bot");
+    // Le protocole est le contrat entre l'interface de l'Activity et le serveur de tables du bot : les deux sont concernés.
+    if (file.startsWith("packages/activity-protocol/")) areas.add("bot").add("activity");
+    else if (file.startsWith("apps/activity/")) areas.add("activity");
+    else if (file.startsWith("apps/bot/") || file.startsWith("packages/")) areas.add("bot");
     else if (file.startsWith("apps/panel/")) areas.add("panel");
     else if (file.startsWith("tools/")) areas.add("tools");
     // Dépendances, configuration TypeScript, CI : tout peut être concerné.
     else if (/^(package\.json|bun\.lock|tsconfig[^/]*\.json|\.github\/)/.test(file)) {
-      areas.add("bot").add("panel").add("tools");
+      areas.add("bot").add("panel").add("tools").add("activity");
     }
   }
 

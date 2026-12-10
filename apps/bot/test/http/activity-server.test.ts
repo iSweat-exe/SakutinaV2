@@ -1,0 +1,168 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { createActivityHandler, isActivityHost, type SocketData } from "@/http/activity-server.ts";
+import { verifyToken } from "@/tables/session-token.ts";
+import { TableRegistry, type TableBank } from "@/tables/table-room.ts";
+import type { ServerMessage } from "@sakutina/activity-protocol";
+
+const GUILD = "111111111111111111";
+const CHANNEL = "222222222222222222";
+const USER = "333333333333333333";
+const SECRET = "client-secret";
+
+const bank: TableBank = {
+  limits: async () => ({ enabled: true, min: 10, max: 500 }),
+  wallet: async () => 1_000,
+  stake: async () => undefined,
+  double: async () => undefined,
+  pay: async () => undefined,
+  refund: async () => undefined,
+};
+
+const options = { betWindowMs: 5_000, turnMs: 5_000, resultMs: 5_000, deck: () => [], newId: () => "r" };
+const request = (path: string, init: RequestInit & { host?: string } = {}) =>
+  new Request(`http://localhost${path}`, { ...init, headers: { host: init.host ?? "activity.example.pro", ...(init.headers as Record<string, string> | undefined) } });
+const post = (body: unknown) => request("/api/activity/token", { method: "POST", body: JSON.stringify(body) });
+const server = { upgrade: () => false } as unknown as Bun.Server<SocketData>;
+
+let dist: string;
+
+beforeAll(() => {
+  dist = mkdtempSync(join(tmpdir(), "activity-dist-"));
+  mkdirSync(join(dist, "assets"));
+  writeFileSync(join(dist, "index.html"), "<html>accueil</html>");
+  writeFileSync(join(dist, "assets", "app.js"), "console.log(1)");
+});
+
+/** Un faux Discord : la réponse de chaque point d'accès, et les appels reçus. */
+function discord(overrides: { exchange?: Response; member?: Response } = {}) {
+  const calls: { url: string; body: string; auth: string }[] = [];
+  const fetchLike = (async (url: string | URL | Request, init?: RequestInit) => {
+    const target = String(url);
+    calls.push({ url: target, body: String(init?.body ?? ""), auth: new Headers(init?.headers).get("authorization") ?? "" });
+
+    if (target.endsWith("/oauth2/token")) return overrides.exchange ?? Response.json({ access_token: "user-access" });
+
+    return overrides.member ?? Response.json({ nick: "Ana", user: { id: USER, username: "ana42", global_name: "Ana G" } });
+  }) as unknown as typeof fetch;
+
+  return { fetchLike, calls };
+}
+
+function handler(fake: ReturnType<typeof discord>, knowsGuild = true) {
+  return createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => knowsGuild, distDirectory: dist, fetch: fake.fetchLike, now: () => 1_000 });
+}
+
+describe("hôte de l'Activity", () => {
+  test("seules les requêtes du sous-domaine activity. sont prises en charge", async () => {
+    expect(isActivityHost(request("/", { host: "activity.isweat.pro" }))).toBe(true);
+    expect(isActivityHost(request("/", { host: "sakutina.isweat.pro" }))).toBe(false);
+    expect(await handler(discord()).handle(request("/api/activity/token", { host: "sakutina.isweat.pro", method: "POST" }), server)).toBeUndefined();
+  });
+});
+
+describe("échange du code Discord", () => {
+  test("un joueur membre du serveur reçoit un jeton signé, sans jamais voir le secret", async () => {
+    const fake = discord();
+    const response = (await handler(fake).handle(post({ code: "abc", guildId: GUILD, channelId: CHANNEL }), server))!;
+    const body = (await response.json()) as { token: string; userId: string; username: string };
+
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(body)).not.toContain(SECRET);
+    expect(body).toMatchObject({ userId: USER, username: "Ana" });
+    expect(verifyToken(body.token, SECRET, 1_000)).toMatchObject({ userId: USER, guildId: GUILD, channelId: CHANNEL, name: "Ana" });
+    // Le secret part vers Discord, jamais ailleurs ; le jeton du joueur sert à vérifier son appartenance au serveur.
+    expect(fake.calls[0]!.body).toContain("client_secret=client-secret");
+    expect(fake.calls[1]).toMatchObject({ url: expect.stringContaining(`/guilds/${GUILD}/member`), auth: "Bearer user-access" });
+  });
+
+  test("requête mal formée : 400 sans appeler Discord", async () => {
+    const fake = discord();
+
+    for (const body of [null, {}, { code: "x", guildId: "pas-un-id", channelId: CHANNEL }, { code: 5, guildId: GUILD, channelId: CHANNEL }, { code: "x".repeat(300), guildId: GUILD, channelId: CHANNEL }]) {
+      expect((await handler(fake).handle(post(body), server))!.status).toBe(400);
+    }
+
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  test("code refusé par Discord : 401", async () => {
+    const response = await handler(discord({ exchange: new Response("no", { status: 400 }) })).handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server);
+
+    expect(response!.status).toBe(401);
+  });
+
+  test("le joueur n'est pas membre du serveur annoncé : 403", async () => {
+    const response = await handler(discord({ member: new Response("no", { status: 404 }) })).handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server);
+
+    expect(response!.status).toBe(403);
+  });
+
+  test("le bot n'est pas sur ce serveur : 403", async () => {
+    const response = await handler(discord(), false).handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server);
+
+    expect(response!.status).toBe(403);
+  });
+});
+
+describe("fichiers de l'interface", () => {
+  test("la page d'accueil, les ressources et le repli vers l'accueil", async () => {
+    const h = handler(discord());
+
+    expect(await (await h.handle(request("/"), server))!.text()).toContain("accueil");
+    expect(await (await h.handle(request("/assets/app.js"), server))!.text()).toContain("console.log");
+    expect((await h.handle(request("/assets/app.js"), server))!.headers.get("cache-control")).toContain("immutable");
+    expect(await (await h.handle(request("/une/route/inconnue"), server))!.text()).toContain("accueil");
+  });
+
+  test("on ne sort jamais du dossier de l'interface", async () => {
+    const response = (await handler(discord()).handle(request("/..%2f..%2f..%2fpackage.json"), server))!;
+
+    expect(await response.text()).toContain("accueil");
+  });
+
+  test("une route d'API inconnue est un 404, pas la page d'accueil", async () => {
+    expect((await handler(discord()).handle(request("/api/inconnue"), server))!.status).toBe(404);
+  });
+});
+
+describe("WebSocket", () => {
+  test("sans jeton valide : 401", async () => {
+    expect((await handler(discord()).handle(request("/ws?token=faux"), server))!.status).toBe(401);
+    expect((await handler(discord()).handle(request("/ws"), server))!.status).toBe(401);
+  });
+
+  describe("de bout en bout", () => {
+    let listener: Bun.Server<SocketData>;
+    let token: string;
+
+    beforeAll(async () => {
+      const h = handler(discord());
+      token = ((await (await h.handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server))!.json()) as { token: string }).token;
+      listener = Bun.serve<SocketData>({ port: 0, websocket: h.websocket, fetch: (req, srv) => h.handle(req, srv) as Promise<Response | undefined> });
+    });
+
+    afterAll(() => void listener.stop(true));
+
+    test("on s'assoit, on mise, et on ne reçoit que sa vue de la table", async () => {
+      const socket = new WebSocket(`ws://localhost:${listener.port}/ws?token=${token}`, { headers: { host: "activity.example.pro" } } as never);
+      const messages: ServerMessage[] = [];
+      socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)) as ServerMessage);
+      await new Promise((resolve) => (socket.onopen = resolve));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(messages.at(-1)).toMatchObject({ type: "table", table: { phase: "betting", you: USER, balance: 1_000 } });
+
+      socket.send('{"type":"sit"}');
+      socket.send("n'importe quoi");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const last = messages.at(-1) as Extract<ServerMessage, { type: "table" }>;
+
+      expect(last.table.seats).toMatchObject([{ memberId: USER, name: "Ana", status: "betting" }]);
+      socket.close();
+    });
+  });
+});

@@ -37,7 +37,7 @@ function areasOfChange(files: readonly string[]): Record<string, boolean> {
   return Object.fromEntries(lines.map((line) => [line.split("=")[0]!, line.endsWith("=true")]));
 }
 
-const only = (...zones: string[]) => Object.fromEntries(["native", "bot", "docker", "panel", "tools"].map((zone) => [zone, zones.includes(zone)]));
+const only = (...zones: string[]) => Object.fromEntries(["native", "bot", "docker", "panel", "activity", "tools"].map((zone) => [zone, zones.includes(zone)]));
 
 test("un changement du bot ne lance ni le natif ni le panneau", () => {
   expect(areasOfChange(["apps/bot/src/x.ts"])).toEqual(only("bot", "docker", "tools"));
@@ -45,6 +45,14 @@ test("un changement du bot ne lance ni le natif ni le panneau", () => {
 
 test("un changement du panneau ne lance ni le bot, ni le natif, ni l'image Docker", () => {
   expect(areasOfChange(["apps/panel/src/x.ts"])).toEqual(only("panel", "tools"));
+});
+
+test("l'interface de l'Activity ne lance ni le bot ni le panneau, mais l'image Docker qui l'embarque", () => {
+  expect(areasOfChange(["apps/activity/src/x.tsx"])).toEqual(only("activity", "docker", "tools"));
+});
+
+test("le protocole de l'Activity concerne les deux côtés du contrat", () => {
+  expect(areasOfChange(["packages/activity-protocol/src/index.ts"])).toEqual(only("bot", "activity", "docker"));
 });
 
 test("le lab n'est vérifié que par l'inventaire", () => {
@@ -68,8 +76,8 @@ test("un fichier hors zone (README, CLAUDE.md) ne lance rien", () => {
 });
 
 test("une dépendance ou le workflow lui-même lance tout ce qui en dépend", () => {
-  expect(areasOfChange(["bun.lock"])).toEqual(only("bot", "docker", "panel", "tools"));
-  expect(areasOfChange([".github/workflows/ci.yml"])).toEqual(only("native", "bot", "docker", "panel", "tools"));
+  expect(areasOfChange(["bun.lock"])).toEqual(only("bot", "docker", "panel", "activity", "tools"));
+  expect(areasOfChange([".github/workflows/ci.yml"])).toEqual(only("native", "bot", "docker", "panel", "activity", "tools"));
 });
 
 test("sans base lisible (premier push, historique réécrit), tout est vérifié", () => {
@@ -84,6 +92,6 @@ test("sans base lisible (premier push, historique réécrit), tout est vérifié
     const lines = run(repo, "bash", SCRIPT, base, "HEAD").split("\n");
 
     expect(lines.every((line) => line.endsWith("=true"))).toBe(true);
-    expect(lines).toHaveLength(5);
+    expect(lines).toHaveLength(6);
   }
 });

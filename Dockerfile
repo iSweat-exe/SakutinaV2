@@ -10,6 +10,19 @@ COPY packages/native/src ./src
 COPY packages/native/assets ./assets
 RUN cargo build --release --locked
 
+# Interface de l'Activity : construite ici, servie ensuite par le bot depuis apps/activity/dist.
+FROM base AS web
+COPY package.json bun.lock ./
+COPY apps/bot/package.json ./apps/bot/package.json
+COPY apps/activity/package.json ./apps/activity/package.json
+COPY packages/config/package.json ./packages/config/package.json
+COPY packages/activity-protocol/package.json ./packages/activity-protocol/package.json
+COPY packages/native/package.json ./packages/native/package.json
+RUN bun install --frozen-lockfile
+COPY apps/activity ./apps/activity
+COPY packages/activity-protocol ./packages/activity-protocol
+RUN cd apps/activity && bun run build
+
 FROM base AS installer
 COPY package.json bun.lock ./
 COPY apps/bot/package.json ./apps/bot/package.json
@@ -29,6 +42,7 @@ COPY apps/bot ./apps/bot
 COPY packages/config ./packages/config
 COPY packages/activity-protocol ./packages/activity-protocol
 COPY packages/native/package.json packages/native/index.ts ./packages/native/
+COPY --from=web /app/apps/activity/dist ./apps/activity/dist
 COPY --from=native /native/target/release/libsakutina_native.so ./packages/native/dist/sakutina_native.node
 
 EXPOSE 3000
