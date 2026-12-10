@@ -1,5 +1,5 @@
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
-import type { CommunityRow, ProgressEventInput, ProgressFeatures, ProgressSettings, QuestRow, XpSource } from "@/domain/progress/progress-types.ts";
+import type { CommunityRow, JobState, ProgressEventInput, ProgressFeatures, ProgressSettings, QuestRow, XpSource } from "@/domain/progress/progress-types.ts";
 
 /** Persistance de la progression. Les réglages s'écrivent depuis le panneau ; le bot les lit et tient le reste. */
 export interface ProgressStore {
@@ -76,6 +76,18 @@ export interface ProgressStore {
 
   /** Retient l'argent que la quête communautaire de la semaine a fait entrer dans la réserve. */
   setCommunityMinted(guildId: string, week: string, minted: number): Promise<void>;
+
+  /** Le métier exercé par un membre et son niveau dans chacun de ceux qu'il a essayés. */
+  jobsOf(guildId: string, memberId: string): Promise<JobState>;
+
+  /** Choisit le métier exercé (la règle du délai est vérifiée par le service). */
+  chooseJob(guildId: string, memberId: string, jobId: string, at: Date): Promise<void>;
+
+  /**
+   * Enregistre le niveau et l'avancement d'un métier si le niveau stocké est encore `expectedLevel` (sinon `false` :
+   * une autre écriture est passée, rien n'est changé). Un niveau ne se paie donc qu'une fois.
+   */
+  saveJob(guildId: string, memberId: string, jobId: string, expectedLevel: number, level: number, progress: number): Promise<boolean>;
 
   /** `/me forget` : tout ce que la progression garde de ce membre sur ce serveur. */
   forget(guildId: string, memberId: string): Promise<void>;

@@ -42,9 +42,13 @@ export type XpSource = (typeof XP_SOURCES)[number];
 export type AutoXpSource = Extract<XpSource, "message" | "voice" | "reaction">;
 
 /** Réglages communs de la progression : annonces, quêtes, fuseau du serveur, plafond de création d'argent. */
-export type ProgressFeatures = Readonly<{ announceChannelId: string | null; questsEnabled: boolean; timezone: string; communityMintBp: number }>;
+export type ProgressFeatures = Readonly<{ announceChannelId: string | null; questsEnabled: boolean; timezone: string; communityMintBp: number; jobsEnabled: boolean; jobSwitchHours: number }>;
 
-export const DEFAULT_PROGRESS_FEATURES: ProgressFeatures = { announceChannelId: null, questsEnabled: false, timezone: "Europe/Paris", communityMintBp: 20 };
+export const DEFAULT_PROGRESS_FEATURES: ProgressFeatures = { announceChannelId: null, questsEnabled: false, timezone: "Europe/Paris", communityMintBp: 20, jobsEnabled: false, jobSwitchHours: 72 };
+
+/** Où en est un membre dans un métier, et le métier qu'il exerce. */
+export type JobProgress = Readonly<{ level: number; progress: number }>;
+export type JobState = Readonly<{ active: Readonly<{ jobId: string; chosenAt: Date }> | null; jobs: ReadonlyMap<string, JobProgress> }>;
 
 /** Une quête solo d'un membre pour une période. */
 export type QuestRow = Readonly<{ questId: string; goal: number; progress: number; doneAt: Date | null }>;

@@ -29,7 +29,7 @@ export const getProgressFeatures = (guildId: string): Promise<ProgressFeatures> 
  */
 export const setProgressFeatures = (
   guildId: string,
-  change: Readonly<{ announceChannelId?: string | null; questsEnabled?: boolean; timezone?: string; communityMintBp?: number }>,
+  change: Readonly<{ announceChannelId?: string | null; questsEnabled?: boolean; timezone?: string; communityMintBp?: number; jobsEnabled?: boolean; jobSwitchHours?: number }>,
 ): Promise<ProgressFeatures> =>
   callGuildFunction(
     "panel_set_progress_features",
@@ -40,6 +40,8 @@ export const setProgressFeatures = (
         ...(change.questsEnabled !== undefined ? { quests_enabled: change.questsEnabled } : {}),
         ...(change.timezone !== undefined ? { timezone: change.timezone } : {}),
         ...(change.communityMintBp !== undefined ? { community_mint_bp: change.communityMintBp } : {}),
+        ...(change.jobsEnabled !== undefined ? { jobs_enabled: change.jobsEnabled } : {}),
+        ...(change.jobSwitchHours !== undefined ? { job_switch_hours: change.jobSwitchHours } : {}),
       },
     },
     parseProgressFeatures,

@@ -1,7 +1,7 @@
 import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
+import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type JobState, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
 
 /** Stockage de développement et de test : perdu au redémarrage. Les réglages s'y posent directement (le panneau n'y est pas). */
 export class MemoryProgressStore implements ProgressStore {
@@ -21,6 +21,8 @@ export class MemoryProgressStore implements ProgressStore {
   readonly featureSettings = new Map<string, Partial<ProgressFeatures>>();
   readonly quests = new Map<string, QuestRow[]>();
   readonly community = new Map<string, CommunityRow>();
+  readonly jobLevels = new Map<string, Map<string, { level: number; progress: number }>>();
+  readonly jobChoices = new Map<string, { jobId: string; chosenAt: Date }>();
   readonly contributions = new Map<string, Map<string, number>>();
 
   async settings(guildId: string): Promise<ProgressSettings> {
@@ -205,7 +207,32 @@ export class MemoryProgressStore implements ProgressStore {
     }
   }
 
+  async jobsOf(guildId: string, memberId: string): Promise<JobState> {
+    return { active: this.jobChoices.get(`${guildId}:${memberId}`) ?? null, jobs: new Map(this.jobLevels.get(`${guildId}:${memberId}`) ?? []) };
+  }
+
+  async chooseJob(guildId: string, memberId: string, jobId: string, at: Date): Promise<void> {
+    this.jobChoices.set(`${guildId}:${memberId}`, { jobId, chosenAt: at });
+  }
+
+  async saveJob(guildId: string, memberId: string, jobId: string, expectedLevel: number, level: number, progress: number): Promise<boolean> {
+    const key = `${guildId}:${memberId}`;
+    const jobs = this.jobLevels.get(key) ?? new Map<string, { level: number; progress: number }>();
+
+    if ((jobs.get(jobId)?.level ?? 0) !== expectedLevel) {
+      return false;
+    }
+
+    jobs.set(jobId, { level, progress });
+    this.jobLevels.set(key, jobs);
+
+    return true;
+  }
+
   async forget(guildId: string, memberId: string): Promise<void> {
+    this.jobLevels.delete(`${guildId}:${memberId}`);
+    this.jobChoices.delete(`${guildId}:${memberId}`);
+
     for (const key of [...this.quests.keys()]) {
       if (key.startsWith(`${guildId}:${memberId}:`)) {
         this.quests.delete(key);
