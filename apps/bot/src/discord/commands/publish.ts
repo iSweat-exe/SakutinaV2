@@ -45,18 +45,27 @@ type PublishOptions = Readonly<{
   force?: boolean;
 }>;
 
+/** Type Discord d'une commande « point d'entrée » : créée par Discord à l'activation des Activités, jamais par nous. */
+const PRIMARY_ENTRY_POINT = 4;
+
+const isEntryPoint = (command: Json): boolean => typeof command === "object" && command !== null && (command as { type?: unknown }).type === PRIMARY_ENTRY_POINT;
+
 /**
  * Publie les slash commands pour tous les serveurs. Sans `force`, ne touche à rien quand Discord a déjà exactement les
  * mêmes commandes : un redémarrage ne coûte alors qu'une lecture. Une publication remplace toutes les commandes.
+ *
+ * Le point d'entrée de l'Activity (lanceur dans la manette) appartient à Discord : un remplacement en bloc qui l'omet
+ * est refusé. Il est donc lu à chaque fois (même avec `force`), laissé de côté pour la comparaison, et renvoyé tel quel.
  */
 export async function publishCommands({ rest, applicationId, legacyGuildId = null, force = false }: PublishOptions): Promise<PublishResult> {
   const body = commandPayload();
-  const current = force ? null : ((await rest.get(Routes.applicationCommands(applicationId))) as Json);
-  const upToDate = current !== null && covers(body, current);
+  const current = (await rest.get(Routes.applicationCommands(applicationId))) as Json[];
+  const entryPoints = current.filter(isEntryPoint);
+  const upToDate = !force && covers(body, current.filter((command) => !isEntryPoint(command)));
 
   if (!upToDate) {
-    await rest.put(Routes.applicationCommands(applicationId), { body });
-    logger.info("Global commands registered", { commands: body.map((command) => command.name) });
+    await rest.put(Routes.applicationCommands(applicationId), { body: [...body, ...entryPoints] });
+    logger.info("Global commands registered", { commands: body.map((command) => command.name), entryPoints: entryPoints.length });
   }
 
   let legacyRemoved = false;

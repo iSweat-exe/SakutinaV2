@@ -88,13 +88,34 @@ test("une commande modifiée, ajoutée ou retirée déclenche la publication", a
   expect((await publishCommands({ ...fakeRest(extraOnDiscord), applicationId: APP })).published).toBe(true);
 });
 
-test("`force` publie sans lire d'abord", async () => {
-  const { rest, calls, puts } = fakeRest(asDiscordSees());
+test("`force` publie même si Discord est à jour", async () => {
+  const { rest, puts } = fakeRest(asDiscordSees());
   const result = await publishCommands({ rest, applicationId: APP, force: true });
 
   expect(result.published).toBe(true);
   expect(puts).toHaveLength(1);
-  expect(calls).toEqual([]);
+});
+
+const ENTRY_POINT = { id: "ep1", application_id: APP, name: "launch", description: "Lancer", type: 4, handler: 2 };
+
+test("le point d'entrée de l'Activity ne compte pas pour la comparaison : à jour, rien n'est republié", async () => {
+  const { rest, puts } = fakeRest([...asDiscordSees(), ENTRY_POINT]);
+
+  expect(await publishCommands({ rest, applicationId: APP })).toMatchObject({ published: false });
+  expect(puts).toEqual([]);
+});
+
+test("une publication renvoie le point d'entrée tel quel : Discord refuse de le voir disparaître", async () => {
+  const changed = asDiscordSees();
+  changed[0] = { ...changed[0]!, description: "Ancienne description" };
+
+  for (const force of [false, true]) {
+    const { rest, puts } = fakeRest(force ? [...asDiscordSees(), ENTRY_POINT] : [...changed, ENTRY_POINT]);
+
+    await publishCommands({ rest, applicationId: APP, force });
+
+    expect(puts[0]!.body).toEqual([...commandPayload(), ENTRY_POINT]);
+  }
 });
 
 test("les anciennes commandes du serveur historique sont retirées une fois, pas à chaque démarrage", async () => {
