@@ -1,4 +1,4 @@
-import { HANGMAN_WORDS, Hangman, makeMathChallenge, makeRiddle, makeTypingChallenge, makeUnscrambleChallenge, type TextChallenge } from "@/domain/community/challenges.ts";
+import { HANGMAN_WORDS, Hangman, makeFlagChallenge, makeMathChallenge, makeQuiz, makeRiddle, makeSequenceChallenge, REACTION_EMOJIS, makeTypingChallenge, makeUnscrambleChallenge, type TextChallenge } from "@/domain/community/challenges.ts";
 import {
   EVENT_LIFETIME_MS,
   type EventKind,
@@ -21,6 +21,14 @@ export type ActiveEvent = Readonly<{
   question: string | null;
   /** Mot mélangé, devinette, course de frappe : les réponses acceptées (la première est celle qu'on affiche). */
   answers: readonly string[];
+  /** Drapeau, réaction : l'émoji affiché ou à poser. */
+  emoji: string | null;
+  /** Drapeau : l'image affichée dans l'annonce. */
+  image: string | null;
+  /** Quiz : les choix, la position de la bonne réponse et les membres qui ont déjà tenté leur chance (une tentative chacun). */
+  choices: readonly string[];
+  correct: number;
+  tried: Set<string>;
   /** Pendu : la partie. */
   hangman: Hangman | null;
   /** Ce que le gagnant reçoit, fixé au lancement : l'annonce et le paiement disent la même chose, même si le panneau change entre-temps. */
@@ -38,7 +46,9 @@ export function buildEvent(
   rewards: Readonly<{ money: number; xp: number }>,
   newId: () => string = () => crypto.randomUUID().slice(0, 8),
 ): ActiveEvent {
-  const math = kind === "math" ? makeMathChallenge(random) : null;
+  const math = kind === "math" ? makeMathChallenge(random) : kind === "sequence" ? makeSequenceChallenge(random) : null;
+  const flag = kind === "flag" ? makeFlagChallenge(random) : null;
+  const quiz = kind === "quiz" ? makeQuiz(random) : null;
   const text: TextChallenge | null =
     kind === "unscramble" ? makeUnscrambleChallenge(random) : kind === "riddle" ? makeRiddle(random) : kind === "typing" ? makeTypingChallenge(random) : null;
   const word = kind === "hangman" ? HANGMAN_WORDS[Math.floor(random() * HANGMAN_WORDS.length)]! : null;
@@ -52,8 +62,13 @@ export function buildEvent(
     startedAt: now,
     expiresAt: now + EVENT_LIFETIME_MS[kind],
     answer: math?.answer ?? null,
-    question: math?.question ?? text?.prompt ?? null,
-    answers: text?.answers ?? [],
+    question: math?.question ?? quiz?.question ?? text?.prompt ?? null,
+    answers: flag?.answers ?? text?.answers ?? [],
+    emoji: flag?.emoji ?? (kind === "react" ? REACTION_EMOJIS[Math.floor(random() * REACTION_EMOJIS.length)]! : null),
+    image: flag?.image ?? null,
+    choices: quiz?.choices ?? [],
+    correct: quiz?.correct ?? -1,
+    tried: new Set(),
     hangman: word ? new Hangman(word) : null,
     money: rewards.money,
     xp: rewards.xp,

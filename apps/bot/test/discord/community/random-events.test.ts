@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createEventRunner, handleEventMessage } from "@/discord/community/random-events.ts";
+import { createEventRunner, handleEventMessage, handleEventReaction } from "@/discord/community/random-events.ts";
 import { eventComponents } from "@/discord/components/events.ts";
 import { parseId } from "@/discord/components/custom-id.ts";
 import { formatCoins } from "@/discord/formatting.ts";
@@ -24,6 +24,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const sent: Sent[] = [];
   const edits: { id: string; payload: Sent }[] = [];
   const deletes: string[] = [];
+  const reacted: string[] = [];
   const channel = {
     id: CHANNEL,
     isSendable: () => true,
@@ -31,7 +32,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
     send: async (payload: Sent) => {
       sent.push(payload);
 
-      return { id: `message-${sent.length}` };
+      return { id: `message-${sent.length}`, react: async (emoji: string) => void reacted.push(emoji) };
     },
     messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }), delete: async (id: string) => void deletes.push(id) },
   };
@@ -71,7 +72,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const wallet = async (id: string) => (await setup.economyService.getAccount(GUILD, id)).wallet;
   const say = (content: string, authorId?: string, channelId?: string) => handleEventMessage(context, message(content, authorId, channelId));
 
-  return { ...setup, context, eventBoard: board, sent, edits, deletes, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
+  return { ...setup, context, eventBoard: board, sent, edits, deletes, reacted, client, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
 }
 
 /** Lance l'événement : un premier passage amorce le délai, un second (après 46 min) publie. */
@@ -218,8 +219,8 @@ test("défi de calcul : seule la bonne réponse dans le bon salon gagne, pièces
   expect(textOf(w.reply[0])).toContain("**24**");
   expect(await w.wallet(OTHER)).toBe(100);
   expect((await w.communityService.xp(GUILD, OTHER))?.xp).toBe(25);
-  expect(w.edits.at(-1)).toMatchObject({ id: "message-1" });
-  expect(textOf(w.edits.at(-1)!.payload)).toContain(text.closedTitle);
+  // L'annonce d'origine disparaît : seule la victoire reste dans le salon.
+  expect(w.deletes).toEqual(["message-1"]);
 
   // Plus rien à gagner ensuite.
   await w.say("24", ME);
@@ -256,7 +257,7 @@ test("pendu : chaque proposition met le message à jour, le mot entier ou la der
   expect(w.eventBoard.current(GUILD)).toBeNull();
 });
 
-test("pendu perdu : le mot est révélé, personne ne gagne", async () => {
+test("pendu perdu : le message est supprimé, personne ne gagne", async () => {
   const w = world(["hangman"]);
   await launch(w);
   const word = HANGMAN_WORDS[0]!;
@@ -266,8 +267,7 @@ test("pendu perdu : le mot est révélé, personne ne gagne", async () => {
     await w.say(letter);
   }
 
-  expect(textOf(w.edits.at(-1)!.payload)).toContain(text.lostTitle);
-  expect(textOf(w.edits.at(-1)!.payload)).toContain(word);
+  expect(w.deletes).toEqual(["message-1"]);
   expect(w.reply).toHaveLength(0);
   expect(w.eventBoard.current(GUILD)).toBeNull();
   expect(await w.wallet(OTHER)).toBe(0);
@@ -305,6 +305,69 @@ test("mot mélangé, devinette, course de frappe : la bonne réponse (sans accen
     expect(textOf(w.reply[0])).toContain(text.wonTitle);
     expect(w.eventBoard.current(GUILD)).toBeNull();
   }
+});
+
+test("drapeau : le nom du pays gagne, sans accent ni majuscule", async () => {
+  const w = world(["flag"]);
+  await launch(w);
+
+  expect(w.eventBoard.current(GUILD)!.image).toBe("https://flagcdn.com/w640/fr.png");
+  await w.say("allemagne");
+  expect(w.reply).toHaveLength(0);
+  await w.say("FRANCE");
+  expect(w.reply).toHaveLength(1);
+  expect(w.deletes).toEqual(["message-1"]);
+});
+
+test("complète la suite : le nombre suivant gagne", async () => {
+  const w = world(["sequence"]);
+  await launch(w);
+
+  // Tirage fixé à 0 : 1, 3, 5, 7, 9, ? → 11.
+  expect(textOf(w.sent[0])).toContain("1, 3, 5, 7, 9");
+  await w.say("12");
+  await w.say("11");
+  expect(w.reply).toHaveLength(1);
+});
+
+test("quiz : une tentative par membre, la bonne réponse désigne le gagnant", async () => {
+  const w = world(["quiz"]);
+  await launch(w);
+  const buttons = buttonsOf(w.sent[0]!);
+  expect(buttons).toHaveLength(4);
+
+  const press = async (who: string, index: number) => {
+    const interaction = buttonInteraction({ as: user(who, `Membre ${who}`) });
+    await eventComponents.handle(interaction.fake, w.context, parseId(buttons[index]!.custom_id!)!, { role: "member" });
+
+    return interaction.calls;
+  };
+  const event = w.eventBoard.current(GUILD)!;
+  const wrong = (event.correct + 1) % 4;
+
+  expect(textOf((await press(OTHER, wrong)).replies[0])).toContain(text.quizWrong);
+  expect(textOf((await press(OTHER, event.correct)).replies[0])).toContain(text.quizAlready);
+  expect(w.eventBoard.current(GUILD)).not.toBeNull();
+
+  const win = await press(ME, event.correct);
+  expect(win.updates).toHaveLength(1);
+  expect(w.eventBoard.current(GUILD)).toBeNull();
+  expect(await w.wallet(ME)).toBe(100);
+});
+
+test("premier à réagir : le bot pose l'émoji, la première réaction gagne", async () => {
+  const w = world(["react"]);
+  await launch(w);
+  const event = w.eventBoard.current(GUILD)!;
+  const reaction = (emoji: string) => ({ message: { id: event.messageId, guildId: GUILD, client: w.client }, emoji: { name: emoji } }) as never;
+
+  await handleEventReaction(w.context, reaction("💀"), { id: OTHER, bot: false } as never);
+  expect(w.eventBoard.current(GUILD)).not.toBeNull();
+
+  await handleEventReaction(w.context, reaction(event.emoji!), { id: OTHER, bot: false } as never);
+  expect(w.eventBoard.current(GUILD)).toBeNull();
+  expect(await w.wallet(OTHER)).toBe(100);
+  expect(w.reacted).toEqual([event.emoji!]);
 });
 
 test("un mini-jeu que personne ne gagne est aussi supprimé", async () => {

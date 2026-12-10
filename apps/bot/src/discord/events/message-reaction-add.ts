@@ -1,16 +1,23 @@
 import { Events } from "discord.js";
 
+import { handleEventReaction } from "@/discord/community/random-events.ts";
 import { enforceSuggestionVote } from "@/discord/community/suggestion-votes.ts";
+import { logger } from "@/shared/logger.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
 export const messageReactionAdd = defineEvent({
   name: Events.MessageReactionAdd,
-  async execute({ activityTracker, communityService, phaethonTracker }, reaction, user) {
+  async execute(context, reaction, user) {
+    const { activityTracker, communityService, phaethonTracker } = context;
     const guildId = reaction.message.guildId;
 
     if (user.bot || !guildId) {
       return;
     }
+
+    await handleEventReaction(context, reaction, user).catch((error: unknown) =>
+      logger.warn("Random event reaction failed", { error: error instanceof Error ? error.message : String(error) }),
+    );
 
     const at = new Date();
     activityTracker.recordReactionGiven(guildId, user.id, at);

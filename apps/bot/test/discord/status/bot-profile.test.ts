@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Client } from "discord.js";
 
-import { BIO_LIMIT, bioWithVersion, syncBotBio, versionLine } from "@/discord/status/bot-profile.ts";
+import { BIO_LIMIT, bioWithVersion, keepBotBioInSync, syncBotBio, versionLine } from "@/discord/status/bot-profile.ts";
 
 test("la ligne de version : numéro seul, ou avec les 7 premiers caractères du commit", () => {
   expect(versionLine("0.1.0")).toBe("Version 0.1.0");
@@ -67,4 +67,32 @@ test("un refus de Discord est journalisé sans faire échouer le démarrage", as
   const { client } = fakeClient("Un bot.", true);
 
   expect(await syncBotBio(client, "0.1.0", null)).toBe(false);
+});
+
+test("un refus passager de Discord : la bio est réessayée plus tard jusqu'à réussir", async () => {
+  const edits: { description: string }[] = [];
+  let failures = 2;
+  const application = {
+    description: "Un bot.",
+    edit: async (options: { description: string }) => {
+      if (failures-- > 0) throw new Error("rate limited");
+      edits.push(options);
+    },
+  };
+  const client = { application: { fetch: async () => application } } as unknown as Client<true>;
+  const waits: number[] = [];
+
+  expect(await keepBotBioInSync(client, "0.1.0", null, async (ms) => void waits.push(ms), [10, 20, 30])).toBe("updated");
+  expect(waits).toEqual([10, 20]);
+  expect(edits).toEqual([{ description: "Un bot.\n\nVersion 0.1.0" }]);
+});
+
+test("la bio déjà à jour n'est pas réécrite, un refus définitif s'arrête après les essais prévus", async () => {
+  const current = fakeClient("Un bot.\n\nVersion 0.1.0");
+  expect(await keepBotBioInSync(current.client, "0.1.0", null, async () => {}, [1])).toBe("current");
+
+  const broken = fakeClient("Un bot.", true);
+  const waits: number[] = [];
+  expect(await keepBotBioInSync(broken.client, "0.1.0", null, async (ms) => void waits.push(ms), [1, 2])).toBe("failed");
+  expect(waits).toEqual([1, 2]);
 });

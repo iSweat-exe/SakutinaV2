@@ -116,7 +116,7 @@ test("gains : la pluie d'argent ne donne pas d'XP, celle d'XP pas d'argent, les 
   expect(rewardsOf("unscramble", settings)).toEqual({ money: 100, xp: 25 });
   expect(rewardsOf("typing", settings)).toEqual({ money: 100, xp: 25 });
   expect(rewardsOf("riddle", settings)).toEqual({ money: 100, xp: 50 });
-  expect(EVENT_KINDS).toHaveLength(7);
+  expect(EVENT_KINDS).toHaveLength(11);
   expect(DEFAULT_EVENT_SETTINGS.enabled).toBe(false);
 });
 

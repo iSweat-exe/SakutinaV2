@@ -141,7 +141,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (33)
+## Migrations (34)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -180,6 +180,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0031_random_events.sql` | Événements aléatoires du bot (pluie de pièces, pluie d'XP, défi de calcul, pendu) et points d'expérience. |
 | `0032_nasdaq.sql` | Action Nasdaq : une entreprise du marché dont le cours est lu sur la bourse (l'ETF QQQ, qui suit le Nasdaq-100), pas |
 | `0033_event_minigames.sql` | Événements aléatoires : trois mini-jeux de plus (mot mélangé, devinette, course de frappe). Les genres autorisés |
+| `0034_event_minigames_2.sql` | Événements aléatoires : quatre mini-jeux de plus (devine le drapeau, premier à réagir, quiz à boutons, complète la |
 
 ## Tables (58)
 

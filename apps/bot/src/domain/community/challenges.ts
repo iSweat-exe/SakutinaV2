@@ -225,3 +225,117 @@ export function makeTypingChallenge(random: () => number): TextChallenge {
 
   return { prompt: phrase, answers: [phrase] };
 }
+
+
+/** Un drapeau à reconnaître : le code ISO du pays (le drapeau en émoji s'en déduit) et les noms acceptés, le premier étant affiché. */
+export type FlagChallenge = Readonly<{ emoji: string; /** Image du drapeau (PNG, 640 px de large). */ image: string; answers: readonly string[] }>;
+
+const COUNTRIES: readonly (readonly [string, ...string[]])[] = [
+  ["FR", "France"], ["DE", "Allemagne"], ["IT", "Italie"], ["ES", "Espagne"], ["PT", "Portugal"], ["BE", "Belgique"],
+  ["CH", "Suisse"], ["NL", "Pays-Bas", "Hollande"], ["GB", "Royaume-Uni", "Angleterre", "UK"], ["IE", "Irlande"],
+  ["SE", "Suède"], ["NO", "Norvège"], ["FI", "Finlande"], ["DK", "Danemark"], ["PL", "Pologne"], ["GR", "Grèce"],
+  ["TR", "Turquie"], ["RU", "Russie"], ["UA", "Ukraine"], ["US", "États-Unis", "USA"], ["CA", "Canada"],
+  ["MX", "Mexique"], ["BR", "Brésil"], ["AR", "Argentine"], ["CL", "Chili"], ["CO", "Colombie"], ["PE", "Pérou"],
+  ["CU", "Cuba"], ["JP", "Japon"], ["CN", "Chine"], ["KR", "Corée du Sud", "Corée"], ["IN", "Inde"],
+  ["TH", "Thaïlande"], ["VN", "Vietnam"], ["ID", "Indonésie"], ["AU", "Australie"], ["NZ", "Nouvelle-Zélande"],
+  ["EG", "Égypte"], ["MA", "Maroc"], ["DZ", "Algérie"], ["TN", "Tunisie"], ["SN", "Sénégal"], ["ZA", "Afrique du Sud"],
+  ["NG", "Nigeria"], ["SA", "Arabie saoudite"], ["IL", "Israël"], ["IS", "Islande"], ["AT", "Autriche"],
+  ["CZ", "Tchéquie", "République tchèque"], ["HU", "Hongrie"], ["RO", "Roumanie"],
+];
+
+/** L'émoji drapeau d'un code pays (deux indicateurs régionaux). */
+export function flagEmoji(code: string): string {
+  return [...code.toUpperCase()].map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65)).join("");
+}
+
+export function makeFlagChallenge(random: () => number): FlagChallenge {
+  const [code, ...names] = COUNTRIES[Math.floor(random() * COUNTRIES.length)]!;
+
+  return { emoji: flagEmoji(code), image: `https://flagcdn.com/w640/${code.toLowerCase()}.png`, answers: names };
+}
+
+/** Une suite de nombres dont il faut donner le terme suivant. */
+export function makeSequenceChallenge(random: () => number): MathChallenge {
+  const kind = Math.floor(random() * 5);
+  const terms: number[] = [];
+
+  if (kind === 0) {
+    const start = between(random, 1, 30);
+    const step = between(random, 2, 9);
+
+    for (let i = 0; i < 6; i += 1) terms.push(start + step * i);
+  } else if (kind === 1) {
+    const start = between(random, 1, 5);
+    const ratio = between(random, 2, 3);
+
+    for (let i = 0; i < 6; i += 1) terms.push(start * ratio ** i);
+  } else if (kind === 2) {
+    const offset = between(random, 1, 5);
+
+    for (let i = 0; i < 6; i += 1) terms.push((i + offset) ** 2);
+  } else if (kind === 3) {
+    terms.push(between(random, 1, 4), between(random, 1, 4));
+
+    for (let i = 2; i < 6; i += 1) terms.push(terms[i - 1]! + terms[i - 2]!);
+  } else {
+    // Deux pas qui alternent : +a, +b, +a, +b…
+    const a = between(random, 2, 6);
+    const b = between(random, 7, 12);
+    let value = between(random, 1, 20);
+
+    terms.push(value);
+
+    for (let i = 1; i < 6; i += 1) {
+      value += i % 2 === 1 ? a : b;
+      terms.push(value);
+    }
+  }
+
+  const answer = terms.pop()!;
+
+  return { question: `${terms.join(", ")}, ?`, answer };
+}
+
+/** Une question à quatre choix, une seule bonne réponse. */
+export type QuizQuestion = Readonly<{ question: string; right: string; wrong: readonly [string, string, string] }>;
+
+export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
+  { question: "Quelle est la capitale de l'Australie ?", right: "Canberra", wrong: ["Sydney", "Melbourne", "Perth"] },
+  { question: "Combien de joueurs y a-t-il dans une équipe de football sur le terrain ?", right: "11", wrong: ["9", "10", "12"] },
+  { question: "Quelle planète est la plus proche du Soleil ?", right: "Mercure", wrong: ["Vénus", "Mars", "Jupiter"] },
+  { question: "Qui a peint la Joconde ?", right: "Léonard de Vinci", wrong: ["Michel-Ange", "Raphaël", "Botticelli"] },
+  { question: "Quel est le plus grand océan du monde ?", right: "Pacifique", wrong: ["Atlantique", "Indien", "Arctique"] },
+  { question: "Combien y a-t-il de côtés dans un hexagone ?", right: "6", wrong: ["5", "7", "8"] },
+  { question: "Quel est le symbole chimique de l'or ?", right: "Au", wrong: ["Or", "Ag", "Go"] },
+  { question: "En quelle année l'homme a-t-il marché sur la Lune pour la première fois ?", right: "1969", wrong: ["1959", "1972", "1965"] },
+  { question: "Quel animal est le plus rapide sur terre ?", right: "Le guépard", wrong: ["Le lion", "L'antilope", "Le cheval"] },
+  { question: "Quelle est la plus grande planète du système solaire ?", right: "Jupiter", wrong: ["Saturne", "Neptune", "Uranus"] },
+  { question: "Combien de cordes a une guitare classique ?", right: "6", wrong: ["4", "5", "7"] },
+  { question: "Quel pays a la forme d'une botte ?", right: "L'Italie", wrong: ["L'Espagne", "La Grèce", "Le Portugal"] },
+  { question: "Quel est l'élément chimique de symbole O ?", right: "L'oxygène", wrong: ["L'or", "L'osmium", "L'ozone"] },
+  { question: "Dans quelle ville se trouve la tour Eiffel ?", right: "Paris", wrong: ["Lyon", "Marseille", "Lille"] },
+  { question: "Quel est le plus long fleuve de France ?", right: "La Loire", wrong: ["La Seine", "Le Rhône", "La Garonne"] },
+  { question: "Combien de minutes dans une journée ?", right: "1 440", wrong: ["1 240", "1 600", "1 140"] },
+  { question: "Quelle couleur obtient-on en mélangeant du bleu et du jaune ?", right: "Vert", wrong: ["Orange", "Violet", "Marron"] },
+  { question: "Quel est le plus petit nombre premier ?", right: "2", wrong: ["0", "1", "3"] },
+  { question: "Qui a écrit « Les Misérables » ?", right: "Victor Hugo", wrong: ["Émile Zola", "Alexandre Dumas", "Molière"] },
+  { question: "Quel est le plus grand mammifère du monde ?", right: "La baleine bleue", wrong: ["L'éléphant", "Le requin-baleine", "La girafe"] },
+];
+
+export type QuizRound = Readonly<{ question: string; choices: readonly string[]; correct: number }>;
+
+/** Une question avec ses quatre choix dans un ordre tiré au hasard ; `correct` est la position de la bonne réponse. */
+export function makeQuiz(random: () => number): QuizRound {
+  const quiz = QUIZ_QUESTIONS[Math.floor(random() * QUIZ_QUESTIONS.length)]!;
+  const choices = [quiz.right, ...quiz.wrong];
+
+  for (let i = choices.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j]!, choices[i]!];
+  }
+
+  return { question: quiz.question, choices, correct: choices.indexOf(quiz.right) };
+}
+
+/** Les émojis de « premier à réagir ». */
+export const REACTION_EMOJIS: readonly string[] = ["🎉", "🔥", "⭐", "🍀", "⚡", "🎯", "🦄", "🍕", "🚀", "💎"];

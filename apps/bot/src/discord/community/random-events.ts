@@ -1,4 +1,4 @@
-import type { Client, Message } from "discord.js";
+import type { Client, Message, MessageReaction, PartialMessageReaction, PartialUser, User } from "discord.js";
 
 import { encodeId } from "@/discord/components/custom-id.ts";
 import { formatCoins } from "@/discord/formatting.ts";
@@ -57,6 +57,23 @@ export function announcementPanel(event: ActiveEvent, currency: string): Panel {
       return createPanel({ category: "community", title: text.riddleTitle, description: text.riddle(event.question ?? "", reward) });
     case "typing":
       return createPanel({ category: "community", title: text.typingTitle, description: text.typing(event.question ?? "", reward) });
+    case "flag":
+      return createPanel({ category: "community", title: text.flagTitle, description: text.flag(reward), ...(event.image ? { images: [{ url: event.image, description: text.flagAlt }] } : {}) });
+    case "react":
+      return createPanel({ category: "community", title: text.reactTitle, description: text.react(event.emoji ?? "", reward) });
+    case "sequence":
+      return createPanel({ category: "community", title: text.sequenceTitle, description: text.sequence(event.question ?? "", reward) });
+    case "quiz":
+      return createPanel({
+        category: "community",
+        title: text.quizTitle,
+        description: text.quiz(event.question ?? "", reward),
+        rows: [
+          buttonRow(
+            ...event.choices.map((choice, index) => button({ id: encodeId(EVENT_NAMESPACE, "pick", EVENT_OWNER, event.id, index), label: choice, intent: "neutral" })),
+          ),
+        ],
+      });
   }
 }
 
@@ -176,6 +193,11 @@ export function createEventRunner({ client, communityService, guildService, boar
         const { currencyName } = await guildService.settings(guildId);
         const message = await post(channel, announcementPanel(event, currencyName));
 
+        if (event.kind === "react" && event.emoji) {
+          // Le bot pose lui-même l'émoji : il n'y a plus qu'à cliquer dessus.
+          await message.react(event.emoji).catch((error: unknown) => logger.warn("Could not add the event reaction", { guildId, error: error instanceof Error ? error.message : String(error) }));
+        }
+
         board.open({ ...event, messageId: message.id }, events);
       } catch (error) {
         board.postpone(guildId, now(), { intervalMinutes: 60 });
@@ -197,7 +219,7 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
     return;
   }
 
-  if (event.kind === "math") {
+  if (event.kind === "math" || event.kind === "sequence") {
     if (parseAnswer(message.content) !== event.answer || !board.close(event.guildId, event.id)) {
       return;
     }
@@ -207,7 +229,7 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
     return;
   }
 
-  if (event.kind === "unscramble" || event.kind === "riddle" || event.kind === "typing") {
+  if (event.kind === "unscramble" || event.kind === "riddle" || event.kind === "typing" || event.kind === "flag") {
     if (!matchesAnswer(message.content, event.answers) || !board.close(event.guildId, event.id)) {
       return;
     }
@@ -241,7 +263,7 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
 
   if (guess.kind === "lost") {
     if (board.close(event.guildId, event.id)) {
-      await editEvent(message.client, event, closedPanel(text.lostTitle, text.lost(game.word), "warning"));
+      await deleteEvent(message.client, event);
     }
 
     return;
@@ -251,10 +273,35 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
   await editEvent(message.client, event, hangmanPanel(event, describeReward(event.money, event.xp, currencyName)));
 }
 
-/** Gagnant d'un défi : le gain est versé, le message d'origine est clos et la victoire est annoncée en réponse au message gagnant. */
+/** Gagnant d'un défi : le gain est versé, le message d'origine est supprimé (seule la victoire reste dans le salon) et la victoire est annoncée en réponse au message gagnant. */
 async function conclude(context: HandlerContext, message: Message<true>, event: ActiveEvent, detail: (winner: string, gained: string) => string): Promise<void> {
   const panel = await settleWinner(context, event, message.author.id, detail);
 
-  await editEvent(message.client, event, closedPanel(text.closedTitle, text.closed));
+  await deleteEvent(message.client, event);
   await replyTo(message, panel).catch((error: unknown) => logger.warn("Could not announce the event winner", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
+}
+
+/**
+ * Une réaction sur le message de l'événement « premier à réagir » : la première avec le bon émoji gagne, le message
+ * devient l'annonce de la victoire.
+ */
+export async function handleEventReaction(
+  context: HandlerContext,
+  reaction: MessageReaction | PartialMessageReaction,
+  user: User | PartialUser,
+): Promise<void> {
+  const guildId = reaction.message.guildId;
+  const event = guildId ? context.eventBoard.current(guildId) : null;
+
+  if (!event || event.kind !== "react" || user.bot || reaction.message.id !== event.messageId || reaction.emoji.name !== event.emoji) {
+    return;
+  }
+
+  if (!context.eventBoard.close(event.guildId, event.id)) {
+    return;
+  }
+
+  const panel = await settleWinner(context, event, user.id, text.won);
+
+  await editEvent(reaction.message.client, event, panel);
 }

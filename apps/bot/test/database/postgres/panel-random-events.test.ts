@@ -54,7 +54,7 @@ test("sans réglage : coupé, valeurs par défaut, salons du serveur et membres 
   const events = await call("panel_random_events", "g");
 
   expect(events).toMatchObject({ enabled: false, channel_id: null, interval_minutes: 60, money_reward: 100, xp_reward: 50, xp_members: 1 });
-  expect(events.kinds).toEqual(["hangman", "math", "money_drop", "riddle", "typing", "unscramble", "xp_drop"]);
+  expect(events.kinds).toEqual(["flag", "hangman", "math", "money_drop", "quiz", "react", "riddle", "sequence", "typing", "unscramble", "xp_drop"]);
   expect((events.text_channels as Json[]).map((channel) => channel.id)).toEqual(["t1", "t2"]);
 });
 

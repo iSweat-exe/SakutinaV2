@@ -32,7 +32,7 @@ import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
 import { createBotStatus } from "@/discord/status/bot-status.ts";
-import { syncBotBio } from "@/discord/status/bot-profile.ts";
+import { keepBotBioInSync } from "@/discord/status/bot-profile.ts";
 import packageJson from "../../package.json" with { type: "json" };
 import { publishCommands } from "@/discord/commands/publish.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -202,7 +202,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const botStatus = createBotStatus();
   client.once(Events.ClientReady, (ready) => botStatus.start(ready));
   // La bio du bot (« À propos de moi ») se termine par son numéro de version, mis à jour à chaque nouvelle version.
-  client.once(Events.ClientReady, (ready) => void syncBotBio(ready, packageJson.version, config.gitCommit));
+  client.once(Events.ClientReady, (ready) => void keepBotBioInSync(ready, packageJson.version, config.gitCommit));
   // Les commandes sont publiées seules quand elles ont changé : un déploiement n'attend plus un `commands:register` manuel.
   // Un échec (limite de Discord, réseau) est seulement journalisé : le bot reste utilisable avec les commandes déjà publiées.
   if (config.registerCommandsOnStart) {
