@@ -14,6 +14,24 @@ describe("messages du client", () => {
     expect(parseClientMessage("null")).toBeNull();
   });
 
+  test("vote, retour et réaction : seuls les jeux et les emojis connus passent", () => {
+    expect(parseClientMessage('{"type":"vote","game":"blackjack"}')).toEqual({ type: "vote", game: "blackjack" });
+    expect(parseClientMessage('{"type":"vote","game":"poker"}')).toBeNull();
+    expect(parseClientMessage('{"type":"unvote"}')).toEqual({ type: "unvote" });
+    expect(parseClientMessage('{"type":"enter"}')).toEqual({ type: "enter" });
+    expect(parseClientMessage('{"type":"back"}')).toEqual({ type: "back" });
+    expect(parseClientMessage('{"type":"react","emoji":"🔥"}')).toEqual({ type: "react", emoji: "🔥" });
+    expect(parseClientMessage('{"type":"react","emoji":"<script>"}')).toBeNull();
+  });
+
+  test("la grille de roulette : un objet de nombres, rien d'autre", () => {
+    expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":20,"n5":10}}')).toEqual({ type: "roulette_ready", bets: { red: 20, n5: 10 } });
+    expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":"20"}}')).toBeNull();
+    expect(parseClientMessage('{"type":"roulette_ready","bets":[1]}')).toBeNull();
+    expect(parseClientMessage('{"type":"roulette_ready"}')).toBeNull();
+    expect(parseClientMessage('{"type":"vote","game":"roulette"}')).toEqual({ type: "vote", game: "roulette" });
+  });
+
   test("un champ en trop ne passe pas dans le message", () => {
     expect(parseClientMessage('{"type":"stand","memberId":"autre"}')).toEqual({ type: "stand" });
   });

@@ -13,6 +13,8 @@
       "version": "0.1.0",
       "dependencies": {
         "@discord/embedded-app-sdk": "^2.0.0",
+        "@fontsource-variable/nunito": "^5.3.1",
+        "@fontsource/lilita-one": "^5.3.1",
         "@sakutina/activity-protocol": "workspace:*",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
@@ -27,7 +29,7 @@
     },
     "apps/bot": {
       "name": "@sakutina/bot",
-      "version": "0.13.1",
+      "version": "0.15.0",
       "dependencies": {
         "@sakutina/activity-protocol": "workspace:*",
         "@sakutina/config": "workspace:*",
@@ -259,6 +261,10 @@
     "@floating-ui/react-dom": ["@floating-ui/react-dom@2.1.9", "", { "dependencies": { "@floating-ui/dom": "^1.8.0" }, "peerDependencies": { "react": ">=16.8.0", "react-dom": ">=16.8.0" } }, "sha512-JDjEFGCpImxDCA7JJKviA0M9+RtmJdj0m/NVU5IMgBK+AmZouAQQ7/+2GLH0GXXY0YMw9oXPB8hKdbPYg5QLYg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
+
+    "@fontsource-variable/nunito": ["@fontsource-variable/nunito@5.3.1", "", {}, "sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ=="],
+
+    "@fontsource/lilita-one": ["@fontsource/lilita-one@5.3.1", "", {}, "sha512-L/RE6BZiqJt75wu6A4a2Np1FONioWxEONPS1n67PuhusLZb5RnHZww9rog+IlVC4WLDmlMp6PZBKvcoPgrpuVA=="],
 
     "@getpapillon/papicons": ["@getpapillon/papicons@0.2.3", "", { "dependencies": { "react-native-svg": "^15.12.0" }, "peerDependencies": { "react": "*", "react-native": "*" }, "optionalPeers": ["react-native"] }, "sha512-iu7zuaZsbVykOLY9QgnJyY4FYKWyTh9C0YkNhtHvA3ce9tZjXqc1MELBd6T/xmbxSiDpJFvcfaGZMtkBmz0zfQ=="],
 

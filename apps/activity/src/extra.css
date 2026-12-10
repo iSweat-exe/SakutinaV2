@@ -1,0 +1,17 @@
+html, body, #root { margin: 0; height: 100%; background: #120a2b; overflow: hidden; }
+.stage-wrap { position: fixed; inset: 0; background: #120a2b; }
+.stage { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; }
+.stage .g { width: 100%; height: 100%; }
+.g button:focus-visible, .g a:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.g .btn { font-family: 'Lilita One', 'Nunito', sans-serif; }
+/* One-shot variants of the looping scenes of the design: they play once, in the table. */
+.lvl-ov { position: absolute; inset: 0; z-index: 66; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(44, 91, 224, .88), rgba(26, 26, 106, .9) 70%); animation: fadeout .5s 3s forwards; }
+.lvl-ov .rg, .lvl-ov .lv, .lvl-ov .rew { animation-iteration-count: 1; animation-fill-mode: both; }
+.lvl-ov .lv { top: 230px; }
+.lvl-ov .rg { top: 300px; }
+.lvl-ov .rew { top: 330px; }
+.broke-ov .sad, .broke-ov .tear { animation-iteration-count: infinite; }
+.stroke { -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); }
+.ptr { cursor: pointer; }
+/* The bar sits in a column shorter than its children: without this it is squashed to a line. */
+.tbar { flex: none; }

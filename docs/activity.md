@@ -18,10 +18,40 @@ partagées (blackjack d'abord), avec les pièces du bot.
 
 ## Règles de confiance
 
-- Le client envoie des **intentions** (`ClientMessage` : s'asseoir, miser, tirer, rester, doubler). Le serveur décide.
+- Le client envoie des **intentions** (`ClientMessage` : voter, s'asseoir, miser, tirer, rester, doubler, réagir). Le serveur décide.
 - Le serveur ne donne jamais le jeu restant ni la carte cachée du croupier (`tables/table-view.ts`, testé).
 - Les jeux ont les mêmes tirages et limites que le bot (`assertPlayable`, `WORST_NET`) : aucun avantage côté web.
 - Le Client Secret Discord n'existe que dans l'environnement du serveur (Render), jamais dans le navigateur.
+
+## Écrans (design « Sakutina - Activity Discord »)
+
+Le design fait 1280×720 ; `Stage.tsx` le met à l'échelle de la fenêtre. Les feuilles de style du design sont reprises telles quelles
+(`game.css`, une règle par ligne) ; `extra.css` ne contient que ce que l'intégration ajoute.
+
+| Écran | Fichier | Donnée |
+| --- | --- | --- |
+| Salon (vote) | `Home.tsx` | `HallView` : membres du salon vocal, votes, majorité (`Hall`, `tables/hall.ts`) |
+| Lobby (compte à rebours) | `Lobby.tsx` | `HallView.launchInMs`, places = membres dans l'ordre d'arrivée |
+| Table de blackjack | `Table.tsx` | `TableView` ; la révélation du croupier est rejouée côté interface |
+| Fin de manche et classement | `Results.tsx` | `TableView.ranking` (gains cumulés par table, en mémoire) |
+| Ma tenue | `Profile.tsx`, `cosmetics.ts` | niveau du bot ; choix gardé dans le navigateur |
+
+Le salon vote à la majorité stricte des membres connectés ; une fois atteinte, le compte à rebours (`launchMs`, 6,5 s dont la bannière
+« On y va ») part pour tout le monde et retombe au vote si la majorité se perd. Les réactions emoji (`react`) sont relayées à tout le salon,
+au plus une toutes les 400 ms par membre. Le niveau vient de `member_xp` (`progressOf`) via `TableBank.progress`.
+
+Roulette à plusieurs (écran 8) : `tables/roulette-game.ts` (phases `bet` 20 s → `spin` → `result`, tirage `secureRandom`), règles dans
+`domain/casino/roulette-table.ts` (cases `n0..n36`, `red`, `black`, `odd`, `even`, `low`, `high`, `d1..d3`, `c1..c3`). Un membre envoie son
+bulletin (`roulette_ready {bets}`), la **mise totale** est débitée d'un coup (couverte par `WORST_NET.roulette`) ; le tirage part quand tous
+les participants sont prêts ou à l'échéance. `roulette_unready`, `back` ou la déconnexion pendant les mises remboursent ; un abandon aussi.
+Les messages WebSocket sont limités à 2 KiB. Clés d'idempotence `rlt:<manche>:<membre>:bet|out|refund`.
+
+Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
+acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les sons, et le
+gain d'XP en jouant (le niveau affiché est celui de `/me xp`).
+
+Développement sans Discord : `bun run --cwd apps/activity dev` puis ouvrir `/?devToken=<jeton>&devUser=<id>&devName=<nom>` (option
+absente de la version de production). Le jeton se fabrique avec `issueToken` (`tables/session-token.ts`) et le secret du serveur local.
 
 ## Déroulement d'une manche
 
@@ -57,5 +87,5 @@ Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|
 ## Limites connues
 
 - Pas de limitation de débit sur `/api/activity/token` ni sur les messages WebSocket (au plus 1 Kio par message).
-- Une seule table de blackjack par salon vocal, 5 places ; pas de division, d'assurance ni de reddition.
+- Une seule table de blackjack par salon vocal, 4 places ; pas de division, d'assurance ni de reddition.
 - L'état des tables est en mémoire : un redémarrage du bot interrompt les manches (mises rendues à l'arrêt propre).

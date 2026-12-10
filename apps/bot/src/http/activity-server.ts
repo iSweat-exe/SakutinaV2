@@ -9,7 +9,7 @@ import type { ServerMessage } from "@sakutina/activity-protocol";
 const DISCORD_API = "https://discord.com/api";
 const SNOWFLAKE = /^\d{17,20}$/;
 /** A client message is a few bytes of intent; anything larger is not one. */
-const MAX_MESSAGE_BYTES = 1_024;
+const MAX_MESSAGE_BYTES = 2_048;
 
 export type SocketData = { claims: SessionClaims; client?: Client };
 

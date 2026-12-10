@@ -54,7 +54,7 @@ const c = (rank: Card["rank"]): Card => ({ rank, suit: "♠" });
 /** Stacked deck: players a then b (two passes), the dealer's two cards, then filler 2s. */
 const stacked = (...ranks: Card["rank"][]): Card[] => [...ranks.map(c), ...Array.from({ length: 30 }, () => c("2"))];
 
-const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })() };
+const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })(), reactionGapMs: 0, launchMs: 30 };
 
 function player(room: TableRoom, id: string) {
   const messages: ServerMessage[] = [];
@@ -244,5 +244,181 @@ describe("une table partagée", () => {
     await registry.room("g", "ch2").disconnect("nobody");
 
     expect(registry.size).toBe(0);
+  });
+
+  describe("salon", () => {
+    const hallOf = (messages: ServerMessage[]) => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
+
+    test("la majorité lance le compte à rebours, puis la table s'ouvre", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100, c: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+      const c = player(room, "c");
+
+      await Promise.all([a.connected, b.connected, c.connected]);
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", need: 2 });
+
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages).phase).toBe("voting");
+
+      await room.handle("b", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "launching", game: "blackjack" });
+
+      await until(() => hallOf(a.messages).phase === "open");
+    });
+
+    test("perdre la majorité pendant le compte à rebours ramène au vote", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, { ...options, launchMs: 10_000 });
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      await room.handle("b", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages).phase).toBe("launching");
+
+      await room.handle("b", { type: "unvote" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", launchInMs: null });
+      await room.abort();
+    });
+
+    test("les réactions sont diffusées à tous, et rien d'autre que les emojis connus", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "react", emoji: "🔥" });
+      expect(b.messages.filter((m) => m.type === "react")).toEqual([{ type: "react", memberId: "a", emoji: "🔥" }]);
+    });
+
+    test("le classement cumule les gains de la soirée", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "sit" });
+      await room.handle("b", { type: "sit" });
+      await room.handle("a", { type: "bet", amount: 20 });
+      await room.handle("b", { type: "bet", amount: 20 });
+      await room.handle("a", { type: "stand" });
+      await room.handle("b", { type: "stand" });
+      await until(() => a.last().phase === "finished");
+
+      expect(a.last().ranking.map((entry) => entry.memberId).sort()).toEqual(["a", "b"]);
+      expect(a.last().round).toBe(1);
+      await until(() => a.last().round === 2);
+    });
+  });
+
+  describe("roulette", () => {
+    const rouletteOf = (messages: ServerMessage[]) => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "roulette" }> => m.type === "roulette")!.roulette;
+
+    function setup(wallets: Record<string, number>, pocket = 17) {
+      const calls: string[] = [];
+      const keys = new Set<string>();
+      const once = (key: string, apply: () => void) => {
+        if (!keys.has(key)) {
+          keys.add(key);
+          apply();
+        }
+      };
+      const { bank } = fakeBank(wallets);
+      const withRoulette: TableBank = {
+        ...bank,
+        roulette: {
+          limits: async () => ({ enabled: true, min: 10, max: 500 }),
+          stake: async (_g, member, total, key) => {
+            if (total > (wallets[member] ?? 0)) throw new EconomyError("insufficient_funds");
+            once(key, () => {
+              wallets[member] = (wallets[member] ?? 0) - total;
+              calls.push(`stake ${member} ${total}`);
+            });
+          },
+          pay: async (_g, member, payout, key) => once(key, () => {
+            wallets[member] = (wallets[member] ?? 0) + payout;
+            calls.push(`pay ${member} ${payout}`);
+          }),
+          refund: async (_g, member, total, key) => once(key, () => {
+            wallets[member] = (wallets[member] ?? 0) + total;
+            calls.push(`refund ${member} ${total}`);
+          }),
+        },
+      };
+      const room = new TableRoom("g", "v", withRoulette, { ...options, roulette: { betMs: 60, spinMs: 30, resultMs: 40, pocket: () => pocket, newId: (() => { let n = 0; return () => `q${++n}`; })() } });
+
+      return { room, calls, wallets };
+    }
+
+    async function atTheWheel(room: TableRoom, ids: string[]) {
+      const players = ids.map((id) => player(room, id));
+
+      await Promise.all(players.map((p) => p.connected));
+      for (const id of ids) await room.handle(id, { type: "vote", game: "roulette" });
+      for (const id of ids) await room.handle(id, { type: "enter" });
+
+      return players;
+    }
+
+    test("tout le monde prêt lance la bille, les cases gagnantes paient, les autres non", async () => {
+      const { room, calls, wallets } = setup({ a: 200, b: 200 });
+      const [a, b] = await atTheWheel(room, ["a", "b"]);
+
+      await room.handle("a", { type: "roulette_ready", bets: { red: 20, n17: 10, n5: 10 } });
+      expect(rouletteOf(a!.messages).phase).toBe("bet");
+      await room.handle("b", { type: "roulette_ready", bets: { black: 30 } });
+      expect(rouletteOf(a!.messages)).toMatchObject({ phase: "spin", result: 17 });
+
+      await until(() => rouletteOf(b!.messages).phase === "result");
+      expect(calls).toContain("pay b 60");
+      expect(calls).toContain("pay a 360");
+      expect(wallets).toEqual({ a: 200 - 40 + 360, b: 200 - 30 + 60 });
+      expect(rouletteOf(a!.messages).players.find((p) => p.memberId === "a")!.net).toBe(320);
+      expect(rouletteOf(a!.messages).history).toEqual([17]);
+
+      await until(() => rouletteOf(a!.messages).phase === "bet" && rouletteOf(a!.messages).round === 2);
+      await room.abort();
+    });
+
+    test("une grille invalide n'est jamais débitée", async () => {
+      const { room, calls } = setup({ a: 200 });
+      const [a] = await atTheWheel(room, ["a"]);
+
+      for (const bets of ([{ red: 5 }, { nope: 20 }, { red: -20 }, { red: 600 }, {}] as Record<string, number>[])) {
+        await room.handle("a", { type: "roulette_ready", bets });
+      }
+
+      expect(calls).toEqual([]);
+      expect(a!.errors()).toEqual(["bet_limits", "bad_bet", "bad_bet", "bet_limits", "no_slip"]);
+      await room.abort();
+    });
+
+    test("annuler son prêt rend la mise ; sans personne de prêt, pas de bille", async () => {
+      const { room, calls } = setup({ a: 200, b: 200 });
+      const [a] = await atTheWheel(room, ["a", "b"]);
+
+      await room.handle("a", { type: "roulette_ready", bets: { red: 50 } });
+      await room.handle("a", { type: "roulette_unready" });
+      expect(calls).toEqual(["stake a 50", "refund a 50"]);
+
+      await until(() => rouletteOf(a!.messages).round === 1 && rouletteOf(a!.messages).deadline !== null, 500);
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      expect(rouletteOf(a!.messages).phase).toBe("bet");
+      await room.abort();
+    });
+
+    test("l'arrêt du bot en plein tour rend les mises", async () => {
+      const { room, calls } = setup({ a: 200 });
+
+      await atTheWheel(room, ["a"]);
+      await room.handle("a", { type: "roulette_ready", bets: { n3: 40 } });
+      await room.abort();
+      expect(calls).toEqual(["stake a 40", "refund a 40"]);
+    });
   });
 });

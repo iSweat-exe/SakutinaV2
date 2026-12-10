@@ -15,6 +15,27 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.16.0",
+    date: "2026-12-10",
+    title: "La roulette à plusieurs",
+    items: [
+      "La roulette est jouable dans l'Activity : vote « Roulette » au salon, puis pose tes jetons sur un numéro, une couleur, une douzaine ou une colonne.",
+      "Tout le monde mise en même temps ; la bille part quand chacun est prêt (ou à la fin du compte à rebours) et le résultat s'affiche pour la table entière.",
+      "Ta mise totale est débitée au moment de « Prêt » et remboursée si tu annules ou quittes avant le tirage.",
+    ],
+  },
+  {
+    version: "0.15.0",
+    date: "2026-12-10",
+    title: "Une nouvelle interface pour l'Activity",
+    items: [
+      "L'Activity a un nouveau décor : un salon où l'on vote pour le jeu (la majorité le lance), un compte à rebours, puis la table de blackjack, avec cartes animées, jetons, confettis et réactions en emoji.",
+      "À la fin de chaque manche, un classement cumule les gains de la soirée à la table, et ton niveau s'affiche à côté de ton portefeuille.",
+      "La table passe à 4 places ; les autres membres du salon regardent depuis la tribune et s'assoient à la manche suivante.",
+      "« Ma tenue » : choisis le dos de tes cartes, tes jetons, ton tapis et ton cadre (visibles sur ton écran seulement ; certains se débloquent avec ton niveau).",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "2026-12-10",
     title: "Blackjack à plusieurs, dans une Activity Discord",

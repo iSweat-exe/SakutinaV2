@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createActivityHandler, type ActivityHandler } from "@/http/activity-server.ts";
 import { secureRandom } from "@/domain/casino/casino-rules.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
+import type { CommunityService } from "@/domain/community/community-service.ts";
 import { casinoBank } from "@/tables/casino-bank.ts";
 import { TableRegistry, defaultRoomOptions } from "@/tables/table-room.ts";
 import { logger } from "@/shared/logger.ts";
@@ -12,7 +13,7 @@ import { logger } from "@/shared/logger.ts";
 export type TablesContext = Readonly<{ registry: TableRegistry; handler: ActivityHandler }>;
 
 /** Shared tables of the Activity; `null` while the OAuth secret or the application id is missing. */
-export function composeTables(config: AppConfig, client: Client, casinoService: CasinoService): TablesContext | null {
+export function composeTables(config: AppConfig, client: Client, casinoService: CasinoService, communityService: CommunityService): TablesContext | null {
   const { discordClientSecret: clientSecret, discordApplicationId: clientId } = config;
 
   if (!clientSecret || !clientId) {
@@ -23,7 +24,7 @@ export function composeTables(config: AppConfig, client: Client, casinoService: 
     return null;
   }
 
-  const registry = new TableRegistry(casinoBank(casinoService), defaultRoomOptions(secureRandom));
+  const registry = new TableRegistry(casinoBank(casinoService, async (guildId, memberId) => (await communityService.xp(guildId, memberId))?.xp ?? 0), defaultRoomOptions(secureRandom));
   const handler = createActivityHandler({
     clientId,
     clientSecret,

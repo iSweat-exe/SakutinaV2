@@ -199,6 +199,30 @@ export class CasinoService {
     await this.economy.casinoReturn(guildId, memberId, bet, "casino:blackjack:refund", key);
   }
 
+  /** Open or closed, plus the effective total-stake range of a roulette spin. */
+  async rouletteLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
+    const rules = (await this.settingsOf(guildId)).roulette;
+
+    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+  }
+
+  /** One stake for a whole slip, covered for the worst case (a straight-up number pays 35 times). */
+  async stakeRoulette(guildId: string, memberId: string, total: number, key: string): Promise<void> {
+    await this.assertPlayable(guildId, "roulette", total);
+    await this.economy.casinoStake(guildId, memberId, total, "casino:roulette:bet", key, WORST_NET.roulette);
+  }
+
+  /** A spin that loses everywhere writes nothing: the stake already sits in the casino pool. */
+  async payRoulette(guildId: string, memberId: string, payout: number, key: string): Promise<void> {
+    if (payout > 0) {
+      await this.economy.casinoReturn(guildId, memberId, payout, "casino:roulette:win", key);
+    }
+  }
+
+  async refundRoulette(guildId: string, memberId: string, total: number, key: string): Promise<void> {
+    await this.economy.casinoReturn(guildId, memberId, total, "casino:roulette:refund", key);
+  }
+
   private async finish<T>(
     guildId: string,
     memberId: string,

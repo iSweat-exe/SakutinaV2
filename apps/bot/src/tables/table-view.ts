@@ -10,8 +10,14 @@ const view = (card: Card): CardView => ({ rank: card.rank, suit: card.suit });
  */
 export type ViewContext = Readonly<{
   names: ReadonlyMap<string, string>;
+  balances?: ReadonlyMap<string, number>;
   balance: number | null;
   limits: Readonly<{ min: number; max: number }>;
+  round?: number;
+  deadline?: TableView["deadline"];
+  bench?: TableView["bench"];
+  level?: TableView["level"];
+  ranking?: TableView["ranking"];
 }>;
 
 export function tableViewFor(table: Table, memberId: string, context: ViewContext): TableView {
@@ -25,6 +31,7 @@ export function tableViewFor(table: Table, memberId: string, context: ViewContex
     return {
       memberId: seat.memberId,
       name: context.names.get(seat.memberId) ?? "Joueur",
+      wallet: context.balances?.get(seat.memberId) ?? null,
       bet: seat.bet,
       hand: seat.hand.map(view),
       total: seat.hand.length > 0 ? totalOf(seat.hand).total : null,
@@ -45,5 +52,10 @@ export function tableViewFor(table: Table, memberId: string, context: ViewContex
     you: memberId,
     balance: context.balance,
     limits: context.limits,
+    round: context.round ?? 1,
+    deadline: context.deadline ?? null,
+    bench: context.bench ?? [],
+    level: context.level ?? null,
+    ranking: context.ranking ?? [],
   };
 }

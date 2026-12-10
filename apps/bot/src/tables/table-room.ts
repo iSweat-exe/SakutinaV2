@@ -19,7 +19,10 @@ import {
 } from "@/domain/casino/blackjack-table.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { logger } from "@/shared/logger.ts";
-import type { ClientMessage, ErrorCode, ServerMessage } from "@sakutina/activity-protocol";
+import type { ClientMessage, Deadline, ErrorCode, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
+import { Hall, LAUNCH_MS } from "./hall.ts";
+import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
+import { randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { tableViewFor } from "./table-view.ts";
 
 /** The coins side of a table: backed by the bot's casino in production, by an in-memory fake in tests. */
@@ -30,6 +33,10 @@ export interface TableBank {
   double(guildId: string, memberId: string, bet: number, key: string): Promise<void>;
   pay(guildId: string, memberId: string, outcome: Outcome, payout: number, key: string): Promise<void>;
   refund(guildId: string, memberId: string, bet: number, key: string): Promise<void>;
+  /** Level and progress of a member (`/me xp`); optional so a bank without XP still works. */
+  progress?(guildId: string, memberId: string): Promise<LevelView | null>;
+  /** Without it the roulette is closed. */
+  roulette?: RouletteBank;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -44,6 +51,11 @@ export type RoomOptions = Readonly<{
   /** One round's deck. Always shuffled in production; tests stack it. */
   deck: () => readonly Card[];
   newId: () => string;
+  /** Minimum gap between two emoji reactions of one member. */
+  reactionGapMs: number;
+  /** Lobby countdown once the majority has chosen a game. */
+  launchMs: number;
+  roulette?: Partial<RouletteOptions>;
 }>;
 
 export const defaultRoomOptions = (random: Random): RoomOptions => ({
@@ -52,6 +64,8 @@ export const defaultRoomOptions = (random: Random): RoomOptions => ({
   resultMs: 8_000,
   deck: () => shuffledDeck(random),
   newId: () => crypto.randomUUID(),
+  reactionGapMs: 400,
+  launchMs: LAUNCH_MS,
 });
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
@@ -59,7 +73,7 @@ const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_l
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -78,6 +92,18 @@ export class TableRoom {
   private readonly clients = new Map<string, Client>();
   private readonly names = new Map<string, string>();
   private readonly balances = new Map<string, number>();
+  private readonly levels = new Map<string, LevelView>();
+  private readonly hall = new Hall();
+  /** Members whose screen is the table (seated or on the bench). */
+  private readonly atTable = new Set<string>();
+  /** Cumulative net of the night, kept for everyone who played here (names too: they may have left). */
+  private readonly sessionNet = new Map<string, number>();
+  private readonly sessionNames = new Map<string, string>();
+  private readonly lastReaction = new Map<string, number>();
+  private round = 1;
+  private readonly roulette: RouletteGame | null;
+  private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
+  private launchTimer: ReturnType<typeof setTimeout> | undefined;
   private limits = { min: 10, max: 2_000 };
   private queue: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -90,6 +116,23 @@ export class TableRoom {
     private readonly onEmpty: () => void = () => undefined,
   ) {
     this.roundId = options.newId();
+    this.roulette = bank.roulette
+      ? new RouletteGame(
+          {
+            guildId,
+            participants: () => [...this.atTable].filter((id) => this.clients.has(id)),
+            nameOf: (id) => this.names.get(id) ?? "Joueur",
+            walletOf: (id) => this.balances.get(id) ?? null,
+            levelOf: (id) => this.levels.get(id) ?? null,
+            refreshWallet: (id) => this.refreshWallet(id),
+            send: (id, message) => this.clients.get(id)?.send(message),
+            enqueue: (task) => this.run(task),
+            broadcast: () => this.broadcast(),
+          },
+          bank.roulette,
+          { betMs: 20_000, spinMs: 6_400, resultMs: 7_000, pocket: () => randomInt(secureRandom, 37), newId: options.newId, ...options.roulette },
+        )
+      : null;
   }
 
   get state(): Table {
@@ -116,6 +159,7 @@ export class TableRoom {
 
       this.limits = { min: limits.min, max: limits.max };
       this.balances.set(memberId, wallet);
+      await this.refreshLevel(memberId);
       this.broadcast();
     });
   }
@@ -129,6 +173,10 @@ export class TableRoom {
       if (client && this.clients.get(memberId) !== client) return;
 
       this.clients.delete(memberId);
+      this.hall.forget(memberId);
+      this.atTable.delete(memberId);
+      this.rehearseHall();
+      await this.roulette?.leave(memberId);
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -156,6 +204,8 @@ export class TableRoom {
   abort(): Promise<void> {
     return this.run(async () => {
       this.clearTimer();
+      clearTimeout(this.launchTimer);
+      await this.roulette?.abort();
 
       if (this.table.phase !== "finished") {
         await Promise.all(this.table.seats.filter((seat) => seat.bet > 0).map((seat) => this.refund(seat.memberId, seat.bet)));
@@ -171,8 +221,54 @@ export class TableRoom {
 
   private async dispatch(memberId: string, message: ClientMessage): Promise<void> {
     switch (message.type) {
+      case "vote":
+        this.hall.vote(memberId, message.game);
+        this.rehearseHall();
+        break;
+      case "unvote":
+        this.hall.unvote(memberId);
+        this.rehearseHall();
+        break;
+      case "enter":
+        this.atTable.add(memberId);
+
+        if (this.hall.game === "roulette") await this.roulette?.enter();
+
+        break;
+      case "roulette_ready":
+        if (!this.roulette) throw new RouletteError("game_closed");
+
+        await this.roulette.ready(memberId, message.bets);
+        break;
+      case "roulette_unready":
+        await this.roulette?.unready(memberId);
+        break;
+      case "back":
+        await this.release(memberId, { onlyIfIdle: true });
+        this.atTable.delete(memberId);
+        await this.roulette?.leave(memberId);
+
+        if (this.hall.phase === "open" && this.atTable.size === 0 && this.table.seats.length === 0) {
+          this.hall.reset();
+        }
+
+        break;
+      case "react": {
+        const now = Date.now();
+
+        if (now - (this.lastReaction.get(memberId) ?? 0) < this.options.reactionGapMs) return;
+
+        this.lastReaction.set(memberId, now);
+
+        for (const client of this.clients.values()) {
+          client.send({ type: "react", memberId, emoji: message.emoji });
+        }
+
+        return;
+      }
       case "sit":
         this.table = sit(this.table, memberId);
+        this.atTable.add(memberId);
         break;
       case "leave":
         await this.release(memberId);
@@ -227,10 +323,13 @@ export class TableRoom {
   }
 
   /** A stake already placed but not yet played is refunded when the player leaves. */
-  private async release(memberId: string): Promise<void> {
+  private async release(memberId: string, options: { onlyIfIdle?: boolean } = {}): Promise<void> {
     const seat = this.table.seats.find((current) => current.memberId === memberId);
 
     if (!seat) return;
+
+    // Leaving the screen mid-round must not forfeit a hand: it stays played, the seat is released at the next round.
+    if (options.onlyIfIdle && this.table.phase !== "betting") return;
 
     if (seat.status === "ready") {
       await this.refund(memberId, seat.bet);
@@ -248,6 +347,12 @@ export class TableRoom {
 
   private async refreshWallet(memberId: string): Promise<void> {
     this.balances.set(memberId, await this.bank.wallet(this.guildId, memberId));
+  }
+
+  private async refreshLevel(memberId: string): Promise<void> {
+    const level = await this.bank.progress?.(this.guildId, memberId).catch(() => null);
+
+    if (level) this.levels.set(memberId, level);
   }
 
   private async begin(): Promise<void> {
@@ -278,12 +383,14 @@ export class TableRoom {
 
     // A failed payout is logged, not thrown: one player's error must not stop the others from being paid.
     for (const result of settle(this.table)) {
+      this.sessionNet.set(result.memberId, (this.sessionNet.get(result.memberId) ?? 0) + result.net);
+      this.sessionNames.set(result.memberId, this.names.get(result.memberId) ?? "Joueur");
       await this.bank.pay(this.guildId, result.memberId, result.outcome, result.payout, this.key(result.memberId, "out")).catch((error: unknown) => {
         logger.error("Table payout failed", { guildId: this.guildId, memberId: result.memberId, error: messageOf(error) });
       });
     }
 
-    await Promise.all(this.table.seats.map((seat) => this.refreshWallet(seat.memberId).catch(() => undefined)));
+    await Promise.all(this.table.seats.map((seat) => Promise.all([this.refreshWallet(seat.memberId).catch(() => undefined), this.refreshLevel(seat.memberId)])));
     this.arm(this.options.resultMs, () => this.startNextRound());
   }
 
@@ -299,6 +406,7 @@ export class TableRoom {
 
     this.table = nextRound({ ...this.table, seats: connected });
     this.roundId = this.options.newId();
+    this.round += 1;
     this.broadcast();
     this.closeIfEmpty();
   }
@@ -330,8 +438,10 @@ export class TableRoom {
 
   private arm(delayMs: number, task: () => Promise<void>): void {
     this.clearTimer();
+    this.deadline = { kind: this.table.phase === "finished" ? "result" : this.table.phase === "playing" ? "turn" : "bet", endsAt: Date.now() + delayMs, durationMs: delayMs };
     this.timer = setTimeout(() => {
       this.timer = undefined;
+      this.deadline = null;
       this.run(task).catch((error: unknown) => logger.error("Table timer failed", { guildId: this.guildId, error: messageOf(error) }));
     }, delayMs);
     this.timer.unref?.();
@@ -340,13 +450,64 @@ export class TableRoom {
   private clearTimer(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
+    this.deadline = null;
+  }
+
+  /**
+   * Starts or cancels the lobby countdown as the votes and the number of connected members change. A countdown that
+   * lost its majority (someone changed their mind, someone arrived) goes back to the vote.
+   */
+  private rehearseHall(): void {
+    const winner = this.hall.winner(this.clients.size);
+
+    if (this.hall.phase === "voting" && winner) {
+      this.hall.launch(winner, Date.now() + this.options.launchMs);
+      this.launchTimer = setTimeout(() => {
+        this.run(async () => {
+          this.hall.open();
+          this.broadcast();
+        }).catch(() => undefined);
+      }, this.options.launchMs);
+      this.launchTimer.unref?.();
+    } else if (this.hall.phase === "launching" && !winner) {
+      clearTimeout(this.launchTimer);
+      this.hall.phase = "voting";
+      this.hall.game = null;
+      this.hall.launchAt = null;
+    }
+  }
+
+  private hallFor(memberId: string): HallView {
+    return {
+      phase: this.hall.phase,
+      members: [...this.clients.keys()].map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur", wallet: this.balances.get(id) ?? null, vote: this.hall.voteOf(id) })),
+      need: this.hall.need(this.clients.size),
+      launchInMs: this.hall.launchAt === null ? null : Math.max(0, this.hall.launchAt - Date.now()),
+      game: this.hall.game,
+      you: memberId,
+      level: this.levels.get(memberId) ?? null,
+    };
   }
 
   private broadcast(): void {
     for (const [memberId, client] of this.clients) {
-      const table = tableViewFor(this.table, memberId, { names: this.names, balance: this.balances.get(memberId) ?? null, limits: this.limits });
+      const table = tableViewFor(this.table, memberId, {
+        names: this.names,
+        balances: this.balances,
+        balance: this.balances.get(memberId) ?? null,
+        limits: this.limits,
+        round: this.round,
+        deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
+        bench: [...this.atTable].filter((id) => this.clients.has(id) && !this.table.seats.some((seat) => seat.memberId === id)).map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur" })),
+        level: this.levels.get(memberId) ?? null,
+        ranking: [...this.sessionNet].map(([id, net]) => ({ memberId: id, name: this.sessionNames.get(id) ?? "Joueur", net })).sort((a, b) => b.net - a.net),
+      });
 
+      // The table goes last: a client that only knows the table still ends on it.
+      client.send({ type: "hall", hall: this.hallFor(memberId) });
       client.send({ type: "table", table });
+
+      if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(memberId) });
     }
   }
 

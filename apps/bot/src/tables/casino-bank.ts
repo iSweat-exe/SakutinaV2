@@ -1,8 +1,9 @@
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
+import { progressOf } from "@/domain/community/xp.ts";
 import type { TableBank } from "./table-room.ts";
 
 /** Same limits and same ledger as `/casino blackjack`: a table gives no edge the solo game does not. */
-export function casinoBank(casino: CasinoService): TableBank {
+export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, memberId: string) => Promise<number>): TableBank {
   return {
     limits: (guildId) => casino.blackjackLimits(guildId),
     wallet: (guildId, memberId) => casino.walletOf(guildId, memberId),
@@ -10,5 +11,16 @@ export function casinoBank(casino: CasinoService): TableBank {
     double: (guildId, memberId, bet, key) => casino.doubleSeat(guildId, memberId, bet, key),
     pay: (guildId, memberId, outcome, payout, key) => casino.paySeat(guildId, memberId, outcome, payout, key),
     refund: (guildId, memberId, bet, key) => casino.refundSeat(guildId, memberId, bet, key),
+    roulette: {
+      limits: (guildId) => casino.rouletteLimits(guildId),
+      stake: (guildId, memberId, total, key) => casino.stakeRoulette(guildId, memberId, total, key),
+      pay: (guildId, memberId, payout, key) => casino.payRoulette(guildId, memberId, payout, key),
+      refund: (guildId, memberId, total, key) => casino.refundRoulette(guildId, memberId, total, key),
+    },
+    progress: xpOf && (async (guildId, memberId) => {
+      const { level, into, needed } = progressOf(await xpOf(guildId, memberId));
+
+      return { level, into, needed };
+    }),
   };
 }
