@@ -29,9 +29,11 @@ export type ModuleSettings = Readonly<{
   phaethon: boolean;
   /** Coupé : la page Profiling du panneau est masquée (rien ne change côté bot). */
   profiling: boolean;
+  /** Fermé par défaut : ouvert, `/nsfw` répond dans les salons soumis à une limite d'âge, et nulle part ailleurs. */
+  nsfw: boolean;
 }>;
 
-export const DEFAULT_MODULES: ModuleSettings = { casino: true, phaethon: true, profiling: true };
+export const DEFAULT_MODULES: ModuleSettings = { casino: true, phaethon: true, profiling: true, nsfw: false };
 
 /** Réglages propres à un serveur, lus par le bot. */
 export type GuildSettings = Readonly<{

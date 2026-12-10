@@ -7,6 +7,7 @@ import { statusMessages } from "./messages/status.ts";
 import { groupsMessages } from "./messages/groups.ts";
 import { messageLogMessages } from "./messages/message-log.ts";
 import { serverLogMessages } from "./messages/server-log.ts";
+import { nsfwMessages } from "./messages/nsfw.ts";
 import { suggestionMessages } from "./messages/suggestion.ts";
 import { eventsMessages } from "./messages/events.ts";
 import { helpMessages } from "./messages/help.ts";
@@ -38,6 +39,7 @@ export const messages = {
   messageLog: messageLogMessages,
   serverLog: serverLogMessages,
   suggestion: suggestionMessages,
+  nsfw: nsfwMessages,
   events: eventsMessages,
   progress: progressMessages,
   changelog: changelogMessages,

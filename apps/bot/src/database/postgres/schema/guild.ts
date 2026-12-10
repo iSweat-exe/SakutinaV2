@@ -67,5 +67,6 @@ export const guildSettings = pgTable("guild_settings", {
   casinoEnabled: boolean("casino_enabled").notNull().default(true),
   phaethonEnabled: boolean("phaethon_enabled").notNull().default(true),
   profilingEnabled: boolean("profiling_enabled").notNull().default(true),
+  nsfwEnabled: boolean("nsfw_enabled").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

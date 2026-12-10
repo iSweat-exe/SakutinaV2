@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (101)
+## Commandes Discord (103)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -71,6 +71,8 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/bot help` | member | — | `apps/bot/src/discord/commands/bot/help.ts` |
 | `/bot changelog` | member | — | `apps/bot/src/discord/commands/bot/changelog.ts` |
 | `/suggestion send` | member | text*: texte | `apps/bot/src/discord/commands/suggestion/send.ts` |
+| `/nsfw neko` | member | — | `apps/bot/src/discord/commands/nsfw/nsfw.ts` |
+| `/nsfw waifu` | member | — | `apps/bot/src/discord/commands/nsfw/nsfw.ts` |
 | `/shop-admin add` | admin | — | `apps/bot/src/discord/commands/shop-admin/add.ts` |
 | `/shop-admin edit` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
 | `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
@@ -145,7 +147,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (42)
+## Migrations (43)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -193,6 +195,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0040_jobs.sql` | Métiers (lot 4 de la progression). |
 | `0041_changelog.sql` | Journal des nouveautés (lot 5 de la progression). |
 | `0042_event_post.sql` | Le message de l'événement aléatoire en cours sur un serveur (au plus un). L'événement lui-même vit en mémoire : si le |
+| `0043_nsfw_module.sql` | Module « images NSFW » (/nsfw) : interrupteur par serveur, fermé par défaut. |
 
 ## Tables (75)
 
@@ -454,6 +457,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - casino_wheel_max_bet : integer
 - casino_plinko_enabled : boolean
 - casino_plinko_max_bet : integer
+- nsfw_enabled : boolean
 
 ### `guild_treasury`
 

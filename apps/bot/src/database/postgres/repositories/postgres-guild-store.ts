@@ -142,7 +142,7 @@ export class PostgresGuildStore implements GuildStore {
             alertAdmins: row.antiraidAlert,
             raiseVerification: row.antiraidRaiseVerification,
           },
-          modules: { casino: row.casinoEnabled, phaethon: row.phaethonEnabled, profiling: row.profilingEnabled },
+          modules: { casino: row.casinoEnabled, phaethon: row.phaethonEnabled, profiling: row.profilingEnabled, nsfw: row.nsfwEnabled },
         }
       : null;
   }
@@ -180,6 +180,7 @@ export class PostgresGuildStore implements GuildStore {
         casinoEnabled: settings.modules.casino,
         phaethonEnabled: settings.modules.phaethon,
         profilingEnabled: settings.modules.profiling,
+        nsfwEnabled: settings.modules.nsfw,
       })
       .onConflictDoNothing({ target: guildSettings.guildId })
       .returning({ guildId: guildSettings.guildId });
