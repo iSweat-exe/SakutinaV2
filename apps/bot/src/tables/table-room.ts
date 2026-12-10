@@ -23,6 +23,7 @@ import type { ClientMessage, Deadline, ErrorCode, HallView, LevelView, ServerMes
 import { Hall, LAUNCH_MS } from "./hall.ts";
 import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
 import { randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
+import { SlotsError, SlotsGame, type SlotsBank, type SlotsOptions } from "./slots-game.ts";
 import { tableViewFor } from "./table-view.ts";
 
 /** The coins side of a table: backed by the bot's casino in production, by an in-memory fake in tests. */
@@ -37,6 +38,8 @@ export interface TableBank {
   progress?(guildId: string, memberId: string): Promise<LevelView | null>;
   /** Without it the roulette is closed. */
   roulette?: RouletteBank;
+  /** Without it the slot machine is closed. */
+  slots?: SlotsBank;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -58,6 +61,7 @@ export type RoomOptions = Readonly<{
   /** How often connected members' wallets are re-read, so a `/work` done elsewhere shows up. Off when absent. */
   walletSyncMs?: number;
   roulette?: Partial<RouletteOptions>;
+  slots?: Partial<SlotsOptions>;
 }>;
 
 export const defaultRoomOptions = (random: Random): RoomOptions => ({
@@ -76,7 +80,7 @@ const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_l
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError || error instanceof RouletteError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -105,6 +109,7 @@ export class TableRoom {
   private readonly lastReaction = new Map<string, number>();
   private round = 1;
   private readonly roulette: RouletteGame | null;
+  private readonly slots: SlotsGame | null;
   private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
   private walletSync: ReturnType<typeof setInterval> | undefined;
   private launchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -135,6 +140,21 @@ export class TableRoom {
           },
           bank.roulette,
           { betMs: 20_000, spinMs: 6_400, resultMs: 7_000, pocket: () => randomInt(secureRandom, 37), newId: options.newId, ...options.roulette },
+        )
+      : null;
+    this.slots = bank.slots
+      ? new SlotsGame(
+          {
+            guildId,
+            nameOf: (id) => this.names.get(id) ?? "Joueur",
+            walletOf: (id) => this.balances.get(id) ?? null,
+            levelOf: (id) => this.levels.get(id) ?? null,
+            refreshWallet: (id) => this.refreshWallet(id),
+            enqueue: (task) => this.run(task),
+            broadcast: () => this.broadcast(),
+          },
+          bank.slots,
+          { revealMs: 4_400, lockMs: 2_600, newId: options.newId, ...options.slots },
         )
       : null;
   }
@@ -270,6 +290,7 @@ export class TableRoom {
         this.atTable.add(memberId);
 
         if (this.hall.game === "roulette") await this.roulette?.enter();
+        if (this.hall.game === "slots") await this.slots?.enter();
 
         break;
       case "roulette_ready":
@@ -280,6 +301,11 @@ export class TableRoom {
       case "roulette_unready":
         await this.roulette?.unready(memberId);
         break;
+      case "slots_spin":
+        if (!this.slots?.active || !this.atTable.has(memberId)) throw new SlotsError("game_closed");
+
+        await this.slots.spin(memberId, message.bet);
+        break;
       case "back":
         await this.release(memberId, { onlyIfIdle: true });
         this.atTable.delete(memberId);
@@ -287,6 +313,7 @@ export class TableRoom {
 
         if (this.hall.phase === "open" && this.atTable.size === 0 && this.table.seats.length === 0) {
           this.hall.reset();
+          this.slots?.stop();
         }
 
         break;
@@ -545,6 +572,7 @@ export class TableRoom {
       client.send({ type: "table", table });
 
       if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(memberId) });
+      if (this.slots?.active) client.send({ type: "slots", slots: this.slots.viewFor(memberId) });
     }
   }
 

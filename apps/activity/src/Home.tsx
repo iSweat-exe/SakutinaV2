@@ -9,7 +9,7 @@ type GameCard = Readonly<{ id: GameId | null; title: string; sub: string; bg: st
 const GAMES: readonly GameCard[] = [
   { id: "blackjack", title: "Blackjack", sub: "Battez le croupier à 21", bg: "#14b88a", rot: -3, mt: 12, art: "bj" },
   { id: "roulette", title: "Roulette", sub: "Rouge, noir ou numéro plein", bg: "#ff4f8b", rot: 0, mt: 0, art: "roul" },
-  { id: null, title: "Machine à sous", sub: "Trois 7 et c'est le jackpot", bg: "#8b4dff", rot: 3, mt: 12, art: "slot" },
+  { id: "slots", title: "Machine à sous", sub: "Trois 7 et c'est le jackpot", bg: "#8b4dff", rot: 3, mt: 12, art: "slot" },
   { id: null, title: "Poker", sub: "Texas Hold'em entre amis", bg: "#3fd8ff", rot: -3, mt: 12, art: "poker" },
   { id: null, title: "Dés", sub: "Pariez sur le prochain lancer", bg: "#ffb36b", rot: 0, mt: 0, art: "dice" },
 ];

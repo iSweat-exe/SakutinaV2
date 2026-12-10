@@ -172,6 +172,18 @@ export class CasinoService {
     return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
   }
 
+  /** Open or closed, plus the effective bet range of the slot machine. */
+  async slotsLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
+    const rules = (await this.settingsOf(guildId)).slots;
+
+    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+  }
+
+  /** The jackpot pot: what three 7s win on top of their multiple. */
+  async jackpotPot(guildId: string): Promise<number> {
+    return (await this.economy.pools(guildId)).jackpot;
+  }
+
   async walletOf(guildId: string, memberId: string): Promise<number> {
     return (await this.economy.getAccount(guildId, memberId)).wallet;
   }

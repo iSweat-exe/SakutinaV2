@@ -46,6 +46,12 @@ bulletin (`roulette_ready {bets}`), la **mise totale** est débitée d'un coup (
 les participants sont prêts ou à l'échéance. `roulette_unready`, `back` ou la déconnexion pendant les mises remboursent ; un abandon aussi.
 Les messages WebSocket sont limités à 2 KiB. Clés d'idempotence `rlt:<manche>:<membre>:bet|out|refund`.
 
+Machine à sous : `tables/slots-game.ts`. Chacun joue seul (`slots_spin {bet}`) mais le tirage, le paiement, les limites, la cagnotte et la
+clé d'idempotence sont ceux de `/casino slots` (`CasinoService.slots`, via `casinoBank.slots`) : aucune règle propre à l'Activity. Seule la
+ligne du milieu paie ; les deux autres lignes affichées sont du décor que l'interface ne laisse jamais former trois symboles identiques.
+Le tableau des gains vient du serveur (`SlotsView.pays`). Le fil « Gains du salon » n'est publié qu'après `revealMs`, une fois les rouleaux
+arrêtés sur l'écran du joueur, et l'interface retient le portefeuille et la cagnotte jusque-là.
+
 Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
 acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les sons, et le
 gain d'XP en jouant (le niveau affiché est celui de `/me xp`).

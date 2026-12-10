@@ -15,6 +15,22 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.17.0",
+    date: "2026-12-10",
+    title: "La machine à sous dans l'Activity",
+    items: [
+      "La machine à sous est jouable dans l'Activity : vote « Machine à sous » au salon, choisis ta mise et tire le levier.",
+      "Mêmes règles, mêmes probabilités, mêmes limites et même cagnotte que /casino slots : jouer dans l'Activity ne change rien aux gains.",
+      "Chacun joue sa propre machine ; les gains du salon s'affichent à gauche quand les rouleaux se sont arrêtés.",
+    ],
+  },
+  {
+    version: "0.16.2",
+    date: "2026-12-10",
+    title: "Cadre et photo de profil à la table",
+    items: ["Avec un cadre équipé, ta photo de profil reste affichée à la table de blackjack au lieu de ton initiale."],
+  },
+  {
     version: "0.16.1",
     date: "2026-12-10",
     title: "Photos de profil dans l'Activity",
