@@ -13,7 +13,7 @@ export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "b
 export type Phase = "betting" | "playing" | "finished";
 export type Outcome = "blackjack" | "win" | "push" | "lose";
 
-export type GameId = "blackjack" | "roulette";
+export type GameId = "blackjack" | "roulette" | "slots";
 export type Reaction = "🔥" | "😂" | "😭" | "👏" | "💀" | "🤑";
 
 /** Progress towards the next level (the bot's XP, `/me xp`). */
@@ -94,7 +94,9 @@ export type ClientMessage =
   | Readonly<{ type: "react"; emoji: Reaction }>
   /** Commits a whole slip (amount per cell, see `RouletteView`) and stakes it. */
   | Readonly<{ type: "roulette_ready"; bets: Readonly<Record<string, number>> }>
-  | Readonly<{ type: "roulette_unready" }>;
+  | Readonly<{ type: "roulette_unready" }>
+  /** One spin of the slot machine, staked and settled at once like `/casino slots`. */
+  | Readonly<{ type: "slots_spin"; bet: number }>;
 
 export type ErrorCode =
   | "full"
@@ -117,6 +119,7 @@ export type ServerMessage =
   | Readonly<{ type: "table"; table: TableView }>
   | Readonly<{ type: "hall"; hall: HallView }>
   | Readonly<{ type: "roulette"; roulette: RouletteView }>
+  | Readonly<{ type: "slots"; slots: SlotsView }>
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
 
@@ -156,4 +159,41 @@ export type RouletteView = Readonly<{
   balance: number | null;
   limits: Readonly<{ min: number; max: number }>;
   level: LevelView | null;
+}>;
+
+export type SlotSymbol = "cherry" | "lemon" | "plum" | "bell" | "seven";
+
+/** One settled spin. The middle line is the only one that pays; `payout` includes the stake, `jackpot` is the pot won on top. */
+export type SlotsSpin = Readonly<{
+  /** Increases with every spin of this member: a new id means a new spin to animate. */
+  id: number;
+  bet: number;
+  reels: readonly [SlotSymbol, SlotSymbol, SlotSymbol];
+  payout: number;
+  jackpot: number;
+}>;
+
+export type SlotsFeedEntry = Readonly<{
+  id: number;
+  memberId: string;
+  name: string;
+  reels: readonly [SlotSymbol, SlotSymbol, SlotSymbol];
+  payout: number;
+  jackpot: number;
+}>;
+
+/** The slot machine as one player sees it. The pay table comes from the bot's rules, never from the interface. */
+export type SlotsView = Readonly<{
+  you: string;
+  /** Already includes the last spin: the interface holds it back until the reels have stopped. */
+  balance: number | null;
+  limits: Readonly<{ min: number; max: number }>;
+  level: LevelView | null;
+  /** The pot of the server (5 % of every loss), won by three 7s. */
+  pot: number;
+  /** Your last spin; `null` until you spin. */
+  spin: SlotsSpin | null;
+  /** Wins of the room, most recent first, shown once their reels have stopped. */
+  feed: readonly SlotsFeedEntry[];
+  pays: Readonly<{ triple: Readonly<Record<SlotSymbol, number>>; twoCherries: number }>;
 }>;

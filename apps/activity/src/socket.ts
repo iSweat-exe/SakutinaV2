@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ClientMessage, ErrorCode, HallView, Reaction, RouletteView, ServerMessage, TableView } from "@sakutina/activity-protocol";
+import type { ClientMessage, ErrorCode, HallView, Reaction, RouletteView, ServerMessage, SlotsView, TableView } from "@sakutina/activity-protocol";
 
 export type FloatingReaction = Readonly<{ id: number; memberId: string; emoji: Reaction }>;
 
@@ -12,6 +12,8 @@ export type Connection = Readonly<{
   hallAt: number;
   roulette: RouletteView | null;
   rouletteAt: number;
+  slots: SlotsView | null;
+  slotsAt: number;
   error: ErrorCode | null;
   online: boolean;
   reactions: readonly FloatingReaction[];
@@ -31,6 +33,8 @@ export function useGame(token: string): Connection {
   const [hallAt, setHallAt] = useState(0);
   const [roulette, setRoulette] = useState<RouletteView | null>(null);
   const [rouletteAt, setRouletteAt] = useState(0);
+  const [slots, setSlots] = useState<SlotsView | null>(null);
+  const [slotsAt, setSlotsAt] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [online, setOnline] = useState(false);
   const [reactions, setReactions] = useState<readonly FloatingReaction[]>([]);
@@ -64,6 +68,9 @@ export function useGame(token: string): Connection {
         } else if (message.type === "roulette") {
           setRoulette(message.roulette);
           setRouletteAt(Date.now());
+        } else if (message.type === "slots") {
+          setSlots(message.slots);
+          setSlotsAt(Date.now());
         } else if (message.type === "react") {
           const id = ++reactionId.current;
 
@@ -97,5 +104,5 @@ export function useGame(token: string): Connection {
     }
   }, []);
 
-  return { table, tableAt, hall, hallAt, roulette, rouletteAt, error, online, reactions, send };
+  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, error, online, reactions, send };
 }

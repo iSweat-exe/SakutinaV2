@@ -1,4 +1,5 @@
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
+import { TRIPLE, TWO_CHERRIES } from "@/domain/casino/slots.ts";
 import { progressOf } from "@/domain/community/xp.ts";
 import type { TableBank } from "./table-room.ts";
 
@@ -16,6 +17,17 @@ export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, membe
       stake: (guildId, memberId, total, key) => casino.stakeRoulette(guildId, memberId, total, key),
       pay: (guildId, memberId, payout, key) => casino.payRoulette(guildId, memberId, payout, key),
       refund: (guildId, memberId, total, key) => casino.refundRoulette(guildId, memberId, total, key),
+    },
+    slots: {
+      limits: (guildId) => casino.slotsLimits(guildId),
+      // Exactly the command: same draw, same ledger entry shape, same jackpot rule.
+      spin: async (guildId, memberId, bet, key) => {
+        const played = await casino.slots(guildId, memberId, bet, key);
+
+        return { reels: played.result.reels, payout: played.result.payout, jackpot: played.jackpot };
+      },
+      pot: (guildId) => casino.jackpotPot(guildId),
+      pays: { triple: TRIPLE, twoCherries: TWO_CHERRIES },
     },
     progress: xpOf && (async (guildId, memberId) => {
       const { level, into, needed } = progressOf(await xpOf(guildId, memberId));

@@ -14,7 +14,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
   if (typeof value !== "object" || value === null) return null;
 
-  const { type, amount, game, emoji, bets } = value as { type?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown };
+  const { type, amount, game, emoji, bets, bet } = value as { type?: unknown; bet?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown };
 
   switch (type) {
     case "sit":
@@ -28,7 +28,9 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case "back":
       return { type };
     case "vote":
-      return game === "blackjack" || game === "roulette" ? { type, game } : null;
+      return game === "blackjack" || game === "roulette" || game === "slots" ? { type, game } : null;
+    case "slots_spin":
+      return typeof bet === "number" && Number.isSafeInteger(bet) ? { type, bet } : null;
     case "roulette_ready": {
       if (typeof bets !== "object" || bets === null || Array.isArray(bets)) return null;
 

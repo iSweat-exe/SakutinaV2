@@ -24,6 +24,13 @@ describe("messages du client", () => {
     expect(parseClientMessage('{"type":"react","emoji":"<script>"}')).toBeNull();
   });
 
+  test("la machine à sous : un tour avec une mise entière, et le vote du jeu", () => {
+    expect(parseClientMessage('{"type":"slots_spin","bet":50}')).toEqual({ type: "slots_spin", bet: 50 });
+    expect(parseClientMessage('{"type":"slots_spin","bet":"50"}')).toBeNull();
+    expect(parseClientMessage('{"type":"slots_spin","bet":1.5}')).toBeNull();
+    expect(parseClientMessage('{"type":"vote","game":"slots"}')).toEqual({ type: "vote", game: "slots" });
+  });
+
   test("la grille de roulette : un objet de nombres, rien d'autre", () => {
     expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":20,"n5":10}}')).toEqual({ type: "roulette_ready", bets: { red: 20, n5: 10 } });
     expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":"20"}}')).toBeNull();

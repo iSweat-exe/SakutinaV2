@@ -49,9 +49,9 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 34, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 5 }}>
         <span className="tag" style={{ background: "var(--y)", color: "var(--ink)" }}>
-          Majorité : {voters} vote{voters > 1 ? "s" : ""} sur {hall.members.length} · {hall.game === "roulette" ? `${hall.members.length} joueur${hall.members.length > 1 ? "s" : ""} à la roue` : `${players.length} place${players.length > 1 ? "s" : ""} à la table${bench > 0 ? `, ${bench} en tribune` : ""}`}
+          Majorité : {voters} vote{voters > 1 ? "s" : ""} sur {hall.members.length} · {hall.game === "roulette" ? `${hall.members.length} joueur${hall.members.length > 1 ? "s" : ""} à la roue` : hall.game === "slots" ? `${hall.members.length} joueur${hall.members.length > 1 ? "s" : ""} à la machine` : `${players.length} place${players.length > 1 ? "s" : ""} à la table${bench > 0 ? `, ${bench} en tribune` : ""}`}
         </span>
-        <div className="logo" style={{ fontSize: 52, marginTop: 6 }}>{hall.game === "roulette" ? "ROULETTE" : "BLACKJACK"}</div>
+        <div className="logo" style={{ fontSize: 52, marginTop: 6 }}>{hall.game === "roulette" ? "ROULETTE" : hall.game === "slots" ? "MACHINE À SOUS" : "BLACKJACK"}</div>
       </div>
       <div style={{ position: "absolute", left: 510, top: 140, zIndex: 6 }}>
         <div className="ringwrap">
@@ -80,9 +80,9 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 420, display: "flex", justifyContent: "center", zIndex: 7, height: 60 }}>
         {done ? (
-          <button className="btn btn-y" onClick={onJoin} style={{ animation: "popin .5s cubic-bezier(.3,1.7,.5,1) both" }}>{hall.game === "roulette" ? "REJOINDRE LA ROULETTE" : "REJOINDRE LA TABLE"}</button>
+          <button className="btn btn-y" onClick={onJoin} style={{ animation: "popin .5s cubic-bezier(.3,1.7,.5,1) both" }}>{hall.game === "roulette" ? "REJOINDRE LA ROULETTE" : hall.game === "slots" ? "REJOINDRE LA MACHINE" : "REJOINDRE LA TABLE"}</button>
         ) : (
-          <div style={{ fontSize: 18, color: "var(--muted)", alignSelf: "center" }}>{hall.game === "roulette" ? "Astuce : rouge ou noir paie 1 pour 1, un numéro plein paie 35 pour 1." : "Astuce : doublez sur 10 ou 11 quand le croupier montre un petit chiffre."}</div>
+          <div style={{ fontSize: 18, color: "var(--muted)", alignSelf: "center" }}>{hall.game === "roulette" ? "Astuce : rouge ou noir paie 1 pour 1, un numéro plein paie 35 pour 1." : hall.game === "slots" ? "Astuce : trois 7 paient 120 fois la mise et remportent la cagnotte." : "Astuce : doublez sur 10 ou 11 quand le croupier montre un petit chiffre."}</div>
         )}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 500, display: "flex", justifyContent: "center", gap: 22, zIndex: 6, padding: "0 20px" }}>
