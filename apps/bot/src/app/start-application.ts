@@ -2,6 +2,8 @@ import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
 import { createEventRunner } from "@/discord/community/random-events.ts";
+import { createChangelogSender } from "@/discord/changelog/post.ts";
+import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
@@ -53,6 +55,10 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { communityService, messageCache, eventBoard } = community;
   const { progressService } = progress;
 
+  const changelogService = new ChangelogService(storage.changelogStore, packageJson.version);
+
+  void changelogService.sync().catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
+
   const healthServer = startHealthServer(config, healthService);
   const jobs = startBackgroundJobs({
     activityService,
@@ -91,6 +97,12 @@ export async function startApplication(config: AppConfig): Promise<void> {
     runProgress: async () => {
       await createVoiceXpRunner({ client, progressService })();
       await progressService.flush();
+    },
+    // Toutes les 5 minutes : les nouveautés manquantes, une seule fois par serveur et par version.
+    runChangelog: async () => {
+      if (client.isReady()) {
+        await changelogService.publish(createChangelogSender(client));
+      }
     },
     purgeProgress: () => progressService.purgeExpired(new Date()),
     auditLog: storage.auditLog,

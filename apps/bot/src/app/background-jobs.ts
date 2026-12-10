@@ -30,6 +30,7 @@ const SHOP_INTERVAL_MS = 60_000;
 const EVENT_INTERVAL_MS = 30_000;
 /** Délai entre deux passages de la progression (XP du vocal). */
 const PROGRESS_INTERVAL_MS = 60_000;
+const CHANGELOG_INTERVAL_MS = 5 * 60_000;
 /** Délai entre deux relectures du cours de l'action Nasdaq. */
 const QUOTE_INTERVAL_MS = 10 * 60_000;
 
@@ -66,6 +67,8 @@ type Dependencies = Readonly<{
   runRandomEvents: () => Promise<void>;
   /** Progression : XP du vocal, chaque minute. */
   runProgress: () => Promise<void>;
+  /** Journal des nouveautés : annonce les versions manquantes aux serveurs qui l'ont ouvert. */
+  runChangelog: () => Promise<void>;
   /** Efface l'XP par heure de plus de 30 jours et les budgets de récompenses passés. */
   purgeProgress: () => Promise<number>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
@@ -106,6 +109,7 @@ export function startBackgroundJobs({
   runRandomEvents,
   refreshQuote,
   runProgress,
+  runChangelog,
   purgeProgress,
   auditLog,
 }: Dependencies): Readonly<{ stop: () => void }> {
@@ -236,6 +240,22 @@ export function startBackgroundJobs({
         progressBusy = false;
       });
   }, PROGRESS_INTERVAL_MS);
+  let changelogBusy = false;
+  const changelogRun = () => {
+    if (changelogBusy) {
+      return;
+    }
+
+    changelogBusy = true;
+    runChangelog()
+      .catch((error: unknown) => {
+        logger.error("Changelog run failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        changelogBusy = false;
+      });
+  };
+  const changelogTimer = setInterval(changelogRun, CHANGELOG_INTERVAL_MS);
   const quoteRun = () =>
     refreshQuote().catch((error: unknown) => {
       logger.error("Stock quote refresh failed", { error: error instanceof Error ? error.message : String(error) });
@@ -251,6 +271,8 @@ export function startBackgroundJobs({
   void economyRun();
   void anniversaryRun();
   void quoteRun();
+  // Une minute après le démarrage : le temps que le client voie ses serveurs.
+  setTimeout(changelogRun, 60_000).unref();
 
   return {
     stop: () => {
@@ -262,6 +284,7 @@ export function startBackgroundJobs({
       clearInterval(shopTimer);
       clearInterval(eventTimer);
       clearInterval(progressTimer);
+      clearInterval(changelogTimer);
       clearInterval(quoteTimer);
       clearInterval(anniversaryTimer);
     },

@@ -1,3 +1,4 @@
+import { changelogComponents } from "@/discord/components/changelog.ts";
 import { achievementsComponents } from "@/discord/components/achievements.ts";
 import { balanceComponents } from "@/discord/components/balance.ts";
 import { blackjackComponents } from "@/discord/components/blackjack.ts";
@@ -32,6 +33,7 @@ export const componentHandlers: readonly ComponentHandler[] = [
   searchComponents,
   casinoReplayComponents,
   achievementsComponents,
+  changelogComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

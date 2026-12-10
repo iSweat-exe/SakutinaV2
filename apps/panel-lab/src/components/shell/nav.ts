@@ -1,4 +1,4 @@
-import { Box, ClipboardList, Layers2, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
+import { Box, ClipboardList, FileText, Layers2, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
 
 export type NavItem = Readonly<{ name: string; slug: string; icon: IconComponent; ready: boolean }>;
 export type NavGroup = Readonly<{ label: string; items: ReadonlyArray<NavItem> }>;
@@ -46,6 +46,8 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "My achievements", slug: "play/achievements", icon: Star, ready: true },
       { name: "My quests", slug: "play/quests", icon: ClipboardList, ready: true },
       { name: "My jobs", slug: "play/jobs", icon: Layers2, ready: true },
+      { name: "What's new", slug: "play/changelog", icon: FileText, ready: true },
     ] },
+  { label: "Updates", items: [{ name: "Changelog", slug: "changelog", icon: FileText, ready: true }] },
   { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: false }] },
 ];

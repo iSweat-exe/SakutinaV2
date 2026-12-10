@@ -1,0 +1,90 @@
+/**
+ * Le journal des nouveautés : une entrée par version visible des utilisateurs ou des administrateurs, la plus récente
+ * d'abord. C'est ce que le bot publie dans le salon choisi (une seule fois par serveur et par version), ce que montre
+ * `/bot changelog` et ce que le panneau affiche. À écrire dans la même PR que le changement de version
+ * (`apps/bot/package.json`) ; `test/domain/changelog/changelog.test.ts` vérifie que la version courante a son entrée.
+ */
+export type ChangelogEntry = Readonly<{
+  version: string;
+  /** Jour de sortie, `AAAA-MM-JJ`. */
+  date: string;
+  title: string;
+  /** Les nouveautés, une phrase chacune. Du français, écrit pour des membres. */
+  items: readonly string[];
+}>;
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "0.13.0",
+    date: "2026-12-10",
+    title: "Journal des nouveautés",
+    items: [
+      "Le bot annonce chaque nouvelle version dans le salon choisi par les administrateurs, une seule fois.",
+      "`/bot changelog` : relire les nouveautés de toutes les versions, page par page.",
+      "Une page du panneau liste les anciennes nouveautés et règle l'annonce.",
+    ],
+  },
+  {
+    version: "0.12.0",
+    date: "2026-12-10",
+    title: "Métiers",
+    items: [
+      "Cinq métiers de 20 niveaux : orateur, chroniqueur, ouvrier, joueur et trader. Chaque niveau est un long défi chiffré.",
+      "Un métier à la fois ; changer demande d'attendre quelques jours, et la progression de chaque métier est conservée.",
+      "Chaque niveau rapporte de l'XP et des pièces de la réserve. `/me job` pour voir et choisir.",
+    ],
+  },
+  {
+    version: "0.11.0",
+    date: "2026-12-10",
+    title: "Quêtes",
+    items: [
+      "Chaque jour, 3 quêtes ; chaque semaine, 3 autres. `/me quests` montre l'avancement.",
+      "Une quête de la communauté chaque semaine : quand tout le serveur y parvient, de l'argent entre dans la réserve, et le serveur le redistribue par ses salaires, ses niveaux et ses récompenses.",
+      "Les quêtes se renouvellent à minuit, dans le fuseau du serveur.",
+    ],
+  },
+  {
+    version: "0.10.0",
+    date: "2026-12-10",
+    title: "Succès",
+    items: [
+      "33 succès, dont des secrets, à débloquer en écrivant, parlant, travaillant, jouant ou échangeant.",
+      "`/me achievements` montre votre avancement et la part des membres qui a chaque succès.",
+      "Chaque succès rapporte un peu d'XP et d'argent de la réserve.",
+    ],
+  },
+  {
+    version: "0.9.0",
+    date: "2026-12-10",
+    title: "XP et niveaux",
+    items: [
+      "Les messages, le temps en vocal et les réactions rapportent de l'XP, avec un gain qui diminue au fil de la journée.",
+      "Chaque niveau franchi verse une petite part de la réserve du serveur.",
+      "Les administrateurs retrouvent l'historique complet d'un membre dans le panneau.",
+    ],
+  },
+];
+
+/** Les chiffres d'une version `x.y.z`, pour les comparer. */
+const parts = (version: string): number[] => version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+
+/** Négatif si `a` est plus ancienne que `b`, positif si elle est plus récente. */
+export function compareVersions(a: string, b: string): number {
+  const left = parts(a);
+  const right = parts(b);
+
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
+
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+
+  return 0;
+}
+
+/** Les entrées jusqu'à `version` comprise, de la plus ancienne à la plus récente. */
+export const entriesUpTo = (version: string, entries: readonly ChangelogEntry[] = CHANGELOG): readonly ChangelogEntry[] =>
+  entries.filter((entry) => compareVersions(entry.version, version) <= 0).sort((a, b) => compareVersions(a.version, b.version));
