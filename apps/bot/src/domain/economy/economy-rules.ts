@@ -72,6 +72,22 @@ export const CASINO_TAX_PERCENT = 30;
 /** Frais d'achat et de vente d'actions, versés à la réserve, en pourcentage. */
 export const MARKET_FEE_PERCENT = 1;
 
+/** Ce que coûte l'achat de `count` actions : valeur arrondie au profit du serveur, plus 1 % de frais. */
+export function purchaseCost(count: number, priceCents: number): Readonly<{ value: number; fee: number; cost: number }> {
+  const value = Math.ceil((count * priceCents) / 100);
+  const fee = Math.ceil((value * MARKET_FEE_PERCENT) / 100);
+
+  return { value, fee, cost: value + fee };
+}
+
+/** Ce que rapporte la vente de `count` actions : valeur arrondie au profit du serveur, moins 1 % de frais. */
+export function saleProceeds(count: number, priceCents: number): Readonly<{ value: number; fee: number; proceeds: number }> {
+  const value = Math.floor((count * priceCents) / 100);
+  const fee = Math.floor((value * MARKET_FEE_PERCENT) / 100);
+
+  return { value, fee, proceeds: value - fee };
+}
+
 /* ---- Action Nasdaq : cours réel, le serveur est la contrepartie ---- */
 
 /** Actions Nasdaq qu'un membre peut détenir : l'exposition de la réserve au cours réel reste bornée. */

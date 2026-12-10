@@ -10,7 +10,8 @@ import { createPanel, successPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { NASDAQ_MAX_SHARES } from "@/domain/economy/economy-rules.ts";
-import { dayChangePercent, saleProceeds } from "@/domain/market/nasdaq.ts";
+import { saleProceeds } from "@/domain/economy/economy-rules.ts";
+import { dayChangePercent } from "@/domain/market/nasdaq.ts";
 
 /** `/market nasdaq` : le cours réel du Nasdaq-100, sa variation du jour, d'où il vient et ce que le membre en détient. */
 export const nasdaqCommand: Command = {

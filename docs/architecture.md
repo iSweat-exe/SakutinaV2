@@ -34,7 +34,7 @@ apps/bot/src/
   discord/                      Tout ce qui parle à Discord
     client.ts                     Création du client discord.js et des intents
     handler-context.ts            Dépendances fournies aux commandes et aux événements
-    messages.ts                   Textes affichés aux utilisateurs (français)
+    messages.ts                   Textes affichés aux utilisateurs (français) : assemble les fichiers de messages/ (un par domaine, `messages/<domaine>.ts`)
     ui/                           Design system Components V2 : thème, panneaux, contrôles, envoi des réponses
     components/                   Boutons, menus et modales : identifiants, gestionnaires par espace de noms
     formatting.ts                 Montants, durées, temps vocal
@@ -193,7 +193,7 @@ Les tests de persistance tournent sur PGlite (PostgreSQL en WebAssembly), sans s
 
 `domain/economy` : `EconomyService` (règles : `work`, `deposit`, `withdraw`, `spend`, historique) au-dessus d'un `EconomyStore` dont toute écriture passe par `transact`. `transact` verrouille le compte (`SELECT ... FOR UPDATE`), rejoue le résultat si la clé d'idempotence (l'ID de l'interaction Discord) est déjà connue, puis écrit le compte et l'entrée de grand livre dans la même transaction ; un refus métier (`EconomyError`) n'écrit rien.
 
-Fichiers : `economy-rules.ts` (montants et délais), `economy-error.ts` (refus métier), `economy-types.ts` (compte et entrée de grand livre), `economy-store.ts` (interface), `economy-service.ts` (règles).
+Fichiers : `economy-rules.ts` (montants et délais), `economy-error.ts` (refus métier), `economy-types.ts` (compte et entrée de grand livre), `economy-store.ts` (interface), `economy-service.ts` (règles du compte : travail, daily, paiements, banque, intérêts). Le service est une chaîne de classes pour garder une seule API : `economy-core.ts` (accès au stockage, écriture au grand livre) → `economy-casino.ts` (mise, règlement) → `economy-market.ts` (actions Casino et Nasdaq) → `economy-service.ts`. Les frais de bourse (`purchaseCost`, `saleProceeds`) sont dans `economy-rules.ts` : `market` dépend d'`economy`, jamais l'inverse. Côté PostgreSQL, les caisses (verrous, lecture, écriture, cours) sont dans `postgres-economy-pools.ts`.
 
 Garde-fous en base (migration `0002_economy.sql`) : soldes entre 0 et 10¹² (`CHECK`), montants de grand livre strictement positifs, clé d'idempotence unique par serveur, et trigger qui interdit `UPDATE` et `DELETE` sur `economy_ledger`. `seq` donne l'ordre d'insertion strict. Les montants sont des entiers JavaScript sûrs. `domain` n'importe jamais `discord.js` (vérifié par test) : une opération économique ne peut déclencher aucune sanction Discord.
 
