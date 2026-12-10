@@ -17,7 +17,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
   {
     label: "Economy",
     items: [
-      { name: "Balance", slug: "balance", icon: Wallet, ready: false },
+      { name: "Balance", slug: "balance", icon: Wallet, ready: true },
       { name: "Casino", slug: "casino", icon: Star, ready: false },
       { name: "Market", slug: "market", icon: TrendingUp, ready: false },
       { name: "Shop", slug: "shop", icon: ShoppingBag, ready: false },
