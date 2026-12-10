@@ -13,6 +13,7 @@ function setup(reserve = 1_000_000) {
   const state = { reserve };
   const payer: RewardPayer = {
     reserve: async () => state.reserve,
+    mint: async () => 0,
     pay: async (_guild, memberId, amount, key, reason) => {
       if (paid.some((entry) => entry.key === key)) {
         return 0;

@@ -41,6 +41,17 @@ export const XP_SOURCES = ["message", "voice", "reaction", "event", "achievement
 export type XpSource = (typeof XP_SOURCES)[number];
 export type AutoXpSource = Extract<XpSource, "message" | "voice" | "reaction">;
 
+/** Réglages communs de la progression : annonces, quêtes, fuseau du serveur, plafond de création d'argent. */
+export type ProgressFeatures = Readonly<{ announceChannelId: string | null; questsEnabled: boolean; timezone: string; communityMintBp: number }>;
+
+export const DEFAULT_PROGRESS_FEATURES: ProgressFeatures = { announceChannelId: null, questsEnabled: false, timezone: "Europe/Paris", communityMintBp: 20 };
+
+/** Une quête solo d'un membre pour une période. */
+export type QuestRow = Readonly<{ questId: string; goal: number; progress: number; doneAt: Date | null }>;
+
+/** La quête communautaire d'une semaine. */
+export type CommunityRow = Readonly<{ questId: string; goal: number; progress: number; doneAt: Date | null; minted: number }>;
+
 /** Événement marquant d'un membre, pour sa chronologie (niveau gagné, succès, quête…). Jamais un contenu de message. */
 export type ProgressEventInput = Readonly<{
   guildId: string;

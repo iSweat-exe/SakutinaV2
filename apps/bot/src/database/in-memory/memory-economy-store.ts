@@ -35,6 +35,7 @@ export class MemoryEconomyStore implements EconomyStore {
   private readonly ledger: LedgerEntry[] = [];
   private readonly states = new Map<string, PoolState>();
   /** Dotations de la réserve (lancement et arrivées) : la masse monétaire de chaque serveur. */
+  private readonly communityMints: Array<{ guildId: string; amount: number; at: number }> = [];
   private readonly endowments: Array<{ guildId: string; memberId: string | null; amount: number }> = [];
   private readonly interestDays = new Set<string>();
   private readonly weeks = new Set<string>();
@@ -237,6 +238,25 @@ export class MemoryEconomyStore implements EconomyStore {
       this.weeks.add(`${guildId}:${week}`);
 
       return result;
+    });
+  }
+
+  mintCommunity(guildId: string, bp: number, at: Date): Promise<number> {
+    return this.serial(() => {
+      const state = this.stateFor(guildId);
+      const supply = this.moneySupply(guildId);
+      const recent = this.communityMints.filter((mint) => mint.guildId === guildId && mint.at > at.getTime() - 7 * 86_400_000).reduce((sum, mint) => sum + mint.amount, 0);
+      const amount = Math.floor((supply * Math.max(0, bp)) / 10_000) - recent;
+
+      if (amount <= 0) {
+        return 0;
+      }
+
+      this.states.set(guildId, { ...state, reserve: state.reserve + amount });
+      this.endowments.push({ guildId, memberId: null, amount });
+      this.communityMints.push({ guildId, amount, at: at.getTime() });
+
+      return amount;
     });
   }
 

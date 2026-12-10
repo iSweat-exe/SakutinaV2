@@ -7,9 +7,10 @@
  *   Le cours de l'action Casino est ce solde divisé par le nombre d'actions.
  * - `jackpot` : la cagnotte de la machine à sous, alimentée par une part des pertes au casino.
  *
- * Aucune pièce n'est créée en dehors de deux dotations journalisées dans le trésor : la dotation de lancement d'un
- * serveur (`genesis`) et la dotation d'arrivée d'un nouveau membre (`arrival`). Tout le reste est un déplacement : la
- * somme des comptes et des caisses ne bouge pas.
+ * Aucune pièce n'est créée en dehors de trois entrées journalisées dans le trésor : la dotation de lancement d'un
+ * serveur (`genesis`), la dotation d'arrivée d'un nouveau membre (`arrival`) et, plafonnée, la récompense d'une quête
+ * communautaire terminée (`community`, `EconomyStore.mintCommunity`). Tout le reste est un déplacement : la somme des
+ * comptes et des caisses ne bouge pas.
  */
 
 export const POOLS = ["reserve", "casino", "jackpot"] as const;

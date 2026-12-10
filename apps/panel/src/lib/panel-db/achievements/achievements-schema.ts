@@ -20,7 +20,17 @@ export type MemberAchievement = Achievement & Readonly<{ progress: number | null
 export type AchievementBoard<T extends Achievement = Achievement> = Readonly<{ members: number; items: readonly T[] }>;
 
 export type AnnounceChannel = Readonly<{ id: string; name: string; category: string | null }>;
-export type ProgressFeatures = Readonly<{ announceChannelId: string | null; textChannels: readonly AnnounceChannel[] }>;
+export type ProgressFeatures = Readonly<{
+  announceChannelId: string | null;
+  questsEnabled: boolean;
+  /** IANA time zone that decides when a day and a week start for quests. */
+  timezone: string;
+  /** Most money a finished community quest may add to the reserve per week, in basis points of the money supply. */
+  communityMintBp: number;
+  textChannels: readonly AnnounceChannel[];
+}>;
+
+export const COMMUNITY_MINT_BP = { min: 0, max: 200 } as const;
 
 type Json = Record<string, unknown>;
 
@@ -80,8 +90,18 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
   if (!isObject(value) || !Array.isArray(value.text_channels)) return null;
 
   const announce = textOrNull(value.announce_channel_id);
+  const bp = value.community_mint_bp;
 
-  if (announce === undefined) return null;
+  if (
+    announce === undefined ||
+    typeof value.quests_enabled !== "boolean" ||
+    typeof value.timezone !== "string" ||
+    !isCount(bp) ||
+    bp < COMMUNITY_MINT_BP.min ||
+    bp > COMMUNITY_MINT_BP.max
+  ) {
+    return null;
+  }
 
   const textChannels: AnnounceChannel[] = [];
 
@@ -95,7 +115,7 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
     textChannels.push({ id: row.id, name: row.name, category });
   }
 
-  return { announceChannelId: announce, textChannels };
+  return { announceChannelId: announce, questsEnabled: value.quests_enabled, timezone: value.timezone, communityMintBp: bp, textChannels };
 }
 
 /** Share of the server's members that have an achievement, in percent with one decimal. */

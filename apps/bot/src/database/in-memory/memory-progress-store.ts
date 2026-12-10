@@ -1,7 +1,7 @@
 import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import { DEFAULT_PROGRESS_SETTINGS, type ProgressEventInput, type ProgressSettings, type XpSource } from "@/domain/progress/progress-types.ts";
+import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
 
 /** Stockage de développement et de test : perdu au redémarrage. Les réglages s'y posent directement (le panneau n'y est pas). */
 export class MemoryProgressStore implements ProgressStore {
@@ -18,6 +18,10 @@ export class MemoryProgressStore implements ProgressStore {
   readonly catalog: CatalogEntry[] = [];
   readonly members = new Map<string, number>();
   readonly announce = new Map<string, string>();
+  readonly featureSettings = new Map<string, Partial<ProgressFeatures>>();
+  readonly quests = new Map<string, QuestRow[]>();
+  readonly community = new Map<string, CommunityRow>();
+  readonly contributions = new Map<string, Map<string, number>>();
 
   async settings(guildId: string): Promise<ProgressSettings> {
     return this.configured.get(guildId) ?? DEFAULT_PROGRESS_SETTINGS;
@@ -119,7 +123,99 @@ export class MemoryProgressStore implements ProgressStore {
     return this.announce.get(guildId) ?? null;
   }
 
+  async features(guildId: string): Promise<ProgressFeatures> {
+    return { ...DEFAULT_PROGRESS_FEATURES, announceChannelId: this.announce.get(guildId) ?? null, ...this.featureSettings.get(guildId) };
+  }
+
+  async memberCount(guildId: string): Promise<number> {
+    return this.members.get(guildId) ?? 0;
+  }
+
+  async questsOf(guildId: string, memberId: string, period: "daily" | "weekly", start: string): Promise<readonly QuestRow[]> {
+    return this.quests.get(`${guildId}:${memberId}:${period}:${start}`) ?? [];
+  }
+
+  async assignQuests(guildId: string, memberId: string, period: "daily" | "weekly", start: string, quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>): Promise<void> {
+    const key = `${guildId}:${memberId}:${period}:${start}`;
+    const rows = this.quests.get(key) ?? [];
+
+    for (const quest of quests) {
+      if (!rows.some((row) => row.questId === quest.questId)) {
+        rows.push({ questId: quest.questId, goal: quest.goal, progress: 0, doneAt: null });
+      }
+    }
+
+    this.quests.set(key, rows);
+  }
+
+  async advanceQuest(guildId: string, memberId: string, period: "daily" | "weekly", start: string, questId: string, delta: number, at: Date): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
+    const rows = this.quests.get(`${guildId}:${memberId}:${period}:${start}`) ?? [];
+    const index = rows.findIndex((row) => row.questId === questId);
+    const row = rows[index];
+
+    if (!row || row.doneAt) {
+      return null;
+    }
+
+    const progress = Math.min(row.goal, row.progress + delta);
+    const completed = progress >= row.goal;
+    rows[index] = { ...row, progress, doneAt: completed ? at : null };
+
+    return { progress, goal: row.goal, completed };
+  }
+
+  async communityQuest(guildId: string, week: string, create: Readonly<{ questId: string; goal: number }>): Promise<CommunityRow> {
+    const key = `${guildId}:${week}`;
+    const existing = this.community.get(key);
+
+    if (existing) {
+      return existing;
+    }
+
+    const row: CommunityRow = { questId: create.questId, goal: create.goal, progress: 0, doneAt: null, minted: 0 };
+    this.community.set(key, row);
+
+    return row;
+  }
+
+  async contribute(guildId: string, week: string, memberId: string, delta: number, at: Date): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
+    const key = `${guildId}:${week}`;
+    const current = this.community.get(key)!;
+    const mine = this.contributions.get(key) ?? new Map<string, number>();
+    mine.set(memberId, (mine.get(memberId) ?? 0) + delta);
+    this.contributions.set(key, mine);
+
+    const progress = current.progress + delta;
+    const completed = !current.doneAt && progress >= current.goal;
+    const row = { ...current, progress, doneAt: completed ? at : current.doneAt };
+    this.community.set(key, row);
+
+    return { row, completed };
+  }
+
+  async contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>> {
+    return [...(this.contributions.get(`${guildId}:${week}`) ?? new Map<string, number>())].map(([memberId, amount]) => ({ memberId, amount }));
+  }
+
+  async setCommunityMinted(guildId: string, week: string, minted: number): Promise<void> {
+    const row = this.community.get(`${guildId}:${week}`);
+
+    if (row) {
+      this.community.set(`${guildId}:${week}`, { ...row, minted });
+    }
+  }
+
   async forget(guildId: string, memberId: string): Promise<void> {
+    for (const key of [...this.quests.keys()]) {
+      if (key.startsWith(`${guildId}:${memberId}:`)) {
+        this.quests.delete(key);
+      }
+    }
+
+    for (const mine of this.contributions.values()) {
+      mine.delete(memberId);
+    }
+
     this.stats.delete(`${guildId}:${memberId}`);
     this.unlocks.delete(`${guildId}:${memberId}`);
     this.xp.delete(`${guildId}:${memberId}`);

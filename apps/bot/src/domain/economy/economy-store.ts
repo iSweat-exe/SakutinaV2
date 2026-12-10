@@ -100,6 +100,13 @@ export interface EconomyStore {
   mintArrival(guildId: string, memberId: string, amount: number, at: Date): Promise<boolean>;
 
   /**
+   * Création d'argent par une quête communautaire : verse à la réserve (journalisé `community`) au plus `bp` points de
+   * base de la masse monétaire par semaine glissante, moins ce qui est déjà entré cette semaine. Renvoie ce qui est
+   * versé (0 si le plafond est atteint). Le seul endroit, avec `genesis` et `arrival`, où de l'argent naît.
+   */
+  mintCommunity(guildId: string, bp: number, at: Date): Promise<number>;
+
+  /**
    * `/me forget` pour l'économie : le solde du membre retourne à la réserve, ses actions au serveur, puis son compte
    * et son grand livre sont effacés et son identifiant retiré des journaux des caisses.
    */

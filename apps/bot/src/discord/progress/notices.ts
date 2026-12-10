@@ -30,11 +30,31 @@ export function createNoticeAnnouncer(client: Client, context: Pick<HandlerConte
       }
 
       const { currencyName } = await context.guildService.settings(notice.guildId);
+      const texts = messages.progress;
+
+      if (notice.kind === "community") {
+        const name = texts.questTexts[notice.id as keyof typeof texts.questTexts]?.name ?? notice.id;
+        const minted = notice.minted > 0 ? texts.questNotice.minted(formatCoins(notice.minted, currencyName)) : texts.questNotice.notMinted;
+
+        await post(channel, createPanel({ category: "profile", title: texts.questNotice.communityTitle, description: texts.questNotice.communityDone(name, minted, notice.contributors) }));
+
+        return;
+      }
+
       const rewards = describeRewards(notice.xp, notice.coins, currencyName);
       const member = `<@${notice.memberId}>`;
-      const name = messages.progress.achievementTexts[notice.id as keyof typeof messages.progress.achievementTexts]?.name ?? notice.id;
 
-      await post(channel, createPanel({ category: "profile", title: text.achievementTitle, description: text.achievementUnlocked(member, name, rewards) }));
+      if (notice.kind === "quest") {
+        const name = texts.questTexts[notice.id as keyof typeof texts.questTexts]?.name ?? notice.id;
+
+        await post(channel, createPanel({ category: "profile", title: texts.questNotice.title, description: texts.questNotice.done(member, name, rewards) }));
+
+        return;
+      }
+
+      const name = texts.achievementTexts[notice.id as keyof typeof texts.achievementTexts]?.name ?? notice.id;
+
+      await post(channel, createPanel({ category: "profile", title: texts.achievementTitle, description: texts.achievementUnlocked(member, name, rewards) }));
     })().catch((error: unknown) => logger.warn("Could not announce a progress notice", { guildId: notice.guildId, error: error instanceof Error ? error.message : String(error) }));
   };
 }

@@ -1,11 +1,11 @@
-import { and, count, eq, isNull, lt, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lt, notInArray, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
-import { achievementUnlock, catalogEntry, memberProfile, memberStat, memberXp, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "@/database/postgres/schema/index.ts";
+import { achievementUnlock, catalogEntry, communityContribution, communityQuest, memberProfile, memberQuest, memberStat, memberXp, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "@/database/postgres/schema/index.ts";
 import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import { DEFAULT_PROGRESS_SETTINGS, type ProgressEventInput, type ProgressSettings, type XpSource } from "@/domain/progress/progress-types.ts";
+import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
 
 const toSettings = (row: typeof progressSettings.$inferSelect): ProgressSettings => ({
   enabled: row.enabled,
@@ -198,7 +198,107 @@ export class PostgresProgressStore implements ProgressStore {
     return row?.channelId ?? null;
   }
 
+  async features(guildId: string): Promise<ProgressFeatures> {
+    const [row] = await this.db.select().from(progressFeatures).where(eq(progressFeatures.guildId, guildId));
+
+    return row
+      ? { announceChannelId: row.announceChannelId, questsEnabled: row.questsEnabled, timezone: row.timezone, communityMintBp: row.communityMintBp }
+      : DEFAULT_PROGRESS_FEATURES;
+  }
+
+  async memberCount(guildId: string): Promise<number> {
+    const [row] = await this.db.select({ total: count() }).from(memberProfile).where(and(eq(memberProfile.guildId, guildId), isNull(memberProfile.leftAt)));
+
+    return row?.total ?? 0;
+  }
+
+  async questsOf(guildId: string, memberId: string, period: "daily" | "weekly", start: string): Promise<readonly QuestRow[]> {
+    return this.db
+      .select({ questId: memberQuest.questId, goal: memberQuest.goal, progress: memberQuest.progress, doneAt: memberQuest.doneAt })
+      .from(memberQuest)
+      .where(and(eq(memberQuest.guildId, guildId), eq(memberQuest.memberId, memberId), eq(memberQuest.period, period), eq(memberQuest.periodStart, start)));
+  }
+
+  async assignQuests(guildId: string, memberId: string, period: "daily" | "weekly", start: string, quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>): Promise<void> {
+    if (quests.length === 0) {
+      return;
+    }
+
+    await this.db
+      .insert(memberQuest)
+      .values(quests.map((quest) => ({ guildId, memberId, period, periodStart: start, questId: quest.questId, goal: quest.goal })))
+      .onConflictDoNothing();
+  }
+
+  async advanceQuest(guildId: string, memberId: string, period: "daily" | "weekly", start: string, questId: string, delta: number, at: Date): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
+    const [row] = await this.db
+      .update(memberQuest)
+      .set({
+        progress: sql`least(${memberQuest.goal}, ${memberQuest.progress} + ${delta})`,
+        doneAt: sql`CASE WHEN ${memberQuest.progress} + ${delta} >= ${memberQuest.goal} THEN ${at.toISOString()}::timestamptz ELSE NULL END`,
+      })
+      .where(
+        and(
+          eq(memberQuest.guildId, guildId),
+          eq(memberQuest.memberId, memberId),
+          eq(memberQuest.period, period),
+          eq(memberQuest.periodStart, start),
+          eq(memberQuest.questId, questId),
+          isNull(memberQuest.doneAt),
+        ),
+      )
+      .returning({ progress: memberQuest.progress, goal: memberQuest.goal, doneAt: memberQuest.doneAt });
+
+    return row ? { progress: row.progress, goal: row.goal, completed: row.doneAt !== null } : null;
+  }
+
+  async communityQuest(guildId: string, week: string, create: Readonly<{ questId: string; goal: number }>): Promise<CommunityRow> {
+    await this.db.insert(communityQuest).values({ guildId, weekStart: week, questId: create.questId, goal: create.goal }).onConflictDoNothing();
+    const [row] = await this.db.select().from(communityQuest).where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
+
+    return { questId: row!.questId, goal: row!.goal, progress: row!.progress, doneAt: row!.doneAt, minted: row!.minted };
+  }
+
+  contribute(guildId: string, week: string, memberId: string, delta: number, at: Date): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
+    return this.db.transaction(async (tx) => {
+      await tx
+        .insert(communityContribution)
+        .values({ guildId, weekStart: week, memberId, amount: delta })
+        .onConflictDoUpdate({
+          target: [communityContribution.guildId, communityContribution.weekStart, communityContribution.memberId],
+          set: { amount: sql`${communityContribution.amount} + ${delta}` },
+        });
+      const [before] = await tx
+        .update(communityQuest)
+        .set({ progress: sql`${communityQuest.progress} + ${delta}` })
+        .where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)))
+        .returning();
+      // L'appel qui atteint l'objectif est le seul à voir `done_at` encore vide : il le fixe, les autres ne paient rien.
+      const [done] = await tx
+        .update(communityQuest)
+        .set({ doneAt: at })
+        .where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week), isNull(communityQuest.doneAt), sql`${communityQuest.progress} >= ${communityQuest.goal}`))
+        .returning();
+      const row = done ?? before!;
+
+      return { row: { questId: row.questId, goal: row.goal, progress: row.progress, doneAt: row.doneAt, minted: row.minted }, completed: done !== undefined };
+    });
+  }
+
+  async contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>> {
+    return this.db
+      .select({ memberId: communityContribution.memberId, amount: communityContribution.amount })
+      .from(communityContribution)
+      .where(and(eq(communityContribution.guildId, guildId), eq(communityContribution.weekStart, week), gt(communityContribution.amount, 0)));
+  }
+
+  async setCommunityMinted(guildId: string, week: string, minted: number): Promise<void> {
+    await this.db.update(communityQuest).set({ minted }).where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
+  }
+
   async forget(guildId: string, memberId: string): Promise<void> {
+    await this.db.delete(memberQuest).where(and(eq(memberQuest.guildId, guildId), eq(memberQuest.memberId, memberId)));
+    await this.db.delete(communityContribution).where(and(eq(communityContribution.guildId, guildId), eq(communityContribution.memberId, memberId)));
     await this.db.delete(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
     await this.db.delete(achievementUnlock).where(and(eq(achievementUnlock.guildId, guildId), eq(achievementUnlock.memberId, memberId)));
     await this.db.delete(xpHourly).where(and(eq(xpHourly.guildId, guildId), eq(xpHourly.memberId, memberId)));
@@ -207,8 +307,14 @@ export class PostgresProgressStore implements ProgressStore {
 
   async purgeExpired(before: Date): Promise<number> {
     const hours = await this.db.delete(xpHourly).where(lt(xpHourly.hour, before)).returning({ guildId: xpHourly.guildId });
+    // Quêtes solo : 30 jours ; quêtes communautaires : 12 semaines (l'historique du panneau en montre 8).
+    const cutoff = before.toISOString().slice(0, 10);
+    const old = await this.db.delete(memberQuest).where(lt(memberQuest.periodStart, cutoff)).returning({ guildId: memberQuest.guildId });
+    const weeks = new Date(before.getTime() - 54 * 86_400_000).toISOString().slice(0, 10);
+    await this.db.delete(communityContribution).where(lt(communityContribution.weekStart, weeks));
+    await this.db.delete(communityQuest).where(lt(communityQuest.weekStart, weeks));
     const days = await this.db.delete(rewardBudget).where(lt(rewardBudget.day, before.toISOString().slice(0, 10))).returning({ guildId: rewardBudget.guildId });
 
-    return hours.length + days.length;
+    return hours.length + days.length + old.length;
   }
 }

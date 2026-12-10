@@ -180,6 +180,11 @@ export class EconomyService extends EconomyMarket {
    * solde. Le budget du jour est géré par l'appelant (`ProgressService`). Renvoie ce qui est versé (0 si la réserve est
    * vide ou le portefeuille plein) ; la même clé ne paie qu'une fois.
    */
+  /** Quête communautaire terminée : de l'argent entre dans la réserve, dans la limite du plafond de la semaine (voir `EconomyStore.mintCommunity`). */
+  mintCommunity(guildId: string, bp: number): Promise<number> {
+    return this.store.mintCommunity(guildId, bp, this.clock());
+  }
+
   async payReward(guildId: string, memberId: string, amount: number, idempotencyKey: string, reason: string): Promise<number> {
     if (amount <= 0) {
       return 0;

@@ -1,10 +1,11 @@
 import { levelOf } from "@/domain/community/xp.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import { ACHIEVEMENTS, catalogEntries, type AchievementDef } from "@/domain/progress/catalog.ts";
+import { COMMUNITY_MIN_SHARE_PERMILLE, COMMUNITY_QUESTS, COMMUNITY_XP, communityGoal, drawCommunityQuest, drawQuests, periodStart, questCatalogEntries, type CommunityQuestDef, type QuestDef, type QuestPeriod } from "@/domain/progress/quests.ts";
 import { MetricBuffer } from "@/domain/progress/metric-buffer.ts";
 import { isBestMetric, metricsOfEntry, type Metric } from "@/domain/progress/metrics.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import type { AutoXpSource, LevelUp, ProgressSettings, XpGain, XpSource } from "@/domain/progress/progress-types.ts";
+import type { AutoXpSource, CommunityRow, LevelUp, ProgressSettings, QuestRow, XpGain, XpSource } from "@/domain/progress/progress-types.ts";
 import { XpLimiter } from "@/domain/progress/xp-limiter.ts";
 import { levelReward } from "@/domain/progress/xp-rules.ts";
 import { logger } from "@/shared/logger.ts";
@@ -14,12 +15,27 @@ export interface RewardPayer {
   reserve(guildId: string): Promise<number>;
   /** Verse `amount` à `memberId` depuis la réserve (dans la limite de son solde) ; renvoie ce qui est versé. La même clé ne paie qu'une fois. */
   pay(guildId: string, memberId: string, amount: number, key: string, reason: string): Promise<number>;
+  /** Quête communautaire terminée : l'économie fait entrer de l'argent dans la réserve (plafonné) ; renvoie ce qui est entré. */
+  mint(guildId: string, bp: number): Promise<number>;
 }
 
 export const PROGRESS_SETTINGS_TTL_MS = 10_000;
 
 /** Ce que la progression annonce quand quelqu'un franchit un cap (le salon des annonces, s'il y en a un). */
-export type ProgressNotice = Readonly<{ kind: "achievement"; guildId: string; memberId: string; id: string; xp: number; coins: number }>;
+export type ProgressNotice =
+  | Readonly<{ kind: "achievement"; guildId: string; memberId: string; id: string; xp: number; coins: number }>
+  | Readonly<{ kind: "quest"; guildId: string; memberId: string; id: string; period: QuestPeriod; xp: number; coins: number }>
+  | Readonly<{ kind: "community"; guildId: string; id: string; minted: number; contributors: number }>;
+
+/** Les quêtes d'un membre : du jour et de la semaine, avec leur avancement, et celle de la communauté. */
+export type QuestView = Readonly<{ def: QuestDef; progress: number; goal: number; doneAt: Date | null }>;
+export type QuestBoard = Readonly<{
+  enabled: boolean;
+  timezone: string;
+  daily: readonly QuestView[];
+  weekly: readonly QuestView[];
+  community: Readonly<{ def: CommunityQuestDef; row: CommunityRow; mine: number }> | null;
+}>;
 
 /** Un succès vu par un membre : sa définition, sa date de déblocage, son avancement et la part du serveur qui l'a. */
 export type AchievementView = Readonly<{ def: AchievementDef; unlockedAt: Date | null; progress: number; percent: number }>;
@@ -139,16 +155,131 @@ export class ProgressService {
   async flush(): Promise<void> {
     for (const batch of this.buffer.drain()) {
       try {
-        if (!(await this.settings(batch.guildId)).enabled) {
-          continue;
+        if ((await this.settings(batch.guildId)).enabled) {
+          const stats = await this.store.addStats(batch.guildId, batch.memberId, batch.adds, batch.bests);
+          await this.unlockAchievements(batch.guildId, batch.memberId, stats);
         }
 
-        const stats = await this.store.addStats(batch.guildId, batch.memberId, batch.adds, batch.bests);
-        await this.unlockAchievements(batch.guildId, batch.memberId, stats);
+        await this.advanceQuests(batch.guildId, batch.memberId, batch.adds);
       } catch (error) {
         logger.warn("Progress flush failed", { guildId: batch.guildId, error: error instanceof Error ? error.message : String(error) });
       }
     }
+  }
+
+  /** Fait avancer les quêtes du membre (solo, puis communautaire) de ce qu'il vient de faire. Rien si le serveur n'a pas ouvert les quêtes. */
+  private async advanceQuests(guildId: string, memberId: string, adds: Readonly<Record<string, number>>): Promise<void> {
+    const features = await this.store.features(guildId);
+
+    if (!features.questsEnabled) {
+      return;
+    }
+
+    const now = this.clock();
+
+    for (const period of ["daily", "weekly"] as const) {
+      const start = periodStart(now, features.timezone, period);
+      const drawn = drawQuests(guildId, memberId, period, start);
+      const touched = drawn.filter((def) => (adds[def.metric] ?? 0) > 0);
+
+      if (touched.length === 0) {
+        continue;
+      }
+
+      await this.store.assignQuests(guildId, memberId, period, start, drawn.map((def) => ({ questId: def.id, goal: def.goal })));
+
+      for (const def of touched) {
+        const step = await this.store.advanceQuest(guildId, memberId, period, start, def.id, adds[def.metric]!, now);
+
+        if (step?.completed) {
+          await this.completeQuest(guildId, memberId, def, start, now);
+        }
+      }
+    }
+
+    const week = periodStart(now, features.timezone, "weekly");
+    const community = drawCommunityQuest(guildId, week);
+    const delta = adds[community.metric] ?? 0;
+
+    if (delta > 0) {
+      const row = await this.store.communityQuest(guildId, week, { questId: community.id, goal: communityGoal(community, await this.store.memberCount(guildId)) });
+
+      // Une quête déjà faite ne compte plus : l'argent ne naît qu'une fois par semaine.
+      if (!row.doneAt) {
+        const step = await this.store.contribute(guildId, week, memberId, delta, now);
+
+        if (step.completed) {
+          await this.completeCommunity(guildId, week, step.row, features.communityMintBp, now);
+        }
+      }
+    }
+  }
+
+  private async completeQuest(guildId: string, memberId: string, def: QuestDef, start: string, at: Date): Promise<void> {
+    const xp = def.xp > 0 ? (await this.grantXp(guildId, memberId, def.xp, "quest")).xp : 0;
+    const coins = await this.payCoins(guildId, memberId, def.coins, `quest:${def.id}`, `quest:${guildId}:${memberId}:${start}:${def.id}`);
+
+    await this.store.record({ guildId, memberId, kind: "quest", ref: def.id, xp, coins, detail: { period: def.period, start, goal: def.goal }, at });
+
+    for (const listener of this.listeners) {
+      listener({ kind: "quest", guildId, memberId, id: def.id, period: def.period, xp, coins });
+    }
+  }
+
+  /**
+   * La communauté a fini sa quête : de l'argent entre dans la réserve (plafonné par `community_mint_bp` de la masse
+   * monétaire sur 7 jours), et chaque participant reçoit de l'XP. Rien n'est versé aux joueurs directement : l'argent
+   * repasse ensuite par le circuit normal.
+   */
+  private async completeCommunity(guildId: string, week: string, row: CommunityRow, bp: number, at: Date): Promise<void> {
+    const minted = await this.payer.mint(guildId, bp);
+
+    await this.store.setCommunityMinted(guildId, week, minted);
+
+    const need = Math.ceil((row.goal * COMMUNITY_MIN_SHARE_PERMILLE) / 1000);
+    const contributors = (await this.store.contributors(guildId, week)).filter((entry) => entry.amount >= need);
+
+    for (const { memberId } of contributors) {
+      const xp = (await this.grantXp(guildId, memberId, COMMUNITY_XP, "community")).xp;
+
+      await this.store.record({ guildId, memberId, kind: "community", ref: row.questId, xp, coins: 0, detail: { week, minted }, at });
+    }
+
+    for (const listener of this.listeners) {
+      listener({ kind: "community", guildId, id: row.questId, minted, contributors: contributors.length });
+    }
+  }
+
+  /** Les quêtes du membre pour aujourd'hui et cette semaine (elles lui sont données au premier appel), et la quête de la communauté. */
+  async questBoard(guildId: string, memberId: string): Promise<QuestBoard> {
+    await this.flush();
+    const features = await this.store.features(guildId);
+    const now = this.clock();
+    const view = async (period: QuestPeriod): Promise<readonly QuestView[]> => {
+      const start = periodStart(now, features.timezone, period);
+      const drawn = drawQuests(guildId, memberId, period, start);
+
+      if (features.questsEnabled) {
+        await this.store.assignQuests(guildId, memberId, period, start, drawn.map((def) => ({ questId: def.id, goal: def.goal })));
+      }
+
+      const rows = new Map((await this.store.questsOf(guildId, memberId, period, start)).map((row: QuestRow) => [row.questId, row]));
+
+      return drawn.map((def) => ({ def, progress: rows.get(def.id)?.progress ?? 0, goal: def.goal, doneAt: rows.get(def.id)?.doneAt ?? null }));
+    };
+    const [daily, weekly] = await Promise.all([view("daily"), view("weekly")]);
+    let community: QuestBoard["community"] = null;
+
+    if (features.questsEnabled) {
+      const week = periodStart(now, features.timezone, "weekly");
+      const def = drawCommunityQuest(guildId, week);
+      const row = await this.store.communityQuest(guildId, week, { questId: def.id, goal: communityGoal(def, await this.store.memberCount(guildId)) });
+      const mine = (await this.store.contributors(guildId, week)).find((entry) => entry.memberId === memberId)?.amount ?? 0;
+
+      community = { def: COMMUNITY_QUESTS.find((item) => item.id === row.questId) ?? def, row, mine };
+    }
+
+    return { enabled: features.questsEnabled, timezone: features.timezone, daily, weekly, community };
   }
 
   private async unlockAchievements(guildId: string, memberId: string, stats: Readonly<Record<string, number>>): Promise<void> {
@@ -195,7 +326,7 @@ export class ProgressService {
 
   /** Écrit le catalogue en base (le panneau le lit). À appeler au démarrage. */
   syncCatalog(): Promise<void> {
-    return this.store.syncCatalog(catalogEntries());
+    return this.store.syncCatalog([...catalogEntries(), ...questCatalogEntries()]);
   }
 
   /** Salon des annonces de ce serveur, s'il en a choisi un. */

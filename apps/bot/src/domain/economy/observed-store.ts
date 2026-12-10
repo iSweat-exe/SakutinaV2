@@ -74,6 +74,10 @@ export class ObservedEconomyStore implements EconomyStore {
     return this.inner.mintArrival(guildId, memberId, amount, at);
   }
 
+  mintCommunity(guildId: string, bp: number, at: Date): Promise<number> {
+    return this.inner.mintCommunity(guildId, bp, at);
+  }
+
   forget(guildId: string, memberId: string, at: Date): Promise<Readonly<{ returned: number; shares: number }>> {
     return this.inner.forget(guildId, memberId, at);
   }
