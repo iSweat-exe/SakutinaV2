@@ -1,4 +1,4 @@
-import { TriangleAlert } from "runeicons-react";
+import { CircleUser, Eye, ShieldX, Star, TriangleAlert } from "runeicons-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -62,10 +62,10 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
   const lines = toAuditLines(loaded.audit);
   const VERSUS = { 1: "vs the previous 24 h", 7: "vs last week", 30: "vs the previous 30 days" } as const;
   const MODULES = [
-    { id: "antiraid", label: "Anti-Raid", on: modules.antiraid },
-    { id: "phaethon", label: "Phaethon", on: modules.phaethon },
-    { id: "casino", label: "Casino", on: modules.casino },
-    { id: "profiling", label: "Profiling", on: modules.profiling },
+    { id: "antiraid", label: "Anti-Raid", icon: ShieldX, on: modules.antiraid },
+    { id: "phaethon", label: "Phaethon", icon: Eye, on: modules.phaethon },
+    { id: "casino", label: "Casino", icon: Star, on: modules.casino },
+    { id: "profiling", label: "Profiling", icon: CircleUser, on: modules.profiling },
   ] as const;
 
   return (
@@ -137,7 +137,10 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
           <CardContent className="flex flex-col gap-4">
             {MODULES.map((module) => (
               <div key={module.id} className="flex items-center justify-between gap-3">
-                <label htmlFor={`module-${module.id}`} className="text-sm font-medium">
+                <label htmlFor={`module-${module.id}`} className="flex items-center gap-2.5 text-sm font-medium">
+                  <span className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                    <module.icon size={16} />
+                  </span>
                   {module.label}
                 </label>
                 <Switch id={`module-${module.id}`} checked={module.on} disabled />
