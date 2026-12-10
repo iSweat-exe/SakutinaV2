@@ -78,3 +78,7 @@ Ajoutés avec ces outils, ils s'exécutent dans `bun test` du bot :
 ## Brancher les fiches sur votre outil
 
 Les fiches de [`docs/playbooks/`](./playbooks) sont des Markdown avec un en-tête `description` / `argument-hint`. Pour les utiliser comme commandes slash de Claude Code, copiez-les dans le dossier `commands` de la configuration de projet de l'outil (elles fonctionnent telles quelles). Elles restent lisibles par n'importe quel LLM ou développeur sans cela.
+
+## CI : seulement ce que le changement touche
+
+`.github/workflows/ci.yml` commence par un travail `changes` qui appelle `.github/scripts/changed-areas.sh` : il compare la PR à sa base (ou le push à son commit précédent) et dit quelles zones sont touchées. Les travaux `native`, `bot`, `docker`, `panel` et `tools` sont sautés quand leur zone n'a pas bougé (un travail sauté compte comme réussi). Zones : `native` = `packages/native/` ; `bot` = `apps/bot/`, `packages/`, dépendances ; `docker` = Dockerfile, bot, `packages/config` et `packages/native` ; `panel` = `apps/panel/`, dépendances ; `tools` = `tools/`, `apps/`, `docs/`, dépendances (l'inventaire reflète tout cela). Modifier le workflow ou le script lance tout, comme un historique illisible (premier push, réécriture) : dans le doute, on vérifie. Le script est testé dans `tools/test/changed-areas.test.ts` ; une nouvelle zone s'ajoute dans le script, le workflow (`outputs` et `if`) et ce test.
