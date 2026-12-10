@@ -1,4 +1,4 @@
-import { Box, CircleUser, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
+import { Box, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
 
 export type NavItem = Readonly<{ name: string; slug: string; icon: IconComponent; ready: boolean }>;
 export type NavGroup = Readonly<{ label: string; items: ReadonlyArray<NavItem> }>;
@@ -30,6 +30,13 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Social", slug: "social", icon: Heart, ready: false },
       { name: "Community tools", slug: "community", icon: MessageSquareText, ready: false },
       { name: "Random events", slug: "events", icon: Zap, ready: false },
+    ],
+  },
+  {
+    label: "Progression",
+    items: [
+      { name: "XP & levels", slug: "progression", icon: Sparkles, ready: true },
+      { name: "Member history", slug: "history", icon: History, ready: true },
     ],
   },
   { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: false }] },

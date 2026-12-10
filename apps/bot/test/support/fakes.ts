@@ -12,6 +12,8 @@ import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
+import { MemoryProgressStore } from "@/database/in-memory/memory-progress-store.ts";
+import { ProgressService } from "@/domain/progress/progress-service.ts";
 import { MemoryCommunityStore } from "@/database/in-memory/memory-community-store.ts";
 import { MessageCache } from "@/domain/community/message-cache.ts";
 import { CommunityService } from "@/domain/community/community-service.ts";
@@ -99,6 +101,11 @@ export function createContext() {
   /** `random` fixe : 0 → les GIF du serveur d'abord, premier de la liste. */
   const socialService = new SocialService(socialStore, gifProvider, () => 0);
   const economyService = new EconomyService(economyStore, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(socialStore)));
+  const progressStore = new MemoryProgressStore(communityStore.xp);
+  const progressService = new ProgressService(progressStore, {
+    reserve: async (guildId) => (await economyService.pools(guildId)).reserve,
+    pay: (guildId, memberId, amount, key, reason) => economyService.payReward(guildId, memberId, amount, key, reason),
+  });
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
   const memberService = new MemberService(members);
   const phaethonTracker = new PhaethonTracker();
@@ -139,6 +146,7 @@ export function createContext() {
     searchDrafts: new DraftStore(),
     socialService,
     communityService,
+    progressService,
     eventBoard,
     messageCache: new MessageCache(),
     phaethonTracker,
@@ -152,7 +160,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, eventBoard, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, progressService, progressStore, eventBoard, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };

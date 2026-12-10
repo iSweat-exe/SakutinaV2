@@ -176,6 +176,43 @@ export class EconomyService extends EconomyMarket {
 
 
   /**
+   * Récompense de progression (niveau, succès, quête, métier) : `amount` pièces de la réserve, dans la limite de son
+   * solde. Le budget du jour est géré par l'appelant (`ProgressService`). Renvoie ce qui est versé (0 si la réserve est
+   * vide ou le portefeuille plein) ; la même clé ne paie qu'une fois.
+   */
+  async payReward(guildId: string, memberId: string, amount: number, idempotencyKey: string, reason: string): Promise<number> {
+    if (amount <= 0) {
+      return 0;
+    }
+
+    assertAmount(amount);
+    const now = this.clock();
+
+    try {
+      const result = await this.transact(guildId, memberId, idempotencyKey, (account, pools) => {
+        const paid = Math.min(amount, pools.reserve);
+
+        if (paid <= 0) {
+          throw new EconomyError("salary_exhausted");
+        }
+
+        return this.mutation(account, "earn", paid, reason, idempotencyKey, now, { wallet: account.wallet + paid }, {
+          moves: [{ pool: "reserve", amount: -paid, reason: `reward:${reason.split(":")[0]}` }],
+        });
+      });
+
+      return result.entry.amount;
+    } catch (error) {
+      if (error instanceof EconomyError && (error.code === "salary_exhausted" || error.code === "balance_limit")) {
+        return 0;
+      }
+
+      throw error;
+    }
+  }
+
+
+  /**
    * Solde de départ d'un nouveau membre, payé par la réserve dans la limite de ce qu'elle contient. La clé
    * d'idempotence est propre au membre : un membre qui quitte puis revient ne le reçoit pas une seconde fois. `null`
    * quand rien n'est versé.

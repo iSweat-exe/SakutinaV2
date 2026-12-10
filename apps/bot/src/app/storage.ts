@@ -12,6 +12,7 @@ import { MemoryQuoteStore } from "@/database/in-memory/memory-quote-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
+import { MemoryProgressStore } from "@/database/in-memory/memory-progress-store.ts";
 import { MemoryRaidStore } from "@/database/in-memory/memory-raid-store.ts";
 import { connectPostgres } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
@@ -27,6 +28,7 @@ import { PostgresQuoteStore } from "@/database/postgres/repositories/postgres-qu
 import { PostgresSocialStore } from "@/database/postgres/repositories/postgres-social-store.ts";
 import { PostgresGuildStore } from "@/database/postgres/repositories/postgres-guild-store.ts";
 import { PostgresSanctionStore } from "@/database/postgres/repositories/postgres-sanction-store.ts";
+import { PostgresProgressStore } from "@/database/postgres/repositories/postgres-progress-store.ts";
 import { PostgresRaidStore } from "@/database/postgres/repositories/postgres-raid-store.ts";
 import type { ActivityStore } from "@/domain/activity/activity-store.ts";
 import type { AuditLog } from "@/domain/audit/audit-event.ts";
@@ -37,6 +39,7 @@ import type { QuoteStore } from "@/domain/market/nasdaq.ts";
 import type { SocialStore } from "@/domain/social/social-store.ts";
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { SanctionStore } from "@/domain/moderation/sanction-store.ts";
+import type { ProgressStore } from "@/domain/progress/progress-store.ts";
 import type { RaidStore } from "@/domain/anti-raid/raid-store.ts";
 import type { WarningStore } from "@/domain/moderation/warning-store.ts";
 import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
@@ -55,6 +58,7 @@ export type Storage = Readonly<{
   socialStore: SocialStore;
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
+  progressStore: ProgressStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
   warningStore: WarningStore;
@@ -83,6 +87,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
       raidStore: new MemoryRaidStore(),
+      progressStore: new MemoryProgressStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
       warningStore: new MemoryWarningStore(),
@@ -105,6 +110,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),
+    progressStore: new PostgresProgressStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),
     warningStore: new PostgresWarningStore(postgres.db),

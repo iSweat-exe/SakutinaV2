@@ -91,6 +91,8 @@ export const memberXp = pgTable(
     memberId: text("member_id").notNull(),
     xp: integer("xp").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Dernier niveau dont la récompense a été versée (un niveau ne paie qu'une fois). */
+    rewardedLevel: integer("rewarded_level").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.guildId, table.memberId] }), index("member_xp_rank_idx").on(table.guildId, table.xp.desc())],
 );

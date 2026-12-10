@@ -29,6 +29,7 @@ import { shopMessages } from "./messages/shop.ts";
 import { shopAdminMessages } from "./messages/shop-admin.ts";
 import { playerMessages } from "./messages/player.ts";
 import { socialMessages } from "./messages/social.ts";
+import { progressMessages } from "./messages/progress.ts";
 
 export const messages = {
   status: statusMessages,
@@ -37,6 +38,7 @@ export const messages = {
   serverLog: serverLogMessages,
   suggestion: suggestionMessages,
   events: eventsMessages,
+  progress: progressMessages,
   help: helpMessages,
   errors: errorsMessages,
   controls: controlsMessages,

@@ -48,7 +48,7 @@ export const eventsMessages = {
     progressLabel: "Progression",
     totalLabel: "Total",
     rankLabel: "Classement",
-    none: "Vous n'avez pas encore d'XP. Remportez les événements du serveur (pluies, défis, pendu, mini-jeux) pour en gagner.",
+    none: "Vous n'avez pas encore d'XP. Écrivez, passez du temps en vocal, réagissez aux messages ou remportez les événements du serveur pour en gagner.",
     level: (level: number) => `Niveau **${level}**`,
     total: (xp: number) => `**${xp} XP** au total`,
     next: (into: number, needed: number, level: number) => `${into} / ${needed} XP vers le niveau ${level}`,

@@ -8,6 +8,7 @@ import type { QuoteService } from "@/domain/market/quote-service.ts";
 import type { EventBoard } from "@/domain/community/event-board.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
+import type { ProgressService } from "@/domain/progress/progress-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
@@ -101,8 +102,13 @@ export type CommunityContext = Readonly<{
   messageCache: MessageCache;
 }>;
 
+/** Progression : XP, niveaux, récompenses (payées par la réserve). */
+export type ProgressContext = Readonly<{
+  progressService: ProgressService;
+}>;
+
 /**
  * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
  * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
  */
-export type HandlerContext = CoreContext & ActivityContext & PhaethonContext & ModerationContext & EconomyContext & CommunityContext;
+export type HandlerContext = CoreContext & ActivityContext & PhaethonContext & ModerationContext & EconomyContext & CommunityContext & ProgressContext;

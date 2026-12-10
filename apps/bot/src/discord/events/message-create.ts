@@ -2,6 +2,7 @@ import { Events, MessageType, type Message, type User } from "discord.js";
 
 import { handleEventMessage } from "@/discord/community/random-events.ts";
 import { rememberMessage } from "@/discord/community/message-log.ts";
+import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
 import { enforceAutomod } from "@/discord/automod/enforce.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { logger } from "@/shared/logger.ts";
@@ -62,6 +63,9 @@ export const messageCreate = defineEvent({
         });
       }
     }
+
+    // XP du message (si le serveur a ouvert la progression) : délai, gain dégressif et plafond du jour.
+    await awardAutoXp(context, message.guildId, message.author.id, "message", message.channel);
 
     // Journal de messages : copie en mémoire (jamais en base), seulement si le serveur l'a ouvert depuis le panneau.
     await rememberMessage(context, message).catch((error: unknown) => {
