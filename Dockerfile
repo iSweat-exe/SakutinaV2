@@ -12,7 +12,8 @@ RUN cargo build --release --locked
 
 # Interface de l'Activity : construite ici, servie ensuite par le bot depuis apps/activity/dist.
 FROM base AS web
-COPY package.json bun.lock ./
+# tsconfig.base.json : apps/activity/tsconfig.json en hérite, Vite le lit pendant le build.
+COPY package.json bun.lock tsconfig.base.json ./
 COPY apps/bot/package.json ./apps/bot/package.json
 COPY apps/activity/package.json ./apps/activity/package.json
 COPY packages/config/package.json ./packages/config/package.json
