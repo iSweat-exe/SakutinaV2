@@ -53,7 +53,7 @@ test("chaque espace de noms a exactement un gestionnaire", () => {
   const namespaces = componentHandlers.map((handler) => handler.namespace);
 
   expect(new Set(namespaces).size).toBe(namespaces.length);
-  expect(namespaces.sort()).toEqual(["ach", "ba", "bj", "cr", "ev", "fg", "hi", "ia", "ie", "iv", "lb", "mr", "ps", "sh", "st"]);
+  expect(namespaces.sort()).toEqual(["ach", "ba", "bj", "cl", "cr", "ev", "fg", "hi", "ia", "ie", "iv", "lb", "mr", "ps", "sh", "st"]);
   expect(findComponentHandler("zz")).toBeUndefined();
 });
 

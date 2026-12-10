@@ -1,3 +1,6 @@
+import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
+import { MemoryChangelogStore } from "@/database/in-memory/memory-changelog-store.ts";
+import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
 import type { AppConfig } from "@sakutina/config";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
@@ -59,6 +62,7 @@ export type Storage = Readonly<{
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
   progressStore: ProgressStore;
+  changelogStore: ChangelogStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
   warningStore: WarningStore;
@@ -88,6 +92,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       sanctionStore: new MemorySanctionStore(),
       raidStore: new MemoryRaidStore(),
       progressStore: new MemoryProgressStore(),
+      changelogStore: new MemoryChangelogStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
       warningStore: new MemoryWarningStore(),
@@ -111,6 +116,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     sanctionStore: new PostgresSanctionStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),
     progressStore: new PostgresProgressStore(postgres.db),
+    changelogStore: new PostgresChangelogStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),
     warningStore: new PostgresWarningStore(postgres.db),

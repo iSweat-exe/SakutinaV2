@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (100)
+## Commandes Discord (101)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -69,6 +69,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/social unblock` | member | member*: membre | `apps/bot/src/discord/commands/social/unblock.ts` |
 | `/social blocked` | member | — | `apps/bot/src/discord/commands/social/blocked.ts` |
 | `/bot help` | member | — | `apps/bot/src/discord/commands/bot/help.ts` |
+| `/bot changelog` | member | — | `apps/bot/src/discord/commands/bot/changelog.ts` |
 | `/suggestion send` | member | text*: texte | `apps/bot/src/discord/commands/suggestion/send.ts` |
 | `/shop-admin add` | admin | — | `apps/bot/src/discord/commands/shop-admin/add.ts` |
 | `/shop-admin edit` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
@@ -144,7 +145,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (40)
+## Migrations (41)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -190,8 +191,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0038_achievements.sql` | Progression, lot 2 : compteurs de jeu par membre, succès (avec leur pourcentage d'acquisition) et annonces. |
 | `0039_quests.sql` | Quêtes (lot 3 de la progression). |
 | `0040_jobs.sql` | Métiers (lot 4 de la progression). |
+| `0041_changelog.sql` | Journal des nouveautés (lot 5 de la progression). |
 
-## Tables (71)
+## Tables (74)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -306,6 +308,27 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **id** : text
 - sort : integer
 - data : jsonb
+
+### `changelog_entry`
+
+- **version** : text
+- released_on : date
+- title : text
+- items : jsonb
+- sort : integer
+
+### `changelog_posted`
+
+- **guild_id** : text
+- **version** : text
+- posted_at : timestamp with time zone
+
+### `changelog_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- channel_id : text, nullable
+- updated_at : timestamp with time zone
 
 ### `community_contribution`
 
@@ -931,7 +954,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (66)
+## Fonctions du panneau (69)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -946,6 +969,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
 | `panel_casino` | `p_guild_id text` | oui |
+| `panel_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_community` | `p_guild_id text` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
@@ -956,6 +980,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_achievements` | `p_guild_id text` | oui |
+| `panel_my_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_my_guilds` | `` | oui |
 | `panel_my_jobs` | `p_guild_id text` | oui |
 | `panel_my_quests` | `p_guild_id text` | oui |
@@ -978,6 +1003,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean, p_max_bet integer DEFAULT NULL::integer` | oui |
+| `panel_set_changelog` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
 | `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
