@@ -5,6 +5,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@sakutina/config": ["../../packages/config/src/index.ts"],
+      "@sakutina/activity-protocol": ["../../packages/activity-protocol/src/index.ts"],
       "@sakutina/native": ["../../packages/native/index.ts"]
     }
   },

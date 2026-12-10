@@ -14,6 +14,7 @@ FROM base AS installer
 COPY package.json bun.lock ./
 COPY apps/bot/package.json ./apps/bot/package.json
 COPY packages/config/package.json ./packages/config/package.json
+COPY packages/activity-protocol/package.json ./packages/activity-protocol/package.json
 COPY packages/native/package.json ./packages/native/package.json
 RUN bun install --frozen-lockfile --production
 
@@ -26,6 +27,7 @@ COPY --from=installer /app/apps/bot/node_modules ./apps/bot/node_modules
 COPY package.json index.ts ./
 COPY apps/bot ./apps/bot
 COPY packages/config ./packages/config
+COPY packages/activity-protocol ./packages/activity-protocol
 COPY packages/native/package.json packages/native/index.ts ./packages/native/
 COPY --from=native /native/target/release/libsakutina_native.so ./packages/native/dist/sakutina_native.node
 

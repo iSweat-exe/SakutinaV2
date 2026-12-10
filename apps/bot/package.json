@@ -12,6 +12,7 @@
     "db:migrate": "bun src/scripts/migrate-database.ts"
   },
   "dependencies": {
+    "@sakutina/activity-protocol": "workspace:*",
     "@sakutina/config": "workspace:*",
     "@sakutina/native": "workspace:*",
     "discord.js": "^14.28.0",

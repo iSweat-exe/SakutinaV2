@@ -48,6 +48,10 @@ Ce n'est pas le Next.js de votre mémoire. Lire `apps/panel/node_modules/next/di
 - Les composants de vue reçoivent leurs données **en paramètres** (voir `components/dashboard/dashboard-data.tsx` → `dashboard-body.tsx`) : le serveur charge, le client affiche.
 - Textes du panneau en **anglais** (c'est le design). Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
 
+## Activity Discord (`apps/activity`)
+
+Casino à plusieurs (tables partagées) dans une Activity Discord. **Zone séparée** : interface dans `apps/activity`, contrat dans `packages/activity-protocol`, serveur dans `apps/bot/src/tables`, règles dans `domain/casino`. Lire [docs/activity.md](docs/activity.md) avant d'y toucher ; l'interface n'importe jamais le bot.
+
 ## Panneau expérimental (`apps/panel-lab`)
 
 Essai d'une interface 100 % composants par défaut de shadcn/ui, **local uniquement** (jamais déployé, 404 en production). Il réutilise le code de données de `apps/panel` (alias de repli dans son `tsconfig.json`) : mêmes fonctions `panel_*`, mêmes règles. `bun run dev:lab` puis voir `apps/panel-lab/README.md`. Il remplacera peut-être `apps/panel` ; en attendant, ne pas y porter de logique propre.
