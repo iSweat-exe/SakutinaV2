@@ -100,3 +100,47 @@ test("un serveur qui n'a pas ouvert l'annonce ne reçoit rien ; chaque serveur e
   expect(sent.map((item) => item.guildId).sort()).toEqual(["a", "b"]);
   expect(await store.posted("c")).toEqual(new Set());
 });
+
+test("sync recopie le journal en base pour que le panneau le lise", async () => {
+  const { store, service } = setup("0.6.0");
+
+  await service.sync();
+  expect(store.entries.map((item) => item.version)).toEqual(entries.map((item) => item.version));
+});
+
+test("une version déjà réservée par un autre processus est sautée sans envoi", async () => {
+  const { store, service, sent, send } = setup("0.2.0");
+
+  store.enabled.set("g", "c1");
+  store.postedVersions.set("g", new Set(["0.1.0"]));
+  const claim = store.claim.bind(store);
+  store.claim = async (guildId: string, version: string) => (version === "0.2.0" ? false : claim(guildId, version));
+
+  expect(await service.publish(send)).toBe(0);
+  expect(sent).toEqual([]);
+});
+
+test("une panne de la base sur un serveur n'empêche pas d'annoncer aux autres", async () => {
+  const { store, service, sent, send } = setup("0.1.0");
+
+  store.enabled.set("casse", "c1");
+  store.enabled.set("sain", "c2");
+  const posted = store.posted.bind(store);
+  store.posted = async (guildId) => {
+    if (guildId === "casse") throw new Error("db down");
+
+    return posted(guildId);
+  };
+
+  expect(await service.publish(send)).toBe(1);
+  expect(sent).toEqual([{ guildId: "sain", channelId: "c2", version: "0.1.0" }]);
+});
+
+test("un envoi qui lève une exception rend la réservation comme un échec", async () => {
+  const { store, service } = setup("0.1.0");
+
+  store.enabled.set("g", "c1");
+
+  expect(await service.publish(async () => { throw new Error("Missing Access"); })).toBe(0);
+  expect((await store.posted("g")).size).toBe(0);
+});
