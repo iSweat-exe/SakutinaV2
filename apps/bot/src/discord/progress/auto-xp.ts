@@ -18,6 +18,8 @@ export async function awardAutoXp(
   channel: Readonly<{ isSendable?: () => boolean }> | null,
 ): Promise<void> {
   try {
+    // Le compteur des succès avance à chaque message ou réaction, que le gain d'XP soit freiné ou non.
+    context.progressService.note(guildId, memberId, source === "message" ? "messages" : "reactions");
     const gain = await context.progressService.autoXp(guildId, memberId, source);
 
     if (!gain || gain.levelUps.length === 0 || !channel?.isSendable?.()) {

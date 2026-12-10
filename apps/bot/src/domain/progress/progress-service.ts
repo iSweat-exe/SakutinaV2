@@ -1,8 +1,13 @@
 import { levelOf } from "@/domain/community/xp.ts";
+import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
+import { ACHIEVEMENTS, catalogEntries, type AchievementDef } from "@/domain/progress/catalog.ts";
+import { MetricBuffer } from "@/domain/progress/metric-buffer.ts";
+import { isBestMetric, metricsOfEntry, type Metric } from "@/domain/progress/metrics.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
 import type { AutoXpSource, LevelUp, ProgressSettings, XpGain, XpSource } from "@/domain/progress/progress-types.ts";
 import { XpLimiter } from "@/domain/progress/xp-limiter.ts";
 import { levelReward } from "@/domain/progress/xp-rules.ts";
+import { logger } from "@/shared/logger.ts";
 
 /** Ce que la progression demande à l'économie : la réserve du serveur et un versement depuis elle. Aucune pièce n'est créée. */
 export interface RewardPayer {
@@ -12,6 +17,14 @@ export interface RewardPayer {
 }
 
 export const PROGRESS_SETTINGS_TTL_MS = 10_000;
+
+/** Ce que la progression annonce quand quelqu'un franchit un cap (le salon des annonces, s'il y en a un). */
+export type ProgressNotice = Readonly<{ kind: "achievement"; guildId: string; memberId: string; id: string; xp: number; coins: number }>;
+
+/** Un succès vu par un membre : sa définition, sa date de déblocage, son avancement et la part du serveur qui l'a. */
+export type AchievementView = Readonly<{ def: AchievementDef; unlockedAt: Date | null; progress: number; percent: number }>;
+
+export type AchievementBoard = Readonly<{ members: number; items: readonly AchievementView[] }>;
 /** Niveaux payés au plus par gain : un gain géant (XP d'un succès) ne verse pas des centaines de niveaux d'un coup. */
 const MAX_LEVELS_PER_GAIN = 25;
 
@@ -27,7 +40,15 @@ export class ProgressService {
     private readonly payer: RewardPayer,
     private readonly clock: () => Date = () => new Date(),
     private readonly limiter: XpLimiter = new XpLimiter(),
+    private readonly buffer: MetricBuffer = new MetricBuffer(),
   ) {}
+
+  private readonly listeners: Array<(notice: ProgressNotice) => void> = [];
+
+  /** `listener` est appelé pour chaque cap franchi (succès…) : c'est la couche Discord qui l'annonce. */
+  onNotice(listener: (notice: ProgressNotice) => void): void {
+    this.listeners.push(listener);
+  }
 
   async settings(guildId: string): Promise<ProgressSettings> {
     const cached = this.cache.get(guildId);
@@ -60,6 +81,7 @@ export class ProgressService {
     const at = this.clock();
     const total = await this.store.gainXp(guildId, memberId, amount, source, at);
     const level = levelOf(total);
+    this.buffer.best(guildId, memberId, "level", level);
     const rewarded = await this.store.claimLevels(guildId, memberId, level);
     const levelUps: LevelUp[] = [];
 
@@ -94,6 +116,93 @@ export class ProgressService {
     return granted > 0 ? this.payer.pay(guildId, memberId, granted, key, reason) : 0;
   }
 
+  /** Compte `delta` de plus pour ce membre (un message, une minute de vocal…) : mémoire seulement, écrit par `flush`. */
+  note(guildId: string, memberId: string, metric: Metric, delta = 1): void {
+    if (isBestMetric(metric)) {
+      this.buffer.best(guildId, memberId, metric, delta);
+    } else {
+      this.buffer.add(guildId, memberId, metric, delta);
+    }
+  }
+
+  /** Compte ce qu'une écriture du grand livre fait avancer (travail, paiement, partie…). */
+  noteEntry(entry: LedgerEntry, account: Account): void {
+    for (const change of metricsOfEntry(entry, account.dailyStreak)) {
+      this.note(entry.guildId, entry.memberId, change.metric, "delta" in change ? change.delta : change.best);
+    }
+  }
+
+  /**
+   * Écrit les compteurs en attente (chaque minute) puis débloque les succès atteints. Un serveur dont la progression
+   * est coupée n'est pas compté. Une erreur sur un membre n'empêche pas les autres.
+   */
+  async flush(): Promise<void> {
+    for (const batch of this.buffer.drain()) {
+      try {
+        if (!(await this.settings(batch.guildId)).enabled) {
+          continue;
+        }
+
+        const stats = await this.store.addStats(batch.guildId, batch.memberId, batch.adds, batch.bests);
+        await this.unlockAchievements(batch.guildId, batch.memberId, stats);
+      } catch (error) {
+        logger.warn("Progress flush failed", { guildId: batch.guildId, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+
+  private async unlockAchievements(guildId: string, memberId: string, stats: Readonly<Record<string, number>>): Promise<void> {
+    const mine = await this.store.unlocksOf(guildId, memberId);
+
+    for (const def of ACHIEVEMENTS) {
+      if (mine.has(def.id) || (stats[def.metric] ?? 0) < def.threshold) {
+        continue;
+      }
+
+      const at = this.clock();
+
+      if (!(await this.store.unlock(guildId, memberId, def.id, at))) {
+        continue;
+      }
+
+      const xp = def.xp > 0 ? (await this.grantXp(guildId, memberId, def.xp, "achievement")).xp : 0;
+      const coins = await this.payCoins(guildId, memberId, def.coins, `achievement:${def.id}`, `achievement:${guildId}:${memberId}:${def.id}`);
+
+      await this.store.record({ guildId, memberId, kind: "achievement", ref: def.id, xp, coins, detail: { metric: def.metric, threshold: def.threshold }, at });
+
+      for (const listener of this.listeners) {
+        listener({ kind: "achievement", guildId, memberId, id: def.id, xp, coins });
+      }
+    }
+  }
+
+  /** Tous les succès avec ce qu'en a débloqué ce membre et la part du serveur qui les a. */
+  async achievementBoard(guildId: string, memberId: string): Promise<AchievementBoard> {
+    // Ce qui est en attente d'écriture compte déjà : on écrit avant de lire.
+    await this.flush();
+    const [stats, mine, { members, counts }] = await Promise.all([this.store.statsOf(guildId, memberId), this.store.unlocksOf(guildId, memberId), this.store.unlockCounts(guildId)]);
+
+    return {
+      members,
+      items: ACHIEVEMENTS.map((def) => ({
+        def,
+        unlockedAt: mine.get(def.id) ?? null,
+        progress: Math.min(stats[def.metric] ?? 0, def.threshold),
+        percent: members > 0 ? Math.round(((counts.get(def.id) ?? 0) / members) * 1000) / 10 : 0,
+      })),
+    };
+  }
+
+  /** Écrit le catalogue en base (le panneau le lit). À appeler au démarrage. */
+  syncCatalog(): Promise<void> {
+    return this.store.syncCatalog(catalogEntries());
+  }
+
+  /** Salon des annonces de ce serveur, s'il en a choisi un. */
+  announceChannel(guildId: string): Promise<string | null> {
+    return this.store.announceChannel(guildId);
+  }
+
   /** Ajoute un événement à la chronologie d'un membre. */
   record(event: Parameters<ProgressStore["record"]>[0]): Promise<void> {
     return this.store.record(event);
@@ -102,6 +211,7 @@ export class ProgressService {
   /** `/me forget` : l'XP par heure, la chronologie et les compteurs du jour de ce membre. */
   async forget(guildId: string, memberId: string): Promise<void> {
     this.limiter.forget(guildId, memberId);
+    this.buffer.forget(guildId, memberId);
     await this.store.forget(guildId, memberId);
   }
 

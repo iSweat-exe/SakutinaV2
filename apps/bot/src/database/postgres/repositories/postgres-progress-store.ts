@@ -1,8 +1,9 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, count, eq, isNull, lt, notInArray, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
-import { memberXp, progressEvent, progressSettings, rewardBudget, xpHourly } from "@/database/postgres/schema/index.ts";
+import { achievementUnlock, catalogEntry, memberProfile, memberStat, memberXp, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "@/database/postgres/schema/index.ts";
 import { MAX_XP } from "@/domain/community/xp.ts";
+import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
 import { DEFAULT_PROGRESS_SETTINGS, type ProgressEventInput, type ProgressSettings, type XpSource } from "@/domain/progress/progress-types.ts";
 
@@ -108,7 +109,98 @@ export class PostgresProgressStore implements ProgressStore {
     });
   }
 
+  addStats(guildId: string, memberId: string, adds: Readonly<Record<string, number>>, bests: Readonly<Record<string, number>>): Promise<Readonly<Record<string, number>>> {
+    return this.db.transaction(async (tx) => {
+      for (const [metric, delta] of Object.entries(adds)) {
+        await tx
+          .insert(memberStat)
+          .values({ guildId, memberId, metric, value: delta })
+          .onConflictDoUpdate({
+            target: [memberStat.guildId, memberStat.memberId, memberStat.metric],
+            set: { value: sql`${memberStat.value} + ${delta}`, updatedAt: sql`now()` },
+          });
+      }
+
+      for (const [metric, value] of Object.entries(bests)) {
+        await tx
+          .insert(memberStat)
+          .values({ guildId, memberId, metric, value })
+          .onConflictDoUpdate({
+            target: [memberStat.guildId, memberStat.memberId, memberStat.metric],
+            set: { value: sql`greatest(${memberStat.value}, ${value})`, updatedAt: sql`now()` },
+          });
+      }
+
+      const rows = await tx.select({ metric: memberStat.metric, value: memberStat.value }).from(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
+
+      return Object.fromEntries(rows.map((row) => [row.metric, row.value]));
+    });
+  }
+
+  async statsOf(guildId: string, memberId: string): Promise<Readonly<Record<string, number>>> {
+    const rows = await this.db.select({ metric: memberStat.metric, value: memberStat.value }).from(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
+
+    return Object.fromEntries(rows.map((row) => [row.metric, row.value]));
+  }
+
+  async unlock(guildId: string, memberId: string, achievementId: string, at: Date): Promise<boolean> {
+    const rows = await this.db
+      .insert(achievementUnlock)
+      .values({ guildId, memberId, achievementId, unlockedAt: at })
+      .onConflictDoNothing()
+      .returning({ id: achievementUnlock.achievementId });
+
+    return rows.length > 0;
+  }
+
+  async unlocksOf(guildId: string, memberId: string): Promise<ReadonlyMap<string, Date>> {
+    const rows = await this.db
+      .select({ id: achievementUnlock.achievementId, at: achievementUnlock.unlockedAt })
+      .from(achievementUnlock)
+      .where(and(eq(achievementUnlock.guildId, guildId), eq(achievementUnlock.memberId, memberId)));
+
+    return new Map(rows.map((row) => [row.id, row.at]));
+  }
+
+  async unlockCounts(guildId: string): Promise<Readonly<{ members: number; counts: ReadonlyMap<string, number> }>> {
+    const rows = await this.db
+      .select({ id: achievementUnlock.achievementId, total: count() })
+      .from(achievementUnlock)
+      .where(eq(achievementUnlock.guildId, guildId))
+      .groupBy(achievementUnlock.achievementId);
+    const [members] = await this.db
+      .select({ total: count() })
+      .from(memberProfile)
+      .where(and(eq(memberProfile.guildId, guildId), isNull(memberProfile.leftAt)));
+
+    return { members: members?.total ?? 0, counts: new Map(rows.map((row) => [row.id, row.total])) };
+  }
+
+  async syncCatalog(entries: readonly CatalogEntry[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      for (const entry of entries) {
+        await tx
+          .insert(catalogEntry)
+          .values({ kind: entry.kind, id: entry.id, sort: entry.sort, data: entry.data })
+          .onConflictDoUpdate({ target: [catalogEntry.kind, catalogEntry.id], set: { sort: entry.sort, data: entry.data } });
+      }
+
+      for (const kind of new Set(entries.map((entry) => entry.kind))) {
+        const ids = entries.filter((entry) => entry.kind === kind).map((entry) => entry.id);
+        await tx.delete(catalogEntry).where(and(eq(catalogEntry.kind, kind), notInArray(catalogEntry.id, ids)));
+      }
+    });
+  }
+
+  async announceChannel(guildId: string): Promise<string | null> {
+    const [row] = await this.db.select({ channelId: progressFeatures.announceChannelId }).from(progressFeatures).where(eq(progressFeatures.guildId, guildId));
+
+    return row?.channelId ?? null;
+  }
+
   async forget(guildId: string, memberId: string): Promise<void> {
+    await this.db.delete(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
+    await this.db.delete(achievementUnlock).where(and(eq(achievementUnlock.guildId, guildId), eq(achievementUnlock.memberId, memberId)));
     await this.db.delete(xpHourly).where(and(eq(xpHourly.guildId, guildId), eq(xpHourly.memberId, memberId)));
     await this.db.delete(progressEvent).where(and(eq(progressEvent.guildId, guildId), eq(progressEvent.memberId, memberId)));
   }
