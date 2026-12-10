@@ -121,7 +121,7 @@ function ChartTooltipContent({
                 className={cn("shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)", indicator === "dot" ? "size-2.5" : "w-1", indicator === "dashed" && "w-0 border-[1.5px] border-dashed bg-transparent")}
                 style={{ "--color-bg": color, "--color-border": color } as React.CSSProperties}
               />
-              <div className="flex flex-1 items-center justify-between leading-none">
+              <div className="flex flex-1 items-center justify-between gap-4 leading-none">
                 <span className="text-muted-foreground">{itemConfig?.label ?? item.name}</span>
                 {item.value !== undefined ? <span className="font-mono font-medium text-foreground tabular-nums">{formatter ? formatter(item.value, key) : Number(item.value).toLocaleString()}</span> : null}
               </div>

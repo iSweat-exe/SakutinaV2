@@ -34,10 +34,10 @@ export default function GuildLayout({ children, params }: LayoutProps<"/servers/
           </Suspense>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Suspense fallback={<Skeleton className="h-16 rounded-none" />}>
+          <Suspense fallback={<Skeleton className="h-14 rounded-none" />}>
             <TopBar params={params} />
           </Suspense>
-          <div className="flex-1 p-4 md:p-8">{children}</div>
+          <div className="flex-1 p-4 md:px-8 md:py-6">{children}</div>
         </div>
       </div>
     </TooltipProvider>

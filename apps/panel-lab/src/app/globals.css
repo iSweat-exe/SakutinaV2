@@ -128,3 +128,137 @@
 ::view-transition-new(root) {
   z-index: 1;
 }
+
+/*
+ * Mouvement des surfaces flottantes (menus, infobulles, palette, tiroir), dans l'esprit de Linear : rapide, sans glissement.
+ * - Ouverture ~140 ms, courbe « ease-out » très marquée : le gros du mouvement est fait dès les premières images.
+ * - Le menu part de 96 % depuis son point d'ancrage (le bouton qui l'a ouvert) en se fondant ; il ne se déplace pas.
+ * - Fermeture plus courte (~90 ms), en fondu seul : on a déjà fait son choix, rien ne doit retenir le regard.
+ * - Le survol d'un élément de menu est instantané (aucune transition).
+ * - Infobulle : petit délai à l'ouverture, aucun d'une bulle à la suivante (états Radix `delayed-open` / `instant-open`).
+ * - Aucun mouvement si l'utilisateur demande moins d'animations.
+ */
+:root {
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes surface-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.menu-surface[data-state="open"] {
+  animation: surface-in 140ms var(--ease-out-strong);
+}
+.menu-surface[data-state="closed"] {
+  animation: surface-out 90ms ease-out forwards;
+}
+
+.tooltip-surface[data-state="delayed-open"] {
+  animation: surface-in 120ms var(--ease-out-strong);
+}
+.tooltip-surface[data-state="instant-open"] {
+  animation: fade-in 60ms ease-out;
+}
+.tooltip-surface[data-state="closed"] {
+  animation: surface-out 70ms ease-out forwards;
+}
+
+.dialog-surface[data-state="open"] {
+  animation: dialog-in 160ms var(--ease-out-strong);
+}
+.dialog-surface[data-state="closed"] {
+  animation: dialog-out 90ms ease-out forwards;
+}
+.overlay-surface[data-state="open"] {
+  animation: fade-in 140ms ease-out;
+}
+.overlay-surface[data-state="closed"] {
+  animation: surface-out 90ms ease-out forwards;
+}
+
+.sheet-surface[data-side="left"][data-state="open"] {
+  animation: drawer-in-left 240ms var(--ease-drawer);
+}
+.sheet-surface[data-side="left"][data-state="closed"] {
+  animation: drawer-out-left 180ms var(--ease-drawer) forwards;
+}
+.sheet-surface[data-side="right"][data-state="open"] {
+  animation: drawer-in-right 240ms var(--ease-drawer);
+}
+.sheet-surface[data-side="right"][data-state="closed"] {
+  animation: drawer-out-right 180ms var(--ease-drawer) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-surface,
+  .tooltip-surface,
+  .dialog-surface,
+  .overlay-surface,
+  .sheet-surface {
+    animation: none !important;
+  }
+}

@@ -182,9 +182,9 @@ export function DashboardFallback() {
   return (
     <div className="flex flex-col gap-4" aria-hidden="true">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Skeleton className="h-28 rounded-xl sm:col-span-2 xl:col-span-4" />
+        <Skeleton className="h-20 rounded-xl sm:col-span-2 xl:col-span-4" />
       </div>
-      <Skeleton className="h-96 rounded-xl" />
+      <Skeleton className="h-80 rounded-xl" />
     </div>
   );
 }

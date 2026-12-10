@@ -72,12 +72,12 @@ export function ActivityChart({ trend }: Readonly<{ trend: ActivityTrend }>) {
         </div>
       </CardHeader>
       <CardContent className={pending ? "opacity-60 transition-opacity" : "transition-opacity"}>
-        <ChartContainer config={CONFIG} className="aspect-auto h-72 w-full">
+        <ChartContainer config={CONFIG} className="aspect-auto h-56 w-full">
           <BarChart data={trend.buckets as ActivityTrend["buckets"][number][]} margin={{ left: 0, right: 4, top: 8 }} barCategoryGap={days === 30 ? "18%" : "28%"}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} tickFormatter={(value: string) => tick(days, value)} />
             <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
-            <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot" labelFormatter={(label) => full(days, String(label))} />} />
+            <ChartTooltip cursor={{ fill: "var(--muted)", fillOpacity: 0.7, stroke: "none", strokeWidth: 0 }} content={<ChartTooltipContent indicator="dot" labelFormatter={(label) => full(days, String(label))} />} />
             <Bar key={`${metric}-${days}`} dataKey={metric} fill={`var(--color-${metric})`} radius={[2, 2, 0, 0]} isAnimationActive={!reduced} animationBegin={80} animationDuration={750} animationEasing="ease-out" />
           </BarChart>
         </ChartContainer>

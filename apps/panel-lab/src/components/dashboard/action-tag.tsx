@@ -17,7 +17,7 @@ export function ActionTag({ tag }: Readonly<{ tag: string }>) {
   const look = LOOK[tag];
 
   return (
-    <Badge variant="secondary" className={cn("gap-1.5 border-transparent px-2 py-1", look?.className)}>
+    <Badge variant="secondary" className={cn("gap-1.5 border-transparent px-2 py-0.5", look?.className)}>
       {look ? <look.icon size={14} /> : null}
       {tag}
     </Badge>

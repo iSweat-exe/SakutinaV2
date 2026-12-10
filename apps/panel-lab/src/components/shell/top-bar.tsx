@@ -18,7 +18,7 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
   const name = guilds.find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-8">
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-8">
       <MobileNav>
         <NavLinks guildId={guildId} />
       </MobileNav>
