@@ -1,8 +1,8 @@
 "use server";
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { requestRaid, setAlertChannel, setAntiRaid } from "@/lib/panel-db/anti-raid";
-import { validPatch, type AntiRaid, type SettingsPatch } from "@/lib/panel-db/anti-raid-schema";
+import { requestRaid, setAlertChannel, setAntiRaid } from "@/lib/panel-db/anti-raid/anti-raid";
+import { validPatch, type AntiRaid, type SettingsPatch } from "@/lib/panel-db/anti-raid/anti-raid-schema";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 
 export type ActionError = "forbidden" | "invalid" | "unavailable";

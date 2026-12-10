@@ -6,8 +6,8 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, short, timeAgo } from "@/lib/format";
-import type { Candle, Market, Period } from "@/lib/panel-db/market-schema";
-import { NASDAQ_TRADE_MAX_AGE_MS, nasdaqChange, type Nasdaq } from "@/lib/panel-db/nasdaq-schema";
+import type { Candle, Market, Period } from "@/lib/panel-db/market/market-schema";
+import { NASDAQ_TRADE_MAX_AGE_MS, nasdaqChange, type Nasdaq } from "@/lib/panel-db/nasdaq/nasdaq-schema";
 
 /** The Casino share: its price, what backs it, who holds it, and its candlestick chart. */
 export function MarketView({

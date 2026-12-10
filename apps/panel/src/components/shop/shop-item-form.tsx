@@ -14,7 +14,7 @@ import {
   type ItemKind,
   type Shop,
   type ShopItem,
-} from "@/lib/panel-db/shop-schema";
+} from "@/lib/panel-db/shop/shop-schema";
 import { saveItem } from "@/app/servers/[guildId]/manage/shop/actions";
 import { BTN_GHOST, BTN_PRIMARY, Field, KIND_LABELS, NoticeLine, TARGET_LABELS, useShopAction } from "./shop-ui";
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { number } from "@/lib/format";
-import type { Social, SocialMemberHit } from "@/lib/panel-db/social-schema";
+import type { Social, SocialMemberHit } from "@/lib/panel-db/social/social-schema";
 import { SocialInteractions } from "./social-interactions";
 import { SocialMembers } from "./social-members";
 import { SocialSettingsView } from "./social-settings";

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { compareCommand } from "@/discord/commands/phaethon/compare.ts";
 import { profileCommand } from "@/discord/commands/phaethon/profile.ts";
+import { searchComponents } from "@/discord/components/search.ts";
 import { searchCommand } from "@/discord/commands/phaethon/search.ts";
 import { describeIdentityEvent } from "@/discord/commands/phaethon/dossier-panel.ts";
 import { messages } from "@/discord/messages.ts";
@@ -9,10 +10,14 @@ import {
   GUILD,
   ME,
   OTHER,
+  buttonInteraction,
   commandInteraction,
   createContext,
+  formInteraction,
   isEphemeral,
+  selectInteraction,
   user,
+  userSelectInteraction,
 } from "../../../support/fakes.ts";
 import { textOf } from "../../../support/panel-text.ts";
 
@@ -55,7 +60,19 @@ test("/phaethon profile sur soi-même n'affiche ni nom ni avatar en en-tête", a
   expect(JSON.stringify(target.replies[0])).toContain("cdn.test");
 });
 
-test("/phaethon search combine les critères, reste privée et journalise les critères", async () => {
+test("/phaethon search n'a plus d'options : elle ouvre des filtres privés (menus, bouton, formulaire)", async () => {
+  const { context } = createContext();
+  const command = commandInteraction({});
+
+  await searchCommand.execute(command.fake, context, { role: "admin" });
+
+  expect(searchCommand.definition.options ?? []).toEqual([]);
+  expect(command.replies).toHaveLength(1);
+  expect(isEphemeral(command.replies[0])).toBe(true);
+  expect(textOf(command.replies[0])).toContain(messages.phaethon.search.editor.hint);
+});
+
+test("la recherche : seuils et noctambules par le message, résultats au même endroit, critères journalisés", async () => {
   const { context, auditLog, tracker, phaethonTracker } = createContext();
   // Hier à 23 h UTC : toujours dans la fenêtre d'activité récente, quelle que soit la date du test.
   const lateYesterday = new Date();
@@ -67,13 +84,21 @@ test("/phaethon search combine les critères, reste privée et journalise les cr
     phaethonTracker.recordMessageHour(GUILD, OTHER, lateYesterday);
   }
 
-  const command = commandInteraction({ integers: { min_messages: 10 }, booleans: { night_owl: true } });
+  await searchCommand.execute(commandInteraction({}).fake, context, { role: "admin" });
+  const press = async (interaction: { fake: unknown; calls: { updates: unknown[]; replies: unknown[] } }, raw: string, role: "admin" | "member" = "admin") => {
+    const [namespace, action, ownerId, ...args] = raw.split(":");
+    await searchComponents.handle(interaction.fake as never, context, { namespace: namespace!, action: action!, ownerId: ownerId!, args }, { role });
 
-  await searchCommand.execute(command.fake, context, { role: "admin" });
+    return interaction.calls;
+  };
+  const id = (action: string) => `ps:${action}:${ME}`;
 
-  const text = textOf(command.replies[0]);
+  await press(formInteraction({ fields: { minMessages: "10", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }), id("form"));
+  await press(buttonInteraction({}), id("night"));
+  const result = await press(buttonInteraction({}), id("run"));
+  const text = textOf(result.updates.at(-1) as never);
 
-  expect(isEphemeral(command.replies[0])).toBe(true);
+  expect(result.replies).toHaveLength(0);
   expect(text).toContain(`<@${OTHER}>`);
   expect(text).not.toContain(`<@${ME}>`);
   expect(text).toContain("≥ 10 msg");
@@ -82,15 +107,33 @@ test("/phaethon search combine les critères, reste privée et journalise les cr
 
   expect(event).toMatchObject({ action: "profile.searched", actorId: ME });
   expect(String(event?.metadata.criteria)).toContain("≥ 10 msg");
+
+  // Affiner : un jeu inconnu ne donne personne, sur le même message.
+  await press(formInteraction({ fields: { minMessages: "", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "Inconnu" } }), id("form"));
+  const none = await press(buttonInteraction({}), id("run"));
+  expect(textOf(none.updates.at(-1) as never)).toContain(messages.phaethon.search.empty);
+
+  // Un seuil invalide est refusé sans changer les critères ; un non-administrateur est ignoré.
+  const bad = await press(formInteraction({ fields: { minMessages: "beaucoup", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }), id("form"));
+  expect(bad.updates).toHaveLength(0);
+  expect(textOf(bad.replies[0] as never)).toContain(messages.phaethon.search.editor.invalidTitle);
+  expect((await press(buttonInteraction({}), id("run"), "member")).updates).toHaveLength(0);
 });
 
-test("/phaethon search sans résultat le dit", async () => {
+test("la recherche : étiquette, tri et membre se choisissent dans des menus ; « Réinitialiser » repart de zéro", async () => {
   const { context } = createContext();
-  const command = commandInteraction({ strings: { game: "Inconnu" } });
+  await searchCommand.execute(commandInteraction({}).fake, context, { role: "admin" });
+  const handle = (interaction: { fake: unknown }, action: string) =>
+    searchComponents.handle(interaction.fake as never, context, { namespace: "ps", action, ownerId: ME, args: [] }, { role: "admin" });
 
-  await searchCommand.execute(command.fake, context, { role: "admin" });
+  await handle(selectInteraction({ values: ["social"] }), "tag");
+  await handle(selectInteraction({ values: ["voice"] }), "sort");
+  await handle(userSelectInteraction({ values: [OTHER] }), "user");
+  expect(context.searchDrafts.get(GUILD, ME)).toEqual({ sort: "voice", tag: "social", talksTo: OTHER });
 
-  expect(textOf(command.replies[0])).toContain(messages.phaethon.search.empty);
+  await handle(selectInteraction({ values: ["any"] }), "tag");
+  await handle(buttonInteraction({}), "reset");
+  expect(context.searchDrafts.get(GUILD, ME)).toEqual({ sort: "messages" });
 });
 
 test("/phaethon compare affiche les deux membres, ce qu'ils s'échangent et journalise", async () => {

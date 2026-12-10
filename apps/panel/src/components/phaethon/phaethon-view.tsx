@@ -8,7 +8,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
-import { BAN_REASON_MAX, type Phaethon } from "@/lib/panel-db/phaethon-schema";
+import { BAN_REASON_MAX, type Phaethon } from "@/lib/panel-db/phaethon/phaethon-schema";
 import { CATEGORIES, band, drawDossier, toEntity, type Entity, type Filter } from "./model";
 import { EconomyPanel, EvidencePanel, FactorsPanel, HeatmapPanel, LinksPanel, RatePanel, RiskGauge } from "./panels";
 

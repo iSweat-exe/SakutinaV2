@@ -1,10 +1,32 @@
 import { eq, notInArray, sql } from "drizzle-orm";
 
 import { RAID_ACTIONS, type RaidAction } from "@/domain/anti-raid/anti-raid-rules.ts";
+import { GAMES, type CasinoSettings, type Game } from "@/domain/casino/casino-rules.ts";
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { BotGuild, GuildChannelEntry, GuildSettings } from "@/domain/guilds/guild-types.ts";
 import type { Database } from "../connection.ts";
 import { botGuild, guildChannel, guildManager, guildSettings, guildVoiceChannel, tempVoice } from "../schema/index.ts";
+
+type SettingsRow = typeof guildSettings.$inferSelect;
+type EnabledColumn = `casino${Capitalize<Game>}Enabled`;
+type MaxBetColumn = `casino${Capitalize<Game>}MaxBet`;
+
+const capitalize = (game: Game) => game.charAt(0).toUpperCase() + game.slice(1);
+
+/** Colonnes d'un jeu : `casino<Jeu>Enabled` et `casino<Jeu>MaxBet` (le typage échoue si une colonne manque à `schema/guild.ts`). */
+const enabledColumn = (game: Game) => `casino${capitalize(game)}Enabled` as EnabledColumn;
+const maxBetColumn = (game: Game) => `casino${capitalize(game)}MaxBet` as MaxBetColumn;
+
+const casinoSettingsOf = (row: SettingsRow): CasinoSettings =>
+  Object.fromEntries(GAMES.map((game) => [game, { enabled: row[enabledColumn(game)], maxBet: row[maxBetColumn(game)] }])) as unknown as CasinoSettings;
+
+const casinoColumnsOf = (casino: CasinoSettings): Pick<SettingsRow, EnabledColumn | MaxBetColumn> =>
+  Object.fromEntries(
+    GAMES.flatMap((game) => [
+      [enabledColumn(game), casino[game].enabled],
+      [maxBetColumn(game), casino[game].maxBet],
+    ]),
+  ) as Pick<SettingsRow, EnabledColumn | MaxBetColumn>;
 
 export class PostgresGuildStore implements GuildStore {
   constructor(private readonly db: Database) {}
@@ -101,15 +123,7 @@ export class PostgresGuildStore implements GuildStore {
           bankInterestPermille: row.bankInterestPermille,
           wealthTaxPermille: row.wealthTaxPermille,
           idleTaxPermille: row.idleTaxPermille,
-          casino: {
-            slots: { enabled: row.casinoSlotsEnabled, maxBet: row.casinoSlotsMaxBet },
-            blackjack: { enabled: row.casinoBlackjackEnabled, maxBet: row.casinoBlackjackMaxBet },
-            roulette: { enabled: row.casinoRouletteEnabled, maxBet: row.casinoRouletteMaxBet },
-            coinflip: { enabled: row.casinoCoinflipEnabled, maxBet: row.casinoCoinflipMaxBet },
-            dice: { enabled: row.casinoDiceEnabled, maxBet: row.casinoDiceMaxBet },
-            wheel: { enabled: row.casinoWheelEnabled, maxBet: row.casinoWheelMaxBet },
-            plinko: { enabled: row.casinoPlinkoEnabled, maxBet: row.casinoPlinkoMaxBet },
-          },
+          casino: casinoSettingsOf(row),
           automod: {
             spam: row.automodSpam,
             links: row.automodLinks,
@@ -148,20 +162,7 @@ export class PostgresGuildStore implements GuildStore {
         bankInterestPermille: settings.bankInterestPermille,
         wealthTaxPermille: settings.wealthTaxPermille,
         idleTaxPermille: settings.idleTaxPermille,
-        casinoSlotsEnabled: settings.casino.slots.enabled,
-        casinoSlotsMaxBet: settings.casino.slots.maxBet,
-        casinoBlackjackEnabled: settings.casino.blackjack.enabled,
-        casinoBlackjackMaxBet: settings.casino.blackjack.maxBet,
-        casinoRouletteEnabled: settings.casino.roulette.enabled,
-        casinoRouletteMaxBet: settings.casino.roulette.maxBet,
-        casinoCoinflipEnabled: settings.casino.coinflip.enabled,
-        casinoCoinflipMaxBet: settings.casino.coinflip.maxBet,
-        casinoDiceEnabled: settings.casino.dice.enabled,
-        casinoDiceMaxBet: settings.casino.dice.maxBet,
-        casinoWheelEnabled: settings.casino.wheel.enabled,
-        casinoWheelMaxBet: settings.casino.wheel.maxBet,
-        casinoPlinkoEnabled: settings.casino.plinko.enabled,
-        casinoPlinkoMaxBet: settings.casino.plinko.maxBet,
+        ...casinoColumnsOf(settings.casino),
         automodSpam: settings.automod.spam,
         automodLinks: settings.automod.links,
         automodWords: settings.automod.words,

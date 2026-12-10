@@ -9,7 +9,7 @@ import {
   searchSocialMembers,
   setSocialAction,
   setSocialSettings,
-} from "@/lib/panel-db/social";
+} from "@/lib/panel-db/social/social";
 import {
   SOCIAL_ACTIONS,
   gifProblem,
@@ -17,7 +17,7 @@ import {
   type SocialActionName,
   type SocialMemberHit,
   type SocialSettings,
-} from "@/lib/panel-db/social-schema";
+} from "@/lib/panel-db/social/social-schema";
 
 /** What every social action answers: the new data, or why not. `message` is ready to show. */
 export type SocialResult<T> =

@@ -1,9 +1,9 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getMarket } from "@/lib/panel-db/market";
-import { getNasdaq } from "@/lib/panel-db/nasdaq";
-import { PERIODS, fillCandles, type Candle, type Period } from "@/lib/panel-db/market-schema";
+import { getMarket } from "@/lib/panel-db/market/market";
+import { getNasdaq } from "@/lib/panel-db/nasdaq/nasdaq";
+import { PERIODS, fillCandles, type Candle, type Period } from "@/lib/panel-db/market/market-schema";
 import { MarketView } from "./market-view";
 
 /**

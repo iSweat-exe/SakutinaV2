@@ -1,6 +1,6 @@
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
-import { coinflipPanel } from "@/discord/casino/panels.ts";
+import { playRound } from "@/discord/casino/replay.ts";
 import type { Command } from "@/discord/commands/command.ts";
 import { replayedPanel, replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { guildIdOf } from "@/discord/guild.ts";
@@ -32,9 +32,9 @@ export const coinflipCommand: Command = {
     const side = interaction.options.getString("side", true) as Side;
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const played = await casinoService.coinflip(guildId, interaction.user.id, interaction.options.getInteger("bet", true), side, interaction.id);
+      const panel = await playRound({ game: "coinflip", bet: interaction.options.getInteger("bet", true), side }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
 
-      await (played.replayed ? respond(interaction, replayedPanel(), { ephemeral: true }) : respond(interaction, coinflipPanel(played, side, currencyName)));
+      await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });
   },
 };

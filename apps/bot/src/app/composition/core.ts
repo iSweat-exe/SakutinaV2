@@ -1,0 +1,35 @@
+import type { AppConfig } from "@sakutina/config";
+import type { Client } from "discord.js";
+
+import { createAlertPoster, createChannelPoster } from "@/discord/alerts/alert-poster.ts";
+import type { CoreContext } from "@/discord/handler-context.ts";
+import { GuildSync } from "@/discord/guilds/guild-sync.ts";
+import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
+import { GuildService } from "@/domain/guilds/guild-service.ts";
+import { HealthService } from "@/domain/health/health-service.ts";
+import { createCardRenderer } from "../card-renderer.ts";
+import type { Storage } from "../storage.ts";
+
+/** Le contexte commun, plus l'envoi de messages dans un salon (utilisé par l'anti-raid, pas par les commandes). */
+export type CoreParts = CoreContext & Readonly<{ postToChannel: ReturnType<typeof createChannelPoster> }>;
+
+/** Serveurs, alertes, santé, journal d'audit : ce dont tous les autres groupes dépendent. */
+export function composeCore(config: AppConfig, storage: Storage, client: Client): CoreParts {
+  const guildService = new GuildService(storage.guildStore);
+
+  return {
+    config,
+    guildService,
+    guildSync: new GuildSync(guildService),
+    alerts: createAlertPoster(client, guildService, async (guildId) => (await guildService.settings(guildId)).modules.phaethon),
+    postToChannel: createChannelPoster(client, guildService),
+    auditLog: storage.auditLog,
+    cardRenderer: createCardRenderer(),
+    healthService: new HealthService({
+      environment: config.environment,
+      isDiscordReady: () => client.isReady(),
+      discordPing: () => client.ws.ping,
+    }),
+    inviteTracker: new InviteTracker(),
+  };
+}

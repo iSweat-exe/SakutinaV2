@@ -7,7 +7,7 @@ import { GuildAvatar } from "@/components/servers/guild-avatar";
 import { Card, CardTitle } from "@/components/ui/card";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, short, signed, timeAgo } from "@/lib/format";
-import { PAYOUT_LIMITS, describeMovement, type MemberHit, type Treasury } from "@/lib/panel-db/treasury-schema";
+import { PAYOUT_LIMITS, describeMovement, type MemberHit, type Treasury } from "@/lib/panel-db/treasury/treasury-schema";
 
 const MESSAGES: Record<Extract<PayOutResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot pay out from this server's treasury.",

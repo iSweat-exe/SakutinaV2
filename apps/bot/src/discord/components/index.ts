@@ -1,10 +1,13 @@
 import { balanceComponents } from "@/discord/components/balance.ts";
 import { blackjackComponents } from "@/discord/components/blackjack.ts";
+import { casinoReplayComponents } from "@/discord/components/casino-replay.ts";
 import { eventComponents } from "@/discord/components/events.ts";
 import { forgetComponents } from "@/discord/components/forget.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
 import { historyComponents } from "@/discord/components/history.ts";
 import { leaderboardComponents } from "@/discord/components/leaderboard.ts";
+import { itemEditorComponents } from "@/discord/components/item-editor.ts";
+import { searchComponents } from "@/discord/components/search.ts";
 import { inventoryComponents } from "@/discord/components/inventory.ts";
 import { shopComponents } from "@/discord/components/shop.ts";
 import { interactComponents } from "@/discord/components/interact.ts";
@@ -24,6 +27,9 @@ export const componentHandlers: readonly ComponentHandler[] = [
   interactComponents,
   marryComponents,
   eventComponents,
+  itemEditorComponents,
+  searchComponents,
+  casinoReplayComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

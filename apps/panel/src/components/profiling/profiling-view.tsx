@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { dayShort, dayTitle, number, timeAgo } from "@/lib/format";
-import { PROFILING_QUERY_MAX, type MemberProfile, type ProfileDay, type Profiling } from "@/lib/panel-db/profiling-schema";
+import { PROFILING_QUERY_MAX, type MemberProfile, type ProfileDay, type Profiling } from "@/lib/panel-db/profiling/profiling-schema";
 
 /** From this many characters on, a search also asks the database (members beyond the most active ones). */
 const REMOTE_FROM = 2;

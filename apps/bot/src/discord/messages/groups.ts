@@ -1,0 +1,18 @@
+export const groupsMessages = {
+  economy: "Argent : solde, travail, récompense quotidienne, dépôts, paiements",
+  casino: "Jeux d'argent : machine à sous, blackjack, roulette, pile ou face, dés, roue, plinko",
+  market: "Bourse : le cours de l'action Casino, acheter et vendre des actions",
+  shop: "Boutique : rôles, objets, boosts et consommables à acheter avec vos pièces",
+  shopAdmin: "Gérer la boutique : articles, stock, cadeaux (administrateurs)",
+  player: "Joueur : votre inventaire, utiliser et offrir vos objets",
+  interact: "Interactions : câlins, bisous, pat-pats et autres réactions avec un GIF",
+  marry: "Mariage : demander en mariage, divorcer, voir un statut matrimonial",
+  me: "Vous : statistiques, XP, carte de profil, effacement des données",
+  info: "Informations sur un membre, son avatar, la latence du bot",
+  server: "Le serveur : infos, classements, salons, activité, santé",
+  phaethon: "Profilage des membres : dossier, recherche, comparaison",
+  mod: "Modération : avertir, timeout, expulser, bannir, nettoyer",
+  social: "Social : vos compteurs d'interactions, classement, blocages et vie privée",
+  bot: "Le bot : liste des commandes et de ce qui marche en message privé",
+  suggestion: "Suggestions : proposer une idée au serveur, anonymement",
+} as const;

@@ -14,6 +14,7 @@ apps/bot/src/
   main.ts                       Point d'entrée : lit la config et démarre l'application
   app/                          Assemblage : fabrique les pièces et les relie
     start-application.ts          Orchestre le démarrage et l'arrêt propre
+    composition/                  Assemble les services par groupe (core, activity, phaethon, moderation, economy, community) ; les types des groupes sont dans `discord/handler-context.ts`
     storage.ts                    Choisit PostgreSQL ou la mémoire pour tous les stockages
     card-renderer.ts              Branche l'addon Rust (ou désactive /me card s'il manque)
     background-jobs.ts            Tâches périodiques : écriture de l'activité, purge à 30 jours
@@ -34,7 +35,7 @@ apps/bot/src/
   discord/                      Tout ce qui parle à Discord
     client.ts                     Création du client discord.js et des intents
     handler-context.ts            Dépendances fournies aux commandes et aux événements
-    messages.ts                   Textes affichés aux utilisateurs (français)
+    messages.ts                   Textes affichés aux utilisateurs (français) : assemble les fichiers de messages/ (un par domaine, `messages/<domaine>.ts`)
     ui/                           Design system Components V2 : thème, panneaux, contrôles, envoi des réponses
     components/                   Boutons, menus et modales : identifiants, gestionnaires par espace de noms
     formatting.ts                 Montants, durées, temps vocal
@@ -168,7 +169,7 @@ Le bot écrit en base (compteurs toutes les 60 s, comme décrit plus haut) ; le 
 
 - **Aucun secret côté panneau.** Le panneau interroge Supabase avec la session de l'utilisateur connecté (Discord OAuth). Les tables ont RLS sans politique : elles restent illisibles pour `anon` et `authenticated`.
 - **Une porte d'entrée : les fonctions `panel_*`** (`SECURITY DEFINER`, migration `0007`). Chacune appelle `panel_assert_admin(guild_id)` puis renvoie un agrégat prêt à afficher (`panel_overview`, `panel_recent_audit`). Le rôle de l'appelant vient de `auth.identities` (fournisseur Discord) croisé avec `panel_admin` (ajouts manuels, prioritaires), puis, si le bot est sur le serveur, avec `bot_guild.owner_id` (propriétaire) et `guild_manager` (gestionnaires synchronisés par le bot, migration `0008`) ; jamais avec `user_metadata` que l'utilisateur peut modifier. `EXECUTE` est retiré à `PUBLIC` et `anon`.
-- **Côté panneau** : `src/lib/panel-db/` (appel des fonctions, validation de la réponse, jamais de confiance aveugle). Un refus de la base (`42501`) devient « accès refusé », toute autre panne « indisponible ».
+- **Côté panneau** : `src/lib/panel-db/<domaine>/` (un dossier par domaine : lecteur, `-schema`, test ; communs à la racine : `rpc`, `errors`, `schema`, `access`) (appel des fonctions, validation de la réponse, jamais de confiance aveugle). Un refus de la base (`42501`) devient « accès refusé », toute autre panne « indisponible ».
 - **Sanctions et auto-modération** : `moderation_sanction` tient les mutes et bannissements actifs (le journal d'audit, purgé à 30 jours, ne peut pas porter un bannissement permanent) ; elle est alimentée par les commandes, l'auto-modération et les événements Discord (ban, timeout), et purgée 30 jours après la fin. Le panneau lève une sanction en écrivant une demande dans `moderation_command` ; le bot la lit toutes les 5 s, agit sur Discord, journalise au nom de l'administrateur et clôt la demande. L'auto-modération (`domain/moderation/automod.ts`, appliquée par `discord/automod/enforce.ts`) lit le texte d'un message pour décider puis l'oublie : seule la règle enfreinte est journalisée ; les filtres sont éteints par défaut et réglés par serveur.
 - **Présentation** : les nombres s'affichent exacts jusqu'à 9 999 puis abrégés avec une décimale au plus (`12,3 k`, `500,2 k`, `1 M` côté bot en français ; `12.3K`, `500.2K`, `1M` côté panneau) : `formatShort` (bot) et `short` (panneau). Les infobulles des graphiques, les champs de saisie et le titre d'un solde du panneau gardent la valeur exacte, parce que c'est là qu'on la cherche. Les boutons et menus d'un message du bot sont **toujours sous le panneau, jamais dedans** (`rows` de `createPanel`). Une réponse tient en un texte court : le résultat d'abord, le détail en petit dessous, sans champs ni horodatage quand ils n'apportent rien.
 - **Casino** (`domain/casino/`) : règles et tirages purs (`slots.ts`, `blackjack.ts`, `roulette.ts`, `coinflip.ts`, `dice.ts`, `wheel.ts`, `plinko.ts`), aléa par `crypto.getRandomValues` (jamais `Math.random`) et injectable pour les tests. `CasinoService` ne fait que valider la mise (10 à un plafond par jeu) et faire passer l'argent par l'économie : un jeu à issue immédiate s'écrit en **une** entrée de grand livre atomique (`settle`, raisons `casino:<jeu>:win|loss`, rien en cas d'égalité) ; le blackjack prélève la mise au début (`spend`), verse le gain à la fin (`credit`) et garde la main en mémoire le temps de la partie (terminée d'office après 2 minutes sans action ou à l'arrêt du bot : aucune mise perdue). Rendements : machine à sous ≈ 96 %, pile ou face 98 % (49 % de gagner), roulette européenne 97,3 %, blackjack ≈ 99 % (blackjack 3:2, le croupier s'arrête sur tous les 17), dés 97 % (chance choisie de 10 à 90 %, gain = mise × 97 / chance, arrondi à l'inférieur), roue 95 % (20 cases de ×0 à ×10, tables fixes), plinko 96,2 à 96,6 % selon le risque (faible, moyen, élevé ; 8 rangées). Tous les rendements sont **strictement inférieurs à 100 %** et le pire gain net de chaque jeu (`WORST_NET`) borne la mise maximale. Un jeu ne déclenche jamais de sanction Discord. Le panneau `/casino` n'est pas construit : il l'annonce.
@@ -193,7 +194,7 @@ Les tests de persistance tournent sur PGlite (PostgreSQL en WebAssembly), sans s
 
 `domain/economy` : `EconomyService` (règles : `work`, `deposit`, `withdraw`, `spend`, historique) au-dessus d'un `EconomyStore` dont toute écriture passe par `transact`. `transact` verrouille le compte (`SELECT ... FOR UPDATE`), rejoue le résultat si la clé d'idempotence (l'ID de l'interaction Discord) est déjà connue, puis écrit le compte et l'entrée de grand livre dans la même transaction ; un refus métier (`EconomyError`) n'écrit rien.
 
-Fichiers : `economy-rules.ts` (montants et délais), `economy-error.ts` (refus métier), `economy-types.ts` (compte et entrée de grand livre), `economy-store.ts` (interface), `economy-service.ts` (règles).
+Fichiers : `economy-rules.ts` (montants et délais), `economy-error.ts` (refus métier), `economy-types.ts` (compte et entrée de grand livre), `economy-store.ts` (interface), `economy-service.ts` (règles du compte : travail, daily, paiements, banque, intérêts). Le service est une chaîne de classes pour garder une seule API : `economy-core.ts` (accès au stockage, écriture au grand livre) → `economy-casino.ts` (mise, règlement) → `economy-market.ts` (actions Casino et Nasdaq) → `economy-service.ts`. Les frais de bourse (`purchaseCost`, `saleProceeds`) sont dans `economy-rules.ts` : `market` dépend d'`economy`, jamais l'inverse. Côté PostgreSQL, les caisses (verrous, lecture, écriture, cours) sont dans `postgres-economy-pools.ts`.
 
 Garde-fous en base (migration `0002_economy.sql`) : soldes entre 0 et 10¹² (`CHECK`), montants de grand livre strictement positifs, clé d'idempotence unique par serveur, et trigger qui interdit `UPDATE` et `DELETE` sur `economy_ledger`. `seq` donne l'ordre d'insertion strict. Les montants sont des entiers JavaScript sûrs. `domain` n'importe jamais `discord.js` (vérifié par test) : une opération économique ne peut déclencher aucune sanction Discord.
 
@@ -293,3 +294,9 @@ Attention : `scripts/register-commands.ts` publie réellement les commandes sur 
 Mode dégradé : `loadNativeAddon()` ne lève jamais. Sans addon compilé, `HandlerContext.cardRenderer` vaut `null`, le bot démarre avec un avertissement et `/me card` répond que la génération d'images est indisponible. Une carte ne montre que l'activité du demandeur : celle des autres membres reste réservée aux administrateurs.
 
 Le `Dockerfile` compile l'addon dans une étape Rust dédiée ; la CI exécute `cargo clippy`, `cargo test` puis compile l'addon avant les tests du bot pour que les tests natifs ne soient pas ignorés.
+
+## Interactions : formulaires plutôt qu'arguments
+
+- Une commande qui aurait plus de 2-3 options ouvre un **éditeur** : menus, sélecteurs, boutons et modals sur un seul message éphémère (`/shop-admin add|edit` → espace `ie`, `/phaethon search` → espace `ps`). L'état du brouillon vit **en mémoire** (`discord/drafts.ts`, `DraftStore`, 30 min), jamais en base.
+- Un résultat de jeu de casino porte un bouton « Rejouer » (espace `cr`, `casino/replay.ts`) : même mise, même choix, **même message modifié** au lieu d'un nouveau message.
+- Les réponses à un composant modifient le message d'origine (`update`) ; on ne poste un nouveau message que pour un refus privé.

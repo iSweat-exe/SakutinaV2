@@ -5,7 +5,7 @@
  */
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { dayShort, number } from "@/lib/format";
-import type { Flag, LinkedAccount, Relation, WatchEntry } from "@/lib/panel-db/phaethon-schema";
+import type { Flag, LinkedAccount, Relation, WatchEntry } from "@/lib/panel-db/phaethon/phaethon-schema";
 
 /** Factors of the score and their maximum, in the order of `WatchEntry.points`. */
 export const FACTORS = [

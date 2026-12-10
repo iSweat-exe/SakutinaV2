@@ -1,8 +1,8 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getModules } from "@/lib/panel-db/modules";
-import { getProfiling } from "@/lib/panel-db/profiling";
+import { getModules } from "@/lib/panel-db/modules/modules";
+import { getProfiling } from "@/lib/panel-db/profiling/profiling";
 import { ModuleOff } from "@/components/modules/module-off";
 import { ProfilingView } from "./profiling-view";
 

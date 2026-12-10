@@ -1,5 +1,7 @@
 import type { EconomyEffects, BoostTarget } from "@/domain/economy/economy-effects.ts";
-import { MAX_QUANTITY, planPurchase, planRefund, planSell, planUse, type PurchaseOutcome, type SellOutcome, type UseOutcome } from "@/domain/shop/shop-rules.ts";
+import { MAX_QUANTITY } from "@/domain/shop/shop-rules.ts";
+import { planPurchase, planRefund, planSell, type PurchaseOutcome, type SellOutcome } from "@/domain/shop/shop-purchase.ts";
+import { planUse, type UseOutcome } from "@/domain/shop/shop-use.ts";
 import { normalizeItem, type ItemDraft } from "@/domain/shop/shop-catalog.ts";
 import { ShopError } from "@/domain/shop/shop-error.ts";
 import type { ShopSales, ShopStore } from "@/domain/shop/shop-store.ts";

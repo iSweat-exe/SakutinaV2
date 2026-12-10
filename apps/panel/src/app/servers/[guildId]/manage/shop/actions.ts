@@ -11,7 +11,7 @@ import {
   setShopCategory,
   setShopItemState,
   setShopSettings,
-} from "@/lib/panel-db/shop";
+} from "@/lib/panel-db/shop/shop";
 import {
   itemProblem,
   SHOP_LIMITS,
@@ -21,7 +21,7 @@ import {
   type ShopMemberHit,
   type ShopSales,
   type ShopSettings,
-} from "@/lib/panel-db/shop-schema";
+} from "@/lib/panel-db/shop/shop-schema";
 
 /** What every shop action answers: the new data, or why not. `message` is ready to show. */
 export type ShopResult<T> =

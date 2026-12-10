@@ -6,12 +6,11 @@ import {
   QUOTE_TRADE_MAX_AGE_MS,
   dayChangePercent,
   plausibleAgainst,
-  purchaseCost,
-  saleProceeds,
   validCents,
   type QuoteSource,
   type SourceQuote,
 } from "@/domain/market/nasdaq.ts";
+import { purchaseCost, saleProceeds } from "@/domain/economy/economy-rules.ts";
 import { QuoteService } from "@/domain/market/quote-service.ts";
 
 function source(name: string, answer: () => SourceQuote | null | Promise<SourceQuote | null> | never) {

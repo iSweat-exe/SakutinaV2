@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { Tag } from "@/components/ui/tag";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
-import { SHOP_LIMITS, type Shop, type ShopMember, type ShopMemberHit } from "@/lib/panel-db/shop-schema";
+import { SHOP_LIMITS, type Shop, type ShopMember, type ShopMemberHit } from "@/lib/panel-db/shop/shop-schema";
 import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, EFFECT_LABELS, Field, KIND_LABELS, NoticeLine, multiplier, useShopAction, when } from "./shop-ui";
 
 /** One member's inventory with give / take, every change being logged with its author. */

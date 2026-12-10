@@ -3,7 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
-import type { ModuleId, Modules } from "@/lib/panel-db/modules-schema";
+import type { ModuleId, Modules } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "./use-modules";
 
 type Props = Readonly<{

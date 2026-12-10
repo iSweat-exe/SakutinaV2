@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Switch } from "@/components/ui/switch";
 import { Tag } from "@/components/ui/tag";
 import { number } from "@/lib/format";
-import { SHOP_LIMITS, type Shop, type ShopItem } from "@/lib/panel-db/shop-schema";
+import { SHOP_LIMITS, type Shop, type ShopItem } from "@/lib/panel-db/shop/shop-schema";
 import { ShopItemForm } from "./shop-item-form";
 import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, KIND_LABELS, NoticeLine, effectSummary, itemLabel, useShopAction } from "./shop-ui";
 

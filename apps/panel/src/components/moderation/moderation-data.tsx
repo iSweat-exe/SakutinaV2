@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getModeration } from "@/lib/panel-db/moderation";
+import { getModeration } from "@/lib/panel-db/moderation/moderation";
 import { ModerationView } from "./moderation-view";
 
 /**

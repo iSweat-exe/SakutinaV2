@@ -7,6 +7,7 @@ import { rouletteCommand } from "@/discord/commands/casino/roulette.ts";
 import { slotsCommand } from "@/discord/commands/casino/slots.ts";
 import { findCommand } from "@/discord/commands/index.ts";
 import { encodeId, parseId } from "@/discord/components/custom-id.ts";
+import { casinoReplayComponents } from "@/discord/components/casino-replay.ts";
 import { blackjackComponents } from "@/discord/components/blackjack.ts";
 import { formatCoins } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
@@ -14,7 +15,7 @@ import { deal, decidedAtDeal, dealerPlay, hit, outcomeOf, payoutOutcome, isBust,
 import { BET_CEILING, MAX_BET, MIN_BET, defaultCasinoSettings } from "@/domain/casino/casino-rules.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
 import { GUILD, ME, OTHER, buttonInteraction, commandInteraction, createContext, isEphemeral, user } from "../../../support/fakes.ts";
-import { textOf } from "../../../support/panel-text.ts";
+import { nodesOf, textOf } from "../../../support/panel-text.ts";
 
 const text = messages.casino;
 const member = { role: "member" } as const;
@@ -177,6 +178,30 @@ test("/casino coinflip : gain et perte, avec le côté tiré et le côté choisi
   await coinflipCommand.execute(lost.fake, loss.context, member);
   expect(textOf(lost.replies[0])).toContain(text.coinflip.landed(text.coinflip.heads, text.coinflip.tails));
   expect(await loss.wallet()).toBe(900);
+});
+
+test("« Rejouer » refait la même partie en modifiant le message, sans en poster un autre", async () => {
+  const { context, rng, wallet } = await funded();
+  rng.next = () => 0.1;
+  const first = commandInteraction({ integers: { bet: 100 }, strings: { side: "tails" } });
+  await coinflipCommand.execute(first.fake, context, member);
+
+  const again = nodesOf(first.replies[0]).find((node) => String(node.custom_id ?? "").startsWith("cr:again:"));
+  expect(again).toBeDefined();
+  expect(await wallet()).toBe(1_100);
+
+  const click = buttonInteraction({ id: "click-1" });
+  await casinoReplayComponents.handle(click.fake, context, parseId(String(again?.custom_id))!, member);
+  expect(click.calls.updates).toHaveLength(1);
+  expect(click.calls.replies).toHaveLength(0);
+  expect(textOf(click.calls.updates[0])).toContain(text.coinflip.landed(text.coinflip.tails, text.coinflip.tails));
+  expect(await wallet()).toBe(1_200);
+
+  // Un identifiant forgé (mise hors limites) est ignoré.
+  const forged = buttonInteraction({ id: "click-2" });
+  await casinoReplayComponents.handle(forged.fake, context, { namespace: "cr", action: "again", ownerId: ME, args: ["coinflip", "999999999", "tails"] }, member);
+  expect(forged.calls.updates).toHaveLength(0);
+  expect(await wallet()).toBe(1_200);
 });
 
 // ---------------------------------------------------------------- roulette

@@ -2,8 +2,8 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelForbiddenError } from "@/lib/panel-db/errors";
-import { setModule } from "@/lib/panel-db/modules";
-import { isModuleId, type ModuleId, type Modules } from "@/lib/panel-db/modules-schema";
+import { setModule } from "@/lib/panel-db/modules/modules";
+import { isModuleId, type ModuleId, type Modules } from "@/lib/panel-db/modules/modules-schema";
 
 export type ToggleResult = Readonly<{ ok: true; modules: Modules }> | Readonly<{ ok: false; error: "forbidden" | "invalid" | "unavailable" }>;
 

@@ -1,0 +1,17 @@
+export const balanceActionsMessages = {
+  depositText: "Déposer tout le portefeuille à la banque",
+  withdrawText: "Retirer toute la banque vers le portefeuille",
+  modalTitle: "Déposer ou retirer",
+  operationLabel: "Opération",
+  operationPlaceholder: "Choisissez une opération",
+  deposit: "Déposer",
+  withdraw: "Retirer",
+  amountLabel: "Montant",
+  amountHelp: "Un entier positif, ou « tout ».",
+  amountPlaceholder: "ex. 250",
+  noticeLabel: "Dernière opération",
+  depositDone: (amount: string) => `${amount} déposés`,
+  withdrawDone: (amount: string) => `${amount} retirés`,
+  invalidOperationTitle: "Opération inconnue",
+  invalidOperation: "Choisissez « Déposer » ou « Retirer ».",
+} as const;

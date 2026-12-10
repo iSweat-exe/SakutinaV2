@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tag } from "@/components/ui/tag";
 import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
-import { SOCIAL_LIMITS, gifProblem, type Social, type SocialAction } from "@/lib/panel-db/social-schema";
+import { SOCIAL_LIMITS, gifProblem, type Social, type SocialAction } from "@/lib/panel-db/social/social-schema";
 import { ACTION_LABELS, useSocialAction } from "./social-ui";
 
 /** The GIFs the server added to one action, with an address to add and a button to remove. */

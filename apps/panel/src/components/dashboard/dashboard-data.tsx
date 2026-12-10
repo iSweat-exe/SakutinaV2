@@ -3,11 +3,11 @@ import { timeAgo } from "@/lib/format";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { memberLabel, toAuditLines } from "@/lib/panel-db/audit-lines";
-import { getRecentModeration } from "@/lib/panel-db/audit";
+import { memberLabel, toAuditLines } from "@/lib/panel-db/audit/audit-lines";
+import { getRecentModeration } from "@/lib/panel-db/audit/audit";
 import { getOverview } from "@/lib/panel-db/overview";
-import { getModules } from "@/lib/panel-db/modules";
-import { getPhaethonTop } from "@/lib/panel-db/phaethon";
+import { getModules } from "@/lib/panel-db/modules/modules";
+import { getPhaethonTop } from "@/lib/panel-db/phaethon/phaethon";
 import { memberName, tagsOf } from "@/components/phaethon/model";
 import { DashboardBody } from "./dashboard-body";
 

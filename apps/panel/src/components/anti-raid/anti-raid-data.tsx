@@ -1,7 +1,7 @@
 import { AccessNotice } from "@/components/shell/access-notice";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getAntiRaid } from "@/lib/panel-db/anti-raid";
+import { getAntiRaid } from "@/lib/panel-db/anti-raid/anti-raid";
 import { AntiRaidView } from "./anti-raid-view";
 
 /**

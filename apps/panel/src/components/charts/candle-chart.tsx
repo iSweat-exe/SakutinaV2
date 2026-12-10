@@ -2,7 +2,7 @@
 
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Measured, svgId } from "@/components/charts/measured";
-import { PERIODS, type Candle, type Period } from "@/lib/panel-db/market-schema";
+import { PERIODS, type Candle, type Period } from "@/lib/panel-db/market/market-schema";
 
 /** Chart colors (from the Market chart design): rising and falling candles, moving average, Bollinger bands. */
 const UP = "#4ade80";

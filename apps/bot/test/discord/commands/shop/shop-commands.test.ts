@@ -322,54 +322,11 @@ test("/player gift : offre un objet transférable ; refuse soi-même, un bot, un
   expect(textOf(tooMany.replies[0])).toContain(messages.shop.errors.notOwnedTitle);
 });
 
-test("/shop-admin add : crée l'article, journalisé ; un consommable sans effet est refusé", async () => {
-  const { context, shopService, auditLog } = createContext();
-  const add = commandInteraction({ strings: { name: "Potion", kind: "consumable", effect: "work_reset", category: "Soins" }, integers: { price: 25, stock: 4 } });
-
-  await addItemCommand.execute(add.fake, context, { role: "admin" });
-
-  const [item] = (await shopService.catalog(GUILD)).items;
-  expect(item).toMatchObject({ name: "Potion", price: 25, stock: 4, kind: "consumable", effect: { type: "work_reset" } });
-  expect((await shopService.catalog(GUILD)).categories.map((category) => category.name)).toEqual(["Soins"]);
-  expect((await auditLog.listForGuild(GUILD, 10)).map((event) => String(event.action))).toEqual(["shop.item.created"]);
-
-  const missing = commandInteraction({ strings: { name: "Vide", kind: "consumable" }, integers: { price: 5 } });
-  await addItemCommand.execute(missing.fake, context, { role: "admin" });
-  expect(textOf(missing.replies[0])).toContain(messages.shop.errors.invalidItemTitle);
-  expect((await shopService.catalog(GUILD)).items).toHaveLength(1);
-});
-
-test("/shop-admin add : un boost demande un multiplicateur et une durée ; un rôle, le rôle", async () => {
-  const { context, shopService } = createContext();
-  const noPercent = commandInteraction({ strings: { name: "Turbo", kind: "boost", duration: "1h" }, integers: { price: 5 } });
-  await addItemCommand.execute(noPercent.fake, context, { role: "admin" });
-  expect(textOf(noPercent.replies[0])).toContain("boost-percent");
-
-  const badDuration = commandInteraction({ strings: { name: "Turbo", kind: "boost", duration: "bientôt" }, integers: { price: 5, "boost-percent": 150 } });
-  await addItemCommand.execute(badDuration.fake, context, { role: "admin" });
-  expect(textOf(badDuration.replies[0])).toContain(messages.shopAdmin.errors.badDuration);
-
-  const boost = commandInteraction({
-    strings: { name: "Turbo", kind: "boost", duration: "1d12h", "boost-target": "work" },
-    integers: { price: 5, "boost-percent": 150 },
-  });
-  await addItemCommand.execute(boost.fake, context, { role: "admin" });
-  expect((await shopService.catalog(GUILD)).items.find((item) => item.name === "Turbo")?.effect).toEqual({ type: "boost", targets: ["work"], percent: 150, durationSeconds: 129_600 });
-
-  const role = commandInteraction({ strings: { name: "VIP", kind: "role" }, integers: { price: 5 }, roles: { role: { id: ROLE } } });
-  await addItemCommand.execute(role.fake, context, { role: "admin" });
-  expect((await shopService.catalog(GUILD)).items.find((item) => item.name === "VIP")?.effect).toEqual({ type: "role", roleId: ROLE, durationSeconds: null });
-});
-
-test("/shop-admin edit, stock et remove : modifient l'article, retirent de la vente, et journalisent", async () => {
+test("/shop-admin stock et remove : changent le stock, retirent de la vente, et journalisent", async () => {
   const { context, shopService, auditLog } = createContext();
   const item = await shopService.saveItem(GUILD, { name: "Épée", kind: "object", price: 100, stock: 3 });
 
-  const nothing = commandInteraction({ strings: { item: item.id } });
-  await editItemCommand.execute(nothing.fake, context, { role: "admin" });
-  expect(textOf(nothing.replies[0])).toContain(messages.shopAdmin.edit.nothing);
-
-  await editItemCommand.execute(commandInteraction({ strings: { item: item.id, name: "Épée +1" }, integers: { price: 150 } }).fake, context, { role: "admin" });
+  await shopService.saveItem(GUILD, { ...item, name: "Épée +1", price: 150 }, item.id);
   expect(await shopService.item(GUILD, item.id)).toMatchObject({ name: "Épée +1", price: 150, stock: 3 });
 
   await stockCommand.execute(commandInteraction({ strings: { item: item.id }, integers: { count: 9 } }).fake, context, { role: "admin" });
@@ -380,7 +337,7 @@ test("/shop-admin edit, stock et remove : modifient l'article, retirent de la ve
   await removeItemCommand.execute(commandInteraction({ strings: { item: item.id } }).fake, context, { role: "admin" });
   expect((await shopService.catalog(GUILD)).items).toEqual([]);
   expect((await auditLog.listForGuild(GUILD, 10)).map((event) => String(event.action)).sort()).toEqual(
-    ["shop.item.archived", "shop.item.updated", "shop.stock", "shop.stock"].sort(),
+    ["shop.item.archived", "shop.stock", "shop.stock"].sort(),
   );
 });
 

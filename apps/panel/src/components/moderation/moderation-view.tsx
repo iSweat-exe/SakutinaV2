@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tag } from "@/components/ui/tag";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, short, timeUntil } from "@/lib/format";
-import { AUTOMOD_LIMITS, type ActiveSanction, type Automod, type Moderation, type SanctionKind } from "@/lib/panel-db/moderation-schema";
+import { AUTOMOD_LIMITS, type ActiveSanction, type Automod, type Moderation, type SanctionKind } from "@/lib/panel-db/moderation/moderation-schema";
 
 const KINDS: Readonly<Record<SanctionKind, string>> = { mute: "Mute", ban: "Ban", warn: "Warn" };
 type Filter = "All" | SanctionKind;

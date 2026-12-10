@@ -1,5 +1,3 @@
-import { MARKET_FEE_PERCENT } from "@/domain/economy/economy-rules.ts";
-
 /**
  * L'action Nasdaq : une entreprise du marché dont le cours n'est PAS fait par l'activité des joueurs mais lu sur la
  * bourse (l'ETF Invesco QQQ, qui suit le Nasdaq-100). 1 pièce vaut 1 dollar : un cours de 441,90 $ est de 441,90
@@ -52,22 +50,6 @@ export function plausibleAgainst(priceCents: number, previous: StockQuote | null
   }
 
   return Math.abs(priceCents - previous.priceCents) * 100 <= previous.priceCents * QUOTE_MAX_JUMP_PERCENT;
-}
-
-/** Ce que coûte l'achat de `count` actions : valeur arrondie au profit du serveur, plus 1 % de frais. */
-export function purchaseCost(count: number, priceCents: number): Readonly<{ value: number; fee: number; cost: number }> {
-  const value = Math.ceil((count * priceCents) / 100);
-  const fee = Math.ceil((value * MARKET_FEE_PERCENT) / 100);
-
-  return { value, fee, cost: value + fee };
-}
-
-/** Ce que rapporte la vente de `count` actions : valeur arrondie au profit du serveur, moins 1 % de frais. */
-export function saleProceeds(count: number, priceCents: number): Readonly<{ value: number; fee: number; proceeds: number }> {
-  const value = Math.floor((count * priceCents) / 100);
-  const fee = Math.floor((value * MARKET_FEE_PERCENT) / 100);
-
-  return { value, fee, proceeds: value - fee };
 }
 
 /** Variation du jour en pour cent (« 1,01 »), ou `null` sans clôture précédente. */

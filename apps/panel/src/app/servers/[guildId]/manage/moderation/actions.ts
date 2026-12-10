@@ -2,8 +2,8 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
-import { revokeSanction, setAutomod } from "@/lib/panel-db/moderation";
-import { AUTOMOD_LIMITS, type Automod, type SanctionKind } from "@/lib/panel-db/moderation-schema";
+import { revokeSanction, setAutomod } from "@/lib/panel-db/moderation/moderation";
+import { AUTOMOD_LIMITS, type Automod, type SanctionKind } from "@/lib/panel-db/moderation/moderation-schema";
 
 export type ActionError = "forbidden" | "invalid" | "unavailable";
 export type SaveAutomodResult = Readonly<{ ok: true; automod: Automod }> | Readonly<{ ok: false; error: ActionError }>;

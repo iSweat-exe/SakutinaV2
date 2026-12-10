@@ -16,7 +16,7 @@ function quoted(source: string, marker: string): string[] {
 
 // Trois copies de la même liste (bot, panneau, base) : une qui diverge casserait en silence l'enregistrement d'un réglage.
 test("la liste des événements du journal est la même dans le bot, le panneau et la migration", () => {
-  const panel = quoted(read("../../../../panel/src/lib/panel-db/community-schema.ts"), "export const LOG_EVENTS");
+  const panel = quoted(read("../../../../panel/src/lib/panel-db/community/community-schema.ts"), "export const LOG_EVENTS");
   const migration = quoted(read("../../../src/database/postgres/migrations/0029_server_log.sql"), "DEFAULT ARRAY");
 
   expect(panel).toEqual([...LOG_EVENTS]);
@@ -26,7 +26,7 @@ test("la liste des événements du journal est la même dans le bot, le panneau 
 // Même garde-fou pour les genres d'événements aléatoires : bot, panneau et base (colonne, contrainte et fonction) disent la même liste.
 test("la liste des genres d'événements aléatoires est la même dans le bot, le panneau et la migration", async () => {
   const { EVENT_KINDS } = await import("@/domain/community/random-events.ts");
-  const panel = quoted(read("../../../../panel/src/lib/panel-db/events-schema.ts"), "export const EVENT_KINDS");
+  const panel = quoted(read("../../../../panel/src/lib/panel-db/events/events-schema.ts"), "export const EVENT_KINDS");
   const migrationSource = read("../../../src/database/postgres/migrations/0034_event_minigames_2.sql");
 
   expect(panel).toEqual([...EVENT_KINDS]);

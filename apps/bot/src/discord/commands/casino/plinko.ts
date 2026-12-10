@@ -1,6 +1,6 @@
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
-import { plinkoPanel } from "@/discord/casino/panels.ts";
+import { playRound } from "@/discord/casino/replay.ts";
 import type { Command } from "@/discord/commands/command.ts";
 import { replayedPanel, replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { guildIdOf } from "@/discord/guild.ts";
@@ -32,9 +32,9 @@ export const plinkoCommand: Command = {
     const risk = interaction.options.getString("risk", true) as Risk;
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const played = await casinoService.plinko(guildId, interaction.user.id, interaction.options.getInteger("bet", true), risk, interaction.id);
+      const panel = await playRound({ game: "plinko", bet: interaction.options.getInteger("bet", true), risk }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
 
-      await (played.replayed ? respond(interaction, replayedPanel(), { ephemeral: true }) : respond(interaction, plinkoPanel(played, currencyName)));
+      await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });
   },
 };
