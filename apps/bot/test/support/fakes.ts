@@ -104,6 +104,7 @@ export function createContext() {
   const progressStore = new MemoryProgressStore(communityStore.xp);
   const progressService = new ProgressService(progressStore, {
     reserve: async (guildId) => (await economyService.pools(guildId)).reserve,
+    mint: (guildId, bp) => economyService.mintCommunity(guildId, bp),
     pay: (guildId, memberId, amount, key, reason) => economyService.payReward(guildId, memberId, amount, key, reason),
   });
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);

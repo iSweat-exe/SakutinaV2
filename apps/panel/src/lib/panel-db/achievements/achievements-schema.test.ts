@@ -31,13 +31,20 @@ test("parseMyAchievements lit l'avancement et la date, et accepte un succès sec
   expect(parseMyAchievements({ members: 3, items: [item({ progress: "1" })] })).toBeNull();
 });
 
+const features = { announce_channel_id: null, quests_enabled: false, timezone: "Europe/Paris", community_mint_bp: 20 };
+
 test("parseProgressFeatures valide le salon et la liste des salons", () => {
-  expect(parseProgressFeatures({ announce_channel_id: null, text_channels: [{ id: "c", name: "annonces", category: null }] })).toEqual({
+  expect(parseProgressFeatures({ ...features, text_channels: [{ id: "c", name: "annonces", category: null }] })).toEqual({
     announceChannelId: null,
+    questsEnabled: false,
+    timezone: "Europe/Paris",
+    communityMintBp: 20,
     textChannels: [{ id: "c", name: "annonces", category: null }],
   });
-  expect(parseProgressFeatures({ announce_channel_id: 3, text_channels: [] })).toBeNull();
-  expect(parseProgressFeatures({ announce_channel_id: "c", text_channels: [{ id: 1 }] })).toBeNull();
+  expect(parseProgressFeatures({ ...features, announce_channel_id: 3, text_channels: [] })).toBeNull();
+  expect(parseProgressFeatures({ ...features, announce_channel_id: "c", text_channels: [{ id: 1 }] })).toBeNull();
+  expect(parseProgressFeatures({ ...features, community_mint_bp: 201, text_channels: [] })).toBeNull();
+  expect(parseProgressFeatures({ ...features, quests_enabled: "yes", text_channels: [] })).toBeNull();
 });
 
 test("acquisitionPercent : part des membres, une décimale, jamais au-delà de 100", () => {

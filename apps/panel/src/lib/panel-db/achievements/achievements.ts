@@ -23,6 +23,27 @@ export const getMyAchievements = (guildId: string): Promise<AchievementBoard<Mem
 /** The announce channel (where the bot celebrates achievements) and the channels it may pick from. */
 export const getProgressFeatures = (guildId: string): Promise<ProgressFeatures> => callGuildFunction("panel_progress_features", guildId, {}, parseProgressFeatures);
 
-/** Sets the announce channel (`null` clears it). The database checks the channel is known and logs the change with its author. */
-export const setAnnounceChannel = (guildId: string, channelId: string | null): Promise<ProgressFeatures> =>
-  callGuildFunction("panel_set_progress_features", guildId, { p_settings: { announce_channel_id: channelId } }, parseProgressFeatures);
+/**
+ * Changes some of the shared settings: only the keys given are written. The database validates each one (known channel,
+ * known time zone, basis points in range) and logs the change with its author.
+ */
+export const setProgressFeatures = (
+  guildId: string,
+  change: Readonly<{ announceChannelId?: string | null; questsEnabled?: boolean; timezone?: string; communityMintBp?: number }>,
+): Promise<ProgressFeatures> =>
+  callGuildFunction(
+    "panel_set_progress_features",
+    guildId,
+    {
+      p_settings: {
+        ...(change.announceChannelId !== undefined ? { announce_channel_id: change.announceChannelId } : {}),
+        ...(change.questsEnabled !== undefined ? { quests_enabled: change.questsEnabled } : {}),
+        ...(change.timezone !== undefined ? { timezone: change.timezone } : {}),
+        ...(change.communityMintBp !== undefined ? { community_mint_bp: change.communityMintBp } : {}),
+      },
+    },
+    parseProgressFeatures,
+  );
+
+/** Sets the announce channel (`null` clears it). */
+export const setAnnounceChannel = (guildId: string, channelId: string | null): Promise<ProgressFeatures> => setProgressFeatures(guildId, { announceChannelId: channelId });

@@ -102,5 +102,51 @@ export const achievementUnlock = pgTable(
 export const progressFeatures = pgTable("progress_features", {
   guildId: text("guild_id").primaryKey(),
   announceChannelId: text("announce_channel_id"),
+  questsEnabled: boolean("quests_enabled").notNull().default(false),
+  timezone: text("timezone").notNull().default("Europe/Paris"),
+  communityMintBp: integer("community_mint_bp").notNull().default(20),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Quêtes solo d'un membre pour un jour ou une semaine (migration `0039_quests.sql`). */
+export const memberQuest = pgTable(
+  "member_quest",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    period: text("period").notNull(),
+    periodStart: date("period_start", { mode: "string" }).notNull(),
+    questId: text("quest_id").notNull(),
+    goal: bigint("goal", { mode: "number" }).notNull(),
+    progress: bigint("progress", { mode: "number" }).notNull().default(0),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.period, table.periodStart, table.questId] }), index("member_quest_start_idx").on(table.periodStart)],
+);
+
+/** La quête communautaire d'une semaine : une par serveur. */
+export const communityQuest = pgTable(
+  "community_quest",
+  {
+    guildId: text("guild_id").notNull(),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    questId: text("quest_id").notNull(),
+    goal: bigint("goal", { mode: "number" }).notNull(),
+    progress: bigint("progress", { mode: "number" }).notNull().default(0),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    minted: bigint("minted", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.weekStart] })],
+);
+
+/** Ce que chaque membre a apporté à la quête communautaire de la semaine (un nombre, jamais un message). */
+export const communityContribution = pgTable(
+  "community_contribution",
+  {
+    guildId: text("guild_id").notNull(),
+    weekStart: date("week_start", { mode: "string" }).notNull(),
+    memberId: text("member_id").notNull(),
+    amount: bigint("amount", { mode: "number" }).notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.weekStart, table.memberId] })],
+);

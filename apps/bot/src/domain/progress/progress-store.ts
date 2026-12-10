@@ -1,5 +1,5 @@
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
-import type { ProgressEventInput, ProgressSettings, XpSource } from "@/domain/progress/progress-types.ts";
+import type { CommunityRow, ProgressEventInput, ProgressFeatures, ProgressSettings, QuestRow, XpSource } from "@/domain/progress/progress-types.ts";
 
 /** Persistance de la progression. Les réglages s'écrivent depuis le panneau ; le bot les lit et tient le reste. */
 export interface ProgressStore {
@@ -46,6 +46,36 @@ export interface ProgressStore {
 
   /** Salon où annoncer succès, quêtes et métiers terminés (réglé depuis le panneau), s'il y en a un. */
   announceChannel(guildId: string): Promise<string | null>;
+
+  /** Réglages communs du serveur (annonces, quêtes, fuseau, plafond de création d'argent). */
+  features(guildId: string): Promise<ProgressFeatures>;
+
+  /** Nombre de membres présents du serveur. */
+  memberCount(guildId: string): Promise<number>;
+
+  /** Les quêtes solo d'un membre pour la période (`daily` ou `weekly`) qui commence le jour `start` (`AAAA-MM-JJ`). */
+  questsOf(guildId: string, memberId: string, period: "daily" | "weekly", start: string): Promise<readonly QuestRow[]>;
+
+  /** Donne ces quêtes au membre pour la période (celles qu'il a déjà ne changent pas). */
+  assignQuests(guildId: string, memberId: string, period: "daily" | "weekly", start: string, quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>): Promise<void>;
+
+  /**
+   * Fait avancer une quête de `delta` (jamais au-delà de l'objectif). `completed` n'est vrai que pour l'appel qui la
+   * termine : atomique, une quête ne paie qu'une fois. `null` si la quête n'existe pas ou est déjà faite.
+   */
+  advanceQuest(guildId: string, memberId: string, period: "daily" | "weekly", start: string, questId: string, delta: number, at: Date): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null>;
+
+  /** La quête communautaire de la semaine `week` ; créée avec `create` si le serveur n'en a pas encore. */
+  communityQuest(guildId: string, week: string, create: Readonly<{ questId: string; goal: number }>): Promise<CommunityRow>;
+
+  /** Ajoute la part d'un membre à la quête communautaire ; `completed` n'est vrai que pour l'appel qui atteint l'objectif. */
+  contribute(guildId: string, week: string, memberId: string, delta: number, at: Date): Promise<Readonly<{ row: CommunityRow; completed: boolean }>>;
+
+  /** Ce que chaque membre a apporté cette semaine. */
+  contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>>;
+
+  /** Retient l'argent que la quête communautaire de la semaine a fait entrer dans la réserve. */
+  setCommunityMinted(guildId: string, week: string, minted: number): Promise<void>;
 
   /** `/me forget` : tout ce que la progression garde de ce membre sur ce serveur. */
   forget(guildId: string, memberId: string): Promise<void>;

@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (98)
+## Commandes Discord (99)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -79,6 +79,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/me stats` | member | member: membre, days: entier | `apps/bot/src/discord/commands/tracking/stats.ts` |
 | `/me xp` | member | — | `apps/bot/src/discord/commands/tracking/xp.ts` |
 | `/me achievements` | member | — | `apps/bot/src/discord/commands/tracking/achievements.ts` |
+| `/me quests` | member | — | `apps/bot/src/discord/commands/tracking/quests.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
 | `/info user` | member | member: membre | `apps/bot/src/discord/commands/general/userinfo.ts` |
@@ -142,7 +143,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (38)
+## Migrations (39)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -186,8 +187,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0036_audit_actor_avatar.sql` | Panneau : la modération récente montre aussi la photo de qui a agi (`actor_avatar`), comme `target_avatar` pour le membre visé. |
 | `0037_progression.sql` | Progression, lot 1 : XP gagnée en parlant, en vocal et en réagissant ; niveaux qui rapportent une part de la réserve ; |
 | `0038_achievements.sql` | Progression, lot 2 : compteurs de jeu par membre, succès (avec leur pourcentage d'acquisition) et annonces. |
+| `0039_quests.sql` | Quêtes (lot 3 de la progression). |
 
-## Tables (66)
+## Tables (69)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -302,6 +304,23 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **id** : text
 - sort : integer
 - data : jsonb
+
+### `community_contribution`
+
+- **guild_id** : text
+- **week_start** : date
+- **member_id** : text
+- amount : bigint
+
+### `community_quest`
+
+- **guild_id** : text
+- **week_start** : date
+- quest_id : text
+- goal : bigint
+- progress : bigint
+- done_at : timestamp with time zone, nullable
+- minted : bigint
 
 ### `economy_account`
 
@@ -501,6 +520,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - username : text, nullable
 - role_names : ARRAY
 
+### `member_quest`
+
+- **guild_id** : text
+- **member_id** : text
+- **period** : text
+- **period_start** : date
+- **quest_id** : text
+- goal : bigint
+- progress : bigint
+- done_at : timestamp with time zone, nullable
+
 ### `member_stat`
 
 - **guild_id** : text
@@ -618,6 +648,9 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **guild_id** : text
 - announce_channel_id : text, nullable
 - updated_at : timestamp with time zone
+- quests_enabled : boolean
+- timezone : text
+- community_mint_bp : integer
 
 ### `progress_settings`
 
@@ -878,7 +911,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (62)
+## Fonctions du panneau (64)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -903,6 +936,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_achievements` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
+| `panel_my_quests` | `p_guild_id text` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
@@ -910,6 +944,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_progress` | `p_guild_id text` | oui |
 | `panel_progress_features` | `p_guild_id text` | oui |
+| `panel_quests` | `p_guild_id text` | oui |
 | `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |

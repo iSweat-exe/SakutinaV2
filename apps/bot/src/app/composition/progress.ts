@@ -8,6 +8,7 @@ export function composeProgress(storage: Storage, { economyService, observeEcono
   const payer: RewardPayer = {
     reserve: async (guildId) => (await economyService.pools(guildId)).reserve,
     pay: (guildId, memberId, amount, key, reason) => economyService.payReward(guildId, memberId, amount, key, reason),
+    mint: (guildId, bp) => economyService.mintCommunity(guildId, bp),
   };
 
   const progressService = new ProgressService(storage.progressStore, payer);

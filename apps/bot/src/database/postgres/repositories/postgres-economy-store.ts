@@ -342,6 +342,30 @@ export class PostgresEconomyStore implements EconomyStore {
     });
   }
 
+  mintCommunity(guildId: string, bp: number, at: Date): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const reserve = await lockReserve(tx, guildId);
+      const [supply] = await tx
+        .select({ total: sql<number>`coalesce(sum(${treasuryEntry.amount}), 0)::float8` })
+        .from(treasuryEntry)
+        .where(and(eq(treasuryEntry.guildId, guildId), inArray(treasuryEntry.reason, ["genesis", "arrival", "community"])));
+      const [recent] = await tx
+        .select({ total: sql<number>`coalesce(sum(${treasuryEntry.amount}), 0)::float8` })
+        .from(treasuryEntry)
+        .where(and(eq(treasuryEntry.guildId, guildId), eq(treasuryEntry.reason, "community"), gt(treasuryEntry.createdAt, new Date(at.getTime() - 7 * 86_400_000))));
+      const amount = Math.floor(((supply?.total ?? 0) * Math.max(0, bp)) / 10_000) - (recent?.total ?? 0);
+
+      if (amount <= 0) {
+        return 0;
+      }
+
+      await tx.update(guildTreasury).set({ balance: reserve.balance + amount, updatedAt: at }).where(eq(guildTreasury.guildId, guildId));
+      await tx.insert(treasuryEntry).values({ id: crypto.randomUUID(), guildId, amount, reason: "community", createdAt: at });
+
+      return amount;
+    });
+  }
+
   forget(guildId: string, memberId: string, at: Date): Promise<Readonly<{ returned: number; shares: number }>> {
     return this.db.transaction(async (tx) => {
       // Autorise, pour ce seul membre et cette seule transaction, l'effacement de son grand livre (voir 0018).

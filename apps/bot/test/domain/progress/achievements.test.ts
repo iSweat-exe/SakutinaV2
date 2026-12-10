@@ -13,6 +13,7 @@ function setup() {
   const paid: Array<{ memberId: string; amount: number; reason: string }> = [];
   const payer: RewardPayer = {
     reserve: async () => 10_000_000,
+    mint: async () => 0,
     pay: async (_guild, memberId, amount, key, reason) => {
       if (paid.some((entry) => entry.reason === reason && entry.memberId === memberId)) {
         return 0;
