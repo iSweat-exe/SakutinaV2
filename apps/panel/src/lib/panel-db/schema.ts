@@ -82,6 +82,8 @@ export type AuditEntry = Readonly<{
   targetName: string | null;
   targetAvatar: string | null;
   actorName: string | null;
+  /** Picture of the actor; null until the bot has seen them (and for the auto-moderation, which has no actor). */
+  actorAvatar: string | null;
   metadata: Readonly<Record<string, unknown>>;
 }>;
 
@@ -110,6 +112,8 @@ export function parseAudit(value: unknown): ReadonlyArray<AuditEntry> | null {
       targetName: typeof e.target_name === "string" && e.target_name.trim() ? e.target_name : null,
       targetAvatar: typeof e.target_avatar === "string" && e.target_avatar ? e.target_avatar : null,
       actorName: typeof e.actor_name === "string" && e.actor_name.trim() ? e.actor_name : null,
+      // Absent until the database is migrated (0036).
+      actorAvatar: typeof e.actor_avatar === "string" && e.actor_avatar ? e.actor_avatar : null,
       metadata: typeof e.metadata === "object" && e.metadata !== null ? (e.metadata as Record<string, unknown>) : {},
     });
   }

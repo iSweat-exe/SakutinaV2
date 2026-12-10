@@ -237,18 +237,19 @@ test("journal du tableau de bord : nom et photo du membre visé, nom de l'acteur
   await actAs(client, ADMIN);
   await client.exec(`
     UPDATE member_profile SET avatar = 'hash-aiko' WHERE guild_id = 'g' AND member_id = 'victim-1';
+    UPDATE member_profile SET avatar = 'hash-mika' WHERE guild_id = 'g' AND member_id = 'mod-1';
     INSERT INTO audit_event (id, action, guild_id, occurred_at, actor_id, target_id, metadata) VALUES
       (gen_random_uuid(), 'moderation.timeout', 'g', now() + interval '1 minute', 'mod-1', 'victim-1', '{"durationMinutes":1,"reason":"test","result":"ok"}'),
       (gen_random_uuid(), 'automod.delete', 'g', now() + interval '2 minutes', NULL, 'victim-1', '{"rule":"words","result":"ok"}'),
       (gen_random_uuid(), 'moderation.timeout', 'other', now() + interval '3 minutes', 'mod-1', 'victim-x', '{}');
   `);
 
-  type Row = { action: string; target_name: string | null; target_avatar: string | null; actor_name: string | null };
+  type Row = { action: string; target_name: string | null; target_avatar: string | null; actor_name: string | null; actor_avatar: string | null };
   const rows = await q<Row[]>("SELECT panel_recent_audit('g', 2) AS result");
 
   expect(rows).toEqual([
-    expect.objectContaining({ action: "automod.delete", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: null }),
-    expect.objectContaining({ action: "moderation.timeout", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: "Mika" }),
+    expect.objectContaining({ action: "automod.delete", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: null, actor_avatar: null }),
+    expect.objectContaining({ action: "moderation.timeout", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: "Mika", actor_avatar: "hash-mika" }),
   ]);
 
   const unknown = await q<Row[]>("SELECT panel_recent_audit('g', 50) AS result");

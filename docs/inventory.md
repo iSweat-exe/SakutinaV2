@@ -141,7 +141,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (35)
+## Migrations (36)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -182,6 +182,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0033_event_minigames.sql` | Événements aléatoires : trois mini-jeux de plus (mot mélangé, devinette, course de frappe). Les genres autorisés |
 | `0034_event_minigames_2.sql` | Événements aléatoires : quatre mini-jeux de plus (devine le drapeau, premier à réagir, quiz à boutons, complète la |
 | `0035_panel_activity_trend.sql` | Panneau : activité par période (24 h, 7 j, 30 j) avec la période précédente, pour les tendances. Lecture seule, |
+| `0036_audit_actor_avatar.sql` | Panneau : la modération récente montre aussi la photo de qui a agi (`actor_avatar`), comme `target_avatar` pour le membre visé. |
 
 ## Tables (58)
 

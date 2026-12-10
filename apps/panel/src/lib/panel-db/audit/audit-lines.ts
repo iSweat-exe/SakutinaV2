@@ -9,6 +9,12 @@ export type AuditLine = Readonly<{
   verb: string;
   /** The member the action was about; null for an action without one (a purge). */
   target: AuditTarget | null;
+  /** Who acted: a moderator (name and picture when the bot has seen them); null for the auto-moderation and for an actor never seen. */
+  actor: Readonly<{ memberId: string; name: string | null; avatar: string | null }> | null;
+  /** "automod": a filter acted by itself; "panel": an administrator acted from the web panel; "member": a moderator used the bot. */
+  source: "automod" | "panel" | "member";
+  /** Like `suffix` without who acted ("for 10 min · mention spam", " · spam"): for views that show the actor apart. */
+  detail: string;
   /** What follows the member, connector included: " for 10 min · mention spam · by Mika", " · spam". Empty when there is nothing to add. */
   suffix: string;
   /** The whole line as plain text, for assistive technology and tests. */
@@ -55,6 +61,7 @@ export function toAuditLine(entry: AuditEntry): AuditLine | null {
   const target: AuditTarget | null =
     action.hasTarget && entry.targetId ? { memberId: entry.targetId, name: entry.targetName, avatar: entry.targetAvatar } : null;
   const parts: string[] = [];
+  const actorParts = new Set<string>();
 
   if (entry.action === "moderation.timeout" && typeof metadata.durationMinutes === "number") {
     parts.push(`for ${metadata.durationMinutes} min`);
@@ -76,10 +83,12 @@ export function toAuditLine(entry: AuditEntry): AuditLine | null {
   if (!entry.action.startsWith("automod.")) {
     if (entry.actorName) {
       parts.push(`by ${entry.actorName}`);
+      actorParts.add(`by ${entry.actorName}`);
     }
 
     if (metadata.source === "panel") {
       parts.push("via the panel");
+      actorParts.add("via the panel");
     }
   }
 
@@ -88,7 +97,10 @@ export function toAuditLine(entry: AuditEntry): AuditLine | null {
     parts.push(metadata.result.startsWith("refused") ? "refused" : "failed");
   }
 
-  const suffix = parts.length === 0 ? "" : `${parts[0]?.startsWith("for ") ? " " : " · "}${parts.join(" · ")}`;
+  const join = (list: ReadonlyArray<string>) => (list.length === 0 ? "" : `${list[0]?.startsWith("for ") ? " " : " · "}${list.join(" · ")}`);
+  const suffix = join(parts);
+  const detail = join(parts.filter((part) => !actorParts.has(part)));
+  const automod = entry.action.startsWith("automod.");
   const head = target ? `${action.verb} ${memberLabel(target)}` : action.verb;
 
   return {
@@ -96,6 +108,9 @@ export function toAuditLine(entry: AuditEntry): AuditLine | null {
     tag: action.tag,
     verb: action.verb,
     target,
+    actor: !automod && entry.actorId ? { memberId: entry.actorId, name: entry.actorName, avatar: entry.actorAvatar } : null,
+    source: automod ? "automod" : metadata.source === "panel" ? "panel" : "member",
+    detail,
     suffix,
     text: `${head}${suffix}`,
     occurredAt: entry.occurredAt,

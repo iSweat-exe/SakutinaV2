@@ -1,8 +1,9 @@
-import { CircleUser, Eye, ShieldX, Star, TriangleAlert } from "runeicons-react";
+import { CircleUser, Eye, ShieldX, Star, TriangleAlert, Zap } from "runeicons-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ActivityChart } from "@/components/dashboard/activity-chart";
+import { Person } from "@/components/dashboard/person";
 import { ActionTag } from "@/components/dashboard/action-tag";
 import { StatStrip } from "@/components/dashboard/stat-strip";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,13 +101,14 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
                 <TableRow>
                   <TableHead>Action</TableHead>
                   <TableHead>Member</TableHead>
+                  <TableHead>By</TableHead>
                   <TableHead className="text-right">When</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {lines.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground">
+                    <TableCell colSpan={4} className="text-center text-muted-foreground">
                       Nothing yet.
                     </TableCell>
                   </TableRow>
@@ -116,9 +118,27 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
                       <TableCell>
                         <ActionTag tag={line.tag} />
                       </TableCell>
-                      <TableCell className="max-w-64 truncate">
-                        {line.target ? memberLabel(line.target) : "—"}
-                        <span className="text-muted-foreground">{line.suffix}</span>
+                      <TableCell className="max-w-80">
+                        <div className="flex items-center gap-2">
+                          {line.target ? <Person name={memberLabel(line.target)} avatarUrl={memberAvatarUrl(line.target.memberId, line.target.avatar)} /> : <span className="text-muted-foreground">—</span>}
+                          {line.detail ? <span className="truncate text-muted-foreground">{line.detail.replace(/^ · /, "")}</span> : null}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {line.source === "automod" ? (
+                          <span className="inline-flex items-center gap-2 text-muted-foreground">
+                            <span className="flex size-6 items-center justify-center rounded-full bg-muted">
+                              <Zap size={14} />
+                            </span>
+                            Automod
+                          </span>
+                        ) : line.actor ? (
+                          <Person name={memberLabel(line.actor)} avatarUrl={memberAvatarUrl(line.actor.memberId, line.actor.avatar)}>
+                            {line.source === "panel" ? <span className="text-xs text-muted-foreground">via panel</span> : null}
+                          </Person>
+                        ) : (
+                          <span className="text-muted-foreground">{line.source === "panel" ? "Panel" : "—"}</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right text-muted-foreground">{timeAgo(line.occurredAt, now)}</TableCell>
                     </TableRow>
