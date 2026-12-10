@@ -15,6 +15,12 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.16.2",
+    date: "2026-12-10",
+    title: "Cadre et photo de profil à la table",
+    items: ["Avec un cadre équipé, ta photo de profil reste affichée à la table de blackjack au lieu de ton initiale."],
+  },
+  {
     version: "0.16.1",
     date: "2026-12-10",
     title: "Photos de profil dans l'Activity",

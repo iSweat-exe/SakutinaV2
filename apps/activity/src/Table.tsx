@@ -4,7 +4,7 @@ import type { CardView, Reaction, SeatView, TableView } from "@sakutina/activity
 import { find, type Equipped } from "./cosmetics.ts";
 import { errors } from "./messages.ts";
 import type { Connection } from "./socket.ts";
-import { Avatar, Back, Coin, DENOMINATIONS, LevelBadge, Photo, Tag, WalletPill, chipRing, colorOf, fmt, initialOf, percentOf } from "./ui.tsx";
+import { Avatar, Back, Coin, DENOMINATIONS, LevelBadge, Photo, Tag, WalletPill, chipRing, fmt, percentOf } from "./ui.tsx";
 
 /** Seat anchors of the design, left to right. */
 const POS = [
@@ -601,7 +601,7 @@ function Seat({
       <div className={`plate${me ? " me" : ""}`}>
         {frame ? (
           <div className="ringav" style={{ width: 52, height: 52, background: frame.bg, boxShadow: frame.sh, flex: "none" }}>
-            <div className="av" style={{ width: 44, height: 44, fontSize: 20, background: colorOf(seat.memberId) }}>{initialOf(seat.name)}</div>
+            <Avatar id={seat.memberId} name={seat.name} size={44} font={20} />
           </div>
         ) : (
           <Avatar id={seat.memberId} name={seat.name} size={44} font={20} />
