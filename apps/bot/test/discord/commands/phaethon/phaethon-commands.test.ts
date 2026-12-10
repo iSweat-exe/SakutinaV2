@@ -57,10 +57,14 @@ test("/phaethon profile sur soi-même n'affiche ni nom ni avatar en en-tête", a
 
 test("/phaethon search combine les critères, reste privée et journalise les critères", async () => {
   const { context, auditLog, tracker, phaethonTracker } = createContext();
+  // Hier à 23 h UTC : toujours dans la fenêtre d'activité récente, quelle que soit la date du test.
+  const lateYesterday = new Date();
+  lateYesterday.setUTCDate(lateYesterday.getUTCDate() - 1);
+  lateYesterday.setUTCHours(23, 0, 0, 0);
 
   for (let i = 0; i < 30; i += 1) {
-    tracker.recordMessage(GUILD, OTHER, "c", new Date("2026-11-05T23:00:00Z"), facts);
-    phaethonTracker.recordMessageHour(GUILD, OTHER, new Date("2026-11-05T23:00:00Z"));
+    tracker.recordMessage(GUILD, OTHER, "c", lateYesterday, facts);
+    phaethonTracker.recordMessageHour(GUILD, OTHER, lateYesterday);
   }
 
   const command = commandInteraction({ integers: { min_messages: 10 }, booleans: { night_owl: true } });
