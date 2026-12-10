@@ -2,6 +2,7 @@ import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
 import { createEventRunner } from "@/discord/community/random-events.ts";
+import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { createDiscordClient } from "@/discord/client.ts";
@@ -87,10 +88,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).
-    runProgress: createVoiceXpRunner({ client, progressService }),
+    runProgress: async () => {
+      await createVoiceXpRunner({ client, progressService })();
+      await progressService.flush();
+    },
     purgeProgress: () => progressService.purgeExpired(new Date()),
     auditLog: storage.auditLog,
   });
+  progressService.onNotice(createNoticeAnnouncer(client, context));
   registerEvents(client, context);
   // Pastille « en ligne » et activité « Regarde … » qui tourne, dès que le client est prêt.
   const botStatus = createBotStatus();

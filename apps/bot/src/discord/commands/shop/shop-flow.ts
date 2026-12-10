@@ -25,6 +25,10 @@ export async function purchase(
   const [{ currencyName: currency }, item] = await Promise.all([context.guildService.settings(guildId), context.shopService.item(guildId, itemId)]);
   const result = await context.shopService.buy(guildId, interaction.user.id, itemId, quantity, memberContextOf(interaction), `shop:buy:${interaction.id}`);
 
+  if (!result.replayed) {
+    context.progressService.note(guildId, interaction.user.id, "shop_buys", quantity);
+  }
+
   return { result, item, currency };
 }
 

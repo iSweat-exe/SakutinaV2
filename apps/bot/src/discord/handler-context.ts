@@ -14,6 +14,7 @@ import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
+import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import type { DraftStore } from "@/discord/drafts.ts";
 import type { SearchCriteria } from "@/domain/phaethon/phaethon-types.ts";
@@ -80,6 +81,8 @@ export type ModerationContext = Readonly<{
 /** Argent : économie, bourse, boutique, social (mariage), jeux d'argent. */
 export type EconomyContext = Readonly<{
   economyService: EconomyService;
+  /** Écoute chaque écriture réussie du grand livre (la progression y compte ses métriques). */
+  observeEconomy: (listener: (entry: LedgerEntry, account: Account) => void) => void;
   /** Cours de l'action Nasdaq : lu sur plusieurs sources gratuites, dernier cours gardé. */
   quoteService: QuoteService;
   /** La boutique : catalogue, achats, inventaire des membres. */

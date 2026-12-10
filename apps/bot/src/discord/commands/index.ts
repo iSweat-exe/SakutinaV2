@@ -52,6 +52,7 @@ import { inactiveCommand } from "@/discord/commands/tracking/inactive.ts";
 import { leaderboardCommand } from "@/discord/commands/tracking/leaderboard.ts";
 import { serverStatsCommand } from "@/discord/commands/tracking/serverstats.ts";
 import { statsCommand } from "@/discord/commands/tracking/stats.ts";
+import { achievementsCommand } from "@/discord/commands/tracking/achievements.ts";
 import { xpCommand } from "@/discord/commands/tracking/xp.ts";
 import { giftCommand } from "@/discord/commands/player/gift.ts";
 import { inventoryCommand } from "@/discord/commands/player/inventory.ts";
@@ -148,7 +149,7 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "me",
     description: messages.groups.me,
-    commands: [statsCommand, xpCommand, cardCommand, forgetMeCommand],
+    commands: [statsCommand, xpCommand, achievementsCommand, cardCommand, forgetMeCommand],
   },
   {
     name: "info",

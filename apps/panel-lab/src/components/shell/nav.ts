@@ -36,8 +36,10 @@ export const NAV: ReadonlyArray<NavGroup> = [
     label: "Progression",
     items: [
       { name: "XP & levels", slug: "progression", icon: Sparkles, ready: true },
+      { name: "Achievements", slug: "achievements", icon: Star, ready: true },
       { name: "Member history", slug: "history", icon: History, ready: true },
     ],
   },
+  { label: "Member side", items: [{ name: "My achievements", slug: "play/achievements", icon: Star, ready: true }] },
   { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: false }] },
 ];

@@ -31,6 +31,7 @@ export function createVoiceXpRunner({ client, progressService }: Readonly<{ clie
             continue;
           }
 
+          progressService.note(guild.id, member.id, "voice_minutes");
           await progressService.autoXp(guild.id, member.id, "voice").catch((error: unknown) =>
             logger.warn("Voice XP failed", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) }),
           );

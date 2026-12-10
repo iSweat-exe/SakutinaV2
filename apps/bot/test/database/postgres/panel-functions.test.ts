@@ -14,7 +14,7 @@ import { actAs, installFakeSupabaseAuth, isForbidden } from "../../support/fake-
  */
 
 /** Aides internes : elles identifient l'appelant, elles ne renvoient pas de données. */
-const HELPERS = new Set(["panel_role", "panel_assert_admin", "panel_assert_signed_in", "panel_caller_discord_id", "panel_automod_json"]);
+const HELPERS = new Set(["panel_role", "panel_assert_admin", "panel_assert_signed_in", "panel_caller_discord_id", "panel_automod_json", "panel_assert_member"]);
 
 /**
  * Fonctions « de l'appelant » : sans `p_guild_id`, elles ne renvoient que ce qui concerne la personne
@@ -22,6 +22,12 @@ const HELPERS = new Set(["panel_role", "panel_assert_admin", "panel_assert_signe
  * Toute autre fonction est une fonction d'un serveur, soumise à `panel_assert_admin(p_guild_id)`.
  */
 const SELF = new Set(["panel_my_guilds"]);
+
+/**
+ * Fonctions « du membre » (côté Utilisateur) : `p_guild_id` puis des arguments facultatifs ; elles ne renvoient que ce qui
+ * concerne l'appelant dans un serveur dont il est membre. Première instruction : `PERFORM panel_assert_member(p_guild_id)`.
+ */
+const isMemberFunction = (name: string) => name.startsWith("panel_my_") && !SELF.has(name);
 
 const MIGRATIONS = new URL("../../../src/database/postgres/migrations/", import.meta.url);
 const sql = readdirSync(MIGRATIONS)
@@ -36,7 +42,8 @@ const definitions = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION (panel_\w+
   header: match[3]!,
   body: match[4]!,
 }));
-const dataFunctions = definitions.filter((definition) => !HELPERS.has(definition.name) && !SELF.has(definition.name));
+const dataFunctions = definitions.filter((definition) => !HELPERS.has(definition.name) && !SELF.has(definition.name) && !isMemberFunction(definition.name));
+const memberFunctions = definitions.filter((definition) => isMemberFunction(definition.name));
 const selfFunctions = definitions.filter((definition) => SELF.has(definition.name));
 const firstStatementOf = (body: string) => body.replace(/^\s*(?:DECLARE[\s\S]*?)?BEGIN/i, "").trim().split(";")[0]!.trim();
 
@@ -68,6 +75,12 @@ for (const definition of dataFunctions) {
   });
 }
 
+for (const definition of memberFunctions) {
+  test(`${definition.name} : vérifie l'appartenance au serveur avant toute lecture`, () => {
+    expect(firstStatementOf(definition.body), "la première instruction doit être PERFORM panel_assert_member(p_guild_id)").toBe("PERFORM panel_assert_member(p_guild_id)");
+  });
+}
+
 for (const definition of selfFunctions) {
   test(`${definition.name} : vérifie la session Discord avant toute lecture`, () => {
     expect(firstStatementOf(definition.body), "la première instruction doit être PERFORM panel_assert_signed_in()").toBe(
@@ -80,6 +93,7 @@ let client: PGlite;
 const OWNER = "11111111-1111-1111-1111-111111111111";
 const STRANGER = "22222222-2222-2222-2222-222222222222";
 const ELSEWHERE = "33333333-3333-3333-3333-333333333333";
+const MEMBER = "44444444-4444-4444-4444-444444444444";
 
 beforeAll(async () => {
   client = new PGlite();
@@ -87,8 +101,9 @@ beforeAll(async () => {
   await installFakeSupabaseAuth(client);
   await client.exec(`
     INSERT INTO auth.identities VALUES
-      ('${OWNER}', 'discord', 'd-owner'), ('${STRANGER}', 'discord', 'd-stranger'), ('${ELSEWHERE}', 'discord', 'd-elsewhere');
+      ('${OWNER}', 'discord', 'd-owner'), ('${STRANGER}', 'discord', 'd-stranger'), ('${ELSEWHERE}', 'discord', 'd-elsewhere'), ('${MEMBER}', 'discord', 'd-member');
     INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('g', 'd-owner', 'owner'), ('autre', 'd-elsewhere', 'admin');
+    INSERT INTO member_profile (guild_id, member_id, display_name, first_seen_at) VALUES ('g', 'd-member', 'Membre', now());
   `);
 });
 
@@ -102,7 +117,7 @@ test("chaque fonction de données refuse un inconnu, un anonyme et l'administrat
      FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname LIKE 'panel\\_%'`,
   );
 
-  for (const fn of signatures.rows.filter((row) => !HELPERS.has(row.name) && !SELF.has(row.name))) {
+  for (const fn of signatures.rows.filter((row) => !HELPERS.has(row.name) && !SELF.has(row.name) && !isMemberFunction(row.name))) {
     expect(fn.first, `${fn.name} : le premier argument doit être p_guild_id`).toBe("p_guild_id");
     expect(fn.required, `${fn.name} : les arguments après p_guild_id doivent avoir une valeur par défaut`).toBe(1);
 
@@ -114,6 +129,29 @@ test("chaque fonction de données refuse un inconnu, un anonyme et l'administrat
     // L'administrateur du bon serveur, lui, n'est pas refusé.
     await actAs(client, OWNER);
     expect(await isForbidden(client, `SELECT ${fn.name}('g')`), `${fn.name} refuse son propre administrateur`).toBe(false);
+  }
+});
+
+test("chaque fonction du membre refuse un inconnu, un anonyme et l'administrateur étranger, et sert un membre", async () => {
+  const signatures = await client.query<{ name: string; first: string }>(
+    `SELECT proname AS name, split_part(pg_get_function_arguments(oid), ' ', 1) AS first
+     FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname LIKE 'panel\\_my\\_%'`,
+  );
+  const member = signatures.rows.filter((row) => isMemberFunction(row.name));
+
+  expect(member.length).toBeGreaterThan(0);
+
+  for (const fn of member) {
+    expect(fn.first, `${fn.name} : le premier argument doit être p_guild_id`).toBe("p_guild_id");
+
+    // Ni un inconnu, ni un anonyme, ni un membre d'un autre serveur : le propriétaire d'un serveur n'y a pas de profil.
+    for (const user of [STRANGER, null, ELSEWHERE]) {
+      await actAs(client, user);
+      expect(await isForbidden(client, `SELECT ${fn.name}('g')`), `${fn.name} ouvert à ${user ?? "un anonyme"}`).toBe(true);
+    }
+
+    await actAs(client, MEMBER);
+    expect(await isForbidden(client, `SELECT ${fn.name}('g')`), `${fn.name} refuse un membre`).toBe(false);
   }
 });
 

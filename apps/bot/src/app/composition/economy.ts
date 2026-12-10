@@ -6,6 +6,7 @@ import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
 import { closeAllGames, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
+import { ObservedEconomyStore, type EntryListener } from "@/domain/economy/observed-store.ts";
 import { EconomyService } from "@/domain/economy/economy-service.ts";
 import { QuoteService } from "@/domain/market/quote-service.ts";
 import { ShopService } from "@/domain/shop/shop-service.ts";
@@ -21,10 +22,13 @@ export function composeEconomy(storage: Storage, client: Client, { guildService 
   const shopService = new ShopService(storage.shopStore, createRoleGateway(client));
   // Interactions, mariage et GIF. Le mariage accorde en plus un bonus à la récompense quotidienne : source d'effets de l'économie.
   const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
-  const economyService = new EconomyService(storage.economyStore, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(storage.socialStore)));
+  // Le stockage est observé : la progression compte travaux, paiements et parties sans que l'économie la connaisse.
+  const observed = new ObservedEconomyStore(storage.economyStore);
+  const economyService = new EconomyService(observed, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(storage.socialStore)));
 
   return {
     economyService,
+    observeEconomy: (listener: EntryListener) => observed.listen(listener),
     shopService,
     itemDrafts: new ItemDraftStore(),
     socialService,

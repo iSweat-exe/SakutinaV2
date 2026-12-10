@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (97)
+## Commandes Discord (98)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -78,6 +78,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/shop-admin take` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
 | `/me stats` | member | member: membre, days: entier | `apps/bot/src/discord/commands/tracking/stats.ts` |
 | `/me xp` | member | — | `apps/bot/src/discord/commands/tracking/xp.ts` |
+| `/me achievements` | member | — | `apps/bot/src/discord/commands/tracking/achievements.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
 | `/info user` | member | member: membre | `apps/bot/src/discord/commands/general/userinfo.ts` |
@@ -141,7 +142,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (37)
+## Migrations (38)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -184,10 +185,18 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0035_panel_activity_trend.sql` | Panneau : activité par période (24 h, 7 j, 30 j) avec la période précédente, pour les tendances. Lecture seule, |
 | `0036_audit_actor_avatar.sql` | Panneau : la modération récente montre aussi la photo de qui a agi (`actor_avatar`), comme `target_avatar` pour le membre visé. |
 | `0037_progression.sql` | Progression, lot 1 : XP gagnée en parlant, en vocal et en réagissant ; niveaux qui rapportent une part de la réserve ; |
+| `0038_achievements.sql` | Progression, lot 2 : compteurs de jeu par membre, succès (avec leur pourcentage d'acquisition) et annonces. |
 
-## Tables (62)
+## Tables (66)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
+
+### `achievement_unlock`
+
+- **guild_id** : text
+- **member_id** : text
+- **achievement_id** : text
+- unlocked_at : timestamp with time zone
 
 ### `activity_channel_daily`
 
@@ -286,6 +295,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - week_net : bigint
 - carried_loss : bigint
 - updated_at : timestamp with time zone
+
+### `catalog_entry`
+
+- **kind** : text
+- **id** : text
+- sort : integer
+- data : jsonb
 
 ### `economy_account`
 
@@ -485,6 +501,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - username : text, nullable
 - role_names : ARRAY
 
+### `member_stat`
+
+- **guild_id** : text
+- **member_id** : text
+- **metric** : text
+- value : bigint
+- updated_at : timestamp with time zone
+
 ### `member_xp`
 
 - **guild_id** : text
@@ -588,6 +612,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - coins : bigint
 - detail : jsonb
 - occurred_at : timestamp with time zone
+
+### `progress_features`
+
+- **guild_id** : text
+- announce_channel_id : text, nullable
+- updated_at : timestamp with time zone
 
 ### `progress_settings`
 
@@ -848,15 +878,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (57)
+## Fonctions du panneau (62)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
 | Fonction | Arguments | SECURITY DEFINER |
 | --- | --- | --- |
+| `panel_achievements` | `p_guild_id text` | oui |
 | `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |
+| `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
@@ -869,6 +901,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
+| `panel_my_achievements` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
@@ -876,6 +909,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_progress` | `p_guild_id text` | oui |
+| `panel_progress_features` | `p_guild_id text` | oui |
 | `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
@@ -892,6 +926,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
 | `panel_set_progress` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_message_xp integer DEFAULT NULL::integer, p_message_cooldown_seconds integer DEFAULT NULL::integer, p_voice_xp integer DEFAULT NULL::integer, p_reaction_xp integer DEFAULT NULL::integer, p_decay_percent integer DEFAULT NULL::integer, p_daily_xp_cap integer DEFAULT NULL::integer, p_level_reward_bp integer DEFAULT NULL::integer, p_level_reward_min integer DEFAULT NULL::integer, p_level_reward_max integer DEFAULT NULL::integer, p_reward_budget_permille integer DEFAULT NULL::integer, p_announce_level_up boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_progress_features` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_random_events` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_interval_minutes integer DEFAULT NULL::integer, p_kinds text[] DEFAULT NULL::text[], p_money_reward integer DEFAULT NULL::integer, p_xp_reward integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
 | `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |

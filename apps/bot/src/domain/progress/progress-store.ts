@@ -1,3 +1,4 @@
+import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressEventInput, ProgressSettings, XpSource } from "@/domain/progress/progress-types.ts";
 
 /** Persistance de la progression. Les réglages s'écrivent depuis le panneau ; le bot les lit et tient le reste. */
@@ -21,6 +22,30 @@ export interface ProgressStore {
 
   /** Ajoute un événement à la chronologie du membre. */
   record(event: ProgressEventInput): Promise<void>;
+
+  /**
+   * Ajoute aux compteurs du membre (`adds`) et retient ses meilleurs scores (`bests`), puis renvoie tous ses compteurs
+   * après l'écriture.
+   */
+  addStats(guildId: string, memberId: string, adds: Readonly<Record<string, number>>, bests: Readonly<Record<string, number>>): Promise<Readonly<Record<string, number>>>;
+
+  /** Tous les compteurs d'un membre. */
+  statsOf(guildId: string, memberId: string): Promise<Readonly<Record<string, number>>>;
+
+  /** Débloque un succès ; `false` s'il l'était déjà (rien n'est réécrit). */
+  unlock(guildId: string, memberId: string, achievementId: string, at: Date): Promise<boolean>;
+
+  /** Les succès d'un membre avec leur date de déblocage. */
+  unlocksOf(guildId: string, memberId: string): Promise<ReadonlyMap<string, Date>>;
+
+  /** Combien de membres ont débloqué chaque succès sur ce serveur, et combien de membres le serveur compte. */
+  unlockCounts(guildId: string): Promise<Readonly<{ members: number; counts: ReadonlyMap<string, number> }>>;
+
+  /** Écrit le catalogue (le panneau le lit) : ajoute ou met à jour chaque entrée, retire celles qui n'existent plus. */
+  syncCatalog(entries: readonly CatalogEntry[]): Promise<void>;
+
+  /** Salon où annoncer succès, quêtes et métiers terminés (réglé depuis le panneau), s'il y en a un. */
+  announceChannel(guildId: string): Promise<string | null>;
 
   /** `/me forget` : tout ce que la progression garde de ce membre sur ce serveur. */
   forget(guildId: string, memberId: string): Promise<void>;

@@ -61,3 +61,46 @@ export const progressEvent = pgTable(
   },
   (table) => [index("progress_event_member_idx").on(table.guildId, table.memberId, table.occurredAt.desc())],
 );
+
+/** Compteurs de jeu d'un membre (messages, minutes de vocal, parties…) et meilleurs scores. Doit rester identique à `0038_achievements.sql`. */
+export const memberStat = pgTable(
+  "member_stat",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    metric: text("metric").notNull(),
+    value: bigint("value", { mode: "number" }).notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.metric] })],
+);
+
+/** Le catalogue (succès, quêtes, métiers) que le bot écrit à chaque démarrage depuis son code. */
+export const catalogEntry = pgTable(
+  "catalog_entry",
+  {
+    kind: text("kind").notNull(),
+    id: text("id").notNull(),
+    sort: integer("sort").notNull().default(0),
+    data: jsonb("data").notNull().default({}),
+  },
+  (table) => [primaryKey({ columns: [table.kind, table.id] })],
+);
+
+export const achievementUnlock = pgTable(
+  "achievement_unlock",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    achievementId: text("achievement_id").notNull(),
+    unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.achievementId] }), index("achievement_unlock_id_idx").on(table.guildId, table.achievementId)],
+);
+
+/** Réglages communs de la progression (salon des annonces…). */
+export const progressFeatures = pgTable("progress_features", {
+  guildId: text("guild_id").primaryKey(),
+  announceChannelId: text("announce_channel_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

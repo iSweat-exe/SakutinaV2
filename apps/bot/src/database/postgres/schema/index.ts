@@ -41,4 +41,4 @@ export {
   tempVoice,
   tempVoiceSettings,
 } from "./community.ts";
-export { progressEvent, progressSettings, rewardBudget, xpHourly } from "./progress.ts";
+export { achievementUnlock, catalogEntry, memberStat, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "./progress.ts";
