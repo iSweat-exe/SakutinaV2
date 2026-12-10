@@ -37,3 +37,7 @@ Signes récurrents du design généré (sources : articles et catalogues cités 
 | Rouge d'accent confondu avec alerte/erreur | Accent réservé à l'action ; couleurs de données à part (bleu-gris, sarcelle) ; vert/rouge seulement pour succès/danger |
 
 Thème clair et sombre : mêmes noms de jetons, valeurs réglées séparément (le sombre n'est pas le clair inversé). Contrastes mesurés : texte ≥ 15:1, texte secondaire ≥ 6,8:1, texte sur l'accent ≥ 6,3:1. Bascule dans la barre du haut, choix mémorisé, sombre par défaut.
+
+## Icônes : Rune Icons
+
+Toutes les icônes viennent de [`runeicons-react`](https://www.runeicons.com/icons) (style `normal`, trait, couleur du texte) ; lucide est retiré. Les icônes n'acceptent que `size` (pas de `className`) : leur taille et leur couleur se règlent par le conteneur (`[&_svg]:size-4` des composants shadcn, ou un `<span>` autour). Le menu est dans `src/components/shell/nav.ts`. `components.json` garde `iconLibrary: "lucide"` (la CLI shadcn ne connaît pas Rune) : après un `shadcn add`, remplacer les imports `lucide-react` du composant ajouté.

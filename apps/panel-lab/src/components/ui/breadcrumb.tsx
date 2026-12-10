@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "runeicons-react";
 import { Slot } from "radix-ui";
 
 import { cn } from "@/lib/utils";

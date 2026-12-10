@@ -1,34 +1,34 @@
-import { Activity, Ban, Box, Coins, Dices, Eye, Gift, LayoutDashboard, MessagesSquare, ShieldAlert, Sparkles, UserRound, Zap, type LucideIcon } from "lucide-react";
+import { Box, CircleUser, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
 
-export type NavItem = Readonly<{ name: string; slug: string; icon: LucideIcon; ready: boolean }>;
+export type NavItem = Readonly<{ name: string; slug: string; icon: IconComponent; ready: boolean }>;
 export type NavGroup = Readonly<{ label: string; items: ReadonlyArray<NavItem> }>;
 
 /** Les pages du panneau actuel ; seules celles marquées `ready` existent déjà dans le lab. */
 export const NAV: ReadonlyArray<NavGroup> = [
-  { label: "Overview", items: [{ name: "Dashboard", slug: "dashboard", icon: LayoutDashboard, ready: true }] },
+  { label: "Overview", items: [{ name: "Dashboard", slug: "dashboard", icon: LayoutGrid, ready: true }] },
   {
     label: "Security",
     items: [
-      { name: "Anti-Raid", slug: "anti-raid", icon: ShieldAlert, ready: false },
-      { name: "Moderation", slug: "moderation", icon: Ban, ready: false },
+      { name: "Anti-Raid", slug: "anti-raid", icon: ShieldX, ready: false },
+      { name: "Moderation", slug: "moderation", icon: Hand, ready: false },
       { name: "Phaethon", slug: "phaethon", icon: Eye, ready: false },
     ],
   },
   {
     label: "Economy",
     items: [
-      { name: "Balance", slug: "balance", icon: Coins, ready: false },
-      { name: "Casino", slug: "casino", icon: Dices, ready: false },
-      { name: "Market", slug: "market", icon: Activity, ready: false },
-      { name: "Shop", slug: "shop", icon: Gift, ready: false },
+      { name: "Balance", slug: "balance", icon: Wallet, ready: false },
+      { name: "Casino", slug: "casino", icon: Star, ready: false },
+      { name: "Market", slug: "market", icon: TrendingUp, ready: false },
+      { name: "Shop", slug: "shop", icon: ShoppingBag, ready: false },
     ],
   },
   {
     label: "Community",
     items: [
-      { name: "Profiling", slug: "profiling", icon: UserRound, ready: false },
-      { name: "Social", slug: "social", icon: Sparkles, ready: false },
-      { name: "Community tools", slug: "community", icon: MessagesSquare, ready: false },
+      { name: "Profiling", slug: "profiling", icon: CircleUser, ready: false },
+      { name: "Social", slug: "social", icon: Heart, ready: false },
+      { name: "Community tools", slug: "community", icon: MessageSquareText, ready: false },
       { name: "Random events", slug: "events", icon: Zap, ready: false },
     ],
   },

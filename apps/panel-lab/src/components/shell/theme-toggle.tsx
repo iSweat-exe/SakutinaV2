@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "runeicons-react";
 import { Button } from "@/components/ui/button";
 
 /** Bascule clair / sombre. Les deux icônes sont dans le HTML et le CSS choisit : aucun état, donc aucun décalage à l'hydratation. */
@@ -17,8 +17,12 @@ export function ThemeToggle() {
 
   return (
     <Button variant="outline" size="icon" onClick={toggle} aria-label="Toggle light or dark theme">
-      <Sun className="hidden dark:block" />
-      <Moon className="dark:hidden" />
+      <span className="hidden dark:block">
+        <Sun />
+      </span>
+      <span className="dark:hidden">
+        <Moon />
+      </span>
     </Button>
   );
 }

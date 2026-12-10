@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronsUpDown } from "lucide-react";
+import { UnfoldVertical } from "runeicons-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -25,7 +25,9 @@ export async function GuildSwitcher({ params }: Readonly<{ params: Promise<{ gui
             <AvatarFallback className="text-xs">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <span className="min-w-0 flex-1 truncate text-left">{name}</span>
-          <ChevronsUpDown className="text-muted-foreground" />
+          <span className="text-muted-foreground">
+            <UnfoldVertical size={16} />
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">

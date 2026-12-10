@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CornerDownLeft, Search, Server } from "lucide-react";
+import { CornerDownRight, Search, Server } from "runeicons-react";
 import { Button } from "@/components/ui/button";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { NAV } from "./nav";
@@ -51,7 +51,9 @@ export function CommandPalette({ guildId, servers }: Readonly<{ guildId: string;
                   <CommandItem key={item.slug} value={`${group.label} ${item.name}`} onSelect={() => go(`/servers/${guildId}/${item.slug}`)}>
                     <item.icon />
                     {item.name}
-                    <CornerDownLeft className="ml-auto opacity-50" />
+                    <span className="ml-auto opacity-50">
+                      <CornerDownRight size={16} />
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogOut } from "runeicons-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";

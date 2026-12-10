@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "runeicons-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -67,7 +67,9 @@ async function ServerList() {
                 <CardDescription>{guild.memberCount === null ? "Bot not on this server" : `${guild.memberCount.toLocaleString("en-US")} members`}</CardDescription>
                 <CardAction className="col-start-3 row-span-2 flex items-center gap-2 self-center">
                   <Badge variant={guild.role === "owner" ? "default" : "secondary"}>{guild.role}</Badge>
-                  <ChevronRight className="size-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">
+                    <ChevronRight size={16} />
+                  </span>
                 </CardAction>
               </CardHeader>
             </Card>

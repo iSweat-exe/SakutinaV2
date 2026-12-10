@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { TriangleAlert } from "runeicons-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
   if (access.state !== "granted") {
     return (
       <Alert variant="destructive">
-        <ShieldAlert />
+        <TriangleAlert />
         <AlertTitle>{access.state === "denied" ? "Access denied" : "Data unavailable"}</AlertTitle>
         <AlertDescription>
           {access.state === "denied" ? "You do not manage this server." : "The database could not be reached. Try again in a moment."}
@@ -71,7 +71,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
     <>
       {modules.raidActive ? (
         <Alert variant="destructive">
-          <ShieldAlert />
+          <TriangleAlert />
           <AlertTitle>Raid in progress</AlertTitle>
           <AlertDescription>Anti-Raid is responding.</AlertDescription>
         </Alert>
