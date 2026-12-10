@@ -74,18 +74,21 @@ export function createActivityHandler(deps: ActivityDeps) {
     return json({ token: issueToken(claims, deps.clientSecret), userId, username: name });
   }
 
-  async function asset(pathname: string): Promise<Response | undefined> {
-    const requested = normalize(join(deps.distDirectory, pathname === "/" ? "index.html" : pathname));
+  async function asset(url: URL): Promise<Response | undefined> {
+    // Discord ouvre toujours l'Activity avec `frame_id` : sans lui, la racine reste la page de statut du bot, qui
+    // partage ce service et ses domaines.
+    if (url.pathname === "/" && !url.searchParams.has("frame_id")) return undefined;
+
+    const requested = normalize(join(deps.distDirectory, url.pathname === "/" ? "index.html" : url.pathname));
     const inside = requested === deps.distDirectory || requested.startsWith(deps.distDirectory + sep);
-    const file = Bun.file(inside ? requested : join(deps.distDirectory, "index.html"));
-    const target = (await file.exists()) ? file : Bun.file(join(deps.distDirectory, "index.html"));
+    const file = Bun.file(requested);
 
-    // Interface non construite (développement du bot seul) : la page de statut du bot répond comme avant.
-    if (!(await target.exists())) return undefined;
+    // Interface absente ou chemin inconnu : le reste du serveur répond (statut, 404), jamais une page à la place.
+    if (!inside || !(await file.exists())) return undefined;
 
-    const hashed = pathname.startsWith("/assets/");
+    const hashed = url.pathname.startsWith("/assets/");
 
-    return new Response(target, { headers: { "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache" } });
+    return new Response(file, { headers: { "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache" } });
   }
 
   return {
@@ -117,7 +120,7 @@ export function createActivityHandler(deps: ActivityDeps) {
 
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
 
-      return request.method === "GET" || request.method === "HEAD" ? asset(url.pathname) : undefined;
+      return request.method === "GET" || request.method === "HEAD" ? asset(url) : undefined;
     },
 
     websocket: {

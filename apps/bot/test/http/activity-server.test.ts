@@ -65,7 +65,7 @@ describe("routage par chemin", () => {
 
   test("l'Activity répond quel que soit l'en-tête Host (les proxys le réécrivent)", async () => {
     for (const host of ["activity.isweat.pro", "sakutina.isweat.pro", "1566435489974845590.discordsays.com", "localhost"]) {
-      const response = await handler(discord()).handle(request("/", { host }), server);
+      const response = await handler(discord()).handle(request("/?frame_id=1", { host }), server);
 
       expect(await response!.text()).toContain("accueil");
     }
@@ -74,7 +74,7 @@ describe("routage par chemin", () => {
   test("interface non construite : la page de statut du bot reste en place", async () => {
     const h = createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => true, distDirectory: join(dist, "absent") });
 
-    expect(await h.handle(request("/"), server)).toBeUndefined();
+    expect(await h.handle(request("/?frame_id=1"), server)).toBeUndefined();
   });
 
   test("une méthode autre que GET sur une page inconnue est laissée au bot", async () => {
@@ -127,22 +127,29 @@ describe("échange du code Discord", () => {
 });
 
 describe("fichiers de l'interface", () => {
-  test("la page d'accueil, les ressources et le repli vers l'accueil", async () => {
+  test("avec frame_id (ouverture par Discord), la racine est l'interface ; les ressources sont servies", async () => {
     const h = handler(discord());
 
-    expect(await (await h.handle(request("/"), server))!.text()).toContain("accueil");
+    expect(await (await h.handle(request("/?frame_id=123&instance_id=x"), server))!.text()).toContain("accueil");
     expect(await (await h.handle(request("/assets/app.js"), server))!.text()).toContain("console.log");
     expect((await h.handle(request("/assets/app.js"), server))!.headers.get("cache-control")).toContain("immutable");
-    expect(await (await h.handle(request("/une/route/inconnue"), server))!.text()).toContain("accueil");
+  });
+
+  test("sans frame_id, la racine reste la page de statut du bot", async () => {
+    expect(await handler(discord()).handle(request("/"), server)).toBeUndefined();
+  });
+
+  test("un chemin inconnu n'est jamais remplacé par une page : le bot répond", async () => {
+    expect(await handler(discord()).handle(request("/une/route/inconnue"), server)).toBeUndefined();
   });
 
   test("on ne sort jamais du dossier de l'interface", async () => {
-    const response = (await handler(discord()).handle(request("/..%2f..%2f..%2fpackage.json"), server))!;
-
-    expect(await response.text()).toContain("accueil");
+    for (const path of ["/..%2f..%2f..%2fpackage.json", "/../../package.json", "/assets/../../../package.json"]) {
+      expect(await handler(discord()).handle(request(path), server), path).toBeUndefined();
+    }
   });
 
-  test("une route d'API inconnue est un 404, pas la page d'accueil", async () => {
+  test("une route d'API inconnue est un 404", async () => {
     expect((await handler(discord()).handle(request("/api/inconnue"), server))!.status).toBe(404);
   });
 });

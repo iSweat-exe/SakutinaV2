@@ -33,9 +33,15 @@ afterAll(() => {
 const get = (server: ReturnType<typeof startHealthServer>, path: string, host?: string) =>
   fetch(`http://localhost:${server.port}${path}`, { headers: host ? { host } : {} });
 
-test("avec l'Activity, la page d'accueil est l'interface, quel que soit l'hôte annoncé", async () => {
+test("Discord ouvre l'Activity avec frame_id : l'interface, quel que soit l'hôte annoncé", async () => {
   for (const host of [undefined, "activity.isweat.pro", "sakutina.isweat.pro", "1566435489974845590.discordsays.com"]) {
-    expect(await (await get(withActivity, "/", host)).text(), String(host)).toContain("interface");
+    expect(await (await get(withActivity, "/?frame_id=1&instance_id=2", host)).text(), String(host)).toContain("interface");
+  }
+});
+
+test("sans frame_id, la page d'accueil reste la page de statut du bot, même avec l'Activity", async () => {
+  for (const host of [undefined, "activity.isweat.pro", "sakutina.isweat.pro"]) {
+    expect(await (await get(withActivity, "/", host)).json(), String(host)).toEqual({ service: "sakutina", status: "running" });
   }
 });
 
