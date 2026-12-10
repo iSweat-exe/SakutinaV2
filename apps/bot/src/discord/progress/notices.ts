@@ -44,6 +44,14 @@ export function createNoticeAnnouncer(client: Client, context: Pick<HandlerConte
       const rewards = describeRewards(notice.xp, notice.coins, currencyName);
       const member = `<@${notice.memberId}>`;
 
+      if (notice.kind === "job") {
+        const job = texts.jobTexts[notice.id as keyof typeof texts.jobTexts]?.name ?? notice.id;
+
+        await post(channel, createPanel({ category: "profile", title: texts.jobs.notice.title, description: texts.jobs.notice.done(member, job, notice.level, rewards) }));
+
+        return;
+      }
+
       if (notice.kind === "quest") {
         const name = texts.questTexts[notice.id as keyof typeof texts.questTexts]?.name ?? notice.id;
 

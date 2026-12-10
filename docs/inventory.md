@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (99)
+## Commandes Discord (100)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -80,6 +80,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/me xp` | member | — | `apps/bot/src/discord/commands/tracking/xp.ts` |
 | `/me achievements` | member | — | `apps/bot/src/discord/commands/tracking/achievements.ts` |
 | `/me quests` | member | — | `apps/bot/src/discord/commands/tracking/quests.ts` |
+| `/me job` | member | choose: texte | `apps/bot/src/discord/commands/tracking/job.ts` |
 | `/me card` | member | — | `apps/bot/src/discord/commands/profile/card.ts` |
 | `/me forget` | member | — | `apps/bot/src/discord/commands/tracking/forgetme.ts` |
 | `/info user` | member | member: membre | `apps/bot/src/discord/commands/general/userinfo.ts` |
@@ -143,7 +144,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (39)
+## Migrations (40)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -188,8 +189,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0037_progression.sql` | Progression, lot 1 : XP gagnée en parlant, en vocal et en réagissant ; niveaux qui rapportent une part de la réserve ; |
 | `0038_achievements.sql` | Progression, lot 2 : compteurs de jeu par membre, succès (avec leur pourcentage d'acquisition) et annonces. |
 | `0039_quests.sql` | Quêtes (lot 3 de la progression). |
+| `0040_jobs.sql` | Métiers (lot 4 de la progression). |
 
-## Tables (69)
+## Tables (71)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -507,6 +509,22 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **hour** : smallint
 - messages : integer
 
+### `member_job`
+
+- **guild_id** : text
+- **member_id** : text
+- **job_id** : text
+- level : integer
+- progress : bigint
+- updated_at : timestamp with time zone
+
+### `member_job_choice`
+
+- **guild_id** : text
+- **member_id** : text
+- job_id : text
+- chosen_at : timestamp with time zone
+
 ### `member_profile`
 
 - **guild_id** : text
@@ -651,6 +669,8 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - quests_enabled : boolean
 - timezone : text
 - community_mint_bp : integer
+- jobs_enabled : boolean
+- job_switch_hours : integer
 
 ### `progress_settings`
 
@@ -911,7 +931,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (64)
+## Fonctions du panneau (66)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -930,12 +950,14 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
+| `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
 | `panel_moderation` | `p_guild_id text` | oui |
 | `panel_modules` | `p_guild_id text` | oui |
 | `panel_my_achievements` | `p_guild_id text` | oui |
 | `panel_my_guilds` | `` | oui |
+| `panel_my_jobs` | `p_guild_id text` | oui |
 | `panel_my_quests` | `p_guild_id text` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |

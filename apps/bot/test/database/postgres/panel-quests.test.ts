@@ -51,7 +51,7 @@ test("les réglages des quêtes : valeurs par défaut, bornes, fuseau reconnu, j
 
   expect(await call("panel_progress_features", "g")).toMatchObject({ quests_enabled: false, timezone: "Europe/Paris", community_mint_bp: 20 });
   expect(await features({ quests_enabled: true, timezone: "America/New_York", community_mint_bp: 50 })).toMatchObject({ quests_enabled: true, timezone: "America/New_York", community_mint_bp: 50 });
-  expect(await progress.features("g")).toEqual({ announceChannelId: null, questsEnabled: true, timezone: "America/New_York", communityMintBp: 50 });
+  expect(await progress.features("g")).toEqual({ announceChannelId: null, questsEnabled: true, timezone: "America/New_York", communityMintBp: 50, jobsEnabled: false, jobSwitchHours: 72 });
 
   await expect(features({ timezone: "Mars/Olympus" })).rejects.toThrow("invalid timezone");
   await expect(features({ community_mint_bp: 201 })).rejects.toThrow("invalid value");

@@ -27,10 +27,14 @@ export type ProgressFeatures = Readonly<{
   timezone: string;
   /** Most money a finished community quest may add to the reserve per week, in basis points of the money supply. */
   communityMintBp: number;
+  jobsEnabled: boolean;
+  /** Hours a member must wait after choosing a job before choosing another. */
+  jobSwitchHours: number;
   textChannels: readonly AnnounceChannel[];
 }>;
 
 export const COMMUNITY_MINT_BP = { min: 0, max: 200 } as const;
+export const JOB_SWITCH_HOURS = { min: 0, max: 720 } as const;
 
 type Json = Record<string, unknown>;
 
@@ -91,6 +95,7 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
 
   const announce = textOrNull(value.announce_channel_id);
   const bp = value.community_mint_bp;
+  const hours = value.job_switch_hours;
 
   if (
     announce === undefined ||
@@ -98,7 +103,10 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
     typeof value.timezone !== "string" ||
     !isCount(bp) ||
     bp < COMMUNITY_MINT_BP.min ||
-    bp > COMMUNITY_MINT_BP.max
+    bp > COMMUNITY_MINT_BP.max ||
+    typeof value.jobs_enabled !== "boolean" ||
+    !isCount(hours) ||
+    hours > JOB_SWITCH_HOURS.max
   ) {
     return null;
   }
@@ -115,7 +123,7 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
     textChannels.push({ id: row.id, name: row.name, category });
   }
 
-  return { announceChannelId: announce, questsEnabled: value.quests_enabled, timezone: value.timezone, communityMintBp: bp, textChannels };
+  return { announceChannelId: announce, questsEnabled: value.quests_enabled, timezone: value.timezone, communityMintBp: bp, jobsEnabled: value.jobs_enabled, jobSwitchHours: hours, textChannels };
 }
 
 /** Share of the server's members that have an achievement, in percent with one decimal. */

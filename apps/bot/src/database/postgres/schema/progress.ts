@@ -105,8 +105,36 @@ export const progressFeatures = pgTable("progress_features", {
   questsEnabled: boolean("quests_enabled").notNull().default(false),
   timezone: text("timezone").notNull().default("Europe/Paris"),
   communityMintBp: integer("community_mint_bp").notNull().default(20),
+  jobsEnabled: boolean("jobs_enabled").notNull().default(false),
+  jobSwitchHours: integer("job_switch_hours").notNull().default(72),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Le niveau et l'avancement d'un membre dans un métier (migration `0040_jobs.sql`) : gardés par métier. */
+export const memberJob = pgTable(
+  "member_job",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    jobId: text("job_id").notNull(),
+    level: integer("level").notNull().default(0),
+    progress: bigint("progress", { mode: "number" }).notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.jobId] })],
+);
+
+/** Le métier que le membre exerce, et depuis quand. */
+export const memberJobChoice = pgTable(
+  "member_job_choice",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    jobId: text("job_id").notNull(),
+    chosenAt: timestamp("chosen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId] })],
+);
 
 /** Quêtes solo d'un membre pour un jour ou une semaine (migration `0039_quests.sql`). */
 export const memberQuest = pgTable(

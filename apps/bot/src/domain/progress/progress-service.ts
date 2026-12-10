@@ -2,6 +2,7 @@ import { levelOf } from "@/domain/community/xp.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import { ACHIEVEMENTS, catalogEntries, type AchievementDef } from "@/domain/progress/catalog.ts";
 import { COMMUNITY_MIN_SHARE_PERMILLE, COMMUNITY_QUESTS, COMMUNITY_XP, communityGoal, drawCommunityQuest, drawQuests, periodStart, questCatalogEntries, type CommunityQuestDef, type QuestDef, type QuestPeriod } from "@/domain/progress/quests.ts";
+import { JOBS, JOB_LEVELS, jobCatalogEntries, jobDef, jobReward, jobTarget, type JobDef } from "@/domain/progress/jobs.ts";
 import { MetricBuffer } from "@/domain/progress/metric-buffer.ts";
 import { isBestMetric, metricsOfEntry, type Metric } from "@/domain/progress/metrics.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
@@ -25,7 +26,13 @@ export const PROGRESS_SETTINGS_TTL_MS = 10_000;
 export type ProgressNotice =
   | Readonly<{ kind: "achievement"; guildId: string; memberId: string; id: string; xp: number; coins: number }>
   | Readonly<{ kind: "quest"; guildId: string; memberId: string; id: string; period: QuestPeriod; xp: number; coins: number }>
-  | Readonly<{ kind: "community"; guildId: string; id: string; minted: number; contributors: number }>;
+  | Readonly<{ kind: "community"; guildId: string; id: string; minted: number; contributors: number }>
+  | Readonly<{ kind: "job"; guildId: string; memberId: string; id: string; level: number; xp: number; coins: number }>;
+
+/** Un métier vu par un membre : son niveau, l'avancement vers le niveau suivant et ce que ce niveau demande. */
+export type JobView = Readonly<{ def: JobDef; level: number; progress: number; target: number | null; active: boolean }>;
+export type JobBoard = Readonly<{ enabled: boolean; switchHours: number; canSwitchAt: Date | null; jobs: readonly JobView[] }>;
+export type ChooseJobResult = Readonly<{ ok: true; jobId: string }> | Readonly<{ ok: false; reason: "disabled" | "unknown" | "same" | "wait"; canSwitchAt?: Date }>;
 
 /** Les quêtes d'un membre : du jour et de la semaine, avec leur avancement, et celle de la communauté. */
 export type QuestView = Readonly<{ def: QuestDef; progress: number; goal: number; doneAt: Date | null }>;
@@ -161,6 +168,7 @@ export class ProgressService {
         }
 
         await this.advanceQuests(batch.guildId, batch.memberId, batch.adds);
+        await this.advanceJob(batch.guildId, batch.memberId, batch.adds);
       } catch (error) {
         logger.warn("Progress flush failed", { guildId: batch.guildId, error: error instanceof Error ? error.message : String(error) });
       }
@@ -213,6 +221,111 @@ export class ProgressService {
         }
       }
     }
+  }
+
+  /**
+   * Ce que le membre fait avance le métier qu'il exerce : à chaque objectif atteint, le niveau monte (le surplus passe
+   * au niveau suivant) et le niveau rapporte de l'XP et des pièces de la réserve, une seule fois. Rien si les métiers
+   * ne sont pas ouverts, ou si le membre n'en exerce aucun.
+   */
+  private async advanceJob(guildId: string, memberId: string, adds: Readonly<Record<string, number>>): Promise<void> {
+    const features = await this.store.features(guildId);
+
+    if (!features.jobsEnabled) {
+      return;
+    }
+
+    const state = await this.store.jobsOf(guildId, memberId);
+    const job = state.active ? jobDef(state.active.jobId) : undefined;
+    const gained = job ? (adds[job.metric] ?? 0) : 0;
+
+    if (!job || gained <= 0) {
+      return;
+    }
+
+    const before = state.jobs.get(job.id) ?? { level: 0, progress: 0 };
+
+    if (before.level >= JOB_LEVELS) {
+      return;
+    }
+
+    let level = before.level;
+    let progress = before.progress + gained;
+    const reached: number[] = [];
+
+    while (level < JOB_LEVELS && progress >= jobTarget(job, level + 1)) {
+      progress -= jobTarget(job, level + 1);
+      level += 1;
+      reached.push(level);
+    }
+
+    if (!(await this.store.saveJob(guildId, memberId, job.id, before.level, level, level >= JOB_LEVELS ? 0 : progress))) {
+      return;
+    }
+
+    const at = this.clock();
+
+    for (const reachedLevel of reached) {
+      const reward = jobReward(reachedLevel);
+      const xp = reward.xp > 0 ? (await this.grantXp(guildId, memberId, reward.xp, "job")).xp : 0;
+      const coins = await this.payCoins(guildId, memberId, reward.coins, `job:${job.id}:${reachedLevel}`, `job:${guildId}:${memberId}:${job.id}:${reachedLevel}`);
+
+      await this.store.record({ guildId, memberId, kind: "job", ref: `${job.id}:${reachedLevel}`, xp, coins, detail: { job: job.id, level: reachedLevel, target: jobTarget(job, reachedLevel) }, at });
+
+      for (const listener of this.listeners) {
+        listener({ kind: "job", guildId, memberId, id: job.id, level: reachedLevel, xp, coins });
+      }
+    }
+  }
+
+  /** Les métiers d'un membre : le niveau et l'avancement dans chacun, et quand il pourra en changer. */
+  async jobBoard(guildId: string, memberId: string): Promise<JobBoard> {
+    await this.flush();
+    const [features, state] = await Promise.all([this.store.features(guildId), this.store.jobsOf(guildId, memberId)]);
+    const canSwitchAt = state.active ? new Date(state.active.chosenAt.getTime() + features.jobSwitchHours * 3_600_000) : null;
+
+    return {
+      enabled: features.jobsEnabled,
+      switchHours: features.jobSwitchHours,
+      canSwitchAt: canSwitchAt && canSwitchAt.getTime() > this.clock().getTime() ? canSwitchAt : null,
+      jobs: JOBS.map((def) => {
+        const mine = state.jobs.get(def.id) ?? { level: 0, progress: 0 };
+
+        return { def, level: mine.level, progress: mine.progress, target: mine.level >= JOB_LEVELS ? null : jobTarget(def, mine.level + 1), active: state.active?.jobId === def.id };
+      }),
+    };
+  }
+
+  /** Choisit le métier exercé. Le premier choix est libre ; changer demande d'attendre `job_switch_hours` après le dernier. La progression de chaque métier est gardée. */
+  async chooseJob(guildId: string, memberId: string, jobId: string): Promise<ChooseJobResult> {
+    const features = await this.store.features(guildId);
+
+    if (!features.jobsEnabled) {
+      return { ok: false, reason: "disabled" };
+    }
+
+    if (!jobDef(jobId)) {
+      return { ok: false, reason: "unknown" };
+    }
+
+    const { active } = await this.store.jobsOf(guildId, memberId);
+    const now = this.clock();
+
+    if (active?.jobId === jobId) {
+      return { ok: false, reason: "same" };
+    }
+
+    if (active) {
+      const canSwitchAt = new Date(active.chosenAt.getTime() + features.jobSwitchHours * 3_600_000);
+
+      if (canSwitchAt.getTime() > now.getTime()) {
+        return { ok: false, reason: "wait", canSwitchAt };
+      }
+    }
+
+    await this.store.chooseJob(guildId, memberId, jobId, now);
+
+    return { ok: true, jobId };
   }
 
   private async completeQuest(guildId: string, memberId: string, def: QuestDef, start: string, at: Date): Promise<void> {
@@ -326,7 +439,7 @@ export class ProgressService {
 
   /** Écrit le catalogue en base (le panneau le lit). À appeler au démarrage. */
   syncCatalog(): Promise<void> {
-    return this.store.syncCatalog([...catalogEntries(), ...questCatalogEntries()]);
+    return this.store.syncCatalog([...catalogEntries(), ...questCatalogEntries(), ...jobCatalogEntries()]);
   }
 
   /** Salon des annonces de ce serveur, s'il en a choisi un. */
