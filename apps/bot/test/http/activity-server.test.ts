@@ -136,6 +136,58 @@ describe("échange du code Discord", () => {
   });
 });
 
+describe("photos de profil", () => {
+  const HASH = "a".repeat(32);
+
+  function withAvatar() {
+    const fetched: string[] = [];
+    const fetchLike = (async (url: string | URL | Request) => {
+      const target = String(url);
+
+      if (target.endsWith("/oauth2/token")) return Response.json({ access_token: "user-access" });
+      if (target.includes("/member")) return Response.json({ nick: "Ana", user: { id: USER, username: "ana42", avatar: HASH } });
+
+      fetched.push(target);
+
+      return new Response("png-bytes", { headers: { "Content-Type": "image/png" } });
+    }) as unknown as typeof fetch;
+
+    return {
+      fetched,
+      handler: createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => true, distDirectory: dist, botAvatarUrl: () => "https://cdn.example/bot.png", fetch: fetchLike, now: () => 1_000 }),
+    };
+  }
+
+  test("la photo d'un joueur connecté est relayée par le serveur, puis mise en cache", async () => {
+    const { handler: h, fetched } = withAvatar();
+
+    await h.handle(post({ code: "c", guildId: GUILD, channelId: CHANNEL }), server);
+
+    for (let i = 0; i < 2; i += 1) {
+      const response = await h.handle(request(`/api/activity/avatar/${USER}`), server);
+
+      expect(response!.status).toBe(200);
+      expect(await response!.text()).toBe("png-bytes");
+    }
+
+    expect(fetched).toEqual([`https://cdn.discordapp.com/avatars/${USER}/${HASH}.png?size=128`]);
+  });
+
+  test("un joueur inconnu : 404, sans appeler Discord", async () => {
+    const { handler: h, fetched } = withAvatar();
+
+    expect((await h.handle(request(`/api/activity/avatar/${USER}`), server))!.status).toBe(404);
+    expect(fetched).toEqual([]);
+  });
+
+  test("le croupier porte la photo du bot", async () => {
+    const { handler: h, fetched } = withAvatar();
+
+    expect((await h.handle(request("/api/activity/avatar/bot"), server))!.status).toBe(200);
+    expect(fetched).toEqual(["https://cdn.example/bot.png"]);
+  });
+});
+
 describe("fichiers de l'interface", () => {
   test("avec frame_id (ouverture par Discord), la racine est l'interface ; les ressources sont servies", async () => {
     const h = handler(discord());

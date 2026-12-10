@@ -38,7 +38,7 @@ Le design fait 1280×720 ; `Stage.tsx` le met à l'échelle de la fenêtre. Les 
 
 Le salon vote à la majorité stricte des membres connectés ; une fois atteinte, le compte à rebours (`launchMs`, 6,5 s dont la bannière
 « On y va ») part pour tout le monde et retombe au vote si la majorité se perd. Les réactions emoji (`react`) sont relayées à tout le salon,
-au plus une toutes les 400 ms par membre. Le niveau vient de `member_xp` (`progressOf`) via `TableBank.progress`.
+au plus une toutes les 400 ms par membre. Les portefeuilles des connectés sont relus toutes les 3 s (`walletSyncMs`, via la file d'actions de la salle) : un `/work` fait ailleurs apparaît sans action du joueur. Les photos de profil sont relayées par `/api/activity/avatar/<id|bot>` (l'Activity ne joint pas le CDN Discord). Le niveau vient de `member_xp` (`progressOf`) via `TableBank.progress`.
 
 Roulette à plusieurs (écran 8) : `tables/roulette-game.ts` (phases `bet` 20 s → `spin` → `result`, tirage `secureRandom`), règles dans
 `domain/casino/roulette-table.ts` (cases `n0..n36`, `red`, `black`, `odd`, `even`, `low`, `high`, `d1..d3`, `c1..c3`). Un membre envoie son

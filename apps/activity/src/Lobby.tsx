@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Connection } from "./socket.ts";
 import { Avatar, Back, Coin, fmt } from "./ui.tsx";
@@ -17,10 +17,16 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
     return () => clearInterval(timer);
   }, []);
 
+  // The ring animation is configured once per countdown: re-deriving its delay on every render restarts it and jitters.
+  const ring = useRef<number | null>(null);
+
   if (!hall) return null;
 
   const left = hall.launchInMs === null ? 0 : Math.max(0, hall.launchInMs - (Date.now() - hallAt));
   const done = hall.phase === "open" || (hall.phase === "launching" && left <= 0);
+  if (hall.phase !== "launching") ring.current = null;
+  else if (ring.current === null) ring.current = -(COUNT - left / 1_000);
+
   const count = Math.min(COUNT, Math.max(1, Math.ceil(left / 1_000)));
   const par = count % 2;
   const players = hall.members.slice(0, SEATS);
@@ -54,8 +60,7 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
             <circle cx="130" cy="130" r="110" fill="none" stroke="#3a2490" strokeWidth="16" />
             {!done && (
               <circle
-                key={count}
-                className={`rg${par}`}
+                className="rg0"
                 cx="130"
                 cy="130"
                 r="110"
@@ -64,7 +69,7 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
                 strokeWidth="16"
                 strokeLinecap="round"
                 strokeDasharray="691"
-                style={{ animationDuration: `${COUNT}s`, animationDelay: `${-(COUNT - left / 1_000)}s` }}
+                style={{ animationDuration: `${COUNT}s`, animationDelay: `${ring.current ?? 0}s` }}
               />
             )}
             {done && <circle cx="130" cy="130" r="110" fill="none" stroke="#3be07a" strokeWidth="16" />}

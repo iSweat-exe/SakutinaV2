@@ -15,6 +15,16 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.16.1",
+    date: "2026-12-10",
+    title: "Photos de profil dans l'Activity",
+    items: [
+      "Les photos de profil Discord des membres s'affichent dans l'Activity (salon, table, roulette, classement) ; le croupier porte celle du bot.",
+      "Ton portefeuille se met à jour en direct dans l'Activity : un /work ou un /daily fait pendant que tu joues apparaît en quelques secondes.",
+      "Le compte à rebours du lancement ne saccade plus : son cercle se remplit de façon continue.",
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2026-12-10",
     title: "La roulette à plusieurs",

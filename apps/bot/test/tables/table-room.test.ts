@@ -422,3 +422,20 @@ describe("une table partagée", () => {
     });
   });
 });
+
+describe("synchronisation du portefeuille", () => {
+  test("un gain ou une dépense faits ailleurs (/work) se reflètent sans action du joueur", async () => {
+    const { bank, wallets } = fakeBank({ a: 100 });
+    const room = new TableRoom("g", "c", bank, { ...options, walletSyncMs: 5 });
+    const seen: ServerMessage[] = [];
+
+    await room.join("a", "A", { send: (message) => seen.push(message) });
+    wallets.a = 340;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    const hall = [...seen].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
+
+    expect(hall.members.find((member) => member.memberId === "a")!.wallet).toBe(340);
+    await room.abort();
+  });
+});

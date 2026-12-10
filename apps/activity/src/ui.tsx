@@ -25,10 +25,31 @@ export function Coin({ size = 26, stroke = 3, inner = 6.5 }: { size?: number; st
   );
 }
 
+/** Discord profile picture relayed by the server; null once it failed to load, so the caller can show its fallback. */
+export function Photo({ id, className = "avimg", onFail }: { id: string; className?: string; onFail?: () => void }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) return null;
+
+  return (
+    <img
+      className={className}
+      src={`/api/activity/avatar/${id}`}
+      alt=""
+      draggable={false}
+      onError={() => {
+        setFailed(true);
+        onFail?.();
+      }}
+    />
+  );
+}
+
 export function Avatar({ id, name, size, font, style, className = "" }: { id: string; name: string; size: number; font: number; style?: CSSProperties; className?: string }) {
   return (
     <div className={`av ${className}`} style={{ width: size, height: size, fontSize: font, background: colorOf(id), ...style }}>
       {initialOf(name)}
+      <Photo id={id} />
     </div>
   );
 }

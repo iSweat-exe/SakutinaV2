@@ -87,16 +87,16 @@ test("l'annonce s'ouvre avec un salon connu seulement, et chaque changement est 
 });
 
 test("la réservation d'une version est atomique et rendable ; la date d'annonce apparaît dans le panneau", async () => {
-  expect(await store.claim("g", "0.13.0", new Date())).toBe(true);
-  expect(await store.claim("g", "0.13.0", new Date())).toBe(false);
-  expect(await store.posted("g")).toEqual(new Set(["0.13.0"]));
+  expect(await store.claim("g", CHANGELOG[0]!.version, new Date())).toBe(true);
+  expect(await store.claim("g", CHANGELOG[0]!.version, new Date())).toBe(false);
+  expect(await store.posted("g")).toEqual(new Set([CHANGELOG[0]!.version]));
 
   await actAs(client, ADMIN);
-  expect((await call("panel_changelog", "g")).items.find((item: Json) => item.version === "0.13.0").posted_at).not.toBeNull();
+  expect((await call("panel_changelog", "g")).items.find((item: Json) => item.version === CHANGELOG[0]!.version).posted_at).not.toBeNull();
 
-  await store.release("g", "0.13.0");
+  await store.release("g", CHANGELOG[0]!.version);
   expect(await store.posted("g")).toEqual(new Set());
-  expect(await store.claim("g", "0.13.0", new Date())).toBe(true);
+  expect(await store.claim("g", CHANGELOG[0]!.version, new Date())).toBe(true);
 });
 
 test("un membre lit les nouveautés sans voir les réglages", async () => {

@@ -55,6 +55,8 @@ export type RoomOptions = Readonly<{
   reactionGapMs: number;
   /** Lobby countdown once the majority has chosen a game. */
   launchMs: number;
+  /** How often connected members' wallets are re-read, so a `/work` done elsewhere shows up. Off when absent. */
+  walletSyncMs?: number;
   roulette?: Partial<RouletteOptions>;
 }>;
 
@@ -66,6 +68,7 @@ export const defaultRoomOptions = (random: Random): RoomOptions => ({
   newId: () => crypto.randomUUID(),
   reactionGapMs: 400,
   launchMs: LAUNCH_MS,
+  walletSyncMs: 3_000,
 });
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
@@ -103,6 +106,7 @@ export class TableRoom {
   private round = 1;
   private readonly roulette: RouletteGame | null;
   private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
+  private walletSync: ReturnType<typeof setInterval> | undefined;
   private launchTimer: ReturnType<typeof setTimeout> | undefined;
   private limits = { min: 10, max: 2_000 };
   private queue: Promise<void> = Promise.resolve();
@@ -160,8 +164,40 @@ export class TableRoom {
       this.limits = { min: limits.min, max: limits.max };
       this.balances.set(memberId, wallet);
       await this.refreshLevel(memberId);
+      this.startWalletSync();
       this.broadcast();
     });
+  }
+
+  /** Runs through the action queue, so a re-read never lands in the middle of a debit. */
+  private startWalletSync(): void {
+    const every = this.options.walletSyncMs;
+
+    if (!every || this.walletSync) return;
+
+    this.walletSync = setInterval(() => {
+      void this.run(async () => {
+        let changed = false;
+
+        await Promise.all(
+          [...this.clients.keys()].map(async (memberId) => {
+            const wallet = await this.bank.wallet(this.guildId, memberId).catch(() => undefined);
+
+            if (wallet !== undefined && wallet !== this.balances.get(memberId)) {
+              this.balances.set(memberId, wallet);
+              changed = true;
+            }
+          }),
+        );
+
+        if (changed && !this.isEmpty) this.broadcast();
+      });
+    }, every);
+  }
+
+  private stopWalletSync(): void {
+    clearInterval(this.walletSync);
+    this.walletSync = undefined;
   }
 
   /**
@@ -204,6 +240,7 @@ export class TableRoom {
   abort(): Promise<void> {
     return this.run(async () => {
       this.clearTimer();
+      this.stopWalletSync();
       clearTimeout(this.launchTimer);
       await this.roulette?.abort();
 
@@ -514,6 +551,7 @@ export class TableRoom {
   private closeIfEmpty(): void {
     if (this.isEmpty) {
       this.clearTimer();
+      this.stopWalletSync();
       this.onEmpty();
     }
   }

@@ -7,7 +7,12 @@ import { logger } from "@/shared/logger.ts";
 import type { ServerMessage } from "@sakutina/activity-protocol";
 
 const DISCORD_API = "https://discord.com/api";
+const DISCORD_CDN = "https://cdn.discordapp.com";
 const SNOWFLAKE = /^\d{17,20}$/;
+const AVATAR_HASH = /^(a_)?[0-9a-f]{32}$/;
+const AVATAR_PATH = /^\/api\/activity\/avatar\/(\d{17,20}|bot)$/;
+/** Enough for a few busy evenings; a miss only costs one more CDN fetch. */
+const AVATAR_CACHE_MAX = 500;
 /** A client message is a few bytes of intent; anything larger is not one. */
 const MAX_MESSAGE_BYTES = 2_048;
 
@@ -21,13 +26,15 @@ export type ActivityDeps = Readonly<{
   knowsGuild: (guildId: string) => boolean;
   /** Built interface (`apps/activity/dist`). */
   distDirectory: string;
+  /** The bot's own avatar, shown for the dealer. */
+  botAvatarUrl?: () => string | null;
   fetch?: typeof fetch;
   now?: () => number;
 }>;
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status });
 
-type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: string; username?: string; global_name?: string | null }> }>;
+type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: string; username?: string; global_name?: string | null; avatar?: string | null }> }>;
 
 /**
  * Activity routes: OAuth code exchange for a table token, the game WebSocket, and the interface files. The client
@@ -36,6 +43,43 @@ type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: str
 export function createActivityHandler(deps: ActivityDeps) {
   const doFetch = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
+  // The browser never gets a Discord CDN URL (an Activity can only reach hosts it maps), so avatars are relayed from here.
+  const avatarHashes = new Map<string, string>();
+  const avatarCache = new Map<string, { body: ArrayBuffer; type: string }>();
+
+  async function avatar(id: string): Promise<Response> {
+    let source: string | null = null;
+
+    if (id === "bot") {
+      source = deps.botAvatarUrl?.() ?? null;
+    } else {
+      const hash = avatarHashes.get(id);
+
+      if (hash) source = `${DISCORD_CDN}/avatars/${id}/${hash}.png?size=128`;
+    }
+
+    if (!source) return json({ error: "Not found" }, 404);
+
+    let cached = avatarCache.get(source);
+
+    if (!cached) {
+      const upstream = await doFetch(source);
+
+      if (!upstream.ok) return json({ error: "Not found" }, 404);
+
+      cached = { body: await upstream.arrayBuffer(), type: upstream.headers.get("content-type") ?? "image/png" };
+
+      if (avatarCache.size >= AVATAR_CACHE_MAX) avatarCache.delete(avatarCache.keys().next().value!);
+
+      avatarCache.set(source, cached);
+    }
+
+    return new Response(cached.body, { headers: { "Content-Type": cached.type, "Cache-Control": "public, max-age=3600" } });
+  }
+
+  const remember = (userId: string, hash: string | undefined): void => {
+    if (hash && AVATAR_HASH.test(hash)) avatarHashes.set(userId, hash);
+  };
 
   async function token(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => null)) as { code?: unknown; guildId?: unknown; channelId?: unknown } | null;
@@ -69,7 +113,11 @@ export function createActivityHandler(deps: ActivityDeps) {
     if (!deps.knowsGuild(body.guildId)) return json({ error: "bot_absent" }, 403);
 
     const name = (member.nick || member.user?.global_name || member.user?.username || "Joueur").trim().slice(0, 32);
-    const claims: SessionClaims = { userId, name, guildId: body.guildId, channelId: body.channelId, expiresAt: now() + SESSION_TTL_MS };
+    const avatarHash = member.user?.avatar ?? undefined;
+
+    remember(userId, avatarHash);
+
+    const claims: SessionClaims = { userId, name, ...(avatarHash && AVATAR_HASH.test(avatarHash) ? { avatar: avatarHash } : {}), guildId: body.guildId, channelId: body.channelId, expiresAt: now() + SESSION_TTL_MS };
 
     return json({ token: issueToken(claims, deps.clientSecret), userId, username: name });
   }
@@ -110,6 +158,16 @@ export function createActivityHandler(deps: ActivityDeps) {
         });
       }
 
+      const avatarMatch = request.method === "GET" ? AVATAR_PATH.exec(url.pathname) : null;
+
+      if (avatarMatch) {
+        return avatar(avatarMatch[1]!).catch((error: unknown) => {
+          logger.warn("Activity avatar fetch failed", { error: error instanceof Error ? error.message : String(error) });
+
+          return json({ error: "Not found" }, 404);
+        });
+      }
+
       if (url.pathname === "/ws") {
         const claims = verifyToken(url.searchParams.get("token") ?? "", deps.clientSecret, now());
 
@@ -127,6 +185,9 @@ export function createActivityHandler(deps: ActivityDeps) {
       maxPayloadLength: MAX_MESSAGE_BYTES,
       open(socket: Bun.ServerWebSocket<SocketData>) {
         const { claims } = socket.data;
+
+        remember(claims.userId, claims.avatar);
+
         const client: Client = { send: (message: ServerMessage) => socket.send(JSON.stringify(message)) };
 
         socket.data.client = client;
