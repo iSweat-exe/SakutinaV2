@@ -13,7 +13,7 @@ export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "b
 export type Phase = "betting" | "playing" | "finished";
 export type Outcome = "blackjack" | "win" | "push" | "lose";
 
-export type GameId = "blackjack";
+export type GameId = "blackjack" | "roulette";
 export type Reaction = "🔥" | "😂" | "😭" | "👏" | "💀" | "🤑";
 
 /** Progress towards the next level (the bot's XP, `/me xp`). */
@@ -91,7 +91,10 @@ export type ClientMessage =
   | Readonly<{ type: "unvote" }>
   | Readonly<{ type: "enter" }>
   | Readonly<{ type: "back" }>
-  | Readonly<{ type: "react"; emoji: Reaction }>;
+  | Readonly<{ type: "react"; emoji: Reaction }>
+  /** Commits a whole slip (amount per cell, see `RouletteView`) and stakes it. */
+  | Readonly<{ type: "roulette_ready"; bets: Readonly<Record<string, number>> }>
+  | Readonly<{ type: "roulette_unready" }>;
 
 export type ErrorCode =
   | "full"
@@ -105,6 +108,7 @@ export type ErrorCode =
   | "insufficient_funds"
   | "bet_limits"
   | "game_closed"
+  | "no_slip"
   | "casino_limit"
   | "unauthorized"
   | "internal";
@@ -112,5 +116,44 @@ export type ErrorCode =
 export type ServerMessage =
   | Readonly<{ type: "table"; table: TableView }>
   | Readonly<{ type: "hall"; hall: HallView }>
+  | Readonly<{ type: "roulette"; roulette: RouletteView }>
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
+
+export type RoulettePhase = "bet" | "spin" | "result";
+
+export type RoulettePlayer = Readonly<{
+  memberId: string;
+  name: string;
+  wallet: number | null;
+  /** The slip is committed and staked. */
+  ready: boolean;
+  /** Only once ready: what the others may see of the slip. */
+  total: number;
+  cells: number;
+  firstKey: string | null;
+  /** Net result of the spin; only in the result phase. */
+  net: number | null;
+}>;
+
+/**
+ * The roulette as one player sees it. Cells are named `n0`…`n36`, `red`, `black`, `odd`, `even`, `low`, `high`,
+ * `d1`…`d3` (dozens) and `c1`…`c3` (columns, `c1` holds 1, 4, 7…).
+ */
+export type RouletteView = Readonly<{
+  phase: RoulettePhase;
+  round: number;
+  history: readonly number[];
+  /** Known from the start of the spin (the wheel needs it to turn), shown by the interface once the ball lands. */
+  result: number | null;
+  deadline: Deadline | null;
+  players: readonly RoulettePlayer[];
+  /** Committed slips of everyone (cell, member, amount), for the coloured dots on the layout. */
+  slips: readonly Readonly<{ memberId: string; key: string; amount: number }>[];
+  /** Your own committed slip, to restore the layout after a reconnect. */
+  mine: Readonly<Record<string, number>> | null;
+  you: string;
+  balance: number | null;
+  limits: Readonly<{ min: number; max: number }>;
+  level: LevelView | null;
+}>;

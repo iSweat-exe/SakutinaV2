@@ -14,7 +14,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
   if (typeof value !== "object" || value === null) return null;
 
-  const { type, amount, game, emoji } = value as { type?: unknown; amount?: unknown; game?: unknown; emoji?: unknown };
+  const { type, amount, game, emoji, bets } = value as { type?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown };
 
   switch (type) {
     case "sit":
@@ -23,11 +23,25 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case "stand":
     case "double":
     case "unvote":
+    case "roulette_unready":
     case "enter":
     case "back":
       return { type };
     case "vote":
-      return game === "blackjack" ? { type, game } : null;
+      return game === "blackjack" || game === "roulette" ? { type, game } : null;
+    case "roulette_ready": {
+      if (typeof bets !== "object" || bets === null || Array.isArray(bets)) return null;
+
+      const slip: Record<string, number> = {};
+
+      for (const [key, value] of Object.entries(bets)) {
+        if (typeof value !== "number") return null;
+
+        slip[key] = value;
+      }
+
+      return { type, bets: slip };
+    }
     case "react":
       return typeof emoji === "string" && (REACTIONS as readonly string[]).includes(emoji) ? { type, emoji: emoji as Reaction } : null;
     case "bet":

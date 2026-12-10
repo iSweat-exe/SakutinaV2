@@ -15,6 +15,16 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.16.0",
+    date: "2026-12-10",
+    title: "La roulette à plusieurs",
+    items: [
+      "La roulette est jouable dans l'Activity : vote « Roulette » au salon, puis pose tes jetons sur un numéro, une couleur, une douzaine ou une colonne.",
+      "Tout le monde mise en même temps ; la bille part quand chacun est prêt (ou à la fin du compte à rebours) et le résultat s'affiche pour la table entière.",
+      "Ta mise totale est débitée au moment de « Prêt » et remboursée si tu annules ou quittes avant le tirage.",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-10",
     title: "Une nouvelle interface pour l'Activity",

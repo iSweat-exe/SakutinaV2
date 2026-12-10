@@ -40,7 +40,13 @@ Le salon vote à la majorité stricte des membres connectés ; une fois atteinte
 « On y va ») part pour tout le monde et retombe au vote si la majorité se perd. Les réactions emoji (`react`) sont relayées à tout le salon,
 au plus une toutes les 400 ms par membre. Le niveau vient de `member_xp` (`progressOf`) via `TableBank.progress`.
 
-Pas encore branché côté serveur : la roulette (écran 8 du design), les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
+Roulette à plusieurs (écran 8) : `tables/roulette-game.ts` (phases `bet` 20 s → `spin` → `result`, tirage `secureRandom`), règles dans
+`domain/casino/roulette-table.ts` (cases `n0..n36`, `red`, `black`, `odd`, `even`, `low`, `high`, `d1..d3`, `c1..c3`). Un membre envoie son
+bulletin (`roulette_ready {bets}`), la **mise totale** est débitée d'un coup (couverte par `WORST_NET.roulette`) ; le tirage part quand tous
+les participants sont prêts ou à l'échéance. `roulette_unready`, `back` ou la déconnexion pendant les mises remboursent ; un abandon aussi.
+Les messages WebSocket sont limités à 2 KiB. Clés d'idempotence `rlt:<manche>:<membre>:bet|out|refund`.
+
+Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
 acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les sons, et le
 gain d'XP en jouant (le niveau affiché est celui de `/me xp`).
 

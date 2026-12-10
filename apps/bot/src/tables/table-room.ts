@@ -21,6 +21,8 @@ import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { logger } from "@/shared/logger.ts";
 import type { ClientMessage, Deadline, ErrorCode, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
 import { Hall, LAUNCH_MS } from "./hall.ts";
+import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
+import { randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { tableViewFor } from "./table-view.ts";
 
 /** The coins side of a table: backed by the bot's casino in production, by an in-memory fake in tests. */
@@ -33,6 +35,8 @@ export interface TableBank {
   refund(guildId: string, memberId: string, bet: number, key: string): Promise<void>;
   /** Level and progress of a member (`/me xp`); optional so a bank without XP still works. */
   progress?(guildId: string, memberId: string): Promise<LevelView | null>;
+  /** Without it the roulette is closed. */
+  roulette?: RouletteBank;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -51,6 +55,7 @@ export type RoomOptions = Readonly<{
   reactionGapMs: number;
   /** Lobby countdown once the majority has chosen a game. */
   launchMs: number;
+  roulette?: Partial<RouletteOptions>;
 }>;
 
 export const defaultRoomOptions = (random: Random): RoomOptions => ({
@@ -68,7 +73,7 @@ const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_l
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -96,6 +101,7 @@ export class TableRoom {
   private readonly sessionNames = new Map<string, string>();
   private readonly lastReaction = new Map<string, number>();
   private round = 1;
+  private readonly roulette: RouletteGame | null;
   private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
   private launchTimer: ReturnType<typeof setTimeout> | undefined;
   private limits = { min: 10, max: 2_000 };
@@ -110,6 +116,23 @@ export class TableRoom {
     private readonly onEmpty: () => void = () => undefined,
   ) {
     this.roundId = options.newId();
+    this.roulette = bank.roulette
+      ? new RouletteGame(
+          {
+            guildId,
+            participants: () => [...this.atTable].filter((id) => this.clients.has(id)),
+            nameOf: (id) => this.names.get(id) ?? "Joueur",
+            walletOf: (id) => this.balances.get(id) ?? null,
+            levelOf: (id) => this.levels.get(id) ?? null,
+            refreshWallet: (id) => this.refreshWallet(id),
+            send: (id, message) => this.clients.get(id)?.send(message),
+            enqueue: (task) => this.run(task),
+            broadcast: () => this.broadcast(),
+          },
+          bank.roulette,
+          { betMs: 20_000, spinMs: 6_400, resultMs: 7_000, pocket: () => randomInt(secureRandom, 37), newId: options.newId, ...options.roulette },
+        )
+      : null;
   }
 
   get state(): Table {
@@ -153,6 +176,7 @@ export class TableRoom {
       this.hall.forget(memberId);
       this.atTable.delete(memberId);
       this.rehearseHall();
+      await this.roulette?.leave(memberId);
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -180,6 +204,8 @@ export class TableRoom {
   abort(): Promise<void> {
     return this.run(async () => {
       this.clearTimer();
+      clearTimeout(this.launchTimer);
+      await this.roulette?.abort();
 
       if (this.table.phase !== "finished") {
         await Promise.all(this.table.seats.filter((seat) => seat.bet > 0).map((seat) => this.refund(seat.memberId, seat.bet)));
@@ -205,10 +231,22 @@ export class TableRoom {
         break;
       case "enter":
         this.atTable.add(memberId);
+
+        if (this.hall.game === "roulette") await this.roulette?.enter();
+
+        break;
+      case "roulette_ready":
+        if (!this.roulette) throw new RouletteError("game_closed");
+
+        await this.roulette.ready(memberId, message.bets);
+        break;
+      case "roulette_unready":
+        await this.roulette?.unready(memberId);
         break;
       case "back":
         await this.release(memberId, { onlyIfIdle: true });
         this.atTable.delete(memberId);
+        await this.roulette?.leave(memberId);
 
         if (this.hall.phase === "open" && this.atTable.size === 0 && this.table.seats.length === 0) {
           this.hall.reset();
@@ -468,6 +506,8 @@ export class TableRoom {
       // The table goes last: a client that only knows the table still ends on it.
       client.send({ type: "hall", hall: this.hallFor(memberId) });
       client.send({ type: "table", table });
+
+      if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(memberId) });
     }
   }
 

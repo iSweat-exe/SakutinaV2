@@ -8,7 +8,7 @@ type GameCard = Readonly<{ id: GameId | null; title: string; sub: string; bg: st
 
 const GAMES: readonly GameCard[] = [
   { id: "blackjack", title: "Blackjack", sub: "Battez le croupier à 21", bg: "#14b88a", rot: -3, mt: 12, art: "bj" },
-  { id: null, title: "Roulette", sub: "Rouge, noir ou numéro plein", bg: "#ff4f8b", rot: 0, mt: 0, art: "roul" },
+  { id: "roulette", title: "Roulette", sub: "Rouge, noir ou numéro plein", bg: "#ff4f8b", rot: 0, mt: 0, art: "roul" },
   { id: null, title: "Machine à sous", sub: "Trois 7 et c'est le jackpot", bg: "#8b4dff", rot: 3, mt: 12, art: "slot" },
   { id: null, title: "Poker", sub: "Texas Hold'em entre amis", bg: "#3fd8ff", rot: -3, mt: 12, art: "poker" },
   { id: null, title: "Dés", sub: "Pariez sur le prochain lancer", bg: "#ffb36b", rot: 0, mt: 0, art: "dice" },
@@ -75,8 +75,10 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
 
   if (!hall) return null;
 
-  const mine = hall.members.find((member) => member.memberId === hall.you)?.vote === "blackjack";
-  const voters = hall.members.filter((member) => member.vote === "blackjack");
+  const myVote = hall.members.find((member) => member.memberId === hall.you)?.vote ?? null;
+  const votesFor = (game: GameId) => hall.members.filter((member) => member.vote === game);
+  const best = Math.max(0, ...GAMES.flatMap((game) => (game.id ? [votesFor(game.id).length] : [])));
+  const launchedTitle = GAMES.find((game) => game.id === hall.game)?.title ?? "";
   const pages = Math.ceil(GAMES.length / PER_PAGE);
   const shown = GAMES.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
   const go = (delta: number) => {
@@ -128,7 +130,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
                 </span>
               </div>
               {member.vote ? (
-                <span className="tag" style={{ background: "var(--y)", color: "var(--ink)", animation: "popin .4s cubic-bezier(.3,1.7,.5,1)" }}>Blackjack</span>
+                <span className="tag" style={{ background: "var(--y)", color: "var(--ink)", animation: "popin .4s cubic-bezier(.3,1.7,.5,1)" }}>{GAMES.find((game) => game.id === member.vote)?.title}</span>
               ) : (
                 <span style={{ fontSize: 13, color: "var(--muted)" }}>hésite…</span>
               )}
@@ -156,6 +158,8 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
         <div className={`${dir > 0 ? "gN" : "gP"}${tick % 2}`} style={{ display: "flex", gap: 28, marginTop: 30, alignItems: "flex-start", justifyContent: "center", width: 842 }}>
           {shown.map((game) => {
             const ok = game.id !== null;
+            const mine = ok && myVote === game.id;
+            const voters = game.id ? votesFor(game.id) : [];
 
             return (
               <div key={game.title} className={`gcard ${ok ? `ok${mine ? " voted" : ""}` : "lock"}`} style={{ transform: `rotate(${game.rot}deg)`, marginTop: game.mt }}>
@@ -174,7 +178,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
                     {(!ok || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{ok ? "" : "Arrive bientôt"}</span>}
                   </div>
                   {ok ? (
-                    <button className={`btn ${mine ? "voted" : "btn-y"}`} style={{ width: "100%" }} disabled={launched} onClick={() => send(mine ? { type: "unvote" } : { type: "vote", game: "blackjack" })}>
+                    <button className={`btn ${mine ? "voted" : "btn-y"}`} style={{ width: "100%" }} disabled={launched} onClick={() => send(mine ? { type: "unvote" } : { type: "vote", game: game.id! })}>
                       {mine ? "VOTÉ ✓" : "VOTER"}
                     </button>
                   ) : (
@@ -187,9 +191,9 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
         </div>
         <div style={{ marginTop: 34, width: 870, display: "flex", alignItems: "center", gap: 16 }}>
           <div style={{ display: "flex", gap: 6, flex: 1 }}>
-            {Array.from({ length: Math.max(hall.members.length, 1) }, (_, index) => <div key={index} className={`seg${index < voters.length ? " on" : ""}`} />)}
+            {Array.from({ length: Math.max(hall.members.length, 1) }, (_, index) => <div key={index} className={`seg${index < best ? " on" : ""}`} />)}
           </div>
-          <div className="dsp" style={{ fontSize: 22, minWidth: 170, textAlign: "right" }}>{voters.length} / {hall.members.length} · il en faut {hall.need}</div>
+          <div className="dsp" style={{ fontSize: 22, minWidth: 170, textAlign: "right" }}>{best} / {hall.members.length} · il en faut {hall.need}</div>
         </div>
       </div>
 
@@ -198,7 +202,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
           <div className="burst" />
           <div className="panel goban" style={{ padding: "30px 44px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18, background: "#2d1a6e" }}>
             <div className="dsp" style={{ fontSize: 54, lineHeight: 1, color: "var(--y)", WebkitTextStroke: "10px var(--ink)", paintOrder: "stroke fill", textShadow: "0 6px 0 var(--ink)" }}>ON Y VA !</div>
-            <div style={{ fontSize: 20 }}>Majorité atteinte pour <b className="dsp">Blackjack</b>. Les places sont attribuées…</div>
+            <div style={{ fontSize: 20 }}>Majorité atteinte pour <b className="dsp">{launchedTitle}</b>. Les places sont attribuées…</div>
             <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
               <button className="btn btn-y lg" onClick={onLobby}>LANCER LE LOBBY</button>
               {hall.phase === "launching" && <button className="btn btn-g sm" onClick={() => send({ type: "unvote" })}>Changer mon vote</button>}
@@ -208,7 +212,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
       )}
       {hall.phase === "open" && (
         <div className="panel" style={{ position: "absolute", left: 540, top: 600, zIndex: 12, padding: "12px 20px", display: "flex", alignItems: "center", gap: 16, background: "#2d1a6e" }}>
-          <div className="dsp" style={{ fontSize: 22 }}>Une partie de Blackjack est en cours</div>
+          <div className="dsp" style={{ fontSize: 22 }}>Une partie de {launchedTitle} est en cours</div>
           <button className="btn btn-y sm" onClick={onLobby}>REJOINDRE</button>
         </div>
       )}

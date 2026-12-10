@@ -10,16 +10,18 @@ import { Lobby } from "./Lobby.tsx";
 import { text } from "./messages.ts";
 import { Profile } from "./Profile.tsx";
 import { Results, type RoundResult } from "./Results.tsx";
+import { RouletteScreen } from "./Roulette.tsx";
 import { Stage } from "./Stage.tsx";
 import { useGame } from "./socket.ts";
 import { TableScreen } from "./Table.tsx";
 import "./game.css";
+import "./roulette.css";
 import "./extra.css";
 
 // The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 
-type Screen = "home" | "lobby" | "table" | "results" | "profile";
+type Screen = "home" | "lobby" | "table" | "roulette" | "results" | "profile";
 
 function Game({ session }: { session: Session }) {
   const connection = useGame(session.token);
@@ -62,10 +64,11 @@ function Game({ session }: { session: Session }) {
               send({ type: "unvote" });
               setScreen("home");
             }}
-            onJoin={() => setScreen("table")}
+            onJoin={() => setScreen(hall.game === "roulette" ? "roulette" : "table")}
           />
         )}
         {screen === "table" && <TableScreen connection={connection} equipped={equipped} onBack={goHome} onResults={() => setScreen("results")} />}
+        {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} />}
         {screen === "results" && <Results result={last} ranking={table.ranking} you={table.you} wallet={table.balance ?? 0} onLounge={goHome} onNext={() => setScreen("table")} />}
         {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={() => setScreen("home")} />}
       </div>
