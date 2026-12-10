@@ -1,7 +1,7 @@
 /** Shape returned by `panel_modules`, and its validation (no I/O). */
 
-/** Modules an admin can switch on or off (migration 0022; Anti-Raid since 0021). */
-export const MODULE_IDS = ["antiraid", "casino", "phaethon", "profiling"] as const;
+/** Modules an admin can switch on or off (migration 0022; Anti-Raid since 0021; NSFW since 0043, off by default). */
+export const MODULE_IDS = ["antiraid", "casino", "phaethon", "profiling", "nsfw"] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 export type Modules = Readonly<Record<ModuleId, boolean> & { raidActive: boolean }>;
@@ -15,7 +15,8 @@ export function parseModules(value: unknown): Modules | null {
 
   const v = value as Record<string, unknown>;
 
-  if (!MODULE_IDS.every((id) => typeof v[id] === "boolean") || typeof v.raid_active !== "boolean") {
+  // `nsfw` is optional so the panel keeps working if it is deployed before migration 0043 reaches the database.
+  if (!MODULE_IDS.every((id) => id === "nsfw" || typeof v[id] === "boolean") || (v.nsfw !== undefined && typeof v.nsfw !== "boolean") || typeof v.raid_active !== "boolean") {
     return null;
   }
 
@@ -24,6 +25,7 @@ export function parseModules(value: unknown): Modules | null {
     casino: v.casino as boolean,
     phaethon: v.phaethon as boolean,
     profiling: v.profiling as boolean,
+    nsfw: v.nsfw === true,
     raidActive: v.raid_active,
   };
 }

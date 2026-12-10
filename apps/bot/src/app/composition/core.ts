@@ -7,6 +7,7 @@ import { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
+import { randomNsfwImage } from "@/shared/nsfw-images.ts";
 import { createCardRenderer } from "../card-renderer.ts";
 import type { Storage } from "../storage.ts";
 
@@ -31,5 +32,6 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
       discordPing: () => client.ws.ping,
     }),
     inviteTracker: new InviteTracker(),
+    nsfwImages: (category) => randomNsfwImage(category),
   };
 }

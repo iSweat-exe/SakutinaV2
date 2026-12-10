@@ -33,6 +33,7 @@ import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
 import { SpamWindow } from "@/domain/moderation/automod.ts";
 import { SanctionService } from "@/domain/moderation/sanction-service.ts";
+import type { NsfwImage } from "@/shared/nsfw-images.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
@@ -131,9 +132,16 @@ export function createContext() {
     new MemoryQuoteStore(),
   );
   const eventBoard = new EventBoard(() => 0.5);
+  /** Les images de `/nsfw` : les tests fixent `nsfw.next` (`null` = aucune source ne répond) et lisent `nsfw.asked`. */
+  const nsfw = { next: { url: "https://img.example/nsfw.png", source: "nekobot" } as NsfwImage | null, asked: [] as string[] };
   const context = {
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
     guildService,
+    nsfwImages: async (category: string) => {
+      nsfw.asked.push(category);
+
+      return nsfw.next;
+    },
     sanctionService: new SanctionService(sanctionStore),
     casinoService,
     spamWindow: new SpamWindow(),
@@ -161,7 +169,7 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, progressService, progressStore, eventBoard, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, progressService, progressStore, eventBoard, nsfw, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };

@@ -79,6 +79,7 @@ import { privacyCommand } from "@/discord/commands/social/privacy.ts";
 import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
 import { socialTopCommand } from "@/discord/commands/social/top.ts";
 import { unblockCommand } from "@/discord/commands/social/unblock.ts";
+import { nsfwCommands } from "@/discord/commands/nsfw/nsfw.ts";
 import { sendSuggestionCommand } from "@/discord/commands/suggestion/send.ts";
 import { messages } from "@/discord/messages.ts";
 
@@ -143,6 +144,11 @@ export const groups: readonly CommandGroup[] = [
     name: "suggestion",
     description: messages.groups.suggestion,
     commands: [sendSuggestionCommand],
+  },
+  {
+    name: "nsfw",
+    description: messages.groups.nsfw,
+    commands: nsfwCommands,
   },
   {
     name: "shop-admin",

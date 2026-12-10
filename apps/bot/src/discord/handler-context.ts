@@ -31,6 +31,7 @@ import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
+import type { NsfwImageProvider } from "@/shared/nsfw-images.ts";
 import type { RaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 
 /** Ce que tout le monde utilise : configuration, serveurs, journal d'audit, santé, alertes. */
@@ -47,6 +48,8 @@ export type CoreContext = Readonly<{
   guildService: GuildService;
   /** Tient la fiche et les gestionnaires de chaque serveur à jour pour le panneau. */
   guildSync: GuildSync;
+  /** Images de `/nsfw`, tirées d'API publiques. */
+  nsfwImages: NsfwImageProvider;
 }>;
 
 /** Suivi de l'activité : compteurs, fiches des membres, vocal. */

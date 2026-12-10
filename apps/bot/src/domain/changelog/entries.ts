@@ -15,6 +15,16 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.18.0",
+    date: "2026-12-10",
+    title: "Images NSFW (module optionnel)",
+    items: [
+      "Nouvelles commandes /nsfw neko et /nsfw waifu : une image pour adultes tirée au hasard.",
+      "Le module est fermé par défaut : un administrateur doit l'ouvrir dans le panneau, page Modules.",
+      "Même ouvert, les commandes ne répondent que dans un salon marqué « soumis à une limite d'âge » (et dans ses fils).",
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2026-12-10",
     title: "La machine à sous dans l'Activity",

@@ -14,5 +14,6 @@ export const groupsMessages = {
   mod: "Modération : avertir, timeout, expulser, bannir, nettoyer",
   social: "Social : vos compteurs d'interactions, classement, blocages et vie privée",
   bot: "Le bot : liste des commandes et de ce qui marche en message privé",
+  nsfw: "Images pour adultes, réservées aux salons soumis à une limite d'âge (module à activer)",
   suggestion: "Suggestions : proposer une idée au serveur, anonymement",
 } as const;

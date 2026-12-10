@@ -28,6 +28,7 @@ const MODULES: ReadonlyArray<ModuleDef> = [
   { id: "balance", name: "Balance", description: "Coins, daily rewards and transfers between members.", icon: "coin", href: "/balance", enabled: true },
   { id: "casino", name: "Casino", description: "Slots, blackjack, roulette, coinflip, dice, wheel and plinko, paid in server coins.", icon: "dice", href: "/casino", enabled: true },
   { id: "profiling", name: "Profiling", description: "Member profiles with messages, voice time and activity over time.", icon: "user", href: "/profiling", enabled: true },
+  { id: "nsfw", name: "NSFW images", description: "Adult images from /nsfw, usable only in age-restricted channels. Off by default.", icon: "lock", href: null, enabled: false },
   { id: "giveaways", name: "Giveaways", description: "Timed giveaways with automatic winner draws.", icon: "gift", href: null, enabled: true },
 ];
 
@@ -37,6 +38,7 @@ const OFF_MEANS: Record<ModuleId, string> = {
   casino: "Off: every game is closed; each keeps its own setting.",
   phaethon: "Off: no alerts and the watchlist is hidden; metadata is still collected.",
   profiling: "Off: member profiles are hidden in this panel.",
+  nsfw: "Off: /nsfw refuses everywhere. On: it still only answers in age-restricted channels.",
 };
 
 export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: string; modules: Modules }>) {
