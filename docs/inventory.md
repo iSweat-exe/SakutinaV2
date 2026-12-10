@@ -70,8 +70,8 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/social blocked` | member | — | `apps/bot/src/discord/commands/social/blocked.ts` |
 | `/bot help` | member | — | `apps/bot/src/discord/commands/bot/help.ts` |
 | `/suggestion send` | member | text*: texte | `apps/bot/src/discord/commands/suggestion/send.ts` |
-| `/shop-admin add` | admin | name*: texte, price*: entier, kind*: texte, description: texte, category: texte, stock: entier, limit: entier, effect: texte, role: rôle, duration: texte, boost-target: texte, boost-percent: entier, money-min: entier, money-max: entier, transferable: booléen, sellable: booléen, icon: texte, image-url: texte | `apps/bot/src/discord/commands/shop-admin/add.ts` |
-| `/shop-admin edit` | admin | item*: texte, name: texte, description: texte, price: entier, limit: entier, category: texte, active: booléen, transferable: booléen, sellable: booléen, icon: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
+| `/shop-admin add` | admin | — | `apps/bot/src/discord/commands/shop-admin/add.ts` |
+| `/shop-admin edit` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/edit.ts` |
 | `/shop-admin remove` | admin | item*: texte | `apps/bot/src/discord/commands/shop-admin/remove.ts` |
 | `/shop-admin stock` | admin | item*: texte, count: entier | `apps/bot/src/discord/commands/shop-admin/stock.ts` |
 | `/shop-admin give` | admin | member*: membre, item*: texte, quantity: entier | `apps/bot/src/discord/commands/shop-admin/give.ts` |
@@ -103,7 +103,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/mod unban` | admin | user_id*: texte, reason: texte | `apps/bot/src/discord/commands/moderation/unban.ts` |
 | `/mod purge` | moderator | count*: entier, member: membre | `apps/bot/src/discord/commands/moderation/purge.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
-| `/phaethon search` | admin | min_messages: entier, min_voice_hours: entier, night_owl: booléen, joined_within: entier, inactive_days: entier, game: texte, tag: texte, talks_to: membre, sort: texte | `apps/bot/src/discord/commands/phaethon/search.ts` |
+| `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
 

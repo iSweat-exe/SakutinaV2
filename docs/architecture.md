@@ -294,3 +294,9 @@ Attention : `scripts/register-commands.ts` publie réellement les commandes sur 
 Mode dégradé : `loadNativeAddon()` ne lève jamais. Sans addon compilé, `HandlerContext.cardRenderer` vaut `null`, le bot démarre avec un avertissement et `/me card` répond que la génération d'images est indisponible. Une carte ne montre que l'activité du demandeur : celle des autres membres reste réservée aux administrateurs.
 
 Le `Dockerfile` compile l'addon dans une étape Rust dédiée ; la CI exécute `cargo clippy`, `cargo test` puis compile l'addon avant les tests du bot pour que les tests natifs ne soient pas ignorés.
+
+## Interactions : formulaires plutôt qu'arguments
+
+- Une commande qui aurait plus de 2-3 options ouvre un **éditeur** : menus, sélecteurs, boutons et modals sur un seul message éphémère (`/shop-admin add|edit` → espace `ie`, `/phaethon search` → espace `ps`). L'état du brouillon vit **en mémoire** (`discord/drafts.ts`, `DraftStore`, 30 min), jamais en base.
+- Un résultat de jeu de casino porte un bouton « Rejouer » (espace `cr`, `casino/replay.ts`) : même mise, même choix, **même message modifié** au lieu d'un nouveau message.
+- Les réponses à un composant modifient le message d'origine (`update`) ; on ne poste un nouveau message que pour un refus privé.

@@ -1,6 +1,6 @@
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
-import { roulettePanel } from "@/discord/casino/panels.ts";
+import { playRound } from "@/discord/casino/replay.ts";
 import type { Command } from "@/discord/commands/command.ts";
 import { replayedPanel, replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { guildIdOf } from "@/discord/guild.ts";
@@ -53,9 +53,9 @@ export const rouletteCommand: Command = {
     const on: RouletteBet = kind === "number" ? { kind, number: number ?? 0 } : { kind };
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const played = await casinoService.roulette(guildId, interaction.user.id, interaction.options.getInteger("bet", true), on, interaction.id);
+      const panel = await playRound({ game: "roulette", bet: interaction.options.getInteger("bet", true), on }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
 
-      await (played.replayed ? respond(interaction, replayedPanel(), { ephemeral: true }) : respond(interaction, roulettePanel(played, on, currencyName)));
+      await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });
   },
 };

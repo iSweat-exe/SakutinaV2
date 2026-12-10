@@ -63,20 +63,31 @@ export const phaethonMessages = {
   },
 
   search: {
-    description: "Chercher des membres par critères combinés (30 derniers jours)",
+    description: "Chercher des membres par critères combinés (30 derniers jours), avec des filtres interactifs",
     title: (count: number) => `Recherche · ${count} résultat${count > 1 ? "s" : ""}`,
     empty: "Aucun membre ne correspond.",
-    options: {
-      minMessages: "Messages minimum",
-      minVoiceHours: "Heures de vocal minimum",
-      nightOwl: "Écrit surtout la nuit",
-      joinedWithin: "Arrivé depuis moins de N jours",
-      inactiveDays: "Sans activité depuis N jours ou plus",
-      game: "Joue (ou a joué) à… (nom partiel)",
-      tag: "Étiquette",
-      talksTo: "Échange avec ce membre",
-      sort: "Tri",
+    /** Les filtres : menus, boutons et un formulaire, dans un seul message modifié à chaque réglage. */
+    editor: {
+      hint: "Réglez les filtres avec les menus et les boutons, puis lancez la recherche : les résultats s'affichent ici.",
+      tagPlaceholder: "Étiquette",
+      sortPlaceholder: "Tri",
+      userPlaceholder: "Échange avec ce membre",
+      anyTag: "Toutes",
+      buttons: { thresholds: "Seuils", nightOwl: "Écrit la nuit", reset: "Réinitialiser", run: "Rechercher" },
+      modal: {
+        title: "Seuils de la recherche",
+        minMessages: "Messages minimum (vide : aucun)",
+        minVoiceHours: "Heures de vocal minimum",
+        joinedWithin: "Arrivé depuis moins de N jours (1 à 365)",
+        inactiveDays: "Sans activité depuis N jours ou plus (1 à 365)",
+        game: "Joue (ou a joué) à… (nom partiel)",
+      },
+      invalidTitle: "Valeur invalide",
+      invalid: (label: string) => `« ${label} » doit être un nombre entier positif.`,
+      expiredTitle: "Recherche expirée",
+      expired: "Cette recherche est restée trop longtemps inactive. Relancez la commande.",
     },
+    nightOwl: "Écrit surtout la nuit",
     sorts: {
       messages: "Messages",
       voice: "Vocal",

@@ -34,6 +34,8 @@ import { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { ActivityService } from "@/domain/activity/activity-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
+import { DraftStore } from "@/discord/drafts.ts";
+import { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import { EconomyService } from "@/domain/economy/economy-service.ts";
 import { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
 import { PhaethonTracker } from "@/domain/phaethon/phaethon-tracker.ts";
@@ -133,6 +135,8 @@ export function createContext() {
     economyService,
     quoteService,
     shopService,
+    itemDrafts: new ItemDraftStore(),
+    searchDrafts: new DraftStore(),
     socialService,
     communityService,
     eventBoard,
@@ -258,6 +262,8 @@ export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemer
     ...common,
     isButton: () => true,
     isStringSelectMenu: () => false,
+    isRoleSelectMenu: () => false,
+    isUserSelectMenu: () => false,
     isModalSubmit: () => false,
     message: { flags: { has: () => options.ephemeralMessage ?? true } },
   } as unknown as MessageComponentInteraction;
@@ -277,6 +283,8 @@ export function selectInteraction(options: {
     values: options.values,
     isButton: () => false,
     isStringSelectMenu: () => true,
+    isRoleSelectMenu: () => false,
+    isUserSelectMenu: () => false,
     isModalSubmit: () => false,
     message: { flags: { has: () => options.ephemeralMessage ?? true } },
   } as unknown as MessageComponentInteraction;
@@ -290,6 +298,8 @@ export function modalInteraction(options: { operation: string; amount: string; i
     ...common,
     isButton: () => false,
     isStringSelectMenu: () => false,
+    isRoleSelectMenu: () => false,
+    isUserSelectMenu: () => false,
     isModalSubmit: () => true,
     isFromMessage: () => true,
     fields: {
@@ -297,6 +307,57 @@ export function modalInteraction(options: { operation: string; amount: string; i
       getTextInputValue: () => options.amount,
     },
   } as unknown as ModalSubmitInteraction;
+
+  return { fake, calls };
+}
+
+/** Un menu de rôles : `values` est l'identifiant du rôle choisi. */
+export function roleSelectInteraction(options: { values: string[]; id?: string; as?: FakeUser }) {
+  const { calls, common } = base(options);
+  const fake = {
+    ...common,
+    values: options.values,
+    isButton: () => false,
+    isStringSelectMenu: () => false,
+    isRoleSelectMenu: () => true,
+    isUserSelectMenu: () => false,
+    isModalSubmit: () => false,
+    message: { flags: { has: () => true } },
+  } as unknown as MessageComponentInteraction;
+
+  return { fake, calls };
+}
+
+/** Un formulaire (modale) ouvert depuis un message : `fields` donne la valeur de chaque champ texte. */
+export function formInteraction(options: { fields: Record<string, string>; id?: string; as?: FakeUser }) {
+  const { calls, common } = base(options);
+  const fake = {
+    ...common,
+    isButton: () => false,
+    isStringSelectMenu: () => false,
+    isRoleSelectMenu: () => false,
+    isUserSelectMenu: () => false,
+    isModalSubmit: () => true,
+    isFromMessage: () => true,
+    fields: { getTextInputValue: (name: string) => options.fields[name] ?? "" },
+  } as unknown as ModalSubmitInteraction;
+
+  return { fake, calls };
+}
+
+/** Un menu de membres : `values` donne les identifiants choisis (vide : le choix est effacé). */
+export function userSelectInteraction(options: { values: string[]; id?: string; as?: FakeUser }) {
+  const { calls, common } = base(options);
+  const fake = {
+    ...common,
+    values: options.values,
+    isButton: () => false,
+    isStringSelectMenu: () => false,
+    isRoleSelectMenu: () => false,
+    isUserSelectMenu: () => true,
+    isModalSubmit: () => false,
+    message: { flags: { has: () => true } },
+  } as unknown as MessageComponentInteraction;
 
   return { fake, calls };
 }

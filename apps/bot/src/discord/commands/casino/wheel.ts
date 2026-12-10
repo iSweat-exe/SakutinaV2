@@ -1,6 +1,6 @@
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
-import { wheelPanel } from "@/discord/casino/panels.ts";
+import { playRound } from "@/discord/casino/replay.ts";
 import type { Command } from "@/discord/commands/command.ts";
 import { replayedPanel, replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { guildIdOf } from "@/discord/guild.ts";
@@ -23,9 +23,9 @@ export const wheelCommand: Command = {
     const { currencyName } = await guildService.settings(guildId);
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const played = await casinoService.wheel(guildId, interaction.user.id, interaction.options.getInteger("bet", true), interaction.id);
+      const panel = await playRound({ game: "wheel", bet: interaction.options.getInteger("bet", true) }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
 
-      await (played.replayed ? respond(interaction, replayedPanel(), { ephemeral: true }) : respond(interaction, wheelPanel(played, currencyName)));
+      await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });
   },
 };

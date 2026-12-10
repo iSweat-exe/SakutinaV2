@@ -1,3 +1,4 @@
+import { DraftStore } from "@/discord/drafts.ts";
 import type { ActivityContext, PhaethonContext } from "@/discord/handler-context.ts";
 import { MAX_COPRESENCE_CHANNEL_SIZE } from "@/domain/phaethon/phaethon-rules.ts";
 import { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
@@ -11,6 +12,7 @@ export function composePhaethon(storage: Storage, { activityService, memberServi
   const phaethonTracker = new PhaethonTracker();
 
   return {
+    searchDrafts: new DraftStore(),
     phaethonTracker,
     phaethonService: new PhaethonService(phaethonTracker, storage.phaethonStore, activityService, memberService),
     presenceSessions: new PresenceSessions({

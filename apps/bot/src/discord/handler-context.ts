@@ -9,10 +9,13 @@ import type { EventBoard } from "@/domain/community/event-board.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
+import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
+import type { DraftStore } from "@/discord/drafts.ts";
+import type { SearchCriteria } from "@/domain/phaethon/phaethon-types.ts";
 import type { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
 import type { PhaethonTracker } from "@/domain/phaethon/phaethon-tracker.ts";
 import type { PresenceSessions } from "@/domain/phaethon/presence-sessions.ts";
@@ -54,6 +57,8 @@ export type ActivityContext = Readonly<{
 
 /** Phaéthon : profilage, présence, vocal commun. */
 export type PhaethonContext = Readonly<{
+  /** Critères de la recherche en cours de chaque administrateur (`/phaethon search`) : en mémoire, 30 minutes. */
+  searchDrafts: DraftStore<SearchCriteria>;
   phaethonTracker: PhaethonTracker;
   phaethonService: PhaethonService;
   presenceSessions: PresenceSessions;
@@ -78,6 +83,8 @@ export type EconomyContext = Readonly<{
   quoteService: QuoteService;
   /** La boutique : catalogue, achats, inventaire des membres. */
   shopService: ShopService;
+  /** Brouillons de l'éditeur d'article (`/shop-admin add` et `edit`) : en mémoire, 30 minutes. */
+  itemDrafts: ItemDraftStore;
   /** Interactions (`/interact`), mariage (`/marry`) et GIF. */
   socialService: SocialService;
   /** Les jeux d'argent (machine à sous, blackjack, roulette, pile ou face…). */

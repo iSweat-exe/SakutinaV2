@@ -1,5 +1,7 @@
 export const casinoMessages = {
   betOption: "Mise (entier positif)",
+  /** Bouton sous un résultat : refait la même partie, dans le même message. */
+  again: (bet: number) => `Rejouer (${bet.toLocaleString("fr-FR")})`,
   symbols: { cherry: "Cerise", lemon: "Citron", plum: "Prune", bell: "Cloche", seven: "Sept" },
   won: (net: string) => `Gagné **+${net}**`,
   lost: (net: string) => `Perdu **−${net}**`,

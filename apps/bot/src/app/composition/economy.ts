@@ -1,5 +1,6 @@
 import type { Client } from "discord.js";
 
+import { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { CoreContext, EconomyContext } from "@/discord/handler-context.ts";
 import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
 import { closeAllGames, secureRandom } from "@/domain/casino/casino-rules.ts";
@@ -25,6 +26,7 @@ export function composeEconomy(storage: Storage, client: Client, { guildService 
   return {
     economyService,
     shopService,
+    itemDrafts: new ItemDraftStore(),
     socialService,
     quoteService: new QuoteService(defaultQuoteSources(), storage.quoteStore),
     // Casino coupé : tous les jeux fermés ; chaque jeu garde son propre réglage pour la réouverture.
