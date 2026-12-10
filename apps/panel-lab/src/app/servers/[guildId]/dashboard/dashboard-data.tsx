@@ -59,7 +59,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
   const messages = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.messages, 0);
   const voice = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.voiceMinutes, 0);
   const lines = toAuditLines(loaded.audit);
-  const PERIOD = { 1: "24 h", 7: "7 days", 30: "30 days" } as const;
+  const VERSUS = { 1: "vs the previous 24 h", 7: "vs last week", 30: "vs the previous 30 days" } as const;
   const MODULES = [
     { id: "antiraid", label: "Anti-Raid", on: modules.antiraid },
     { id: "phaethon", label: "Phaethon", on: modules.phaethon },
@@ -79,8 +79,8 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
 
       <StatStrip
         stats={[
-          { label: "Messages", value: short(messages), note: `vs previous ${PERIOD[days]}`, change: percentChange(messages, loaded.trend.previous.messages) },
-          { label: "Voice minutes", value: short(voice), note: `vs previous ${PERIOD[days]}`, change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
+          { label: "Messages", value: short(messages), note: VERSUS[days], change: percentChange(messages, loaded.trend.previous.messages) },
+          { label: "Voice minutes", value: short(voice), note: VERSUS[days], change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
           { label: "Active members", value: short(overview.activeMembers24h), note: `last 24 h, of ${short(overview.members)}` },
           { label: "Coins", value: short(overview.coinsTotal), note: "wallets and banks" },
         ]}

@@ -86,8 +86,8 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     );
   }
 
-  // Messages par heure UTC sur 72 h : creux la nuit, pic en soirée.
-  for (let h = 72; h >= 0; h--) {
+  // Messages par heure UTC sur 30 jours (de quoi comparer deux périodes) : creux la nuit, pic en soirée.
+  for (let h = 30 * 24; h >= 0; h--) {
     const at = new Date(now - h * hour);
     const hourOfDay = at.getUTCHours();
     const evening = Math.exp(-Math.pow(hourOfDay - 20, 2) / 18);
