@@ -115,3 +115,16 @@
     @apply font-display;
   }
 }
+
+/* Changement de thème : l'ancien reste en place, le nouveau est découpé en cercle par `clip-path` (voir theme-toggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 0;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}

@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { TREND_PERIODS, type ActivityTrend, type TrendPeriod } from "@/lib/panel-db/activity-trend/activity-trend-schema";
 
 const CONFIG = {
@@ -33,6 +34,7 @@ export function ActivityChart({ trend }: Readonly<{ trend: ActivityTrend }>) {
   const [pending, startTransition] = useTransition();
   const [metric, setMetric] = useState<Metric>("messages");
   const days = trend.days;
+  const reduced = useReducedMotion();
 
   return (
     <Card>
@@ -76,7 +78,7 @@ export function ActivityChart({ trend }: Readonly<{ trend: ActivityTrend }>) {
             <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} tickFormatter={(value: string) => tick(days, value)} />
             <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
             <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot" labelFormatter={(label) => full(days, String(label))} />} />
-            <Bar dataKey={metric} fill={`var(--color-${metric})`} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+            <Bar key={`${metric}-${days}`} dataKey={metric} fill={`var(--color-${metric})`} radius={[2, 2, 0, 0]} isAnimationActive={!reduced} animationBegin={80} animationDuration={750} animationEasing="ease-out" />
           </BarChart>
         </ChartContainer>
       </CardContent>

@@ -80,10 +80,10 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
 
       <StatStrip
         stats={[
-          { label: "Messages", value: short(messages), note: VERSUS[days], change: percentChange(messages, loaded.trend.previous.messages) },
-          { label: "Voice minutes", value: short(voice), note: VERSUS[days], change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
-          { label: "Active members", value: short(overview.activeMembers24h), note: `last 24 h, of ${short(overview.members)}` },
-          { label: "Coins", value: short(overview.coinsTotal), note: "wallets and banks" },
+          { label: "Messages", value: messages, note: VERSUS[days], change: percentChange(messages, loaded.trend.previous.messages) },
+          { label: "Voice minutes", value: voice, note: VERSUS[days], change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
+          { label: "Active members", value: overview.activeMembers24h, note: `last 24 h, of ${short(overview.members)}` },
+          { label: "Coins", value: overview.coinsTotal, note: "wallets and banks" },
         ]}
       />
 

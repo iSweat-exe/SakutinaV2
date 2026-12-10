@@ -1,9 +1,11 @@
 import { Card } from "@/components/ui/card";
+import { CountUp } from "./count-up";
 import { cn } from "@/lib/utils";
 
 export type Stat = Readonly<{
   label: string;
-  value: string;
+  /** Le nombre brut : le chiffre affiché est animé puis écrit en abrégé (« 11.4K »). */
+  value: number;
   note: string;
   /** Variation en % face à la période précédente ; `null` ou absent : rien à comparer, rien d'affiché. */
   change?: number | null;
@@ -20,7 +22,7 @@ export function StatStrip({ stats }: Readonly<{ stats: ReadonlyArray<Stat> }>) {
         <dl key={stat.label} className={cn("flex flex-col gap-1 p-5", index % 2 === 1 && "sm:border-l xl:border-l-0", index > 1 && "sm:border-t xl:border-t-0")}>
           <dt className="text-sm text-muted-foreground">{stat.label}</dt>
           <dd className="flex items-baseline gap-2">
-            <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">{stat.value}</span>
+            <CountUp value={stat.value} className="font-display text-3xl font-semibold tracking-tight tabular-nums" />
             {stat.change === undefined || stat.change === null ? null : (
               <span className={cn("inline-flex items-center gap-1 text-sm font-medium tabular-nums", stat.change > 0 && "text-success", stat.change < 0 && "text-danger", stat.change === 0 && "text-muted-foreground")}>
                 <Chevron direction={stat.change > 0 ? "up" : stat.change < 0 ? "down" : "flat"} />
