@@ -141,7 +141,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (34)
+## Migrations (35)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -181,6 +181,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0032_nasdaq.sql` | Action Nasdaq : une entreprise du marché dont le cours est lu sur la bourse (l'ETF QQQ, qui suit le Nasdaq-100), pas |
 | `0033_event_minigames.sql` | Événements aléatoires : trois mini-jeux de plus (mot mélangé, devinette, course de frappe). Les genres autorisés |
 | `0034_event_minigames_2.sql` | Événements aléatoires : quatre mini-jeux de plus (devine le drapeau, premier à réagir, quiz à boutons, complète la |
+| `0035_panel_activity_trend.sql` | Panneau : activité par période (24 h, 7 j, 30 j) avec la période précédente, pour les tendances. Lecture seule, |
 
 ## Tables (58)
 
@@ -798,12 +799,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
-## Fonctions du panneau (53)
+## Fonctions du panneau (54)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
 | Fonction | Arguments | SECURITY DEFINER |
 | --- | --- | --- |
+| `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |

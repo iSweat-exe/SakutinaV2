@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Separator } from "@/components/ui/separator";
+import { guildIdOrNotFound } from "@/lib/guild-id";
+import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
+import { BotStatus, BotStatusFallback } from "./bot-status";
+import { CommandPalette } from "./command-palette";
+import { MobileNav } from "./mobile-nav";
+import { NavLinks } from "./nav-links";
+import { PageTitle } from "./page-title";
+
+/** Barre du haut : menu (mobile), fil d'Ariane, recherche (Ctrl K) et état du bot. Lit la session : à rendre dans un <Suspense>. */
+export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
+  const guildId = guildIdOrNotFound((await params).guildId);
+  const guilds = (await getMyGuilds().catch(() => null)) ?? [];
+  const name = guilds.find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
+
+  return (
+    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
+      <MobileNav>
+        <NavLinks guildId={guildId} />
+      </MobileNav>
+      <Separator orientation="vertical" className="h-5 md:hidden" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap">
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbLink asChild>
+              <Link href="/servers" className="truncate">
+                {name}
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>
+              <PageTitle />
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+      <CommandPalette guildId={guildId} servers={guilds.map((guild) => ({ id: guild.id, name: guild.name ?? `Server ${guild.id}` }))} />
+      <Suspense fallback={<BotStatusFallback />}>
+        <BotStatus />
+      </Suspense>
+    </header>
+  );
+}

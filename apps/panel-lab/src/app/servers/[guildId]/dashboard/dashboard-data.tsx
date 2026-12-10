@@ -1,10 +1,10 @@
-import { Activity, Coins, MessageSquare, ShieldAlert, Users } from "lucide-react";
-import type { ComponentType } from "react";
+import { Activity, Coins, Mic, MessageSquare, ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { ActivityChart } from "@/components/dashboard/activity-chart";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -15,13 +15,17 @@ import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
 import { getRecentModeration } from "@/lib/panel-db/audit/audit";
 import { memberLabel, toAuditLines } from "@/lib/panel-db/audit/audit-lines";
+import { getActivityTrend } from "@/lib/panel-db/activity-trend/activity-trend";
+import { isTrendPeriod, percentChange, type TrendPeriod } from "@/lib/panel-db/activity-trend/activity-trend-schema";
 import { getModules } from "@/lib/panel-db/modules/modules";
 import { getOverview } from "@/lib/panel-db/overview";
 import { getPhaethonTop } from "@/lib/panel-db/phaethon/phaethon";
 
 /** Charge le tableau de bord avec la session de l'utilisateur (la base vérifie l'accès). Lit les cookies : à rendre dans un <Suspense>. */
-export async function DashboardData({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
+export async function DashboardData({ params, searchParams }: Readonly<{ params: Promise<{ guildId: string }>; searchParams: Promise<{ range?: string | string[] }> }>) {
   const guildId = guildIdOrNotFound((await params).guildId);
+  const range = Number((await searchParams).range);
+  const days: TrendPeriod = isTrendPeriod(range) ? range : 7;
   const access = await getPanelAccess(guildId);
 
   if (access.state !== "granted") {
@@ -36,8 +40,8 @@ export async function DashboardData({ params }: Readonly<{ params: Promise<{ gui
     );
   }
 
-  const loaded = await Promise.all([getOverview(guildId), getRecentModeration(guildId, 6), getPhaethonTop(guildId, 4), getModules(guildId)]).then(
-    ([overview, audit, phaethon, modules]) => ({ overview, audit, phaethon, modules }),
+  const loaded = await Promise.all([getOverview(guildId), getRecentModeration(guildId, 6), getPhaethonTop(guildId, 4), getModules(guildId), getActivityTrend(guildId, days)]).then(
+    ([overview, audit, phaethon, modules, trend]) => ({ overview, audit, phaethon, modules, trend }),
     () => null,
   );
 
@@ -52,9 +56,10 @@ export async function DashboardData({ params }: Readonly<{ params: Promise<{ gui
 
   const { overview, modules } = loaded;
   const now = new Date();
+  const messages = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.messages, 0);
+  const voice = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.voiceMinutes, 0);
   const lines = toAuditLines(loaded.audit);
-  const busiest = [...overview.hourly].sort((a, b) => b.messages - a.messages).slice(0, 5);
-  const peak = Math.max(1, ...busiest.map((slot) => slot.messages));
+  const PERIOD = { 1: "24 h", 7: "7 days", 30: "30 days" } as const;
   const MODULES = [
     { id: "antiraid", label: "Anti-Raid", on: modules.antiraid },
     { id: "phaethon", label: "Phaethon", on: modules.phaethon },
@@ -73,11 +78,13 @@ export async function DashboardData({ params }: Readonly<{ params: Promise<{ gui
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat icon={MessageSquare} title="Messages" description="Last 24 hours" value={short(overview.messages24h)} />
-        <Stat icon={Activity} title="Active members" description="Last 24 hours" value={short(overview.activeMembers24h)} />
-        <Stat icon={Users} title="Members" description="In the server" value={short(overview.members)} />
-        <Stat icon={Coins} title="Coins" description="In circulation" value={short(overview.coinsTotal)} />
+        <StatCard icon={MessageSquare} label="Messages" value={short(messages)} note={`vs previous ${PERIOD[days]}`} change={percentChange(messages, loaded.trend.previous.messages)} />
+        <StatCard icon={Mic} label="Voice minutes" value={short(voice)} note={`vs previous ${PERIOD[days]}`} change={percentChange(voice, loaded.trend.previous.voiceMinutes)} />
+        <StatCard icon={Activity} label="Active members" value={short(overview.activeMembers24h)} note={`in the last 24 h, of ${short(overview.members)} members`} />
+        <StatCard icon={Coins} label="Coins in circulation" value={short(overview.coinsTotal)} note="wallets and banks together" />
       </div>
+
+      <ActivityChart trend={loaded.trend} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -137,24 +144,6 @@ export async function DashboardData({ params }: Readonly<{ params: Promise<{ gui
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Busiest hours</CardTitle>
-            <CardDescription>Messages per UTC hour.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {busiest.map((slot) => (
-              <div key={slot.at} className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-sm">
-                  <span>{String(slot.hour).padStart(2, "0")}:00</span>
-                  <span className="text-muted-foreground">{slot.messages.toLocaleString("en-US")}</span>
-                </div>
-                <Progress value={(slot.messages / peak) * 100} />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Flagged accounts</CardTitle>
@@ -187,21 +176,6 @@ export async function DashboardData({ params }: Readonly<{ params: Promise<{ gui
   );
 }
 
-function Stat({ icon: Icon, title, description, value }: Readonly<{ icon: ComponentType<{ className?: string }>; title: string; description: string; value: string }>) {
-  return (
-    <Card className="gap-2">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="size-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function DashboardFallback() {
   return (
     <div className="flex flex-col gap-4" aria-hidden="true">
@@ -210,6 +184,7 @@ export function DashboardFallback() {
           <Skeleton key={i} className="h-28 rounded-xl" />
         ))}
       </div>
+      <Skeleton className="h-96 rounded-xl" />
       <Skeleton className="h-80 rounded-xl" />
     </div>
   );
