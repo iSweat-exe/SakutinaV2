@@ -47,6 +47,10 @@ Ce n'est pas le Next.js de votre mémoire. Lire `apps/panel/node_modules/next/di
 - Les composants de vue reçoivent leurs données **en paramètres** (voir `components/dashboard/dashboard-data.tsx` → `dashboard-body.tsx`) : le serveur charge, le client affiche.
 - Textes du panneau en **anglais** (c'est le design). Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
 
+## Panneau expérimental (`apps/panel-lab`)
+
+Essai d'une interface 100 % composants par défaut de shadcn/ui, **local uniquement** (jamais déployé, 404 en production). Il réutilise le code de données de `apps/panel` (alias de repli dans son `tsconfig.json`) : mêmes fonctions `panel_*`, mêmes règles. `bun run dev:lab` puis voir `apps/panel-lab/README.md`. Il remplacera peut-être `apps/panel` ; en attendant, ne pas y porter de logique propre.
+
 ## Vérifier un changement d'interface
 
 `bun run dev:local` démarre le panneau avec un faux Supabase qui exécute les **vraies** migrations et fonctions `panel_*` sur des données de démonstration. `http://localhost:54321/__dev/login?as=owner` (ou `admin`, `stranger`) ouvre une session directement ; Playwright (installé dans l'environnement distant) peut le piloter. Pour l'état « bot en panne » : `http://localhost:3999/api/v1/health?state=degraded`.

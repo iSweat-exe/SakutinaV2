@@ -954,4 +954,5 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `inventory` | `bun tools/inventory.ts` |
 | `doctor` | `bun tools/doctor.ts` |
 | `dev:local` | `bun tools/dev-local/main.ts` |
+| `dev:lab` | `bun tools/dev-local/main.ts --lab --no-panel` |
 | `tools:test` | `bun run --cwd tools test` |
