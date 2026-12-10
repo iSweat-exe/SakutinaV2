@@ -48,8 +48,8 @@ test("les entrées du dépôt sont recopiées en base, une seule fois chacune, e
   await actAs(client, ADMIN);
   const page = await call("panel_changelog", "g");
 
-  expect(page).toMatchObject({ enabled: false, channel_id: null, page: 1, pages: 1, total: CHANGELOG.length });
-  expect(page.items.map((item: Json) => item.version)).toEqual(CHANGELOG.map((item) => item.version));
+  expect(page).toMatchObject({ enabled: false, channel_id: null, page: 1, pages: Math.ceil(CHANGELOG.length / 5), total: CHANGELOG.length });
+  expect(page.items.map((item: Json) => item.version)).toEqual(CHANGELOG.slice(0, 5).map((item) => item.version));
   expect(page.items[0]).toMatchObject({ title: CHANGELOG[0]!.title, posted_at: null });
 
   await store.syncEntries(CHANGELOG.slice(0, 2));

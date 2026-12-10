@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { MemoryEventPostStore } from "@/database/in-memory/memory-event-post-store.ts";
 import { createEventRunner, handleEventMessage, handleEventReaction } from "@/discord/community/random-events.ts";
 import { eventComponents } from "@/discord/components/events.ts";
 import { parseId } from "@/discord/components/custom-id.ts";
@@ -24,6 +25,9 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const sent: Sent[] = [];
   const edits: { id: string; payload: Sent }[] = [];
   const deletes: string[] = [];
+  /** Nombre de suppressions que Discord refuse encore, puis tout repasse. */
+  const failures = { left: 0 };
+  const scheduled: Array<() => void> = [];
   const reacted: string[] = [];
   const channel = {
     id: CHANNEL,
@@ -34,7 +38,15 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
 
       return { id: `message-${sent.length}`, react: async (emoji: string) => void reacted.push(emoji) };
     },
-    messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }), delete: async (id: string) => void deletes.push(id) },
+    messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }), delete: async (id: string) => {
+        if (failures.left > 0) {
+          failures.left -= 1;
+          throw new Error("discord indisponible");
+        }
+
+        deletes.push(id);
+      },
+    },
   };
   const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([[CHANNEL, channel]]) } }]]) } };
   const settings: RandomEventSettings = { ...DEFAULT_EVENT_SETTINGS, enabled: true, channelId: CHANNEL, kinds, ...overrides };
@@ -42,16 +54,19 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
 
   let now = 0;
   // Le tableau et le bot partagent l'horloge du test.
-  const board = new EventBoard(() => 0.5, () => now);
+  const posts = new MemoryEventPostStore();
+  const board = new EventBoard(() => 0.5, () => now, posts);
   const context = { ...setup.context, eventBoard: board } as HandlerContext;
   const run = createEventRunner({
     client: client as never,
     communityService: setup.communityService,
     guildService: setup.context.guildService,
     board,
+    posts,
     guildIds: () => [GUILD],
     random: () => 0,
     now: () => now,
+    schedule: (action) => void scheduled.push(action),
   });
 
   /** Fait passer le temps jusqu'à `minutes` et laisse le bot faire son passage. */
@@ -72,7 +87,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const wallet = async (id: string) => (await setup.economyService.getAccount(GUILD, id)).wallet;
   const say = (content: string, authorId?: string, channelId?: string) => handleEventMessage(context, message(content, authorId, channelId));
 
-  return { ...setup, context, eventBoard: board, sent, edits, deletes, reacted, client, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
+  return { ...setup, context, eventBoard: board, posts, failures, scheduled, sent, edits, deletes, reacted, client, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
 }
 
 /** Lance l'événement : un premier passage amorce le délai, un second (après 46 min) publie. */
@@ -376,5 +391,70 @@ test("un mini-jeu que personne ne gagne est aussi supprimé", async () => {
   const expiresAt = w.eventBoard.current(GUILD)!.expiresAt;
 
   await w.at(expiresAt / MINUTE + 0.5);
+  expect(w.deletes).toEqual(["message-1"]);
+});
+
+test("un redémarrage a perdu l'événement en cours : son message, resté sans effet, est supprimé au premier passage", async () => {
+  const w = world(["math"]);
+
+  await launch(w);
+  await Promise.resolve();
+
+  expect([...w.posts.posts.values()].map((post) => post.messageId)).toEqual(["message-1"]);
+
+  // Nouveau processus : le tableau est vide, mais la ligne de la base reste.
+  const restarted = world(["math"]);
+  restarted.posts.posts.set(GUILD, { guildId: GUILD, channelId: CHANNEL, messageId: "message-1" });
+
+  await restarted.at(0);
+
+  expect(restarted.deletes).toEqual(["message-1"]);
+  expect(restarted.posts.posts.size).toBe(0);
+});
+
+test("un événement gagné n'est pas nettoyé au redémarrage : sa ligne a été oubliée dès la victoire", async () => {
+  const w = world(["math"]);
+
+  await launch(w);
+  await w.say(String(w.eventBoard.current(GUILD)!.answer));
+  await Promise.resolve();
+
+  expect(w.posts.posts.size).toBe(0);
+});
+
+test("à l'échéance le message disparaît tout de suite, sans attendre le passage suivant", async () => {
+  const w = world(["math"]);
+
+  await launch(w);
+
+  expect(w.scheduled).toHaveLength(1);
+
+  w.setNow(46 + 3 + 0.1);
+  w.scheduled[0]!();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(w.deletes).toEqual(["message-1"]);
+  expect(w.eventBoard.current(GUILD)).toBeNull();
+});
+
+test("une suppression que Discord refuse est réessayée au passage suivant, jusqu'à ce qu'elle passe", async () => {
+  const w = world(["math"]);
+
+  await launch(w);
+  w.failures.left = 2;
+  await w.at(46 + 4);
+
+  expect(w.deletes).toEqual([]);
+
+  await w.at(47 + 4);
+
+  expect(w.deletes).toEqual([]);
+
+  await w.at(48 + 4);
+
+  expect(w.deletes).toEqual(["message-1"]);
+
+  await w.at(49 + 4);
+
   expect(w.deletes).toEqual(["message-1"]);
 });

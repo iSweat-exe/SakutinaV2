@@ -9,6 +9,7 @@ import { createPanel, type Panel } from "@/discord/ui/panels.ts";
 import { editPosted, post, replyTo } from "@/discord/ui/replies.ts";
 import { parseAnswer, matchesAnswer, HANGMAN_MAX_MISTAKES } from "@/domain/community/challenges.ts";
 import { buildEvent, type ActiveEvent, type EventBoard } from "@/domain/community/event-board.ts";
+import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
 import { rewardsOf } from "@/domain/community/random-events.ts";
 import { levelOf } from "@/domain/community/xp.ts";
@@ -131,15 +132,57 @@ export async function settleWinner(payer: Payer, event: ActiveEvent, winnerId: s
   return closedPanel(text.wonTitle, level ? `${description}\n${text.levelUp(level)}` : description, "success");
 }
 
-/** Supprime le message d'un événement que personne n'a remporté : un salon ne garde pas la trace des défis ratés. Sans effet si le message n'existe plus. */
-async function deleteEvent(client: Client, event: ActiveEvent): Promise<void> {
-  const channel = client.guilds.cache.get(event.guildId)?.channels.cache.get(event.channelId);
+type MessageRef = Readonly<{ guildId: string; channelId: string; messageId: string }>;
 
-  if (!event.messageId || !channel?.isTextBased()) {
+/** Suppressions qui ont échoué (limite de débit, erreur Discord passagère) : réessayées à chaque passage, 5 fois au plus. */
+const failedDeletes: Array<MessageRef & { attempts: number }> = [];
+const MAX_DELETE_ATTEMPTS = 5;
+const UNKNOWN_MESSAGE = 10008;
+
+/** Supprime le message ; `true` s'il a disparu (supprimé, ou déjà absent, ou salon disparu), `false` s'il faut réessayer. */
+async function tryDelete(client: Client, ref: MessageRef): Promise<boolean> {
+  try {
+    // Le cache du serveur ne contient pas les fils : on interroge Discord à défaut.
+    const channel = client.guilds.cache.get(ref.guildId)?.channels.cache.get(ref.channelId) ?? (await client.channels?.fetch(ref.channelId).catch(() => null));
+
+    if (!channel?.isTextBased()) {
+      return true;
+    }
+
+    await channel.messages.delete(ref.messageId);
+
+    return true;
+  } catch (error) {
+    if ((error as { code?: number }).code === UNKNOWN_MESSAGE) {
+      return true;
+    }
+
+    logger.warn("Could not delete the event message", { guildId: ref.guildId, error: error instanceof Error ? error.message : String(error) });
+
+    return false;
+  }
+}
+
+/** Supprime le message d'un événement que personne n'a remporté : un salon ne garde pas la trace des défis ratés. Un échec est réessayé aux passages suivants. */
+async function deleteEvent(client: Client, event: ActiveEvent): Promise<void> {
+  if (!event.messageId) {
     return;
   }
 
-  await channel.messages.delete(event.messageId).catch((error: unknown) => logger.warn("Could not delete the expired event message", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
+  const ref = { guildId: event.guildId, channelId: event.channelId, messageId: event.messageId };
+
+  if (!(await tryDelete(client, ref))) {
+    failedDeletes.push({ ...ref, attempts: 1 });
+  }
+}
+
+/** Réessaie les suppressions ratées ; abandonne un message après 5 essais. */
+async function retryFailedDeletes(client: Client): Promise<void> {
+  for (const pending of failedDeletes.splice(0)) {
+    if (!(await tryDelete(client, pending)) && pending.attempts < MAX_DELETE_ATTEMPTS) {
+      failedDeletes.push({ ...pending, attempts: pending.attempts + 1 });
+    }
+  }
 }
 
 /** Remplace le message de l'événement (le bouton disparaît, le mot se complète…). Sans effet si le message n'existe plus. */
@@ -153,25 +196,67 @@ async function editEvent(client: Client, event: ActiveEvent, panel: Panel): Prom
   await editPosted(channel, event.messageId, panel).catch((error: unknown) => logger.warn("Could not edit the event message", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
 }
 
+/**
+ * Au démarrage : les événements en cours vivaient en mémoire, le redémarrage les a perdus et leurs messages ne répondent
+ * plus à personne. Ils sont supprimés (un défi n'a pas de suite à donner), puis oubliés.
+ */
+async function deleteOrphans(client: Client, posts: EventPostStore): Promise<void> {
+  try {
+    for (const post of await posts.all()) {
+      const channel = client.guilds.cache.get(post.guildId)?.channels.cache.get(post.channelId);
+
+      if (channel?.isTextBased()) {
+        await channel.messages.delete(post.messageId).catch((error: unknown) => logger.warn("Could not delete an orphaned event message", { guildId: post.guildId, error: error instanceof Error ? error.message : String(error) }));
+      }
+
+      await posts.remove(post.guildId);
+    }
+  } catch (error) {
+    logger.error("Orphaned event cleanup failed", { error: error instanceof Error ? error.message : String(error) });
+  }
+}
+
 type RunnerDependencies = Readonly<{
   client: Client;
   communityService: CommunityService;
   guildService: GuildService;
   board: EventBoard;
+  /** Messages d'événements ouverts avant un redémarrage : nettoyés au premier passage. */
+  posts?: EventPostStore;
   guildIds: () => readonly string[];
   random?: () => number;
   now?: () => number;
+  /** Planifie une action dans `ms` millisecondes (les tests la remplacent). */
+  schedule?: (action: () => void, ms: number) => void;
 }>;
+
+/** Marge après l'échéance : `current()` ne rend plus l'événement dès `expiresAt`. */
+const EXPIRY_GRACE_MS = 500;
+
+const defaultSchedule = (action: () => void, ms: number): void => void setTimeout(action, ms).unref();
 
 /**
  * Passage périodique (toutes les 30 secondes) : supprime les messages des événements dont le délai est passé (personne n'a gagné), puis lance un événement
  * sur chaque serveur qui en doit un. Un serveur dont les événements sont coupés n'est jamais touché.
  */
-export function createEventRunner({ client, communityService, guildService, board, guildIds, random = Math.random, now = Date.now }: RunnerDependencies): () => Promise<void> {
-  return async () => {
+export function createEventRunner({ client, communityService, guildService, board, posts, guildIds, random = Math.random, now = Date.now, schedule = defaultSchedule }: RunnerDependencies): () => Promise<void> {
+  let cleaned = posts === undefined;
+
+  /** Clôt les événements dont le délai est passé et supprime leurs messages. Sûr à appeler à tout moment : `expire` retire chaque événement une seule fois. */
+  const sweep = async (): Promise<void> => {
     for (const event of board.expire(now())) {
       await deleteEvent(client, event);
     }
+  };
+
+  return async () => {
+    if (!cleaned) {
+      cleaned = true;
+      await deleteOrphans(client, posts!);
+    }
+
+    await retryFailedDeletes(client);
+    await sweep();
 
     for (const guildId of guildIds()) {
       try {
@@ -200,6 +285,8 @@ export function createEventRunner({ client, communityService, guildService, boar
         }
 
         board.open({ ...event, messageId: message.id }, events);
+        // Le message disparaît à l'échéance, pas au passage suivant : jusque-là une bonne réponse tardive était ignorée alors que le défi restait affiché.
+        schedule(() => void sweep().catch((error: unknown) => logger.warn("Event expiry failed", { guildId, error: error instanceof Error ? error.message : String(error) })), Math.max(0, event.expiresAt - now()) + EXPIRY_GRACE_MS);
       } catch (error) {
         board.postpone(guildId, now(), { intervalMinutes: 60 });
         logger.error("Random event failed", { guildId, error: error instanceof Error ? error.message : String(error) });

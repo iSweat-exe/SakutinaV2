@@ -145,7 +145,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (41)
+## Migrations (42)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -192,8 +192,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0039_quests.sql` | Quêtes (lot 3 de la progression). |
 | `0040_jobs.sql` | Métiers (lot 4 de la progression). |
 | `0041_changelog.sql` | Journal des nouveautés (lot 5 de la progression). |
+| `0042_event_post.sql` | Le message de l'événement aléatoire en cours sur un serveur (au plus un). L'événement lui-même vit en mémoire : si le |
 
-## Tables (74)
+## Tables (75)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -386,6 +387,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - dividends : bigint
 - casino_tax : bigint
 - carried_loss : bigint
+- created_at : timestamp with time zone
+
+### `event_post`
+
+- **guild_id** : text
+- channel_id : text
+- message_id : text
 - created_at : timestamp with time zone
 
 ### `guild_channel`

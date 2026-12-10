@@ -90,7 +90,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
     // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).
     refreshQuote: async () => void (await quoteService.refresh()),
-    runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, guildIds: () => [...client.guilds.cache.keys()] }),
+    runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, posts: storage.eventPostStore, guildIds: () => [...client.guilds.cache.keys()] }),
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).

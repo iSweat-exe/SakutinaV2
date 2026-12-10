@@ -43,3 +43,4 @@ export {
 } from "./community.ts";
 export { achievementUnlock, catalogEntry, communityContribution, communityQuest, memberJob, memberJobChoice, memberQuest, memberStat, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "./progress.ts";
 export { changelogEntry, changelogPosted, changelogSettings } from "./changelog.ts";
+export { eventPost } from "./event-post.ts";
