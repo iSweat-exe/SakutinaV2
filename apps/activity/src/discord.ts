@@ -3,8 +3,8 @@ import { DiscordSDK } from "@discord/embedded-app-sdk";
 export type Session = Readonly<{ token: string; userId: string; username: string; guildId: string; channelId: string }>;
 
 /**
- * Ouvre la session : le SDK identifie le joueur auprès de Discord, puis le serveur échange le code contre un jeton de
- * table. Aucun secret ici : le secret du client reste sur le serveur.
+ * The SDK signs the player in with Discord, then the server swaps the code for a table token. No secret here: the
+ * client secret stays on the server.
  */
 export async function connect(clientId: string): Promise<Session> {
   const sdk = new DiscordSDK(clientId);

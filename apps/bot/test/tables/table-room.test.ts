@@ -5,7 +5,7 @@ import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { TableRegistry, TableRoom, type RoomOptions, type TableBank } from "@/tables/table-room.ts";
 import type { ServerMessage, TableView } from "@sakutina/activity-protocol";
 
-/** Une banque en mémoire : garde les portefeuilles et le détail de chaque écriture, pour vérifier l'argent. */
+/** In-memory bank: keeps wallets and every write, honouring idempotency keys like the real ledger. */
 function fakeBank(wallets: Record<string, number>) {
   const calls: string[] = [];
   const keys = new Set<string>();
@@ -51,7 +51,7 @@ function fakeBank(wallets: Record<string, number>) {
 }
 
 const c = (rank: Card["rank"]): Card => ({ rank, suit: "♠" });
-/** Donne truquée : joueurs a, b (une carte chacun, puis une seconde), croupier (deux cartes), puis des 2. */
+/** Stacked deck: players a then b (two passes), the dealer's two cards, then filler 2s. */
 const stacked = (...ranks: Card["rank"][]): Card[] => [...ranks.map(c), ...Array.from({ length: 30 }, () => c("2"))];
 
 const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })() };
@@ -68,7 +68,16 @@ function player(room: TableRoom, id: string) {
   };
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Polls instead of sleeping a fixed time, so a slow CI machine cannot make a timer test flaky. */
+async function until(condition: () => boolean, timeoutMs = 3_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("Timed out waiting for the condition");
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
 describe("une table partagée", () => {
   test("deux joueurs misent : la manche démarre, l'argent est prélevé et chacun ne voit que ce qu'il doit", async () => {
     const { bank, wallets } = fakeBank({ a: 1000, b: 1000 });
@@ -140,19 +149,15 @@ describe("une table partagée", () => {
 
   test("sans action, le joueur « reste » d'office puis la manche suivante recommence", async () => {
     const { bank } = fakeBank({ a: 1000 });
-    const room = new TableRoom("g", "ch", bank, { ...options, deck: () => stacked("10", "9", "K", "6") });
+    const room = new TableRoom("g", "ch", bank, { ...options, resultMs: 300, deck: () => stacked("10", "9", "K", "6") });
     const a = player(room, "a");
     await a.connected;
     await room.handle("a", { type: "sit" });
     await room.handle("a", { type: "bet", amount: 100 });
 
-    await wait(options.turnMs + 120);
+    await until(() => room.state.phase === "finished");
+    await until(() => room.state.phase === "betting");
 
-    expect(["finished", "betting"]).toContain(room.state.phase);
-
-    await wait(options.resultMs + 80);
-
-    expect(room.state.phase).toBe("betting");
     expect(room.state.seats[0]!.bet).toBe(0);
   });
 
@@ -166,9 +171,9 @@ describe("une table partagée", () => {
     await room.handle("b", { type: "sit" });
     await room.handle("a", { type: "bet", amount: 100 });
 
-    await wait(options.betWindowMs + 60);
+    await until(() => room.state.phase === "playing");
 
-    expect(room.state.phase).toBe("playing");
+
     expect(room.state.seats[1]!.hand).toHaveLength(0);
     await room.abort();
   });

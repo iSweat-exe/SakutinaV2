@@ -1,4 +1,3 @@
-import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { shuffledDeck, type Card, type Outcome } from "@/domain/casino/blackjack.ts";
 import type { Random } from "@/domain/casino/casino-rules.ts";
 import {
@@ -18,11 +17,12 @@ import {
   startRoundWithDeck,
   type Table,
 } from "@/domain/casino/blackjack-table.ts";
+import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { logger } from "@/shared/logger.ts";
 import type { ClientMessage, ErrorCode, ServerMessage } from "@sakutina/activity-protocol";
 import { tableViewFor } from "./table-view.ts";
 
-/** L'argent d'une table : implémenté par le casino du bot, remplacé par un faux dans les tests. */
+/** The coins side of a table: backed by the bot's casino in production, by an in-memory fake in tests. */
 export interface TableBank {
   limits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>>;
   wallet(guildId: string, memberId: string): Promise<number>;
@@ -35,34 +35,42 @@ export interface TableBank {
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
 
 export type RoomOptions = Readonly<{
-  /** Après la première mise, les autres ont ce délai pour miser avant que la donne parte sans eux. */
+  /** After the first bet, the others have this long before the deal starts without them. */
   betWindowMs: number;
-  /** Un joueur sans action pendant ce délai « reste » d'office. */
+  /** A player who does nothing for this long stands automatically. */
   turnMs: number;
-  /** Les résultats restent affichés ce temps avant la manche suivante. */
+  /** How long results stay on screen before the next round. */
   resultMs: number;
-  /** Le jeu d'une manche. En production toujours un jeu mélangé ; les tests le truquent. */
+  /** One round's deck. Always shuffled in production; tests stack it. */
   deck: () => readonly Card[];
   newId: () => string;
 }>;
 
-export const defaultRoomOptions = (random: Random): RoomOptions => ({ betWindowMs: 20_000, turnMs: 30_000, resultMs: 8_000, deck: () => shuffledDeck(random), newId: () => crypto.randomUUID() });
+export const defaultRoomOptions = (random: Random): RoomOptions => ({
+  betWindowMs: 20_000,
+  turnMs: 30_000,
+  resultMs: 8_000,
+  deck: () => shuffledDeck(random),
+  newId: () => crypto.randomUUID(),
+});
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
   if (error instanceof TableError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
-  logger.error("Table action failed", { error: error instanceof Error ? error.message : String(error) });
+  logger.error("Table action failed", { error: messageOf(error) });
 
   return "internal";
 }
 
 /**
- * Une table de blackjack, celle d'un salon vocal. Toutes les actions passent par une file : une seule à la fois, pour
- * que deux clics simultanés ne se croisent jamais pendant un prélèvement. Le serveur est seul juge ; les clients
- * n'envoient que des intentions et ne reçoivent que `tableViewFor` (ni le jeu restant, ni la carte cachée).
+ * The table of one voice channel. Every action goes through a queue, one at a time, so two simultaneous clicks can
+ * never interleave around a debit. The server is the only judge: clients send intents and only ever receive
+ * `tableViewFor` (never the remaining deck or the dealer's hole card).
  */
 export class TableRoom {
   private table: Table = emptyTable();
@@ -92,7 +100,7 @@ export class TableRoom {
     return this.clients.size === 0 && this.table.seats.length === 0;
   }
 
-  /** Une action à la fois ; une erreur d'une action n'empêche jamais la suivante. */
+  /** A failing task must not block the ones queued behind it. */
   private run(task: () => Promise<void>): Promise<void> {
     const next = this.queue.then(task);
     this.queue = next.catch(() => undefined);
@@ -112,10 +120,12 @@ export class TableRoom {
     });
   }
 
-  /** Le joueur a coupé sa connexion : sa place est libérée à la prochaine manche, et sa main est jouée d'office. */
+  /**
+   * `client` identifies the closing connection: after a reconnect the old socket closes late and must not evict the
+   * new one.
+   */
   disconnect(memberId: string, client?: Client): Promise<void> {
     return this.run(async () => {
-      // Une reconnexion a déjà remplacé ce client : la fermeture de l'ancienne connexion ne doit pas l'éjecter.
       if (client && this.clients.get(memberId) !== client) return;
 
       this.clients.delete(memberId);
@@ -142,7 +152,7 @@ export class TableRoom {
     });
   }
 
-  /** Arrêt du bot : les mises engagées d'une manche inachevée sont rendues, rien n'est perdu. */
+  /** Bot shutdown: stakes of an unfinished round go back to their owners. Idempotent through the refund keys. */
   abort(): Promise<void> {
     return this.run(async () => {
       this.clearTimer();
@@ -172,6 +182,7 @@ export class TableRoom {
 
         if (seat && seat.status !== "betting") throw new TableError("wrong_phase");
 
+        // Validate against the table first so a refused bet is never debited.
         const next = placeBet(this.table, memberId, message.amount);
 
         await this.bank.stake(this.guildId, memberId, message.amount, this.key(memberId, "bet"));
@@ -210,11 +221,12 @@ export class TableRoom {
     this.broadcast();
   }
 
+  /** Idempotency key of one ledger write: a retried action can never debit or pay twice. */
   private key(memberId: string, kind: "bet" | "double" | "out" | "refund"): string {
     return `bjt:${this.roundId}:${memberId}:${kind}`;
   }
 
-  /** Quitte la table ; une mise déjà engagée mais pas encore jouée est rendue. */
+  /** A stake already placed but not yet played is refunded when the player leaves. */
   private async release(memberId: string): Promise<void> {
     const seat = this.table.seats.find((current) => current.memberId === memberId);
 
@@ -230,7 +242,7 @@ export class TableRoom {
 
   private async refund(memberId: string, bet: number): Promise<void> {
     await this.bank.refund(this.guildId, memberId, bet, this.key(memberId, "refund")).catch((error: unknown) => {
-      logger.error("Table refund failed", { guildId: this.guildId, memberId, error: error instanceof Error ? error.message : String(error) });
+      logger.error("Table refund failed", { guildId: this.guildId, memberId, error: messageOf(error) });
     });
   }
 
@@ -250,7 +262,7 @@ export class TableRoom {
     } else if (this.table.phase === "playing") {
       const member = this.currentMember();
 
-      // Un joueur déconnecté ne fait pas attendre les autres : sa main s'arrête aussitôt.
+      // A disconnected player must not make the others wait.
       if (member !== null && !this.clients.has(member)) {
         this.table = stand(this.table, member);
         await this.afterAction();
@@ -260,14 +272,14 @@ export class TableRoom {
     }
   }
 
-  /** Le croupier joue, chaque joueur est réglé par le casino, puis les résultats restent affichés un moment. */
   private async finish(): Promise<void> {
     this.clearTimer();
     this.table = playDealer(this.table);
 
+    // A failed payout is logged, not thrown: one player's error must not stop the others from being paid.
     for (const result of settle(this.table)) {
       await this.bank.pay(this.guildId, result.memberId, result.outcome, result.payout, this.key(result.memberId, "out")).catch((error: unknown) => {
-        logger.error("Table payout failed", { guildId: this.guildId, memberId: result.memberId, error: error instanceof Error ? error.message : String(error) });
+        logger.error("Table payout failed", { guildId: this.guildId, memberId: result.memberId, error: messageOf(error) });
       });
     }
 
@@ -276,6 +288,8 @@ export class TableRoom {
   }
 
   private async startNextRound(): Promise<void> {
+    const connected = this.table.seats.filter((seat) => this.clients.has(seat.memberId));
+
     for (const seat of this.table.seats) {
       if (!this.clients.has(seat.memberId)) {
         this.names.delete(seat.memberId);
@@ -283,7 +297,7 @@ export class TableRoom {
       }
     }
 
-    this.table = nextRound({ ...this.table, seats: this.table.seats.filter((seat) => this.clients.has(seat.memberId)) });
+    this.table = nextRound({ ...this.table, seats: connected });
     this.roundId = this.options.newId();
     this.broadcast();
     this.closeIfEmpty();
@@ -318,7 +332,7 @@ export class TableRoom {
     this.clearTimer();
     this.timer = setTimeout(() => {
       this.timer = undefined;
-      void this.run(task).catch((error: unknown) => errorCodeOf(error));
+      this.run(task).catch((error: unknown) => logger.error("Table timer failed", { guildId: this.guildId, error: messageOf(error) }));
     }, delayMs);
     this.timer.unref?.();
   }
@@ -368,7 +382,6 @@ export class TableRegistry {
     return this.rooms.size;
   }
 
-  /** Arrêt du bot : toutes les tables rendent leurs mises engagées. */
   async abortAll(): Promise<void> {
     await Promise.all([...this.rooms.values()].map((room) => room.abort()));
     this.rooms.clear();

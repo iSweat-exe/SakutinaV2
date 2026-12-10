@@ -140,7 +140,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     guildSync.stop();
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
-    // Les mises engagées aux tables partagées sont rendues de la même façon.
+    // Stakes on shared tables are given back the same way.
     await tables?.registry.abortAll().catch(() => undefined);
     const closedAt = new Date();
     voiceSessionTracker.closeAll(closedAt);

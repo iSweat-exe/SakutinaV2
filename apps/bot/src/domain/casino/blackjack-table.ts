@@ -1,5 +1,4 @@
 import {
-  canDouble,
   dealerPlay,
   isBlackjack,
   isBust,
@@ -10,18 +9,17 @@ import {
   type Card,
   type Hand,
   type Outcome,
-  type Round,
 } from "./blackjack.ts";
 import type { Random } from "./casino-rules.ts";
 
-/** Places à une table : alignée sur le nombre maximal de participants réglé dans le portail Discord. */
+/** Matches the participant limit configured for the Activity in the Discord developer portal. */
 export const TABLE_SEATS = 5;
 
 export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "blackjack";
 
 export type Seat = Readonly<{
   memberId: string;
-  /** Mise engagée ; doublée après un « double ». 0 tant que le joueur n'a pas misé. */
+  /** Stake in play, doubled after a double down. 0 until the player has bet. */
   bet: number;
   hand: Hand;
   doubled: boolean;
@@ -31,15 +29,15 @@ export type Seat = Readonly<{
 export type TablePhase = "betting" | "playing" | "finished";
 
 /**
- * Une table de blackjack partagée : chaque joueur joue sa propre main contre le même croupier, à tour de rôle. Pur :
- * aucune horloge, aucune base ; l'argent est prélevé et versé par l'appelant avec les montants que ce module donne.
+ * A shared blackjack table: every player plays their own hand against the same dealer, in seat order. Pure on
+ * purpose (no clock, no database): the caller moves the coins using the amounts this module reports.
  */
 export type Table = Readonly<{
   phase: TablePhase;
   seats: readonly Seat[];
   dealer: Hand;
   deck: readonly Card[];
-  /** Index du siège dont c'est le tour ; `null` hors de la phase de jeu. */
+  /** Index of the seat whose turn it is; `null` outside the playing phase. */
   turn: number | null;
 }>;
 
@@ -68,7 +66,7 @@ function assertPhase(table: Table, phase: TablePhase): void {
   }
 }
 
-/** Un joueur s'assoit ; seulement entre deux manches, pour ne pas changer la donne en cours. */
+/** Sitting is only allowed between rounds so the deal in progress never changes. */
 export function sit(table: Table, memberId: string): Table {
   assertPhase(table, "betting");
 
@@ -83,7 +81,7 @@ export function sit(table: Table, memberId: string): Table {
   return { ...table, seats: [...table.seats, { memberId, bet: 0, hand: [], doubled: false, status: "betting" }] };
 }
 
-/** Un joueur se lève entre deux manches ; en cours de manche, c'est à l'appelant de jouer sa main d'office. */
+/** Leaving is only allowed between rounds; during a round the caller plays the hand out instead. */
 export function leave(table: Table, memberId: string): Table {
   assertPhase(table, "betting");
 
@@ -94,7 +92,7 @@ export function leave(table: Table, memberId: string): Table {
   return { ...table, seats: table.seats.filter((seat) => seat.memberId !== memberId) };
 }
 
-/** Le joueur engage sa mise ; l'appelant a validé les limites et prélevé les pièces avant d'appeler. */
+/** Limits and the actual debit are the caller's job: this only records a bet that has already been accepted. */
 export function placeBet(table: Table, memberId: string, bet: number): Table {
   assertPhase(table, "betting");
   const index = seatIndex(table, memberId);
@@ -110,23 +108,20 @@ export function placeBet(table: Table, memberId: string, bet: number): Table {
   return replaceSeat(table, index, { ...table.seats[index]!, bet, status: "ready" });
 }
 
-/** Tous les joueurs assis ont-ils misé ? La manche peut alors démarrer sans attendre. */
 export const everyoneReady = (table: Table): boolean => table.seats.length > 0 && table.seats.every((seat) => seat.status === "ready");
 
-/** Premier siège à partir de `from` qui peut encore agir ; `null` quand le tour passe au croupier. */
 function nextToAct(seats: readonly Seat[], from: number): number | null {
   const index = seats.findIndex((seat, i) => i >= from && seat.status === "playing");
 
   return index < 0 ? null : index;
 }
 
-/** Distribue avec un jeu mélangé au hasard. */
 export const startRound = (table: Table, random: Random): Table => startRoundWithDeck(table, shuffledDeck(random));
 
 /**
- * Distribue : deux cartes à chaque joueur ayant misé, puis deux au croupier. Les sièges sans mise regardent. Un
- * blackjack naturel du joueur ou du croupier décide la main dès la donne, comme au solo. Le jeu est un paramètre
- * pour que les tests puissent le truquer ; en production, il vient toujours de `shuffledDeck`.
+ * Deals two cards to every seat that bet, then two to the dealer; seats without a bet watch. As in the solo game, a
+ * natural blackjack (player or dealer) settles the hand at the deal. The deck is a parameter only so tests can stack
+ * it: production always passes a shuffled one.
  */
 export function startRoundWithDeck(table: Table, deck: readonly Card[]): Table {
   assertPhase(table, "betting");
@@ -181,7 +176,6 @@ function assertTurn(table: Table, memberId: string): number {
   return index;
 }
 
-/** Passe la main au joueur suivant, ou clôt la manche quand plus personne ne peut agir. */
 function advance(table: Table, from: number): Table {
   const turn = nextToAct(table.seats, from + 1);
 
@@ -192,7 +186,7 @@ function drawFrom(table: Table): readonly [Card, readonly Card[]] {
   const [card, ...deck] = table.deck;
 
   if (!card) {
-    throw new Error("Le jeu est vide");
+    throw new Error("Deck is empty");
   }
 
   return [card, deck];
@@ -215,14 +209,15 @@ export function stand(table: Table, memberId: string): Table {
   return advance(replaceSeat(table, index, { ...table.seats[index]!, status: "stood" }), index);
 }
 
-/** « Doubler » : permis avec les deux premières cartes, pendant son tour ; l'appelant prélève une seconde mise. */
+/** A double down is only offered on the first two cards, during the player's own turn. */
 export function canDoubleSeat(table: Table, memberId: string): boolean {
   const index = seatIndex(table, memberId);
   const seat = table.seats[index];
 
-  return table.phase === "playing" && table.turn === index && seat?.status === "playing" && canDouble({ player: seat.hand, doubled: seat.doubled } as Round);
+  return table.phase === "playing" && table.turn === index && seat?.status === "playing" && seat.hand.length === 2 && !seat.doubled;
 }
 
+/** The caller debits the second stake before calling this. */
 export function doubleDown(table: Table, memberId: string): Table {
   const index = assertTurn(table, memberId);
 
@@ -238,10 +233,7 @@ export function doubleDown(table: Table, memberId: string): Table {
   return advance(next, index);
 }
 
-/**
- * Le croupier joue seulement s'il reste une main à battre : ni toutes dépassées, ni toutes en blackjack, et il n'a
- * pas lui-même de blackjack. À appeler quand la phase est « finished », avant le règlement.
- */
+/** The dealer only plays if at least one hand is left to beat and they have no blackjack of their own. */
 export function playDealer(table: Table): Table {
   assertPhase(table, "finished");
 
@@ -254,7 +246,7 @@ export function playDealer(table: Table): Table {
   return { ...table, dealer: played.dealer, deck: played.deck };
 }
 
-/** Issue de chaque joueur ayant misé et ce qui lui est versé (mise comprise) : mêmes barèmes qu'au solo. */
+/** Same payouts as the solo game, per seat that bet; `payout` includes the stake. */
 export function settle(table: Table): readonly SeatResult[] {
   assertPhase(table, "finished");
 
@@ -268,7 +260,6 @@ export function settle(table: Table): readonly SeatResult[] {
     });
 }
 
-/** Nouvelle manche : mêmes joueurs, mains et mises effacées. */
 export function nextRound(table: Table): Table {
   assertPhase(table, "finished");
 

@@ -26,6 +26,16 @@ const options = { betWindowMs: 5_000, turnMs: 5_000, resultMs: 5_000, deck: () =
 const request = (path: string, init: RequestInit & { host?: string } = {}) =>
   new Request(`http://localhost${path}`, { ...init, headers: { host: init.host ?? "activity.example.pro", ...(init.headers as Record<string, string> | undefined) } });
 const post = (body: unknown) => request("/api/activity/token", { method: "POST", body: JSON.stringify(body) });
+async function until(condition: () => boolean, timeoutMs = 3_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("Timed out waiting for the condition");
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 const server = { upgrade: () => false } as unknown as Bun.Server<SocketData>;
 
 let dist: string;
@@ -37,7 +47,7 @@ beforeAll(() => {
   writeFileSync(join(dist, "assets", "app.js"), "console.log(1)");
 });
 
-/** Un faux Discord : la réponse de chaque point d'accès, et les appels reçus. */
+/** A fake Discord: canned answers per endpoint, and the calls it received. */
 function discord(overrides: { exchange?: Response; member?: Response } = {}) {
   const calls: { url: string; body: string; auth: string }[] = [];
   const fetchLike = (async (url: string | URL | Request, init?: RequestInit) => {
@@ -92,7 +102,7 @@ describe("échange du code Discord", () => {
     expect(JSON.stringify(body)).not.toContain(SECRET);
     expect(body).toMatchObject({ userId: USER, username: "Ana" });
     expect(verifyToken(body.token, SECRET, 1_000)).toMatchObject({ userId: USER, guildId: GUILD, channelId: CHANNEL, name: "Ana" });
-    // Le secret part vers Discord, jamais ailleurs ; le jeton du joueur sert à vérifier son appartenance au serveur.
+    // The secret goes to Discord only; the player's own token is what proves guild membership.
     expect(fake.calls[0]!.body).toContain("client_secret=client-secret");
     expect(fake.calls[1]).toMatchObject({ url: expect.stringContaining(`/guilds/${GUILD}/member`), auth: "Bearer user-access" });
   });
@@ -177,13 +187,13 @@ describe("WebSocket", () => {
       const messages: ServerMessage[] = [];
       socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)) as ServerMessage);
       await new Promise((resolve) => (socket.onopen = resolve));
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await until(() => messages.length > 0);
 
       expect(messages.at(-1)).toMatchObject({ type: "table", table: { phase: "betting", you: USER, balance: 1_000 } });
 
       socket.send('{"type":"sit"}');
       socket.send("n'importe quoi");
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await until(() => (messages.at(-1) as { table?: { seats: unknown[] } }).table?.seats.length === 1);
       const last = messages.at(-1) as Extract<ServerMessage, { type: "table" }>;
 
       expect(last.table.seats).toMatchObject([{ memberId: USER, name: "Ana", status: "betting" }]);

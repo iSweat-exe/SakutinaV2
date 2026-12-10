@@ -1,7 +1,7 @@
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { TableBank } from "./table-room.ts";
 
-/** Branche les tables sur le casino du bot : mêmes limites, même grand livre que `/casino blackjack`. */
+/** Same limits and same ledger as `/casino blackjack`: a table gives no edge the solo game does not. */
 export function casinoBank(casino: CasinoService): TableBank {
   return {
     limits: (guildId) => casino.blackjackLimits(guildId),

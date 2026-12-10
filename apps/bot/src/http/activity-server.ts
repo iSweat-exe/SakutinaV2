@@ -8,7 +8,7 @@ import type { ServerMessage } from "@sakutina/activity-protocol";
 
 const DISCORD_API = "https://discord.com/api";
 const SNOWFLAKE = /^\d{17,20}$/;
-/** Un message de client est une intention de quelques octets : au-delà, c'est autre chose. */
+/** A client message is a few bytes of intent; anything larger is not one. */
 const MAX_MESSAGE_BYTES = 1_024;
 
 export type SocketData = { claims: SessionClaims; client?: Client };
@@ -17,9 +17,9 @@ export type ActivityDeps = Readonly<{
   clientId: string;
   clientSecret: string;
   registry: TableRegistry;
-  /** Le bot est-il présent sur ce serveur ? Sans lui, il n'y a ni économie ni casino. */
+  /** Without the bot in the guild there is no economy, hence no casino. */
   knowsGuild: (guildId: string) => boolean;
-  /** Dossier de l'interface construite (`apps/activity/dist`). */
+  /** Built interface (`apps/activity/dist`). */
   distDirectory: string;
   fetch?: typeof fetch;
   now?: () => number;
@@ -30,8 +30,8 @@ const json = (body: unknown, status = 200): Response => Response.json(body, { st
 type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: string; username?: string; global_name?: string | null }> }>;
 
 /**
- * Les routes de l'Activity : échange du code OAuth contre un jeton de table, WebSocket de jeu et fichiers de
- * l'interface. Le Client Secret ne sort jamais d'ici ; le client ne reçoit qu'un jeton signé, court et sans secret.
+ * Activity routes: OAuth code exchange for a table token, the game WebSocket, and the interface files. The client
+ * secret never leaves this module; the browser only ever gets a signed, short-lived token.
  */
 export function createActivityHandler(deps: ActivityDeps) {
   const doFetch = deps.fetch ?? fetch;
@@ -56,7 +56,7 @@ export function createActivityHandler(deps: ActivityDeps) {
 
     if (!accessToken) return json({ error: "unauthorized" }, 401);
 
-    // Prouve que le joueur est bien membre de ce serveur : le serveur annoncé par le client n'est jamais cru sur parole.
+    // The guild id comes from the client, so membership is proven with the player's own token instead of trusted.
     const memberResponse = await doFetch(`${DISCORD_API}/users/@me/guilds/${body.guildId}/member`, { headers: { Authorization: `Bearer ${accessToken}` } });
 
     if (!memberResponse.ok) return json({ error: "not_a_member" }, 403);
@@ -75,15 +75,15 @@ export function createActivityHandler(deps: ActivityDeps) {
   }
 
   async function asset(url: URL): Promise<Response | undefined> {
-    // Discord ouvre toujours l'Activity avec `frame_id` : sans lui, la racine reste la page de statut du bot, qui
-    // partage ce service et ses domaines.
+    // Discord always opens the Activity with `frame_id`. Without it the root stays the bot's status page, since this
+    // service and its domains are shared with the bot.
     if (url.pathname === "/" && !url.searchParams.has("frame_id")) return undefined;
 
     const requested = normalize(join(deps.distDirectory, url.pathname === "/" ? "index.html" : url.pathname));
     const inside = requested === deps.distDirectory || requested.startsWith(deps.distDirectory + sep);
     const file = Bun.file(requested);
 
-    // Interface absente ou chemin inconnu : le reste du serveur répond (statut, 404), jamais une page à la place.
+    // Missing build or unknown path: let the rest of the server answer (status, 404) instead of faking a page.
     if (!inside || !(await file.exists())) return undefined;
 
     const hashed = url.pathname.startsWith("/assets/");
@@ -93,13 +93,13 @@ export function createActivityHandler(deps: ActivityDeps) {
 
   return {
     /**
-     * Répond aux requêtes de l'Activity ; `undefined` laisse la main au reste du serveur. Les chemins décident, pas
-     * l'hôte : l'en-tête `Host` n'est pas fiable derrière les proxys de Render et de Discord.
+     * `undefined` hands the request back to the rest of the server. Routing is by path, never by `Host`: that header is
+     * not reliable behind the Render and Discord proxies.
      */
     async handle(request: Request, server: Bun.Server<SocketData>): Promise<Response | undefined> {
       const url = new URL(request.url);
 
-      // La santé du bot (et sa lecture par le panneau) reste au bot.
+      // Bot health (also read by the panel) stays with the bot.
       if (url.pathname.startsWith("/api/v1/")) return undefined;
 
       if (url.pathname === "/api/activity/token" && request.method === "POST") {

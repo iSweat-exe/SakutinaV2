@@ -23,7 +23,7 @@ import {
 
 const c = (rank: Card["rank"]): Card => ({ rank, suit: "♠" });
 
-/** Un jeu truqué : deux joueurs puis le croupier reçoivent leurs cartes dans l'ordre de la donne, puis la suite. */
+/** Stacked deck in deal order (one card per player, a second pass, then the dealer), then filler 2s. */
 const stacked = (...ranks: Card["rank"][]): Card[] => [...ranks.map(c), ...Array.from({ length: 20 }, () => c("2"))];
 
 function seated(...ids: string[]): Table {
@@ -147,7 +147,7 @@ describe("le tour de jeu", () => {
   });
 
   test("tirer une carte garde le tour tant que la main est jouable", () => {
-    // a: 10 + 6 = 16, tire un 5 -> 21 : s'arrête de lui-même.
+    // a: 10 + 6 = 16, draws a 5 -> 21: the hand stops on its own.
     const table = hit(start(), "a");
 
     expect(table.seats[0]!.hand).toHaveLength(3);
@@ -212,7 +212,7 @@ describe("le croupier et le règlement", () => {
   });
 
   test("une main doublée gagnée paie deux mises de gain", () => {
-    // a: 5+6 = 11, double et tire 10 -> 21 ; croupier: 10+8 = 18.
+    // a: 5 + 6 = 11, doubles and draws a 10 -> 21; dealer: 10 + 8 = 18.
     const started = startRoundWithDeck(seated("a"), [c("5"), c("6"), c("10"), c("8"), c("10")]);
     const result = settle(playDealer(doubleDown(started, "a")))[0]!;
 

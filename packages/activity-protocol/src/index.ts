@@ -1,12 +1,12 @@
 /**
- * Contrat entre l'interface de l'Activity (apps/activity) et son serveur (apps/bot/src/activity). Types seulement :
- * aucune dépendance, aucun code exécutable, pour que les deux côtés restent indépendants l'un de l'autre.
+ * Contract between the Activity interface (apps/activity) and its server (apps/bot/src/tables). Types only: no
+ * dependency and no runtime code, so neither side can reach into the other.
  */
 
 export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K";
 export type Suit = "♠" | "♥" | "♦" | "♣";
 
-/** Une carte vue par un joueur ; `null` = face cachée (la seconde carte du croupier tant que la manche court). */
+/** A card as a player sees it; `null` is face down (the dealer's second card while the round runs). */
 export type CardView = Readonly<{ rank: Rank; suit: Suit }> | null;
 
 export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "blackjack";
@@ -15,32 +15,32 @@ export type Outcome = "blackjack" | "win" | "push" | "lose";
 
 export type SeatView = Readonly<{
   memberId: string;
-  /** Nom affiché sur le serveur (pseudo, sinon nom Discord). */
+  /** Display name on the server (nickname, else Discord name). */
   name: string;
   bet: number;
   hand: readonly CardView[];
-  /** Total de la main ; `null` quand elle n'a pas encore de cartes. */
+  /** `null` while the hand has no cards. */
   total: number | null;
   status: SeatStatus;
-  /** Issue, seulement une fois la manche finie. */
+  /** Only set once the round is finished. */
   outcome: Outcome | null;
-  /** Gain net, seulement une fois la manche finie. */
+  /** Net gain; only set once the round is finished. */
   net: number | null;
 }>;
 
-/** L'état d'une table tel que le voit un joueur : jamais le jeu restant, jamais la carte cachée. */
+/** A table as one player sees it: never the remaining deck, never the hole card. */
 export type TableView = Readonly<{
   phase: Phase;
   seats: readonly SeatView[];
   dealer: readonly CardView[];
   dealerTotal: number | null;
-  /** Membre dont c'est le tour ; `null` hors de la phase de jeu. */
+  /** Member whose turn it is; `null` outside the playing phase. */
   turn: string | null;
-  /** Identifiant du joueur qui reçoit cette vue. */
+  /** The member receiving this view. */
   you: string;
-  /** Portefeuille du joueur qui reçoit cette vue ; `null` tant qu'il n'est pas connu. */
+  /** Wallet of the member receiving this view; `null` until known. */
   balance: number | null;
-  /** Limites de mise du blackjack sur ce serveur. */
+  /** Blackjack bet range on this server. */
   limits: Readonly<{ min: number; max: number }>;
 }>;
 

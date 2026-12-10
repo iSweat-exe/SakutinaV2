@@ -4,8 +4,8 @@ export type AppConfig = Readonly<{
   discordToken: string;
   discordApplicationId: string | null;
   /**
-   * Secret OAuth2 de l'application : ne sert qu'à identifier les joueurs de l'Activity (casino à plusieurs). Absent,
-   * l'Activity est coupée et le reste du bot ne change pas. Jamais envoyé au navigateur.
+   * OAuth2 secret of the application, used only to sign players in to the Activity (multiplayer casino). Without it the
+   * Activity is off and nothing else changes. Never sent to a browser.
    */
   discordClientSecret: string | null;
   /**

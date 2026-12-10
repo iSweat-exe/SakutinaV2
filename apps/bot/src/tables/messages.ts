@@ -1,6 +1,6 @@
 import type { ClientMessage } from "@sakutina/activity-protocol";
 
-/** Lit un message reçu d'un client ; tout ce qui n'a pas exactement la forme attendue est ignoré (`null`). */
+/** Anything that is not exactly an expected intent is dropped (`null`); extra fields never reach the room. */
 export function parseClientMessage(raw: string): ClientMessage | null {
   let value: unknown;
 

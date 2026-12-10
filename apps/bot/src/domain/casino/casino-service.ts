@@ -165,7 +165,7 @@ export class CasinoService {
     };
   }
 
-  /** Limites du blackjack pour un serveur : ouvert ou non, mise minimale et maximale (réglage du serveur et plafond absolu). */
+  /** Open or closed, plus the effective bet range (server setting capped by the absolute ceiling). */
   async blackjackLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
     const rules = (await this.settingsOf(guildId)).blackjack;
 
@@ -176,28 +176,25 @@ export class CasinoService {
     return (await this.economy.getAccount(guildId, memberId)).wallet;
   }
 
-  /**
-   * Mise d'une place à une table partagée : mêmes contrôles et même prélèvement qu'une main solo. `key` rend l'écriture
-   * idempotente (une manche, un joueur, une mise).
-   */
+  /** Same checks and debit as a solo hand; `key` makes the write idempotent (one round, one player, one stake). */
   async stakeSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
     await this.assertPlayable(guildId, "blackjack", bet);
     await this.economy.casinoStake(guildId, memberId, bet, "casino:blackjack:bet", key, WORST_NET.blackjack);
   }
 
-  /** Seconde mise d'un « double » à une table : le pire cas était couvert à la première mise. */
+  /** The worst case was already covered by the first stake, so no casino check here. */
   async doubleSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
     await this.economy.casinoStake(guildId, memberId, bet, "casino:blackjack:double", key, null);
   }
 
-  /** Verse ce que le joueur récupère à la fin d'une manche (mise comprise) ; rien n'est écrit pour une main perdue. */
+  /** A lost hand writes nothing: its stake already sits in the casino pool. */
   async paySeat(guildId: string, memberId: string, outcome: Outcome, payout: number, key: string): Promise<void> {
     if (payout > 0) {
       await this.economy.casinoReturn(guildId, memberId, payout, `casino:blackjack:${outcome}`, key);
     }
   }
 
-  /** Rend une mise engagée mais jamais jouée (le joueur quitte la table avant la donne). */
+  /** For a stake that was placed but never played (the player left before the deal, or the bot stopped). */
   async refundSeat(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
     await this.economy.casinoReturn(guildId, memberId, bet, "casino:blackjack:refund", key);
   }

@@ -30,7 +30,7 @@ function importsOf(path: string): string[] {
 /** Dépendances interdites par dossier : la règle de dépendance de `docs/architecture.md`. */
 const forbidden: Record<string, readonly string[]> = {
   domain: ["discord.js", "@/discord/", "@/database/", "@/http/", "@/tables/", "@/app/", "drizzle-orm", "postgres"],
-  // Serveur des tables partagées (Activity Discord) : il parle au domaine et au protocole, jamais à Discord, à la base ni aux autres couches.
+  // Shared-table server (Discord Activity): talks to the domain and the protocol, never to Discord, the database or other layers.
   tables: ["discord.js", "@/discord/", "@/database/", "@/http/", "@/app/", "drizzle-orm", "postgres"],
   database: ["discord.js", "@/discord/", "@/http/", "@/app/"],
   http: ["discord.js", "@/discord/", "@/database/", "@/app/"],

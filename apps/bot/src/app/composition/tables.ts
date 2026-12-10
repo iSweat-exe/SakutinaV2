@@ -11,7 +11,7 @@ import { logger } from "@/shared/logger.ts";
 
 export type TablesContext = Readonly<{ registry: TableRegistry; handler: ActivityHandler }>;
 
-/** Les tables partagées de l'Activity ; `null` tant que le secret OAuth ou l'identifiant de l'application manque. */
+/** Shared tables of the Activity; `null` while the OAuth secret or the application id is missing. */
 export function composeTables(config: AppConfig, client: Client, casinoService: CasinoService): TablesContext | null {
   const { discordClientSecret: clientSecret, discordApplicationId: clientId } = config;
 
@@ -29,7 +29,7 @@ export function composeTables(config: AppConfig, client: Client, casinoService: 
     clientSecret,
     registry,
     knowsGuild: (guildId) => client.guilds.cache.has(guildId),
-    // L'interface est construite dans apps/activity/dist, à côté du bot.
+    // The Dockerfile builds the interface into apps/activity/dist, next to the bot.
     distDirectory: fileURLToPath(new URL("../../../../activity/dist", import.meta.url)).replace(/\/$/, ""),
   });
 

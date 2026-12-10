@@ -1,6 +1,6 @@
 import type { ErrorCode, Outcome, SeatStatus } from "@sakutina/activity-protocol";
 
-/** Textes de l'interface (français, comme le bot). */
+/** Interface texts: French, like the bot. */
 export const text = {
   connecting: "Connexion à Discord…",
   reconnecting: "Connexion perdue, reconnexion…",

@@ -14,12 +14,12 @@ export function startHealthServer(
 ): ReturnType<typeof Bun.serve> {
   const server = Bun.serve<SocketData>({
     port: config.port,
-    // Sans Activity, aucune connexion WebSocket n'est jamais acceptée : ce gestionnaire ne reçoit rien.
+    // Without the Activity no WebSocket is ever accepted, so this handler never receives anything.
     websocket: activity?.websocket ?? { message() {} },
     async fetch(request, server) {
       const handled = await activity?.handle(request, server);
 
-      // Réponse déjà donnée, ou connexion WebSocket passée au gestionnaire (Bun n'attend alors aucune réponse).
+      // Either answered already, or a WebSocket handed over to the handler (Bun expects no response then).
       if (handled || (activity && request.headers.get("upgrade")?.toLowerCase() === "websocket" && new URL(request.url).pathname === "/ws")) {
         return handled as Response;
       }

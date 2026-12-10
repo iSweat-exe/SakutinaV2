@@ -2,12 +2,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type SessionClaims = Readonly<{ userId: string; name: string; guildId: string; channelId: string; expiresAt: number }>;
 
-/** Durée d'un jeton de session : assez pour une soirée de jeu, le client en redemande un à la reconnexion. */
+/** Long enough for an evening of play; the client asks for a new one when it reconnects. */
 export const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
 
 const sign = (payload: string, secret: string): string => createHmac("sha256", secret).update(payload).digest("base64url");
 
-/** Jeton signé (HMAC) remis au client après son identification Discord ; il ne contient rien de secret. */
+/** HMAC-signed token handed to the client after its Discord sign-in. It carries nothing secret. */
 export function issueToken(claims: SessionClaims, secret: string): string {
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
 

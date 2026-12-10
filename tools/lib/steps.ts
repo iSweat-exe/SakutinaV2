@@ -60,7 +60,7 @@ export function areasOf(files: readonly string[]): ReadonlySet<Area> {
   const areas = new Set<Area>();
 
   for (const file of files) {
-    // Le protocole est le contrat entre l'interface de l'Activity et le serveur de tables du bot : les deux sont concernés.
+    // The protocol is the contract between the Activity interface and the bot's table server, so both are affected.
     if (file.startsWith("packages/activity-protocol/")) areas.add("bot").add("activity");
     else if (file.startsWith("apps/activity/")) areas.add("activity");
     else if (file.startsWith("apps/bot/") || file.startsWith("packages/")) areas.add("bot");

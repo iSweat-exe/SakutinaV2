@@ -10,8 +10,8 @@ export type Connection = Readonly<{
 }>;
 
 /**
- * Connexion de jeu : le serveur est seul juge, ce crochet envoie des intentions et affiche la dernière vue reçue. Il se
- * reconnecte seul avec un délai croissant ; la table se remet à jour dès la première vue.
+ * The server is the only judge: this hook sends intents and shows the latest view it received. It reconnects on its
+ * own with a growing delay, and the table refreshes with the first view after a reconnect.
  */
 export function useTable(token: string): Connection {
   const [table, setTable] = useState<TableView | null>(null);

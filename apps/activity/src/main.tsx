@@ -7,7 +7,7 @@ import { useTable } from "./socket.ts";
 import { Table } from "./Table.tsx";
 import "./styles.css";
 
-// Le Client ID est public ; le secret n'est jamais dans le navigateur.
+// The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 
 function Game({ session }: { session: Session }) {

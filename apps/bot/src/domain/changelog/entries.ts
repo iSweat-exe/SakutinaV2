@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.14.0",
+    date: "2026-12-10",
+    title: "Blackjack à plusieurs, dans une Activity Discord",
+    items: [
+      "Dans un salon vocal, lance l'Activity Sakutina (la manette de Discord) : une table de blackjack partagée, jusqu'à 5 joueurs contre le même croupier.",
+      "Chacun mise, tire, reste ou double à son tour ; sans action pendant 30 secondes, ta main s'arrête d'elle-même.",
+      "Mêmes règles, mêmes gains et mêmes limites de mise que `/casino blackjack` : jouer à plusieurs ne donne aucun avantage.",
+      "Si tu quittes la table avant la donne, ta mise t'est rendue.",
+    ],
+  },
+  {
     version: "0.13.1",
     date: "2026-12-10",
     title: "Événements aléatoires : plus de défi resté sans réponse",

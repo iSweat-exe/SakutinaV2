@@ -5,8 +5,8 @@ import type { CardView, SeatView, TableView } from "@sakutina/activity-protocol"
 const view = (card: Card): CardView => ({ rank: card.rank, suit: card.suit });
 
 /**
- * Ce qu'un joueur a le droit de voir de la table. Le jeu restant n'en sort jamais ; la seconde carte du croupier reste
- * cachée tant que la manche court, sauf si le croupier a un blackjack (il le regarde dès la donne).
+ * What one player is allowed to see of a table. The remaining deck never leaves the server, and the dealer's second
+ * card stays hidden while the round runs (a dealer blackjack ends the round at the deal, so it is never hidden then).
  */
 export type ViewContext = Readonly<{
   names: ReadonlyMap<string, string>;

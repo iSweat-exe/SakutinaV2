@@ -45,17 +45,17 @@ type PublishOptions = Readonly<{
   force?: boolean;
 }>;
 
-/** Type Discord d'une commande « point d'entrée » : créée par Discord à l'activation des Activités, jamais par nous. */
+/** Discord creates this command itself when Activities are enabled; we never define it. */
 const PRIMARY_ENTRY_POINT = 4;
 
 const isEntryPoint = (command: Json): boolean => typeof command === "object" && command !== null && (command as { type?: unknown }).type === PRIMARY_ENTRY_POINT;
 
 /**
- * Publie les slash commands pour tous les serveurs. Sans `force`, ne touche à rien quand Discord a déjà exactement les
- * mêmes commandes : un redémarrage ne coûte alors qu'une lecture. Une publication remplace toutes les commandes.
+ * Publishes the slash commands for every server. Without `force`, nothing is written when Discord already has exactly
+ * these commands, so a restart costs a single read. A publication replaces all commands.
  *
- * Le point d'entrée de l'Activity (lanceur dans la manette) appartient à Discord : un remplacement en bloc qui l'omet
- * est refusé. Il est donc lu à chaque fois (même avec `force`), laissé de côté pour la comparaison, et renvoyé tel quel.
+ * The Activity entry point belongs to Discord and a bulk overwrite that omits it is rejected. It is therefore always
+ * read (even with `force`), ignored for the comparison, and sent back untouched.
  */
 export async function publishCommands({ rest, applicationId, legacyGuildId = null, force = false }: PublishOptions): Promise<PublishResult> {
   const body = commandPayload();
