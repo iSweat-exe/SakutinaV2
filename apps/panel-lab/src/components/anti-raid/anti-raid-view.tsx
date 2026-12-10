@@ -5,14 +5,16 @@ import { useEffect, useState, useTransition } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ShieldX, TriangleAlert, Zap } from "runeicons-react";
 import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/manage/anti-raid/actions";
-import { StatStrip } from "@/components/dashboard/stat-strip";
+import { CountUp } from "@/components/dashboard/count-up";
+import { SaveBar } from "@/components/settings/save-bar";
+import { SettingGroup, SettingRow, ValueText } from "@/components/settings/setting-row";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -130,6 +132,11 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
   const minutes = antiRaid.joinsPerMinute.map((joins, index) => ({ label: index === antiRaid.joinsPerMinute.length - 1 ? "now" : `−${antiRaid.joinsPerMinute.length - 1 - index} min`, joins }));
   const busy = saving || requesting;
 
+  const ruleSummary =
+    draft.action === "watch"
+      ? `If ${draft.joinThreshold} accounts join within ${draft.windowSeconds} s, the bot reports a raid and touches nobody.`
+      : `If ${draft.joinThreshold} accounts join within ${draft.windowSeconds} s, the bot will ${ACTION_LABELS[draft.action].toLowerCase()} every account that joins during the raid${draft.lockChannels ? ", lock the channels" : ""}${draft.raiseVerification ? " and raise the verification level" : ""}.`;
+
   return (
     <>
       {antiRaid.lastFailure ? (
@@ -140,105 +147,105 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
         </Alert>
       ) : null}
 
-      <Card className={active ? "border-danger/50" : undefined}>
-        <CardHeader className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className={`flex size-9 shrink-0 items-center justify-center rounded-md ${active ? "bg-danger/15 text-danger" : "bg-muted text-muted-foreground"}`}>
-              <ShieldX size={18} />
-            </span>
-            <div className="flex flex-col gap-1">
-              <CardTitle>{active ? "Raid in progress" : settings.enabled ? "Protected" : "Protection off"}</CardTitle>
-              <CardDescription>
-                {active
-                  ? `Started ${timeAgo(new Date(active.startedAt), new Date(now))} · ${active.trigger === "manual" ? `lockdown by ${active.startedByName ?? "an administrator"}` : "detected automatically"}.`
-                  : settings.enabled
-                    ? `${draft.joinThreshold} joins in ${draft.windowSeconds} s start a raid response.`
-                    : "Joins are not watched. Turn it on below."}
-              </CardDescription>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {pending ? <Badge variant="outline">{pending.action === "start" ? "Lockdown requested" : "Ending requested"}</Badge> : null}
-            {active ? (
-              <Button variant="outline" disabled={busy || pending !== null} onClick={() => request("end")}>
-                End raid
-              </Button>
-            ) : (
-              <Button variant="destructive" disabled={busy || pending !== null} onClick={() => setConfirming(true)}>
-                <Zap size={16} /> Lock down
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        {active ? (
-          <CardContent className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-            {(
-              [
-                ["Joins", String(active.joins)],
-                ["Response", active.action === "watch" ? "Watch only" : `${ACTION_LABELS[active.action]} · ${active.actioned}`],
-                ["Channels locked", String(active.lockedChannels)],
-                ["Verification", active.verificationRaised ? "Raised" : "Unchanged"],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <span className="text-muted-foreground">{label}</span>
-                <span className="font-medium tabular-nums">{value}</span>
+      <Tabs defaultValue="live" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="live">Live</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="live" className="flex flex-col gap-4">
+          <Card className={active ? "border-danger/50" : undefined}>
+            <CardHeader className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${active ? "bg-danger/15 text-danger" : settings.enabled ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`}>
+                  <ShieldX size={20} />
+                </span>
+                <div className="flex flex-col gap-1">
+                  <CardTitle className="text-lg">{active ? "Raid in progress" : settings.enabled ? "Protected" : "Protection is off"}</CardTitle>
+                  <CardDescription>
+                    {active
+                      ? `Started ${timeAgo(new Date(active.startedAt), new Date(now))} · ${active.trigger === "manual" ? `lockdown by ${active.startedByName ?? "an administrator"}` : "detected automatically"}.`
+                      : settings.enabled
+                        ? ruleSummary
+                        : "Joins are not watched. Turn protection on in Settings."}
+                  </CardDescription>
+                </div>
               </div>
-            ))}
-          </CardContent>
-        ) : null}
-      </Card>
+              <div className="flex items-center gap-2">
+                {pending ? <Badge variant="outline">{pending.action === "start" ? "Lockdown requested" : "Ending requested"}</Badge> : null}
+                {active ? (
+                  <Button variant="outline" disabled={busy || pending !== null} onClick={() => request("end")}>
+                    End raid
+                  </Button>
+                ) : (
+                  <Button variant="destructive" disabled={busy || pending !== null} onClick={() => setConfirming(true)}>
+                    <Zap size={16} /> Lock down
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-5">
+              <div>
+                <p className="mb-2 text-sm text-muted-foreground">Joins per minute, last 10 minutes</p>
+                <ChartContainer config={CHART} className="aspect-auto h-40 w-full">
+                  <BarChart data={minutes} margin={{ left: 0, right: 4, top: 8 }} barCategoryGap="28%">
+                    <CartesianGrid vertical={false} />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
+                    <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+                    <ChartTooltip cursor={{ fill: "var(--muted)", fillOpacity: 0.7, stroke: "none", strokeWidth: 0 }} content={<ChartTooltipContent indicator="dot" />} />
+                    <Bar dataKey="joins" fill="var(--color-joins)" radius={[2, 2, 0, 0]} isAnimationActive={!reduced} animationDuration={750} animationEasing="ease-out" />
+                  </BarChart>
+                </ChartContainer>
+              </div>
+              <dl className="grid grid-cols-2 gap-y-4 border-t pt-4 sm:grid-cols-4 sm:divide-x">
+                {(active
+                  ? ([
+                      ["Joins in this raid", active.joins],
+                      [active.action === "watch" ? "Response" : ACTION_LABELS[active.action], active.action === "watch" ? "Watch only" : active.actioned],
+                      ["Channels locked", active.lockedChannels],
+                      ["Verification", active.verificationRaised ? "Raised" : "Unchanged"],
+                    ] as const)
+                  : ([
+                      ["Joins, last 10 min", antiRaid.joins10m],
+                      ["Young accounts", antiRaid.youngJoins10m],
+                      ["Raids, 30 days", antiRaid.raids30d],
+                      ["Alerts", antiRaid.alertChannel ? "To a channel" : "Only logged"],
+                    ] as const)
+                ).map(([label, value]) => (
+                  <div key={label} className="flex flex-col gap-0.5 sm:px-4 sm:first:pl-0">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="font-display text-xl font-semibold tabular-nums">{typeof value === "number" ? <CountUp value={value} /> : value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <StatStrip
-        stats={[
-          { label: "Joins, last 10 min", value: antiRaid.joins10m, note: `${draft.joinThreshold} in ${draft.windowSeconds} s triggers a raid` },
-          { label: "Young accounts", value: antiRaid.youngJoins10m, note: draft.minAccountAgeDays > 0 ? `Under ${draft.minAccountAgeDays} days old` : "Age check is off" },
-          { label: "Raids, 30 days", value: antiRaid.raids30d, note: "Detected or started by hand" },
-          { label: "Alerts", value: antiRaid.alertChannel ? 1 : 0, note: antiRaid.alertChannel ? "Sent to a channel" : "Only logged" },
-        ]}
-      />
+        <TabsContent value="settings" className="flex flex-col gap-4">
+          <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">{ruleSummary}</p>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Joins per minute</CardTitle>
-          <CardDescription>The last 10 minutes, the right-most bar is the current minute.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={CHART} className="aspect-auto h-44 w-full">
-            <BarChart data={minutes} margin={{ left: 0, right: 4, top: 8 }} barCategoryGap="28%">
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
-              <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
-              <ChartTooltip cursor={{ fill: "var(--muted)", fillOpacity: 0.7, stroke: "none", strokeWidth: 0 }} content={<ChartTooltipContent indicator="dot" />} />
-              <Bar dataKey="joins" fill="var(--color-joins)" radius={[2, 2, 0, 0]} isAnimationActive={!reduced} animationDuration={750} animationEasing="ease-out" />
-            </BarChart>
-          </ChartContainer>
-        </CardContent>
-      </Card>
+          <SettingGroup title="Detection" description="When a burst of joins counts as a raid.">
+            <SettingRow label="Protection" hint="Watch joins and react to bursts.">
+              <Switch checked={draft.enabled} onCheckedChange={(value) => set("enabled", value)} aria-label="Anti-Raid enabled" />
+            </SettingRow>
+            <SettingRow label="Join threshold" hint="How many accounts must join within the window.">
+              <Slider min={LIMITS.joinThreshold.min} max={LIMITS.joinThreshold.max} step={1} value={[draft.joinThreshold]} onValueChange={([next]) => set("joinThreshold", next ?? draft.joinThreshold)} aria-label="Join threshold" />
+              <ValueText>{draft.joinThreshold} joins</ValueText>
+            </SettingRow>
+            <SettingRow label="Time window" hint="The span in which the joins are counted.">
+              <Slider min={LIMITS.windowSeconds.min} max={LIMITS.windowSeconds.max} step={1} value={[draft.windowSeconds]} onValueChange={([next]) => set("windowSeconds", next ?? draft.windowSeconds)} aria-label="Time window" />
+              <ValueText>{draft.windowSeconds} s</ValueText>
+            </SettingRow>
+            <SettingRow label="Young account age" hint="Accounts younger than this are counted as young in the figures.">
+              <Slider min={LIMITS.minAccountAgeDays.min} max={LIMITS.minAccountAgeDays.max} step={1} value={[draft.minAccountAgeDays]} onValueChange={([next]) => set("minAccountAgeDays", next ?? draft.minAccountAgeDays)} aria-label="Young account age" />
+              <ValueText>{draft.minAccountAgeDays} days</ValueText>
+            </SettingRow>
+          </SettingGroup>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div className="flex flex-col gap-1.5">
-              <CardTitle>Detection</CardTitle>
-              <CardDescription>When a burst of joins counts as a raid.</CardDescription>
-            </div>
-            <Switch checked={draft.enabled} onCheckedChange={(value) => set("enabled", value)} aria-label="Anti-Raid enabled" />
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <SliderRow label="Join threshold" value={draft.joinThreshold} unit="joins" limits={LIMITS.joinThreshold} onChange={(value) => set("joinThreshold", value)} />
-            <SliderRow label="Time window" value={draft.windowSeconds} unit="s" limits={LIMITS.windowSeconds} onChange={(value) => set("windowSeconds", value)} />
-            <SliderRow label="Young account age" value={draft.minAccountAgeDays} unit="days" limits={LIMITS.minAccountAgeDays} onChange={(value) => set("minAccountAgeDays", value)} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Response</CardTitle>
-            <CardDescription>What the bot does to accounts that join during a raid.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
+          <SettingGroup title="Response" description="What the bot does while a raid lasts.">
+            <SettingRow label="Accounts that join" hint={ACTION_HINTS[draft.action]}>
               <ToggleGroup type="single" variant="outline" value={draft.action} aria-label="Response" onValueChange={(value) => value && set("action", value as RaidAction)}>
                 {RAID_ACTIONS.map((action) => (
                   <ToggleGroupItem key={action} value={action} className="px-3">
@@ -246,19 +253,23 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <p className="text-sm text-muted-foreground">{ACTION_HINTS[draft.action]}</p>
-            </div>
-            <ToggleRow label="Lock channels" hint="Members cannot write until the raid ends." checked={draft.lockChannels} onChange={(value) => set("lockChannels", value)} />
-            <ToggleRow label="Alert administrators" hint="Mention them in the alert channel." checked={draft.alertAdmins} onChange={(value) => set("alertAdmins", value)} />
-            <ToggleRow label="Raise verification" hint="Require a stricter Discord verification level." checked={draft.raiseVerification} onChange={(value) => set("raiseVerification", value)} />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="alert-channel">Alert channel</Label>
+            </SettingRow>
+            <SettingRow label="Lock channels" hint="Members cannot write until the raid ends.">
+              <Switch checked={draft.lockChannels} onCheckedChange={(value) => set("lockChannels", value)} aria-label="Lock channels" />
+            </SettingRow>
+            <SettingRow label="Raise verification" hint="Require a stricter Discord verification level.">
+              <Switch checked={draft.raiseVerification} onCheckedChange={(value) => set("raiseVerification", value)} aria-label="Raise verification" />
+            </SettingRow>
+          </SettingGroup>
+
+          <SettingGroup title="Alerts">
+            <SettingRow label="Alert channel" htmlFor="alert-channel" hint="Where the bot reports raids. Without one, alerts are only logged.">
               <Select value={channel} onValueChange={setChannel}>
                 <SelectTrigger id="alert-channel" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_CHANNEL}>None (alerts are only logged)</SelectItem>
+                  <SelectItem value={NO_CHANNEL}>None</SelectItem>
                   {antiRaid.channels.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
                       #{item.name}
@@ -267,69 +278,63 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            {needs.length > 0 ? <p className="text-sm text-muted-foreground">The bot needs: {needs.join(", ")}.</p> : null}
-          </CardContent>
-        </Card>
-      </div>
+            </SettingRow>
+            <SettingRow label="Alert administrators" hint="Mention them in the alert channel.">
+              <Switch checked={draft.alertAdmins} onCheckedChange={(value) => set("alertAdmins", value)} aria-label="Alert administrators" />
+            </SettingRow>
+          </SettingGroup>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Raid history</CardTitle>
-          <CardDescription>The last 30 days.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Started</TableHead>
-                <TableHead>Trigger</TableHead>
-                <TableHead>Joins</TableHead>
-                <TableHead>Response</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead className="text-right">Ended by</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {antiRaid.history.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No raid in the last 30 days.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                antiRaid.history.map((raid: RaidRecord) => (
-                  <TableRow key={raid.id}>
-                    <TableCell>{timeAgo(new Date(raid.startedAt), new Date(now))}</TableCell>
-                    <TableCell>{raid.trigger === "manual" ? `Lockdown${raid.startedByName ? ` by ${raid.startedByName}` : ""}` : "Detected"}</TableCell>
-                    <TableCell className="tabular-nums">{raid.joins}</TableCell>
-                    <TableCell>
-                      {raid.action === "watch" ? "Watch only" : `${ACTION_LABELS[raid.action]} · ${raid.actioned}`}
-                      {raid.failed > 0 ? <span className="text-danger"> · {raid.failed} failed</span> : null}
-                    </TableCell>
-                    <TableCell className="tabular-nums">{duration(raid.startedAt, raid.endedAt)}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">{raid.endedByName ?? "Ended by itself"}</TableCell>
+          {needs.length > 0 ? <p className="text-sm text-muted-foreground">The bot needs these permissions: {needs.join(", ")}.</p> : null}
+        </TabsContent>
+
+        <TabsContent value="history">
+          <Card>
+            <CardHeader>
+              <CardTitle>Raid history</CardTitle>
+              <CardDescription>The last 30 days.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Started</TableHead>
+                    <TableHead>Trigger</TableHead>
+                    <TableHead>Joins</TableHead>
+                    <TableHead>Response</TableHead>
+                    <TableHead>Duration</TableHead>
+                    <TableHead className="text-right">Ended by</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {antiRaid.history.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground">
+                        No raid in the last 30 days.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    antiRaid.history.map((raid: RaidRecord) => (
+                      <TableRow key={raid.id}>
+                        <TableCell>{timeAgo(new Date(raid.startedAt), new Date(now))}</TableCell>
+                        <TableCell>{raid.trigger === "manual" ? `Lockdown${raid.startedByName ? ` by ${raid.startedByName}` : ""}` : "Detected"}</TableCell>
+                        <TableCell className="tabular-nums">{raid.joins}</TableCell>
+                        <TableCell>
+                          {raid.action === "watch" ? "Watch only" : `${ACTION_LABELS[raid.action]} · ${raid.actioned}`}
+                          {raid.failed > 0 ? <span className="text-danger"> · {raid.failed} failed</span> : null}
+                        </TableCell>
+                        <TableCell className="tabular-nums">{duration(raid.startedAt, raid.endedAt)}</TableCell>
+                        <TableCell className="text-right text-muted-foreground">{raid.endedByName ?? "Ended by itself"}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-      <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 data-[idle=true]:hidden" data-idle={!dirty && !notice}>
-        <p className={`text-sm ${notice?.tone === "error" ? "text-danger" : "text-muted-foreground"}`} role="status">
-          {notice ? notice.text : "You have unsaved changes."}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={!dirty || busy} onClick={cancel}>
-            Cancel
-          </Button>
-          <Button disabled={!dirty || busy} onClick={save}>
-            {saving ? "Saving…" : "Save changes"}
-          </Button>
-        </div>
-      </div>
+      <SaveBar dirty={dirty} busy={saving} notice={notice} onSave={save} onCancel={cancel} />
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
@@ -352,31 +357,5 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function SliderRow({ label, value, unit, limits, onChange }: Readonly<{ label: string; value: number; unit: string; limits: Readonly<{ min: number; max: number }>; onChange: (value: number) => void }>) {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between text-sm">
-        <Label>{label}</Label>
-        <span className="font-medium tabular-nums">
-          {value} {unit}
-        </span>
-      </div>
-      <Slider min={limits.min} max={limits.max} step={1} value={[value]} onValueChange={([next]) => onChange(next ?? value)} aria-label={label} />
-    </div>
-  );
-}
-
-function ToggleRow({ label, hint, checked, onChange }: Readonly<{ label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }>) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-sm text-muted-foreground">{hint}</span>
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
-    </div>
   );
 }

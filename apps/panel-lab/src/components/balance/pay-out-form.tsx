@@ -5,12 +5,11 @@ import { useEffect, useState, useTransition } from "react";
 import { payOutFromTreasury, searchMembers, type PayOutResult } from "@/app/servers/[guildId]/manage/balance/actions";
 import { Person } from "@/components/dashboard/person";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { number, short, signed, timeAgo } from "@/lib/format";
-import { PAYOUT_LIMITS, describeMovement, type MemberHit, type Treasury } from "@/lib/panel-db/treasury/treasury-schema";
+import { number } from "@/lib/format";
+import { PAYOUT_LIMITS, type MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 
 const MESSAGES: Record<Extract<PayOutResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot pay out from this server's treasury.",
@@ -76,7 +75,7 @@ function MemberPicker({ guildId, chosen, onChoose }: Readonly<{ guildId: string;
   );
 }
 
-function PayOutForm({ guildId, balance, unit }: Readonly<{ guildId: string; balance: number; unit: string }>) {
+export function PayOutForm({ guildId, balance, unit }: Readonly<{ guildId: string; balance: number; unit: string }>) {
   const router = useRouter();
   const [member, setMember] = useState<MemberHit | null>(null);
   const [amount, setAmount] = useState("");
@@ -126,52 +125,5 @@ function PayOutForm({ guildId, balance, unit }: Readonly<{ guildId: string; bala
         </span>
       </div>
     </form>
-  );
-}
-
-/** La réserve de l'économie fermée : ce qu'elle encaisse et verse, et de quoi payer un membre. */
-export function TreasuryCard({ guildId, treasury, unit }: Readonly<{ guildId: string; treasury: Treasury; unit: string }>) {
-  const now = new Date(treasury.generatedAt);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Reserve</CardTitle>
-        <CardDescription>
-          {short(treasury.balance)} {unit.toLowerCase()} · last 24 h: +{short(treasury.in24h)} in, −{short(treasury.out24h)} out
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-8 lg:grid-cols-2">
-        <div className="min-w-0">
-          {treasury.recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing yet. Salaries, taxes and share trades show up here.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {treasury.recent.map((movement) => (
-                <li key={movement.id} className="flex items-center gap-3 text-sm">
-                  <Person name={movement.memberName ?? (movement.memberId ? `Member …${movement.memberId.slice(-4)}` : "Server")} avatarUrl={movement.memberId ? memberAvatarUrl(movement.memberId, movement.memberAvatar) : null} className="shrink-0">
-                    <span className="sr-only">{describeMovement(movement.reason)}</span>
-                  </Person>
-                  <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                    {describeMovement(movement.reason)}
-                    {movement.note ? ` · ${movement.note}` : ""} · {timeAgo(new Date(movement.createdAt), now)}
-                  </span>
-                  <span className={`text-sm font-medium tabular-nums ${movement.amount > 0 ? "text-success" : "text-muted-foreground"}`} title={`${number(Math.abs(movement.amount))} ${unit}`}>
-                    {signed(movement.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <div>
-            <h3 className="font-medium">Pay out</h3>
-            <p className="text-sm text-muted-foreground">Send coins from the treasury to a member. It is logged with your name.</p>
-          </div>
-          <PayOutForm guildId={guildId} balance={treasury.balance} unit={unit} />
-        </div>
-      </CardContent>
-    </Card>
   );
 }
