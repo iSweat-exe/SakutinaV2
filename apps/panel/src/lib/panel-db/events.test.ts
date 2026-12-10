@@ -44,7 +44,7 @@ test("parseRandomEvents refuse ce qui n'a pas la forme attendue ou sort des born
 });
 
 test("les genres sont les quatre du bot, dans l'ordre de la page, sans doublon", () => {
-  expect(EVENT_KINDS).toEqual(["money_drop", "xp_drop", "math", "hangman"]);
+  expect(EVENT_KINDS).toEqual(["money_drop", "xp_drop", "math", "hangman", "unscramble", "riddle", "typing"]);
   expect(orderedKinds(["hangman", "money_drop", "hangman"])).toEqual(["money_drop", "hangman"]);
 });
 

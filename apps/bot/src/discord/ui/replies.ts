@@ -80,15 +80,17 @@ export async function acknowledge(interaction: MessageComponentInteraction): Pro
 export async function update(
   interaction: MessageComponentInteraction | ModalSubmitInteraction,
   panel: Panel,
+  { mentions }: Readonly<{ mentions?: readonly string[] }> = {},
 ): Promise<void> {
   if (interaction.isModalSubmit() && !interaction.isFromMessage()) {
-    await respond(interaction, panel);
+    await respond(interaction, panel, mentions ? { mentions } : {});
     return;
   }
 
   await interaction.update({
     components: [...panel.components],
     flags: MessageFlags.IsComponentsV2,
+    ...(mentions ? { allowedMentions: { users: [...mentions] } } : {}),
   });
 }
 

@@ -7,7 +7,7 @@ import { messages } from "@/discord/messages.ts";
 import { button, buttonRow } from "@/discord/ui/controls.ts";
 import { createPanel, type Panel } from "@/discord/ui/panels.ts";
 import { editPosted, post, replyTo } from "@/discord/ui/replies.ts";
-import { parseAnswer, HANGMAN_MAX_MISTAKES } from "@/domain/community/challenges.ts";
+import { parseAnswer, matchesAnswer, HANGMAN_MAX_MISTAKES } from "@/domain/community/challenges.ts";
 import { buildEvent, type ActiveEvent, type EventBoard } from "@/domain/community/event-board.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
 import { rewardsOf } from "@/domain/community/random-events.ts";
@@ -51,6 +51,12 @@ export function announcementPanel(event: ActiveEvent, currency: string): Panel {
       return createPanel({ category: "community", title: text.mathTitle, description: text.math(event.question ?? "", reward) });
     case "hangman":
       return hangmanPanel(event, reward);
+    case "unscramble":
+      return createPanel({ category: "community", title: text.unscrambleTitle, description: text.unscramble(event.question ?? "", reward) });
+    case "riddle":
+      return createPanel({ category: "community", title: text.riddleTitle, description: text.riddle(event.question ?? "", reward) });
+    case "typing":
+      return createPanel({ category: "community", title: text.typingTitle, description: text.typing(event.question ?? "", reward) });
   }
 }
 
@@ -70,19 +76,6 @@ function hangmanPanel(event: ActiveEvent, reward: string): Panel {
 
 function closedPanel(title: string, description: string, tone?: "success" | "warning"): Panel {
   return createPanel({ category: "community", title, description, ...(tone ? { tone } : {}) });
-}
-
-/** L'événement est clos sans gagnant : on dit ce qu'on attendait. */
-export function expiredPanel(event: ActiveEvent): Panel {
-  if (event.kind === "math") {
-    return closedPanel(text.expiredTitle, text.expiredAnswer(String(event.answer)), "warning");
-  }
-
-  if (event.kind === "hangman") {
-    return closedPanel(text.expiredTitle, text.expiredWord(event.hangman?.word ?? ""), "warning");
-  }
-
-  return closedPanel(text.expiredTitle, text.expired, "warning");
 }
 
 type Payer = Pick<HandlerContext, "economyService" | "communityService" | "guildService">;
@@ -120,6 +113,17 @@ export async function settleWinner(payer: Payer, event: ActiveEvent, winnerId: s
   return closedPanel(text.wonTitle, level ? `${description}\n${text.levelUp(level)}` : description, "success");
 }
 
+/** Supprime le message d'un événement que personne n'a remporté : un salon ne garde pas la trace des défis ratés. Sans effet si le message n'existe plus. */
+async function deleteEvent(client: Client, event: ActiveEvent): Promise<void> {
+  const channel = client.guilds.cache.get(event.guildId)?.channels.cache.get(event.channelId);
+
+  if (!event.messageId || !channel?.isTextBased()) {
+    return;
+  }
+
+  await channel.messages.delete(event.messageId).catch((error: unknown) => logger.warn("Could not delete the expired event message", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
+}
+
 /** Remplace le message de l'événement (le bouton disparaît, le mot se complète…). Sans effet si le message n'existe plus. */
 async function editEvent(client: Client, event: ActiveEvent, panel: Panel): Promise<void> {
   const channel = client.guilds.cache.get(event.guildId)?.channels.cache.get(event.channelId);
@@ -142,13 +146,13 @@ type RunnerDependencies = Readonly<{
 }>;
 
 /**
- * Passage périodique (toutes les 30 secondes) : clôt les événements dont le délai est passé, puis lance un événement
+ * Passage périodique (toutes les 30 secondes) : supprime les messages des événements dont le délai est passé (personne n'a gagné), puis lance un événement
  * sur chaque serveur qui en doit un. Un serveur dont les événements sont coupés n'est jamais touché.
  */
 export function createEventRunner({ client, communityService, guildService, board, guildIds, random = Math.random, now = Date.now }: RunnerDependencies): () => Promise<void> {
   return async () => {
     for (const event of board.expire(now())) {
-      await editEvent(client, event, expiredPanel(event));
+      await deleteEvent(client, event);
     }
 
     for (const guildId of guildIds()) {
@@ -199,6 +203,18 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
     }
 
     await conclude(context, message, event, (winner, gained) => text.wonAnswer(winner, String(event.answer), gained));
+
+    return;
+  }
+
+  if (event.kind === "unscramble" || event.kind === "riddle" || event.kind === "typing") {
+    if (!matchesAnswer(message.content, event.answers) || !board.close(event.guildId, event.id)) {
+      return;
+    }
+
+    const answer = event.answers[0] ?? "";
+
+    await conclude(context, message, event, (winner, gained) => text.wonAnswer(winner, answer, gained));
 
     return;
   }

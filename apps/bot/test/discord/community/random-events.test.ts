@@ -23,6 +23,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const setup = createContext();
   const sent: Sent[] = [];
   const edits: { id: string; payload: Sent }[] = [];
+  const deletes: string[] = [];
   const channel = {
     id: CHANNEL,
     isSendable: () => true,
@@ -32,7 +33,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
 
       return { id: `message-${sent.length}` };
     },
-    messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }) },
+    messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }), delete: async (id: string) => void deletes.push(id) },
   };
   const client = { guilds: { cache: new Map([[GUILD, { channels: { cache: new Map([[CHANNEL, channel]]) } }]]) } };
   const settings: RandomEventSettings = { ...DEFAULT_EVENT_SETTINGS, enabled: true, channelId: CHANNEL, kinds, ...overrides };
@@ -70,7 +71,7 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   const wallet = async (id: string) => (await setup.economyService.getAccount(GUILD, id)).wallet;
   const say = (content: string, authorId?: string, channelId?: string) => handleEventMessage(context, message(content, authorId, channelId));
 
-  return { ...setup, context, eventBoard: board, sent, edits, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
+  return { ...setup, context, eventBoard: board, sent, edits, deletes, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
 }
 
 /** Lance l'événement : un premier passage amorce le délai, un second (après 46 min) publie. */
@@ -272,21 +273,45 @@ test("pendu perdu : le mot est révélé, personne ne gagne", async () => {
   expect(await w.wallet(OTHER)).toBe(0);
 });
 
-test("un événement que personne ne gagne est clos à l'heure, la réponse est donnée", async () => {
+test("un événement que personne ne gagne est supprimé à l'heure, sans trace", async () => {
   const w = world(["math"]);
   await launch(w);
   const expiresAt = w.eventBoard.current(GUILD)!.expiresAt;
 
   await w.at(expiresAt / MINUTE - 0.5);
-  expect(w.edits).toHaveLength(0);
+  expect(w.deletes).toHaveLength(0);
 
   await w.at(expiresAt / MINUTE + 0.5);
-  expect(textOf(w.edits[0]!.payload)).toContain(text.expiredTitle);
-  expect(textOf(w.edits[0]!.payload)).toContain("**24**");
+  expect(w.deletes).toEqual(["message-1"]);
+  expect(w.edits).toHaveLength(0);
   expect(w.eventBoard.current(GUILD)).toBeNull();
   expect(EVENT_LIFETIME_MS.math).toBe(3 * MINUTE);
 
   // Une réponse tardive ne gagne rien.
   await w.say("24");
   expect(w.reply).toHaveLength(0);
+});
+
+test("mot mélangé, devinette, course de frappe : la bonne réponse (sans accent ni majuscule) gagne", async () => {
+  for (const [kind, answer] of [["unscramble", "ordinateur"], ["riddle", "Les Pas !"], ["typing", "le renard brun saute par dessus le chien paresseux"]] as const) {
+    const w = world([kind], { moneyReward: 100, xpReward: 50 });
+    await launch(w);
+
+    await w.say("je ne sais pas");
+    expect(w.reply).toHaveLength(0);
+
+    await w.say(answer);
+    expect(w.reply).toHaveLength(1);
+    expect(textOf(w.reply[0])).toContain(text.wonTitle);
+    expect(w.eventBoard.current(GUILD)).toBeNull();
+  }
+});
+
+test("un mini-jeu que personne ne gagne est aussi supprimé", async () => {
+  const w = world(["riddle"]);
+  await launch(w);
+  const expiresAt = w.eventBoard.current(GUILD)!.expiresAt;
+
+  await w.at(expiresAt / MINUTE + 0.5);
+  expect(w.deletes).toEqual(["message-1"]);
 });

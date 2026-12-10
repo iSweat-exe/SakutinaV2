@@ -27,7 +27,7 @@ test("la liste des événements du journal est la même dans le bot, le panneau 
 test("la liste des genres d'événements aléatoires est la même dans le bot, le panneau et la migration", async () => {
   const { EVENT_KINDS } = await import("@/domain/community/random-events.ts");
   const panel = quoted(read("../../../../panel/src/lib/panel-db/events-schema.ts"), "export const EVENT_KINDS");
-  const migrationSource = read("../../../src/database/postgres/migrations/0031_random_events.sql");
+  const migrationSource = read("../../../src/database/postgres/migrations/0033_event_minigames.sql");
 
   expect(panel).toEqual([...EVENT_KINDS]);
   expect(quoted(migrationSource, "DEFAULT ARRAY")).toEqual([...EVENT_KINDS]);

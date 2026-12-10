@@ -47,10 +47,10 @@ export const leaderboardComponents: ComponentHandler = {
     const messageIsPrivate = interaction.message.flags.has(MessageFlags.Ephemeral);
 
     if (isPrivateCategory(category) && !messageIsPrivate) {
-      await respond(interaction, result.panel, { ephemeral: true });
+      await respond(interaction, result.panel, { ephemeral: true, mentions: [] });
       return;
     }
 
-    await update(interaction, result.panel);
+    await update(interaction, result.panel, { mentions: [] });
   },
 };

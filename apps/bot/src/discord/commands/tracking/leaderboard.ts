@@ -60,6 +60,6 @@ export const leaderboardCommand: Command = {
       return;
     }
 
-    await respond(interaction, result.panel, { ephemeral: result.private });
+    await respond(interaction, result.panel, { ephemeral: result.private, mentions: [] });
   },
 };

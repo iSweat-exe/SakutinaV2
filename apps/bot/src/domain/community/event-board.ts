@@ -1,4 +1,4 @@
-import { HANGMAN_WORDS, Hangman, makeMathChallenge } from "@/domain/community/challenges.ts";
+import { HANGMAN_WORDS, Hangman, makeMathChallenge, makeRiddle, makeTypingChallenge, makeUnscrambleChallenge, type TextChallenge } from "@/domain/community/challenges.ts";
 import {
   EVENT_LIFETIME_MS,
   type EventKind,
@@ -17,7 +17,10 @@ export type ActiveEvent = Readonly<{
   expiresAt: number;
   /** Défi de calcul : la réponse. */
   answer: number | null;
+  /** Calcul à faire, mot mélangé, devinette ou phrase à recopier. */
   question: string | null;
+  /** Mot mélangé, devinette, course de frappe : les réponses acceptées (la première est celle qu'on affiche). */
+  answers: readonly string[];
   /** Pendu : la partie. */
   hangman: Hangman | null;
   /** Ce que le gagnant reçoit, fixé au lancement : l'annonce et le paiement disent la même chose, même si le panneau change entre-temps. */
@@ -36,6 +39,8 @@ export function buildEvent(
   newId: () => string = () => crypto.randomUUID().slice(0, 8),
 ): ActiveEvent {
   const math = kind === "math" ? makeMathChallenge(random) : null;
+  const text: TextChallenge | null =
+    kind === "unscramble" ? makeUnscrambleChallenge(random) : kind === "riddle" ? makeRiddle(random) : kind === "typing" ? makeTypingChallenge(random) : null;
   const word = kind === "hangman" ? HANGMAN_WORDS[Math.floor(random() * HANGMAN_WORDS.length)]! : null;
 
   return {
@@ -47,7 +52,8 @@ export function buildEvent(
     startedAt: now,
     expiresAt: now + EVENT_LIFETIME_MS[kind],
     answer: math?.answer ?? null,
-    question: math?.question ?? null,
+    question: math?.question ?? text?.prompt ?? null,
+    answers: text?.answers ?? [],
     hangman: word ? new Hangman(word) : null,
     money: rewards.money,
     xp: rewards.xp,
