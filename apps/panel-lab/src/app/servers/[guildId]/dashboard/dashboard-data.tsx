@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ActivityChart } from "@/components/dashboard/activity-chart";
+import { ActionTag } from "@/components/dashboard/action-tag";
 import { StatStrip } from "@/components/dashboard/stat-strip";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -113,7 +114,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
                   lines.map((line) => (
                     <TableRow key={line.id}>
                       <TableCell>
-                        <Badge variant="secondary">{line.tag}</Badge>
+                        <ActionTag tag={line.tag} />
                       </TableCell>
                       <TableCell className="max-w-64 truncate">
                         {line.target ? memberLabel(line.target) : "—"}
