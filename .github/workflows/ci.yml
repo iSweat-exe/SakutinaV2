@@ -6,7 +6,29 @@ on:
   pull_request:
 
 jobs:
+  # Skipped jobs count as passed, so untouched areas cost no Actions minutes and no deploy time.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      native: ${{ steps.areas.outputs.native }}
+      bot: ${{ steps.areas.outputs.bot }}
+      docker: ${{ steps.areas.outputs.docker }}
+      panel: ${{ steps.areas.outputs.panel }}
+      tools: ${{ steps.areas.outputs.tools }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: areas
+        run: .github/scripts/changed-areas.sh "$BASE" "$HEAD"
+        env:
+          # Pull request: since its base; push to main: since the previous commit.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
   native:
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +40,8 @@ jobs:
         working-directory: packages/native
 
   bot:
+    needs: changes
+    if: needs.changes.outputs.bot == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +54,8 @@ jobs:
 
   # Construit l'image de production comme Render le fera : un Dockerfile cassé bloque le déploiement.
   docker:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +73,8 @@ jobs:
 
   # Le panneau n'était vérifié que par Vercel au déploiement : on le contrôle avant la fusion.
   panel:
+    needs: changes
+    if: needs.changes.outputs.panel == 'true'
     runs-on: ubuntu-latest
     env:
       # Valeurs factices : le build les exige, aucune n'est contactée.
@@ -67,6 +95,8 @@ jobs:
 
   # Outils internes (tools/) et inventaire généré : docs/inventory.md doit refléter le code.
   tools:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
