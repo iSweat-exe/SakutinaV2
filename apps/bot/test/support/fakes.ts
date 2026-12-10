@@ -133,7 +133,7 @@ export function createContext() {
   );
   const eventBoard = new EventBoard(() => 0.5);
   /** Les images de `/nsfw` : les tests fixent `nsfw.next` (`null` = aucune source ne répond) et lisent `nsfw.asked`. */
-  const nsfw = { next: { url: "https://img.example/nsfw.png", source: "waifu.pics" } as NsfwImage | null, asked: [] as string[] };
+  const nsfw = { next: { url: "https://img.example/nsfw.png", source: "nekobot" } as NsfwImage | null, asked: [] as string[] };
   const context = {
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
     guildService,
