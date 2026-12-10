@@ -9,6 +9,7 @@ import { CommandPalette } from "./command-palette";
 import { MobileNav } from "./mobile-nav";
 import { NavLinks } from "./nav-links";
 import { PageTitle } from "./page-title";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Barre du haut : menu (mobile), fil d'Ariane, recherche (Ctrl K) et état du bot. Lit la session : à rendre dans un <Suspense>. */
 export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
@@ -17,7 +18,7 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
   const name = guilds.find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur md:px-8">
+    <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-8">
       <MobileNav>
         <NavLinks guildId={guildId} />
       </MobileNav>
@@ -43,6 +44,7 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
       <Suspense fallback={<BotStatusFallback />}>
         <BotStatus />
       </Suspense>
+      <ThemeToggle />
     </header>
   );
 }

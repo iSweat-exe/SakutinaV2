@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NAV } from "./nav";
@@ -23,12 +22,9 @@ export function NavLinks({ guildId }: Readonly<{ guildId: string }>) {
 
             if (!item.ready) {
               return (
-                <Button key={item.slug} variant="ghost" className="justify-start" disabled>
+                <Button key={item.slug} variant="ghost" className="justify-start" disabled title="Not built in the lab yet">
                   <Icon />
                   {item.name}
-                  <Badge variant="outline" className="ml-auto">
-                    Soon
-                  </Badge>
                 </Button>
               );
             }

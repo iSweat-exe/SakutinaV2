@@ -18,7 +18,7 @@ export function MobileNav({ children }: Readonly<{ children: ReactNode }>) {
       </SheetTrigger>
       <SheetContent side="left" className="w-72 overflow-y-auto p-4" onClick={(event) => (event.target as HTMLElement).closest("a") && setOpen(false)}>
         <SheetHeader className="p-0">
-          <SheetTitle>Sakutina Lab</SheetTitle>
+          <SheetTitle>Sakutina</SheetTitle>
           <SheetDescription>Navigation</SheetDescription>
         </SheetHeader>
         {children}

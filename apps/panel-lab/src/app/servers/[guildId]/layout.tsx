@@ -3,7 +3,6 @@ import { GuildSwitcher, GuildSwitcherFallback } from "@/components/shell/guild-s
 import { NavLinks } from "@/components/shell/nav-links";
 import { TopBar } from "@/components/shell/top-bar";
 import { UserMenu, UserMenuFallback } from "@/components/shell/user-menu";
-import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,8 +17,8 @@ export default function GuildLayout({ children, params }: LayoutProps<"/servers/
       <div className="flex min-h-svh">
         <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col gap-4 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
           <div className="flex items-center gap-2 px-1">
-            <span className="font-semibold">Sakutina</span>
-            <Badge variant="outline">Lab</Badge>
+            <span className="font-display text-lg font-semibold">Sakutina</span>
+            <span className="text-xs text-muted-foreground">lab</span>
           </div>
           <Suspense fallback={<GuildSwitcherFallback />}>
             <GuildSwitcher params={params} />

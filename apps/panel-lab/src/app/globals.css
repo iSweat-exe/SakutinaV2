@@ -3,56 +3,64 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Thème « neutral » par défaut de shadcn/ui (style new-york). Aucune couleur maison. */
+/*
+ * Jetons du lab. Structure et noms de shadcn/ui, valeurs à nous : neutres légèrement chauds (teinte 50-60), un seul
+ * accent (le corail de la marque, 27), texte sur accent sombre. Contrastes mesurés (WCAG) : texte ≥ 15:1, texte
+ * secondaire ≥ 6,8:1, texte sur l'accent ≥ 6,3:1, les couleurs de données sont à part de l'accent (le corail dit « action », pas « données » ni « alerte »). Le sombre n'est pas le clair inversé.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.003 60);
+  --foreground: oklch(0.2 0.01 40);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.2 0.01 40);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
+  --popover-foreground: oklch(0.2 0.01 40);
+  --primary: oklch(0.7 0.17 27);
+  --primary-foreground: oklch(0.2 0.02 30);
+  --secondary: oklch(0.955 0.004 60);
+  --secondary-foreground: oklch(0.25 0.01 40);
+  --muted: oklch(0.955 0.004 60);
+  --muted-foreground: oklch(0.46 0.012 50);
+  --accent: oklch(0.945 0.006 55);
+  --accent-foreground: oklch(0.2 0.01 40);
+  --destructive: oklch(0.55 0.22 27);
+  --border: oklch(0.9 0.006 60);
+  --input: oklch(0.72 0.008 60);
+  --ring: oklch(0.6 0.17 27);
+  --sidebar: oklch(0.97 0.004 60);
+  --sidebar-foreground: oklch(0.2 0.01 40);
+  --chart-1: oklch(0.5 0.08 245);
+  --chart-2: oklch(0.55 0.09 190);
+  --success: oklch(0.5 0.14 155);
+  --danger: oklch(0.52 0.2 27);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
+  --background: oklch(0.165 0.004 50);
+  --foreground: oklch(0.97 0.004 60);
+  --card: oklch(0.2 0.005 50);
+  --card-foreground: oklch(0.97 0.004 60);
+  --popover: oklch(0.22 0.005 50);
+  --popover-foreground: oklch(0.97 0.004 60);
+  --primary: oklch(0.72 0.17 27);
+  --primary-foreground: oklch(0.2 0.02 30);
+  --secondary: oklch(0.27 0.005 50);
+  --secondary-foreground: oklch(0.97 0.004 60);
+  --muted: oklch(0.25 0.005 50);
+  --muted-foreground: oklch(0.72 0.01 55);
+  --accent: oklch(0.27 0.006 50);
+  --accent-foreground: oklch(0.97 0.004 60);
+  --destructive: oklch(0.7 0.19 25);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 22%);
+  --ring: oklch(0.72 0.17 27);
+  --sidebar: oklch(0.185 0.004 50);
+  --sidebar-foreground: oklch(0.97 0.004 60);
+  --chart-1: oklch(0.75 0.09 245);
+  --chart-2: oklch(0.76 0.1 190);
+  --success: oklch(0.75 0.15 155);
+  --danger: oklch(0.72 0.19 25);
 }
 
 @theme inline {
@@ -82,14 +90,28 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2 {
+    @apply font-display;
   }
 }

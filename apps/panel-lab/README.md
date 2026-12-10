@@ -20,3 +20,20 @@ Sans session, le lab renvoie vers la page de connexion (`LAB_LOGIN_URL`, par dé
 - **App séparée** parce que shadcn définit les jetons `--color-card`, `--color-muted`, `--color-accent`, qui existent déjà dans le thème du panneau actuel : dans une même app ils se marcheraient dessus.
 - **Composants** : `src/components/ui/*` = sources shadcn (button, card, badge, avatar, table, tabs, switch, sheet, dropdown-menu, tooltip, progress, alert, skeleton, scroll-area, separator, input). Ajouter les suivants avec `bunx shadcn@latest add <nom>` (`components.json` est prêt).
 - **Pages** : liste des serveurs et tableau de bord (données réelles : chiffres avec tendance, courbe 24 h / 7 j / 30 j via `panel_activity_trend`, modération, modules, comptes signalés). Barre du haut : fil d'Ariane, palette de commandes (Ctrl K), pastille d'état du bot. Le menu liste les autres pages du panneau actuel, désactivées (« Soon »), à porter une par une.
+
+## Anti « IA slop » : ce qui a été corrigé et pourquoi
+
+Signes récurrents du design généré (sources : articles et catalogues cités dans la PR) et la réponse du lab :
+
+| Signe | Réponse |
+| --- | --- |
+| shadcn laissé à ses valeurs par défaut | Mêmes composants, **jetons à nous** (`globals.css`) : neutres chauds, un accent corail, rayon 0,5 rem |
+| Police par défaut | Polices du produit (DM Sans, Bricolage Grotesque pour les titres, JetBrains Mono), auto-hébergées |
+| Dégradé violet/bleu, aplat de dégradé sous la courbe | Aucun dégradé ; histogramme à aplats (plus honnête qu'une courbe lissée qui dépasse les valeurs) |
+| Quatre cartes de chiffres identiques, une icône par carte, pastille de tendance | Une seule bande de chiffres, sans icône, variation écrite avec son signe |
+| Tout dans des cartes ombrées, verre dépoli | Pas d'ombre, barre du haut pleine |
+| Pastilles « Soon » partout, badge « Lab » | Pages absentes simplement grisées ; mot « lab » discret |
+| Sous-titres qui répètent le titre | Supprimés |
+| Rouge d'accent confondu avec alerte/erreur | Accent réservé à l'action ; couleurs de données à part (bleu-gris, sarcelle) ; vert/rouge seulement pour succès/danger |
+
+Thème clair et sombre : mêmes noms de jetons, valeurs réglées séparément (le sombre n'est pas le clair inversé). Contrastes mesurés : texte ≥ 15:1, texte secondaire ≥ 6,8:1, texte sur l'accent ≥ 6,3:1. Bascule dans la barre du haut, choix mémorisé, sombre par défaut.

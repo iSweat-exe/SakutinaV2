@@ -2,8 +2,8 @@
 
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -36,12 +36,14 @@ export function ActivityChart({ trend }: Readonly<{ trend: ActivityTrend }>) {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-1.5">
         <CardTitle>Activity</CardTitle>
         <CardDescription>
-          {CONFIG[metric].label} over {PERIOD_TITLE[days]}, in UTC.
+          {CONFIG[metric].label} per {days === 1 ? "hour" : "day"}, {PERIOD_TITLE[days]} (UTC).
         </CardDescription>
-        <CardAction className="flex flex-wrap items-center justify-end gap-2">
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Tabs value={metric} onValueChange={(value) => setMetric(value as Metric)}>
             <TabsList>
               <TabsTrigger value="messages">Messages</TabsTrigger>
@@ -65,23 +67,17 @@ export function ActivityChart({ trend }: Readonly<{ trend: ActivityTrend }>) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </CardAction>
+        </div>
       </CardHeader>
       <CardContent className={pending ? "opacity-60 transition-opacity" : "transition-opacity"}>
         <ChartContainer config={CONFIG} className="aspect-auto h-72 w-full">
-          <AreaChart data={trend.buckets as ActivityTrend["buckets"][number][]} margin={{ left: 0, right: 12, top: 8 }}>
-            <defs>
-              <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={`var(--color-${metric})`} stopOpacity={0.5} />
-                <stop offset="95%" stopColor={`var(--color-${metric})`} stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
+          <BarChart data={trend.buckets as ActivityTrend["buckets"][number][]} margin={{ left: 0, right: 4, top: 8 }} barCategoryGap={days === 30 ? "18%" : "28%"}>
             <CartesianGrid vertical={false} />
             <XAxis dataKey="at" tickLine={false} axisLine={false} tickMargin={8} minTickGap={32} tickFormatter={(value: string) => tick(days, value)} />
             <YAxis tickLine={false} axisLine={false} width={44} allowDecimals={false} />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" labelFormatter={(label) => full(days, String(label))} />} />
-            <Area dataKey={metric} type="monotone" stroke={`var(--color-${metric})`} strokeWidth={2} fill="url(#fill)" isAnimationActive={false} />
-          </AreaChart>
+            <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent indicator="dot" labelFormatter={(label) => full(days, String(label))} />} />
+            <Bar dataKey={metric} fill={`var(--color-${metric})`} radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>

@@ -1,9 +1,9 @@
-import { Activity, Coins, Mic, MessageSquare, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ActivityChart } from "@/components/dashboard/activity-chart";
-import { StatCard } from "@/components/dashboard/stat-card";
+import { StatStrip } from "@/components/dashboard/stat-strip";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -77,20 +77,21 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={MessageSquare} label="Messages" value={short(messages)} note={`vs previous ${PERIOD[days]}`} change={percentChange(messages, loaded.trend.previous.messages)} />
-        <StatCard icon={Mic} label="Voice minutes" value={short(voice)} note={`vs previous ${PERIOD[days]}`} change={percentChange(voice, loaded.trend.previous.voiceMinutes)} />
-        <StatCard icon={Activity} label="Active members" value={short(overview.activeMembers24h)} note={`in the last 24 h, of ${short(overview.members)} members`} />
-        <StatCard icon={Coins} label="Coins in circulation" value={short(overview.coinsTotal)} note="wallets and banks together" />
-      </div>
+      <StatStrip
+        stats={[
+          { label: "Messages", value: short(messages), note: `vs previous ${PERIOD[days]}`, change: percentChange(messages, loaded.trend.previous.messages) },
+          { label: "Voice minutes", value: short(voice), note: `vs previous ${PERIOD[days]}`, change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
+          { label: "Active members", value: short(overview.activeMembers24h), note: `last 24 h, of ${short(overview.members)}` },
+          { label: "Coins", value: short(overview.coinsTotal), note: "wallets and banks" },
+        ]}
+      />
 
       <ActivityChart trend={loaded.trend} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Recent moderation</CardTitle>
-            <CardDescription>The latest actions taken on this server.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -130,7 +131,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
         <Card>
           <CardHeader>
             <CardTitle>Modules</CardTitle>
-            <CardDescription>Read-only for now.</CardDescription>
+            <CardDescription>View only</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {MODULES.map((module) => (
@@ -147,7 +148,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Flagged accounts</CardTitle>
-            <CardDescription>{loaded.phaethon.count} watched by Phaethon.</CardDescription>
+            <CardDescription>{loaded.phaethon.count} watched in total</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {loaded.phaethon.top.length === 0 ? <p className="text-sm text-muted-foreground">No account is flagged.</p> : null}
@@ -180,12 +181,9 @@ export function DashboardFallback() {
   return (
     <div className="flex flex-col gap-4" aria-hidden="true">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
-        ))}
+        <Skeleton className="h-28 rounded-xl sm:col-span-2 xl:col-span-4" />
       </div>
       <Skeleton className="h-96 rounded-xl" />
-      <Skeleton className="h-80 rounded-xl" />
     </div>
   );
 }

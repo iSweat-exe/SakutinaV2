@@ -18,9 +18,8 @@ export default function ServersPage() {
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Your servers</h1>
-          <Badge variant="outline">Lab</Badge>
         </div>
-        <p className="text-sm text-muted-foreground">Experimental panel built only from shadcn/ui default components.</p>
+        
       </div>
       <Suspense fallback={<ServerListFallback />}>
         <ServerList />
@@ -58,7 +57,7 @@ async function ServerList() {
 
         return (
           <Link key={guild.id} href={`/servers/${guild.id}/dashboard`} className="rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-            <Card className="gap-0 py-4 transition-colors hover:bg-accent/40">
+            <Card className="gap-0 py-4 transition-colors hover:bg-accent">
               <CardHeader className="items-center [grid-template-columns:auto_1fr_auto] gap-x-4 gap-y-0.5">
                 <Avatar className="row-span-2 size-10">
                   {icon ? <AvatarImage src={icon} alt="" /> : null}
