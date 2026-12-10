@@ -54,7 +54,7 @@ const c = (rank: Card["rank"]): Card => ({ rank, suit: "♠" });
 /** Stacked deck: players a then b (two passes), the dealer's two cards, then filler 2s. */
 const stacked = (...ranks: Card["rank"][]): Card[] => [...ranks.map(c), ...Array.from({ length: 30 }, () => c("2"))];
 
-const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })() };
+const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })(), reactionGapMs: 0, launchMs: 30 };
 
 function player(room: TableRoom, id: string) {
   const messages: ServerMessage[] = [];
@@ -244,5 +244,75 @@ describe("une table partagée", () => {
     await registry.room("g", "ch2").disconnect("nobody");
 
     expect(registry.size).toBe(0);
+  });
+
+  describe("salon", () => {
+    const hallOf = (messages: ServerMessage[]) => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
+
+    test("la majorité lance le compte à rebours, puis la table s'ouvre", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100, c: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+      const c = player(room, "c");
+
+      await Promise.all([a.connected, b.connected, c.connected]);
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", need: 2 });
+
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages).phase).toBe("voting");
+
+      await room.handle("b", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "launching", game: "blackjack" });
+
+      await until(() => hallOf(a.messages).phase === "open");
+    });
+
+    test("perdre la majorité pendant le compte à rebours ramène au vote", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, { ...options, launchMs: 10_000 });
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      await room.handle("b", { type: "vote", game: "blackjack" });
+      expect(hallOf(a.messages).phase).toBe("launching");
+
+      await room.handle("b", { type: "unvote" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", launchInMs: null });
+      await room.abort();
+    });
+
+    test("les réactions sont diffusées à tous, et rien d'autre que les emojis connus", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "react", emoji: "🔥" });
+      expect(b.messages.filter((m) => m.type === "react")).toEqual([{ type: "react", memberId: "a", emoji: "🔥" }]);
+    });
+
+    test("le classement cumule les gains de la soirée", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "sit" });
+      await room.handle("b", { type: "sit" });
+      await room.handle("a", { type: "bet", amount: 20 });
+      await room.handle("b", { type: "bet", amount: 20 });
+      await room.handle("a", { type: "stand" });
+      await room.handle("b", { type: "stand" });
+      await until(() => a.last().phase === "finished");
+
+      expect(a.last().ranking.map((entry) => entry.memberId).sort()).toEqual(["a", "b"]);
+      expect(a.last().round).toBe(1);
+      await until(() => a.last().round === 2);
+    });
   });
 });

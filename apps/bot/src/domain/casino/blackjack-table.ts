@@ -13,7 +13,7 @@ import {
 import type { Random } from "./casino-rules.ts";
 
 /** Matches the participant limit configured for the Activity in the Discord developer portal. */
-export const TABLE_SEATS = 5;
+export const TABLE_SEATS = 4;
 
 export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "blackjack";
 

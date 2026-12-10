@@ -1,23 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ClientMessage, ErrorCode, ServerMessage, TableView } from "@sakutina/activity-protocol";
+import type { ClientMessage, ErrorCode, HallView, Reaction, ServerMessage, TableView } from "@sakutina/activity-protocol";
+
+export type FloatingReaction = Readonly<{ id: number; memberId: string; emoji: Reaction }>;
 
 export type Connection = Readonly<{
   table: TableView | null;
+  /** When `table` was received: the server's `remainingMs` are relative to that instant. */
+  tableAt: number;
+  hall: HallView | null;
+  hallAt: number;
   error: ErrorCode | null;
   online: boolean;
+  reactions: readonly FloatingReaction[];
   send: (message: ClientMessage) => void;
 }>;
 
+const REACTION_MS = 1_750;
+
 /**
- * The server is the only judge: this hook sends intents and shows the latest view it received. It reconnects on its
- * own with a growing delay, and the table refreshes with the first view after a reconnect.
+ * The server is the only judge: this hook sends intents and shows the latest views it received. It reconnects on its
+ * own with a growing delay, and the views refresh with the first messages after a reconnect.
  */
-export function useTable(token: string): Connection {
+export function useGame(token: string): Connection {
   const [table, setTable] = useState<TableView | null>(null);
+  const [tableAt, setTableAt] = useState(0);
+  const [hall, setHall] = useState<HallView | null>(null);
+  const [hallAt, setHallAt] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [online, setOnline] = useState(false);
+  const [reactions, setReactions] = useState<readonly FloatingReaction[]>([]);
   const socket = useRef<WebSocket | null>(null);
+  const reactionId = useRef(0);
 
   useEffect(() => {
     let closed = false;
@@ -38,7 +52,16 @@ export function useTable(token: string): Connection {
 
         if (message.type === "table") {
           setTable(message.table);
+          setTableAt(Date.now());
           setError(null);
+        } else if (message.type === "hall") {
+          setHall(message.hall);
+          setHallAt(Date.now());
+        } else if (message.type === "react") {
+          const id = ++reactionId.current;
+
+          setReactions((current) => [...current, { id, memberId: message.memberId, emoji: message.emoji }]);
+          setTimeout(() => setReactions((current) => current.filter((reaction) => reaction.id !== id)), REACTION_MS);
         } else {
           setError(message.code);
         }
@@ -67,5 +90,5 @@ export function useTable(token: string): Connection {
     }
   }, []);
 
-  return { table, error, online, send };
+  return { table, tableAt, hall, hallAt, error, online, reactions, send };
 }

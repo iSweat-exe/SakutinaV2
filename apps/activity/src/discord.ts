@@ -7,6 +7,15 @@ export type Session = Readonly<{ token: string; userId: string; username: string
  * client secret stays on the server.
  */
 export async function connect(clientId: string): Promise<Session> {
+  // Local development only (stripped from the production build): `?devToken=<token>&devUser=<id>&devName=<name>`
+  // skips Discord so the interface can be driven in a plain browser against a local server.
+  if (import.meta.env.DEV) {
+    const query = new URLSearchParams(location.search);
+    const token = query.get("devToken");
+
+    if (token) return { token, userId: query.get("devUser") ?? "0", username: query.get("devName") ?? "Dev", guildId: "dev", channelId: "dev" };
+  }
+
   const sdk = new DiscordSDK(clientId);
   await sdk.ready();
 

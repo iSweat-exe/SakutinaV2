@@ -13,10 +13,18 @@ export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "b
 export type Phase = "betting" | "playing" | "finished";
 export type Outcome = "blackjack" | "win" | "push" | "lose";
 
+export type GameId = "blackjack";
+export type Reaction = "🔥" | "😂" | "😭" | "👏" | "💀" | "🤑";
+
+/** Progress towards the next level (the bot's XP, `/me xp`). */
+export type LevelView = Readonly<{ level: number; into: number; needed: number }>;
+
 export type SeatView = Readonly<{
   memberId: string;
   /** Display name on the server (nickname, else Discord name). */
   name: string;
+  /** Wallet of the seated member; `null` until known. */
+  wallet: number | null;
   bet: number;
   hand: readonly CardView[];
   /** `null` while the hand has no cards. */
@@ -27,6 +35,11 @@ export type SeatView = Readonly<{
   /** Net gain; only set once the round is finished. */
   net: number | null;
 }>;
+
+/** What the player must answer before this many ms, and how long the whole window lasts (the server's clock is never trusted). */
+export type Deadline = Readonly<{ kind: "bet" | "turn" | "result"; remainingMs: number; durationMs: number }>;
+
+export type RankingEntry = Readonly<{ memberId: string; name: string; net: number }>;
 
 /** A table as one player sees it: never the remaining deck, never the hole card. */
 export type TableView = Readonly<{
@@ -42,6 +55,29 @@ export type TableView = Readonly<{
   balance: number | null;
   /** Blackjack bet range on this server. */
   limits: Readonly<{ min: number; max: number }>;
+  /** Rounds played at this table since it opened, starting at 1. */
+  round: number;
+  deadline: Deadline | null;
+  /** Connected members at the table without a seat. */
+  bench: readonly Readonly<{ memberId: string; name: string }>[];
+  level: LevelView | null;
+  /** Cumulative net gain of everyone who played here, best first. */
+  ranking: readonly RankingEntry[];
+}>;
+
+export type HallMember = Readonly<{ memberId: string; name: string; wallet: number | null; vote: GameId | null }>;
+
+/** The lounge of a voice channel: players vote for a game, the majority starts it. */
+export type HallView = Readonly<{
+  phase: "voting" | "launching" | "open";
+  members: readonly HallMember[];
+  /** Votes it takes to start (a strict majority of the connected members). */
+  need: number;
+  /** Time left before the table opens while launching. */
+  launchInMs: number | null;
+  game: GameId | null;
+  you: string;
+  level: LevelView | null;
 }>;
 
 export type ClientMessage =
@@ -50,7 +86,12 @@ export type ClientMessage =
   | Readonly<{ type: "bet"; amount: number }>
   | Readonly<{ type: "hit" }>
   | Readonly<{ type: "stand" }>
-  | Readonly<{ type: "double" }>;
+  | Readonly<{ type: "double" }>
+  | Readonly<{ type: "vote"; game: GameId }>
+  | Readonly<{ type: "unvote" }>
+  | Readonly<{ type: "enter" }>
+  | Readonly<{ type: "back" }>
+  | Readonly<{ type: "react"; emoji: Reaction }>;
 
 export type ErrorCode =
   | "full"
@@ -70,4 +111,6 @@ export type ErrorCode =
 
 export type ServerMessage =
   | Readonly<{ type: "table"; table: TableView }>
+  | Readonly<{ type: "hall"; hall: HallView }>
+  | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   | Readonly<{ type: "error"; code: ErrorCode }>;

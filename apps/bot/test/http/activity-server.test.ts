@@ -22,7 +22,7 @@ const bank: TableBank = {
   refund: async () => undefined,
 };
 
-const options = { betWindowMs: 5_000, turnMs: 5_000, resultMs: 5_000, deck: () => [], newId: () => "r" };
+const options = { betWindowMs: 5_000, turnMs: 5_000, resultMs: 5_000, deck: () => [], newId: () => "r", reactionGapMs: 0, launchMs: 10 };
 const request = (path: string, init: RequestInit & { host?: string } = {}) =>
   new Request(`http://localhost${path}`, { ...init, headers: { host: init.host ?? "activity.example.pro", ...(init.headers as Record<string, string> | undefined) } });
 const post = (body: unknown) => request("/api/activity/token", { method: "POST", body: JSON.stringify(body) });

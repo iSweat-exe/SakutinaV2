@@ -60,7 +60,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
 
   void changelogService.sync().catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
 
-  const tables = composeTables(config, client, economy.casinoService);
+  const tables = composeTables(config, client, economy.casinoService, communityService);
   const healthServer = startHealthServer(config, healthService, tables?.handler);
   const jobs = startBackgroundJobs({
     activityService,
