@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { short } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 const DURATION_MS = 900;
@@ -45,9 +46,16 @@ export function CountUp({ value, className }: Readonly<{ value: number; classNam
   }, [value, reduced]);
 
   return (
-    <span className={className}>
+    // Deux textes dans la même case : la valeur finale, invisible, fixe la largeur dès le premier rendu (rien ne
+    // bouge autour pendant la montée) ; le chiffre animé se pose par-dessus, aligné à gauche.
+    <span className={cn("inline-grid [font-variant-numeric:tabular-nums]", className)}>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+        {short(value)}
+      </span>
       <span className="sr-only">{short(value)}</span>
-      <span aria-hidden="true">{short(Math.round(reduced ? value : shown))}</span>
+      <span aria-hidden="true" className="col-start-1 row-start-1">
+        {short(Math.round(reduced ? value : shown))}
+      </span>
     </span>
   );
 }
