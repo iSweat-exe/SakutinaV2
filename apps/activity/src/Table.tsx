@@ -4,7 +4,7 @@ import type { CardView, Reaction, SeatView, TableView } from "@sakutina/activity
 import { find, type Equipped } from "./cosmetics.ts";
 import { errors } from "./messages.ts";
 import type { Connection } from "./socket.ts";
-import { Avatar, Back, Coin, DENOMINATIONS, LevelBadge, Tag, WalletPill, chipRing, colorOf, fmt, initialOf, percentOf } from "./ui.tsx";
+import { Avatar, Back, Coin, DENOMINATIONS, LevelBadge, Photo, Tag, WalletPill, chipRing, colorOf, fmt, initialOf, percentOf } from "./ui.tsx";
 
 /** Seat anchors of the design, left to right. */
 const POS = [
@@ -42,6 +42,24 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
   w: 8 + Math.round(pseudo(i + 7) * 8),
   h: 12 + Math.round(pseudo(i + 17) * 10),
 }));
+
+/** The dealer wears the bot's profile picture; the drawn face stays underneath as a fallback while it loads or when it fails. */
+function DealerPhoto() {
+  return (
+    <>
+      <svg width="100%" height="100%" viewBox="0 0 80 80" aria-label="Croupier">
+        <rect width="80" height="80" fill="#ffcf3f" />
+        <circle cx="40" cy="38" r="22" fill="#ffe0bd" stroke="#170b38" strokeWidth="3" />
+        <path d="M18 34c2-18 42-18 44 0-8-8-36-8-44 0Z" fill="#170b38" />
+        <circle cx="32" cy="40" r="2.6" fill="#170b38" />
+        <circle cx="48" cy="40" r="2.6" fill="#170b38" />
+        <path d="M32 49q8 6 16 0" fill="none" stroke="#170b38" strokeWidth="3" strokeLinecap="round" />
+        <path d="M30 62l10 8 10-8" fill="#ff4f8b" stroke="#170b38" strokeWidth="3" strokeLinejoin="round" />
+      </svg>
+      <Photo id="bot" />
+    </>
+  );
+}
 
 function totalOf(cards: readonly CardView[]): number {
   let total = 0;
@@ -365,15 +383,7 @@ function TableBody({
 
       <div style={{ position: "absolute", left: 0, right: 0, top: 78, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 7 }}>
         <div className={`dav${dealerActing ? " dact" : ""}`}>
-          <svg width="100%" height="100%" viewBox="0 0 80 80" aria-label="Croupier">
-            <rect width="80" height="80" fill="#ffcf3f" />
-            <circle cx="40" cy="38" r="22" fill="#ffe0bd" stroke="#170b38" strokeWidth="3" />
-            <path d="M18 34c2-18 42-18 44 0-8-8-36-8-44 0Z" fill="#170b38" />
-            <circle cx="32" cy="40" r="2.6" fill="#170b38" />
-            <circle cx="48" cy="40" r="2.6" fill="#170b38" />
-            <path d="M32 49q8 6 16 0" fill="none" stroke="#170b38" strokeWidth="3" strokeLinecap="round" />
-            <path d="M30 62l10 8 10-8" fill="#ff4f8b" stroke="#170b38" strokeWidth="3" strokeLinejoin="round" />
-          </svg>
+          <DealerPhoto />
         </div>
         <Tag>Croupier</Tag>
       </div>

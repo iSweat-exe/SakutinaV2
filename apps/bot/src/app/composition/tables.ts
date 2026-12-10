@@ -29,6 +29,7 @@ export function composeTables(config: AppConfig, client: Client, casinoService: 
     clientId,
     clientSecret,
     registry,
+    botAvatarUrl: () => client.user?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
     knowsGuild: (guildId) => client.guilds.cache.has(guildId),
     // The Dockerfile builds the interface into apps/activity/dist, next to the bot.
     distDirectory: fileURLToPath(new URL("../../../../activity/dist", import.meta.url)).replace(/\/$/, ""),

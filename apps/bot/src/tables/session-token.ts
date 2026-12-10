@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type SessionClaims = Readonly<{ userId: string; name: string; guildId: string; channelId: string; expiresAt: number }>;
+/** `avatar` is the Discord avatar hash (absent when the member has none). */
+export type SessionClaims = Readonly<{ userId: string; name: string; avatar?: string; guildId: string; channelId: string; expiresAt: number }>;
 
 /** Long enough for an evening of play; the client asks for a new one when it reconnects. */
 export const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
