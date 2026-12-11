@@ -26,8 +26,8 @@ export const NAV: ReadonlyArray<NavGroup> = [
   {
     label: "Community",
     items: [
-      { name: "Profiling", slug: "profiling", icon: CircleUser, ready: false },
-      { name: "Social", slug: "social", icon: Heart, ready: false },
+      { name: "Profiling", slug: "profiling", icon: CircleUser, ready: true },
+      { name: "Social", slug: "social", icon: Heart, ready: true },
       { name: "Community tools", slug: "community", icon: MessageSquareText, ready: true },
       { name: "Random events", slug: "events", icon: Zap, ready: true },
     ],
