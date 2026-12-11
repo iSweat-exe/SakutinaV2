@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ClientMessage, ErrorCode, HallView, Reaction, RouletteView, ServerMessage, SlotsView, TableView } from "@sakutina/activity-protocol";
+import type { ClientMessage, ErrorCode, HallView, Reaction, RouletteView, ServerMessage, SlotsView, SnakeView, TableView } from "@sakutina/activity-protocol";
 
 export type FloatingReaction = Readonly<{ id: number; memberId: string; emoji: Reaction }>;
 
@@ -14,6 +14,7 @@ export type Connection = Readonly<{
   rouletteAt: number;
   slots: SlotsView | null;
   slotsAt: number;
+  snake: SnakeView | null;
   error: ErrorCode | null;
   /** When `error` was received, to tell a fresh refusal from one the screen already showed. */
   errorAt: number;
@@ -37,6 +38,7 @@ export function useGame(token: string): Connection {
   const [rouletteAt, setRouletteAt] = useState(0);
   const [slots, setSlots] = useState<SlotsView | null>(null);
   const [slotsAt, setSlotsAt] = useState(0);
+  const [snake, setSnake] = useState<SnakeView | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [errorAt, setErrorAt] = useState(0);
   const [online, setOnline] = useState(false);
@@ -74,6 +76,8 @@ export function useGame(token: string): Connection {
         } else if (message.type === "slots") {
           setSlots(message.slots);
           setSlotsAt(Date.now());
+        } else if (message.type === "snake") {
+          setSnake(message.snake);
         } else if (message.type === "react") {
           const id = ++reactionId.current;
 
@@ -108,5 +112,5 @@ export function useGame(token: string): Connection {
     }
   }, []);
 
-  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, error, errorAt, online, reactions, send };
+  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, snake, error, errorAt, online, reactions, send };
 }

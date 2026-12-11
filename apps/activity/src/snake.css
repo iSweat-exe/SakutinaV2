@@ -1,0 +1,83 @@
+/* ================= SNAKE BATTLE : STYLES =================
+   DEV : la carte est une grille de 40 x 22 cases de 25 px (1000 x 550 px).
+   Chaque case = un <div> positionné en absolu (left = x*25, top = y*25).
+   En production, on peut dessiner la même chose sur un <canvas> ; les couleurs,
+   bordures et effets ci-dessous donnent la direction artistique. */
+.sn-mapf{position:absolute;left:134px;top:92px;width:1012px;height:562px;border-radius:24px;border:4px solid var(--ink);background:#0f0630;box-shadow:0 8px 0 var(--ink);overflow:hidden}
+.sn-mapf::after{content:'';position:absolute;inset:0;border-radius:20px;pointer-events:none;border:3px dashed rgba(63,216,255,.55);animation:sn-wrapd 1.4s linear infinite}
+@keyframes sn-wrapd{0%,100%{border-color:rgba(63,216,255,.28)}50%{border-color:rgba(63,216,255,.75)}}
+.sn-map{position:absolute;left:6px;top:6px;width:1000px;height:550px;background-color:#1b0e4d;background-image:linear-gradient(45deg,rgba(255,255,255,.035) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.035) 75%),linear-gradient(45deg,rgba(255,255,255,.035) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.035) 75%);background-size:50px 50px;background-position:0 0,25px 25px;overflow:hidden}
+.sn-edge{position:absolute;z-index:3;opacity:.8;animation:sn-edgep 1.4s ease-in-out infinite}
+@keyframes sn-edgep{0%,100%{opacity:.35}50%{opacity:.95}}
+/* SERPENT : un segment = une case. La tete (.sn-hd) a deux yeux orientes selon la direction (d0 haut, d1 droite, d2 bas, d3 gauche) */
+.sn-sg{position:absolute;width:25px;height:25px;box-sizing:border-box;border:3px solid var(--ink);border-radius:9px;box-shadow:inset 0 4px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.18);z-index:4}
+.sn-sg.sn-alt{filter:brightness(.9)}
+.sn-sg.sn-hd{z-index:5;border-radius:11px}
+.sn-sg.sn-hd::before,.sn-sg.sn-hd::after{content:'';position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-sizing:border-box}
+.sn-sg.sn-d0::before{left:2px;top:1px}.sn-sg.sn-d0::after{right:2px;top:1px}
+.sn-sg.sn-d1::before{right:1px;top:2px}.sn-sg.sn-d1::after{right:1px;bottom:2px}
+.sn-sg.sn-d2::before{left:2px;bottom:1px}.sn-sg.sn-d2::after{right:2px;bottom:1px}
+.sn-sg.sn-d3::before{left:1px;top:2px}.sn-sg.sn-d3::after{left:1px;bottom:2px}
+/* EFFETS ACTIFS sur le serpent : vitesse = halo jaune, ralenti = delave, controles inverses = contour rose en pointilles */
+.sn-sg.sn-fxs{box-shadow:0 0 10px 2px #ffcf3f,inset 0 4px 0 rgba(255,255,255,.4)}
+.sn-sg.sn-fxl{opacity:.62;filter:saturate(.4)}
+.sn-sg.sn-fxi{outline:3px dashed #ff4f8b;outline-offset:1px}
+/* OBJETS : bonus = tuile arrondie (a garder), malus = losange (consomme au contact), nourriture = pomme */
+.sn-it{position:absolute;width:25px;height:25px;z-index:2;display:grid;place-items:center;animation:sn-itb 1.2s ease-in-out infinite}
+@keyframes sn-itb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}}
+.sn-it .sn-ico{width:21px;height:21px}
+.sn-it.sn-bonus{border:3px solid var(--ink);border-radius:9px;box-shadow:0 0 0 2px #fff,0 0 12px rgba(255,255,255,.7)}
+.sn-it.sn-mal{border:3px dashed var(--ink);border-radius:5px;transform:rotate(45deg) scale(.86);animation:none;box-shadow:0 0 0 2px #ff4f8b}
+.sn-it.sn-mal .sn-ico{transform:rotate(-45deg)}
+.sn-it.sn-speed{background:#ffcf3f}.sn-it.sn-grow{background:#3be07a}.sn-it.sn-shrink{background:#3fd8ff}.sn-it.sn-slow{background:#8b4dff}.sn-it.sn-inv{background:#ff4f8b}
+.sn-it.sn-food{width:25px;height:25px}
+.sn-pk{position:absolute;z-index:8;pointer-events:none;border-radius:50%}
+.sn-pk.sn-kill{width:25px;height:25px;margin:0;border:5px solid #fff;animation:sn-pkk .6s ease-out both}
+.sn-pk.sn-wrap{width:25px;height:25px;border:3px solid #3fd8ff;animation:sn-pkw .45s ease-out both}
+.sn-pk.sn-use{width:25px;height:25px;border:4px solid #ffcf3f;animation:sn-pkk .5s ease-out both}
+.sn-pk.sn-mal{width:25px;height:25px;border:4px solid #ff4f8b;animation:sn-pkk .5s ease-out both}
+.sn-pk.sn-pa{animation-name:sn-pkk}.sn-pk.sn-pb{animation-name:sn-pkk2}.sn-pk.sn-pc2{animation-name:sn-pkk3}.sn-pk.sn-pd{animation-name:sn-pkk4}
+@keyframes sn-pkk{0%{transform:scale(.3);opacity:1}100%{transform:scale(3.4);opacity:0}}
+@keyframes sn-pkk2{0%{transform:scale(.3);opacity:1}100%{transform:scale(3.4);opacity:0}}
+@keyframes sn-pkk3{0%{transform:scale(.3);opacity:1}100%{transform:scale(3.4);opacity:0}}
+@keyframes sn-pkk4{0%{transform:scale(.3);opacity:1}100%{transform:scale(3.4);opacity:0}}
+@keyframes sn-pkw{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
+.sn-pk.sn-wrap.sn-pa{animation-name:sn-pkw}.sn-pk.sn-wrap.sn-pb{animation-name:sn-pkw2}.sn-pk.sn-wrap.sn-pc2{animation-name:sn-pkw3}.sn-pk.sn-wrap.sn-pd{animation-name:sn-pkw4}
+@keyframes sn-pkw2{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes sn-pkw3{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes sn-pkw4{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
+.sn-hcard{flex:1;min-width:0;height:76px;border-radius:18px;border:4px solid var(--ink);background:rgba(28,14,77,.9);box-shadow:0 5px 0 var(--ink);display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;transition:opacity .3s,filter .3s}
+.sn-hcard.sn-dead{opacity:.4;filter:grayscale(.8)}
+.sn-hcard.sn-me{box-shadow:0 5px 0 var(--ink),0 0 0 3px var(--y)}
+.sn-hcard .sn-nm{font:400 17px/1 'Lilita One',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-pips{display:flex;gap:4px}
+.sn-pip{width:14px;height:14px;border-radius:5px;border:3px solid var(--ink);background:#0f0630;box-sizing:content-box}
+.sn-pip.sn-on{background:var(--y);box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
+.sn-fxd{width:11px;height:11px;border-radius:4px;border:2px solid var(--ink);box-sizing:content-box}
+.sn-rblock{width:136px;height:76px;flex:none;border-radius:18px;border:4px solid var(--ink);background:#2d1a6e;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.sn-key{display:inline-block;border:3px solid var(--ink);border-radius:8px;background:#fffdf5;color:var(--ink);font:400 14px/1 'Lilita One',sans-serif;padding:4px 9px;box-shadow:0 3px 0 var(--ink)}
+.sn-slot{width:48px;height:48px;border-radius:12px;border:3px dashed #8b7bd6;background:rgba(0,0,0,.25);display:grid;place-items:center;flex:none}
+.sn-slot .sn-it{position:static;animation:none}
+.sn-fr{font-size:13px;line-height:1.25;color:var(--muted);font-weight:800}
+.sn-ov{position:absolute;left:134px;top:92px;width:1012px;height:562px;z-index:20;display:grid;place-items:center}
+.sn-cdn{font:400 190px/1 'Lilita One',sans-serif;color:var(--y);-webkit-text-stroke:22px var(--ink);paint-order:stroke fill;text-shadow:0 14px 0 var(--ink)}
+.sn-cd0{animation:sn-cdA .9s cubic-bezier(.3,1.5,.5,1) both}.sn-cd1{animation:sn-cdB .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes sn-cdA{0%{transform:scale(2.6);opacity:0}40%{transform:scale(.95);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes sn-cdB{0%{transform:scale(2.6);opacity:0}40%{transform:scale(.95);opacity:1}100%{transform:scale(1);opacity:1}}
+.sn-banner{font:400 64px/1 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink);text-align:center;animation:slam .6s cubic-bezier(.3,1.5,.5,1) both}
+.sn-sub2{font:400 30px/1 'Lilita One',sans-serif;color:var(--y);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-align:center;margin-top:18px}
+.sn-betp{width:880px;height:520px;padding:24px 28px;display:flex;gap:28px;animation:slam .5s cubic-bezier(.3,1.5,.5,1) both;background:rgba(28,14,77,.96)}
+.sn-rdy{display:flex;align-items:center;gap:10px;height:42px}
+.sn-cbtn{padding:0;border:0;background:none;cursor:pointer;transition:transform .15s cubic-bezier(.3,1.7,.5,1);border-radius:50%}
+.sn-cbtn:hover{transform:translateY(-4px) scale(1.06)}
+.sn-cbtn:active{transform:scale(.94)}
+.sn-cbtn:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.sn-cbtn.sn-sel{transform:translateY(-6px) scale(1.12);filter:drop-shadow(0 0 10px #ffcf3f)}
+.sn-cf{position:absolute;top:0;z-index:60;pointer-events:none;border-radius:3px;animation:fall linear both}
+.sn-cf.sn-k0{--dx:-90px}.sn-cf.sn-k1{--dx:70px}.sn-cf.sn-k2{--dx:0px}
+.sn-rowf{display:flex;align-items:center;gap:12px;padding:6px 12px 6px 8px;border-radius:16px;background:rgba(255,255,255,.07);height:50px}
+.sn-rowf.sn-w{background:rgba(255,207,63,.18);box-shadow:0 0 0 3px var(--y)}
+.sn-wallet2{animation-duration:.4s}
+.no-confetti .sn-cf{display:none!important}
+/* The spectator bar of the other games sits over the header; here the header is full, so it moves to the bottom bar. */
+.g:has(.sn-root) .spectator-bar{top:660px}

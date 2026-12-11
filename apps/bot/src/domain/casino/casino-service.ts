@@ -235,6 +235,32 @@ export class CasinoService {
     await this.economy.casinoReturn(guildId, memberId, total, "casino:roulette:refund", key);
   }
 
+  /** Snake Battle sets players against each other: a fixed range, no house edge, and the pot is only ever what players put in. */
+  snakeLimits(): Readonly<{ min: number; max: number }> {
+    return { min: MIN_BET, max: 100 };
+  }
+
+  async stakeSnake(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
+    const { min, max } = this.snakeLimits();
+
+    if (!Number.isSafeInteger(bet) || bet < min || bet > max) {
+      throw new EconomyError("bet_limits", { min, max });
+    }
+
+    // No worst case against the casino: it hands back exactly what the players paid in.
+    await this.economy.casinoStake(guildId, memberId, bet, "casino:snake:bet", key, null);
+  }
+
+  async paySnake(guildId: string, memberId: string, payout: number, key: string): Promise<void> {
+    if (payout > 0) {
+      await this.economy.casinoReturn(guildId, memberId, payout, "casino:snake:win", key);
+    }
+  }
+
+  async refundSnake(guildId: string, memberId: string, bet: number, key: string): Promise<void> {
+    await this.economy.casinoReturn(guildId, memberId, bet, "casino:snake:refund", key);
+  }
+
   private async finish<T>(
     guildId: string,
     memberId: string,

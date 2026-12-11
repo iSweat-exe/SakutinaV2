@@ -23,6 +23,7 @@ import { Hall, LAUNCH_MS } from "./hall.ts";
 import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
 import { randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { SlotsError, SlotsGame, type SlotsBank, type SlotsOptions } from "./slots-game.ts";
+import { SnakeError, SnakeGame, type SnakeBank, type SnakeOptions } from "./snake-game.ts";
 import { tableViewFor } from "./table-view.ts";
 
 /** The coins side of a table: backed by the bot's casino in production, by an in-memory fake in tests. */
@@ -39,6 +40,8 @@ export interface TableBank {
   roulette?: RouletteBank;
   /** Without it the slot machine is closed. */
   slots?: SlotsBank;
+  /** Without it Snake Battle is closed. */
+  snake?: SnakeBank;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -61,6 +64,7 @@ export type RoomOptions = Readonly<{
   walletSyncMs?: number;
   roulette?: Partial<RouletteOptions>;
   slots?: Partial<SlotsOptions>;
+  snake?: Partial<SnakeOptions>;
 }>;
 
 export const defaultRoomOptions = (random: Random): RoomOptions => ({
@@ -82,14 +86,14 @@ class RoomError extends Error {
 }
 
 /** Intents that play a game: a spectator never sends them (the interface hides them, the server refuses them). */
-const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin"]);
+const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin", "snake_ready", "snake_unready", "snake_dir", "snake_use", "snake_again"]);
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof RoomError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof SnakeError || error instanceof RoomError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -121,6 +125,7 @@ export class TableRoom {
   private round = 1;
   private readonly roulette: RouletteGame | null;
   private readonly slots: SlotsGame | null;
+  private readonly snake: SnakeGame | null;
   private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
   private walletSync: ReturnType<typeof setInterval> | undefined;
   private launchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -166,6 +171,24 @@ export class TableRoom {
           },
           bank.slots,
           { revealMs: 4_400, lockMs: 2_600, newId: options.newId, ...options.slots },
+        )
+      : null;
+    this.snake = bank.snake
+      ? new SnakeGame(
+          {
+            guildId,
+            participants: () => [...this.atTable].filter((id) => this.clients.has(id)),
+            audience: () => [...this.clients.keys()].filter((id) => this.atTable.has(id) || this.spectators.has(id)),
+            nameOf: (id) => this.names.get(id) ?? "Joueur",
+            walletOf: (id) => this.balances.get(id) ?? null,
+            levelOf: (id) => this.levels.get(id) ?? null,
+            refreshWallet: (id) => this.refreshWallet(id),
+            send: (id, message) => this.clients.get(id)?.send(message),
+            enqueue: (task) => this.run(task),
+            broadcast: () => this.broadcast(),
+          },
+          bank.snake,
+          { betMs: 20_000, countMs: 900, goMs: 600, roundEndMs: 2_800, tickMs: 33, random: secureRandom, newId: options.newId, ...options.snake },
         )
       : null;
   }
@@ -245,6 +268,7 @@ export class TableRoom {
       this.spectators.delete(memberId);
       this.rehearseHall();
       await this.roulette?.leave(memberId);
+      await this.snake?.leave(memberId);
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -277,6 +301,7 @@ export class TableRoom {
       this.stopWalletSync();
       clearTimeout(this.launchTimer);
       await this.roulette?.abort();
+      await this.snake?.abort();
 
       if (this.table.phase !== "finished") {
         await Promise.all(this.table.seats.filter((seat) => seat.bet > 0).map((seat) => this.refund(seat.memberId, seat.bet)));
@@ -309,6 +334,7 @@ export class TableRoom {
     this.roundId = this.options.newId();
     this.hall.reset();
     this.slots?.stop();
+    this.snake?.stop();
     this.spectators.clear();
   }
 
@@ -374,6 +400,7 @@ export class TableRoom {
 
         if (this.hall.game === "roulette") await this.roulette?.enter();
         if (this.hall.game === "slots") await this.slots?.enter();
+        if (this.hall.game === "snake") await this.snake?.enter();
 
         break;
       case "roulette_ready":
@@ -389,11 +416,32 @@ export class TableRoom {
 
         await this.slots.spin(memberId, message.bet);
         break;
+      case "snake_ready":
+        if (!this.snake?.active || !this.atTable.has(memberId)) throw new SnakeError("game_closed");
+
+        await this.snake.commit(memberId, message.bet);
+        break;
+      case "snake_unready":
+        await this.snake?.uncommit(memberId);
+        break;
+      case "snake_dir":
+        this.snake?.turn(memberId, message.dir);
+
+        // The grid is pushed by the game's own tick: a turn needs no broadcast of the whole room.
+        return;
+      case "snake_use":
+        this.snake?.use(memberId);
+
+        return;
+      case "snake_again":
+        await this.snake?.again();
+        break;
       case "back":
         await this.release(memberId, { onlyIfIdle: true });
         this.atTable.delete(memberId);
         this.spectators.delete(memberId);
         await this.roulette?.leave(memberId);
+        await this.snake?.leave(memberId);
         await this.endIfDeserted();
 
         break;
@@ -666,6 +714,7 @@ export class TableRoom {
 
       if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(viewer) });
       if (this.slots?.active) client.send({ type: "slots", slots: this.slots.viewFor(viewer) });
+      if (this.snake?.active) client.send({ type: "snake", snake: this.snake.viewFor(memberId) });
     }
   }
 

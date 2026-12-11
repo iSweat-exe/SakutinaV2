@@ -16,22 +16,24 @@ import { useMusic } from "./music.ts";
 import { effectiveVolume, useSettings } from "./settings.ts";
 import { RouletteScreen } from "./Roulette.tsx";
 import { SlotsScreen } from "./Slots.tsx";
+import { SnakeScreen } from "./Snake.tsx";
 import { Stage } from "./Stage.tsx";
 import { useGame } from "./socket.ts";
 import { TableScreen } from "./Table.tsx";
 import "./game.css";
 import "./roulette.css";
 import "./slots.css";
+import "./snake.css";
 import "./extra.css";
 import "./settings.css";
 
 // The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 
-type Screen = "home" | "lobby" | "table" | "roulette" | "slots" | "results" | "profile" | "settings";
-type GameScreen = "table" | "roulette" | "slots";
+type Screen = "home" | "lobby" | "table" | "roulette" | "slots" | "snake" | "results" | "profile" | "settings";
+type GameScreen = "table" | "roulette" | "slots" | "snake";
 
-const screenOf = (game: GameId | null): GameScreen => (game === "roulette" ? "roulette" : game === "slots" ? "slots" : "table");
+const screenOf = (game: GameId | null): GameScreen => (game === "roulette" ? "roulette" : game === "slots" ? "slots" : game === "snake" ? "snake" : "table");
 
 function Game({ session }: { session: Session }) {
   const connection = useGame(session.token);
@@ -127,6 +129,7 @@ function Game({ session }: { session: Session }) {
         )}
         {screen === "table" && <TableScreen connection={connection} equipped={equipped} onBack={goHome} onResults={() => setScreen("results")} spectator={spectating} />}
         {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
+        {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
         {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
         {spectating && screen !== "home" && (
           <div className="spectator-bar panel keep" role="status">

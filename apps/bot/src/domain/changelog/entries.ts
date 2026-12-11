@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.22.0",
+    date: "2026-12-11",
+    title: "Activity : Snake Battle, 2 à 8 joueurs",
+    items: [
+      "Nouveau jeu dans l'Activity : Snake Battle. Jusqu'à 8 serpents s'affrontent sur la même grille, les bords téléportent, le dernier en vie gagne la manche.",
+      "Chacun met la même mise dans la cagnotte (10, 25, 50 ou 100) ; le meilleur des 3 manches remporte tout, et une égalité parfaite partage la cagnotte. Quitter en pleine partie, c'est perdre sa mise.",
+      "Bonus à garder (vitesse, taille +, taille −) et malus consommés tout de suite (ralenti, commandes inversées) apparaissent sur la grille. Flèches ou ZQSD pour tourner, Espace pour utiliser son bonus.",
+      "On peut regarder une partie de Snake Battle en spectateur, comme les autres jeux. Sa carte « Nouveau » est sur la deuxième page de l'accueil.",
+    ],
+  },
+  {
     version: "0.21.1",
     date: "2026-12-11",
     title: "Activity : « Salon » ferme la partie quand on est seul",
