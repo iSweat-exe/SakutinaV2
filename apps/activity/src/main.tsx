@@ -12,7 +12,8 @@ import { text } from "./messages.ts";
 import { Profile } from "./Profile.tsx";
 import { Results, type RoundResult } from "./Results.tsx";
 import { Settings } from "./Settings.tsx";
-import { useSettings } from "./settings.ts";
+import { useMusic } from "./music.ts";
+import { effectiveVolume, useSettings } from "./settings.ts";
 import { RouletteScreen } from "./Roulette.tsx";
 import { SlotsScreen } from "./Slots.tsx";
 import { Stage } from "./Stage.tsx";
@@ -39,6 +40,7 @@ function Game({ session }: { session: Session }) {
   const [last, setLast] = useState<RoundResult | null>(null);
   const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0);
   const settings = useSettings();
+  useMusic(effectiveVolume(settings.values, "music"));
   // Watching a game read-only. `confirmed` waits for the server's answer so a refused `watch` never leaves a dead screen.
   const [spectating, setSpectating] = useState(false);
   const confirmed = useRef(false);
