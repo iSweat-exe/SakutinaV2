@@ -306,3 +306,7 @@ Le `Dockerfile` compile l'addon dans une étape Rust dédiée ; la CI exécute `
 - Une commande qui aurait plus de 2-3 options ouvre un **éditeur** : menus, sélecteurs, boutons et modals sur un seul message éphémère (`/shop-admin add|edit` → espace `ie`, `/phaethon search` → espace `ps`). L'état du brouillon vit **en mémoire** (`discord/drafts.ts`, `DraftStore`, 30 min), jamais en base.
 - Un résultat de jeu de casino porte un bouton « Rejouer » (espace `cr`, `casino/replay.ts`) : même mise, même choix, **même message modifié** au lieu d'un nouveau message.
 - Les réponses à un composant modifient le message d'origine (`update`) ; on ne poste un nouveau message que pour un refus privé.
+
+## Outils de serveur (migration 0048)
+
+Tickets, accueil, panneaux de rôles, messages personnalisés et auto-mod étendue (`domain/tools`, `discord/tools`, fonctions `panel_tickets`, `panel_onboarding`, `panel_automod`, `panel_role_panels`, `panel_custom_messages` et leurs `panel_set_*`). Le panneau n'agit jamais sur Discord : un panneau de rôles est écrit en `pending`, puis publié par le bot (relevé toutes les 5 s, comme `raid_command`). Les salons et rôles du serveur sont copiés en base (`guild_role`, `guild_category`) pour alimenter les listes du panneau. Aucun contenu de message n'est conservé : un ticket garde son numéro, son auteur et ses dates, il est purgé 30 jours après sa fermeture et par `/me forget`.

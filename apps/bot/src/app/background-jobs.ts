@@ -72,6 +72,8 @@ type Dependencies = Readonly<{
   purgeShop: () => Promise<number>;
   /** Suggestions de plus de 30 jours (l'auteur gardé côté bot pour le délai et les abus). */
   purgeSuggestions: () => Promise<number>;
+  /** Tickets fermés depuis plus de 30 jours. */
+  purgeTickets: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
@@ -100,6 +102,7 @@ export function startBackgroundJobs({
   purgeCandles,
   purgeRaids,
   purgeSuggestions,
+  purgeTickets,
   expireShopRoles,
   celebrateAnniversaries,
   purgeShop,
@@ -148,6 +151,7 @@ export function startBackgroundJobs({
       const candles = await purgeCandles();
       const raids = await purgeRaids();
       const suggestions = await purgeSuggestions();
+      const tickets = await purgeTickets();
       const shopEffects = await purgeShop();
       const progress = await purgeProgress();
       logger.info("Retention purge done", {
@@ -161,6 +165,7 @@ export function startBackgroundJobs({
         marketCandles: candles,
         raids,
         suggestions,
+        tickets,
         shopEffects,
         progress,
       });

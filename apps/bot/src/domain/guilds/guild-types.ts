@@ -77,7 +77,15 @@ export type AutomodSettings = Readonly<{
   words: boolean;
   /** Plus de 5 personnes mentionnées d'un coup. */
   mentions: boolean;
+  /** Messages de plus de 10 lettres écrits à plus de 70 % en majuscules. */
+  caps: boolean;
+  /** Invitations vers d'autres serveurs Discord, quel que soit l'âge du membre. */
+  invites: boolean;
   bannedWords: readonly string[];
+  /** Rôles que l'auto-modération laisse tranquilles (en plus des modérateurs et administrateurs). */
+  exemptRoleIds: readonly string[];
+  /** Salon où chaque intervention est signalée ; `null` = aucun. */
+  logChannelId: string | null;
   /** Durée du mute infligé par l'auto-modération, en minutes. */
   muteMinutes: number;
 }>;
@@ -87,7 +95,11 @@ export const DEFAULT_AUTOMOD: AutomodSettings = {
   links: false,
   words: false,
   mentions: false,
+  caps: false,
+  invites: false,
   bannedWords: [],
+  exemptRoleIds: [],
+  logChannelId: null,
   muteMinutes: 60,
 };
 

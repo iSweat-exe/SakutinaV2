@@ -4,6 +4,7 @@ import { logMemberJoin } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import type { AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import { defineEvent } from "@/discord/events/types.ts";
+import { welcomeMember } from "@/discord/tools/onboarding.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 
 async function appendAuditEvent(auditLog: AuditLog, event: AuditEvent): Promise<void> {
@@ -54,6 +55,13 @@ export const guildMemberAdd = defineEvent({
           error: error instanceof Error ? error.message : String(error),
         });
       }
+    }
+
+    // Accueil (rôles, message, message privé) : jamais pour un compte que l'anti-raid vient d'écarter.
+    if (!removed) {
+      await welcomeMember(context, member).catch((error: unknown) => {
+        logger.warn("Welcome failed", { guildId: member.guild.id, error: error instanceof Error ? error.message : String(error) });
+      });
     }
 
     await appendAuditEvent(auditLog, {

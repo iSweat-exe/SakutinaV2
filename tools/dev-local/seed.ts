@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 
 import { DEV_USERS, memberId } from "./seed/shared.ts";
+import { seedTools } from "./seed/tools.ts";
 import { seedActivityRooms } from "./seed/activity-room.ts";
 import { seedAntiRaid } from "./seed/anti-raid.ts";
 import { seedPhaethon } from "./seed/phaethon.ts";
@@ -283,4 +284,5 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   await seedSocial(client, guildId);
   await seedAntiRaid(client, guildId, now);
   await seedActivityRooms(client, guildId, now);
+  await seedTools(client, guildId);
 }

@@ -1,6 +1,7 @@
 import {
   MessageFlags,
   type Message,
+  type MessageCreateOptions,
   type MessageEditOptions,
   type SendableChannels,
   type AttachmentBuilder,
@@ -118,4 +119,27 @@ export async function editPosted(
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] },
   });
+}
+
+/** Publie un sondage natif de Discord : il ne se combine pas avec les panneaux V2, c'est donc le seul message qui n'en est pas un. */
+export async function replyWithPoll(
+  interaction: ChatInputCommandInteraction,
+  poll: Readonly<{ question: string; answers: readonly string[]; hours: number; multiple: boolean }>,
+): Promise<void> {
+  await interaction.reply({
+    poll: {
+      question: { text: poll.question },
+      answers: poll.answers.map((text) => ({ text })),
+      duration: poll.hours,
+      allowMultiselect: poll.multiple,
+    },
+  });
+}
+
+/** Envoie un panneau en message privé (accueil) ; l'appelant gère le refus d'un membre qui les a fermés. */
+export async function sendDirect(
+  target: Readonly<{ send: (options: MessageCreateOptions) => Promise<unknown> }>,
+  panel: Panel,
+): Promise<void> {
+  await target.send({ components: [...panel.components], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
 }

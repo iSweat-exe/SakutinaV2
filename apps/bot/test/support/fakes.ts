@@ -1,3 +1,5 @@
+import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
+import { ToolsService } from "@/domain/tools/tools-service.ts";
 import type { ChatInputCommandInteraction, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
@@ -109,6 +111,8 @@ export function createContext() {
     mint: (guildId, bp) => economyService.mintCommunity(guildId, bp),
     pay: (guildId, memberId, amount, key, reason) => economyService.payReward(guildId, memberId, amount, key, reason),
   });
+  const toolsStore = new MemoryToolsStore();
+  const toolsService = new ToolsService(toolsStore);
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
   const memberService = new MemberService(members);
   const phaethonTracker = new PhaethonTracker();
@@ -153,6 +157,7 @@ export function createContext() {
     socialService,
     communityService,
     progressService,
+    toolsService,
     eventBoard,
     messageCache: new MessageCache(),
     phaethonTracker,
@@ -180,6 +185,8 @@ export function createContext() {
     communityStore,
     progressService,
     progressStore,
+    toolsService,
+    toolsStore,
     eventBoard,
     nsfw,
     quotes,

@@ -31,6 +31,7 @@ import { shopAdminMessages } from "./messages/shop-admin.ts";
 import { playerMessages } from "./messages/player.ts";
 import { socialMessages } from "./messages/social.ts";
 import { changelogMessages } from "./messages/changelog.ts";
+import { configMessages, onboardingMessages, pollMessages, rolePanelMessages, ticketMessages } from "./messages/tools.ts";
 import { progressMessages } from "./messages/progress.ts";
 
 export const messages = {
@@ -63,4 +64,9 @@ export const messages = {
   shopAdmin: shopAdminMessages,
   player: playerMessages,
   social: socialMessages,
+  ticket: ticketMessages,
+  onboarding: onboardingMessages,
+  rolePanel: rolePanelMessages,
+  poll: pollMessages,
+  config: configMessages,
 } as const;
