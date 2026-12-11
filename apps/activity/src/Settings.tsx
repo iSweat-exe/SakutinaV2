@@ -167,7 +167,7 @@ export function Settings({ settings, onBack }: { settings: SettingsApi; onBack: 
           )}
         </div>
         <button className="btn btn-y lg" style={{ width: "100%" }} onClick={test} disabled={testing}>{testing ? "ÇA JOUE…" : "TESTER"}</button>
-        <div className="st-sub" style={{ lineHeight: 1.5 }}>Les sons de l'Activity arrivent bientôt : tes réglages sont déjà prêts. L'aperçu montre ce que le volume et les effets donneront.</div>
+        <div className="st-sub" style={{ lineHeight: 1.5 }}>La musique de fond joue déjà et suit ces volumes ; les effets sonores arrivent bientôt. L'aperçu montre ce que les effets donneront.</div>
         <div className="st-divl" style={{ marginTop: "auto" }} />
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div className="st-sub" style={{ maxWidth: 230, lineHeight: 1.4 }}>Tes réglages restent dans ce navigateur : personne d'autre ne les voit.</div>
