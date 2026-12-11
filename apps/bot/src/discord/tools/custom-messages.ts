@@ -1,6 +1,8 @@
 import type { Message } from "discord.js";
 
 import type { HandlerContext } from "@/discord/handler-context.ts";
+import { resolveVariables } from "@/discord/tools/message-variables.ts";
+import { renderVariables } from "@/domain/tools/message-variables.ts";
 import { createPanel } from "@/discord/ui/panels.ts";
 import { replyTo } from "@/discord/ui/replies.ts";
 
@@ -16,5 +18,11 @@ export async function answerCustomMessage(context: HandlerContext, message: Mess
     return;
   }
 
-  await replyTo(message, createPanel({ category: "community", description: found.response }));
+  await replyTo(
+    message,
+    createPanel({
+      category: "community",
+      description: renderVariables(found.response, await resolveVariables(context, message, found.response)),
+    }),
+  );
 }

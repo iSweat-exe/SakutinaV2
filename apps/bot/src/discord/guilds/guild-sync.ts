@@ -11,6 +11,8 @@ const SYNC_DELAY_MS = 5_000;
 
 /** Ce que le panneau affiche d'un serveur. */
 export function snapshotGuild(guild: Guild): BotGuild {
+  const bots = guild.members?.cache.filter((member) => member.user.bot).size;
+
   return {
     guildId: guild.id,
     name: guild.name,
@@ -18,6 +20,7 @@ export function snapshotGuild(guild: Guild): BotGuild {
     banner: guild.banner,
     ownerId: guild.ownerId,
     memberCount: guild.memberCount,
+    ...(bots === undefined ? {} : { humanCount: Math.max(guild.memberCount - bots, 0) }),
   };
 }
 

@@ -14,7 +14,6 @@ import { inventoryComponents } from "@/discord/components/inventory.ts";
 import { shopComponents } from "@/discord/components/shop.ts";
 import { interactComponents } from "@/discord/components/interact.ts";
 import { marryComponents } from "@/discord/components/marry.ts";
-import { configComponents } from "@/discord/components/config.ts";
 import { rolePanelComponents } from "@/discord/components/role-panels.ts";
 import { ticketComponents } from "@/discord/components/tickets.ts";
 import { statsComponents } from "@/discord/components/stats.ts";
@@ -39,7 +38,6 @@ export const componentHandlers: readonly ComponentHandler[] = [
   changelogComponents,
   ticketComponents,
   rolePanelComponents,
-  configComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

@@ -3,6 +3,7 @@ import { and, count, eq, gt, isNull, lt, notInArray, sql } from "drizzle-orm";
 import type { Database } from "@/database/postgres/connection.ts";
 import {
   achievementUnlock,
+  botGuild,
   catalogEntry,
   communityContribution,
   communityQuest,
@@ -258,6 +259,12 @@ export class PostgresProgressStore implements ProgressStore {
   }
 
   async memberCount(guildId: string): Promise<number> {
+    const [guild] = await this.db.select({ humans: botGuild.humanCount }).from(botGuild).where(eq(botGuild.guildId, guildId));
+
+    if (guild?.humans != null) {
+      return guild.humans;
+    }
+
     const [row] = await this.db
       .select({ total: count() })
       .from(memberProfile)

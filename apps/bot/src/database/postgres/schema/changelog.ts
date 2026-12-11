@@ -24,6 +24,8 @@ export const changelogPosted = pgTable(
     guildId: text("guild_id").notNull(),
     version: text("version").notNull(),
     postedAt: timestamp("posted_at", { withTimezone: true }).notNull().defaultNow(),
+    channelId: text("channel_id"),
+    messageId: text("message_id"),
   },
   (table) => [primaryKey({ columns: [table.guildId, table.version] })],
 );

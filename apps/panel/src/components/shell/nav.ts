@@ -63,6 +63,8 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Community tools", slug: "community", icon: MessageSquareText, ready: true },
       { name: "Random events", slug: "events", icon: Zap, ready: true },
       { name: "Onboarding", slug: "onboarding", icon: UserPlus, ready: true },
+      { name: "Invites", slug: "invites", icon: Users, ready: true },
+      { name: "Presence", slug: "presence", icon: Wifi, ready: true },
       { name: "Tickets", slug: "tickets", icon: Tag, ready: true },
       { name: "Roles", slug: "roles", icon: Users, ready: true },
       { name: "Messages", slug: "messages", icon: MessageCircle, ready: true },

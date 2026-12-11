@@ -3,6 +3,7 @@
  * libellés et des phrases : la mise en forme (embeds, couleurs) est dans `ui/`.
  */
 
+import { invitesMessages } from "./messages/invites.ts";
 import { statusMessages } from "./messages/status.ts";
 import { groupsMessages } from "./messages/groups.ts";
 import { messageLogMessages } from "./messages/message-log.ts";
@@ -68,5 +69,6 @@ export const messages = {
   onboarding: onboardingMessages,
   rolePanel: rolePanelMessages,
   poll: pollMessages,
+  invites: invitesMessages,
   config: configMessages,
 } as const;

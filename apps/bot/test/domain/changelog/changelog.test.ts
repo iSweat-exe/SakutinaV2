@@ -153,3 +153,33 @@ test("un envoi qui lève une exception rend la réservation comme un échec", as
   ).toBe(0);
   expect((await store.posted("g")).size).toBe(0);
 });
+
+test("seule la dernière annonce reste : la précédente est supprimée quand la suivante est publiée", async () => {
+  const store = new MemoryChangelogStore();
+  store.enabled.set("g", "c1");
+  const removed: string[] = [];
+  const remove = async (_guildId: string, _channelId: string, messageId: string) => void removed.push(messageId);
+  const publishAs = async (current: string) => {
+    const service = new ChangelogService(store, current, entries);
+
+    return service.publish(async (_guildId, channelId, item) => ({ channelId, messageId: `m-${item.version}` }), new Date(), remove);
+  };
+
+  await publishAs("0.4.0");
+  expect(removed).toEqual([]);
+
+  await publishAs("0.5.0");
+  expect(removed).toEqual(["m-0.4.0"]);
+  expect([...store.messages.keys()]).toEqual(["g:0.5.0"]);
+
+  // Une suppression qui échoue n'est pas perdue : le tour suivant la reprend.
+  const flaky = new ChangelogService(store, "0.6.0", entries);
+  await flaky.publish(
+    async (_guildId, channelId, item) => ({ channelId, messageId: `m-${item.version}` }),
+    new Date(),
+    async () => {
+      throw new Error("missing permission");
+    },
+  );
+  expect([...store.messages.keys()].sort()).toEqual(["g:0.5.0", "g:0.6.0"]);
+});

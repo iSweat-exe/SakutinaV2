@@ -67,51 +67,11 @@ export const pollMessages = {
 } as const;
 
 export const configMessages = {
-  description: "Guide pas à pas pour configurer le bot sur ce serveur (administrateurs)",
-  title: "Configuration de Sakutina",
-  intro: "Voici l'état de votre serveur. Les réglages détaillés se font dans le panneau web ; ce guide vous dit quoi faire ensuite.",
-  panelLink: (url: string) => `Ouvrir le panneau : ${url}`,
-  done: "Fait",
-  todo: "À faire",
-  allDone: "Tout est configuré. Sakutina est prêt.",
-  steps: {
-    alerts: {
-      title: "Salon d'alertes",
-      todo: "Choisissez un salon ci-dessous pour recevoir les alertes de sécurité.",
-      done: (channel: string) => `Alertes dans ${channel}.`,
-    },
-    roles: {
-      title: "Rôles d'administration",
-      todo: "Sans rôle, seuls le propriétaire et les permissions Discord comptent. Ajoutez vos rôles dans le panneau.",
-      done: (count: number) => `${count} rôle(s) reconnu(s).`,
-    },
-    welcome: {
-      title: "Accueil des membres",
-      todo: "Message de bienvenue, rôles automatiques : page Onboarding du panneau.",
-      done: "Messages d'accueil actifs.",
-    },
-    tickets: {
-      title: "Tickets",
-      todo: "Un support en salons privés : page Tickets du panneau, puis /ticket panel.",
-      done: "Tickets actifs.",
-    },
-    automod: {
-      title: "Auto-modération",
-      todo: "Spam, liens, invitations, majuscules, mots interdits : page Auto-Mod du panneau.",
-      done: "Au moins un filtre actif.",
-    },
-    antiRaid: {
-      title: "Anti-raid",
-      todo: "Détecte les arrivées en rafale et verrouille le serveur : page Anti-Raid du panneau.",
-      done: "Anti-raid actif.",
-    },
-    logs: {
-      title: "Journal des messages",
-      todo: "Garde une trace des messages modifiés ou supprimés : page Community du panneau.",
-      done: "Journal actif.",
-    },
-  },
-  pickAlerts: "Choisir le salon d'alertes",
-  alertsSaved: (channel: string) => `Les alertes iront dans ${channel}.`,
+  description: "Ouvrir le panneau pour configurer le bot sur ce serveur (administrateurs)",
+  title: "Configurer Sakutina",
+  body: (server: string) =>
+    `Tout se règle dans le panneau web, sans commande : accueil, tickets, auto-modération, économie, quêtes, messages personnalisés et le reste.\n\nConnectez-vous avec Discord, choisissez **${server}**, puis suivez les pages une à une. Le guide de démarrage explique ce que fait chaque module en quelques lignes.`,
+  panelButton: "Ouvrir le panneau",
+  docsButton: "Guide de démarrage",
   forbidden: "Seuls les administrateurs peuvent configurer le bot.",
 } as const;

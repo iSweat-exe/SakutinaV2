@@ -32,6 +32,23 @@ export class MemoryChangelogStore implements ChangelogStore {
     this.postedVersions.get(guildId)?.delete(version);
   }
 
+  readonly messages = new Map<string, { guildId: string; version: string; channelId: string; messageId: string }>();
+
+  async rememberMessage(guildId: string, version: string, channelId: string, messageId: string): Promise<void> {
+    this.messages.set(`${guildId}:${version}`, { guildId, version, channelId, messageId });
+  }
+
+  async staleMessages(
+    guildId: string,
+    keepVersion: string,
+  ): Promise<ReadonlyArray<Readonly<{ version: string; channelId: string; messageId: string }>>> {
+    return [...this.messages.values()].filter((row) => row.guildId === guildId && row.version !== keepVersion);
+  }
+
+  async forgetMessage(guildId: string, version: string): Promise<void> {
+    this.messages.delete(`${guildId}:${version}`);
+  }
+
   async syncEntries(entries: readonly ChangelogEntry[]): Promise<void> {
     this.entries.splice(0, this.entries.length, ...entries);
   }

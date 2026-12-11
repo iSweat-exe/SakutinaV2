@@ -35,18 +35,18 @@ test("/poll create : deux réponses identiques sont refusées en privé", async 
   expect(call.replies[0]).not.toHaveProperty("poll");
 });
 
-test("/config start : état de chaque étape, choix du salon d'alertes tant qu'il manque", async () => {
+test("/config start : un message privé avec le lien du panneau et celui du guide", async () => {
   const { context } = createContext();
   const call = commandInteraction({});
 
   await configStartCommand.execute(call.fake, context, { role: "admin" });
 
-  const text = textOf(call.replies[0]!);
+  const reply = call.replies[0] as { components: Array<{ toJSON(): unknown }> };
+  const json = JSON.stringify(reply.components.map((component) => component.toJSON()));
   expect(isEphemeral(call.replies[0])).toBe(true);
-  expect(text).toContain("Configuration de Sakutina");
-  expect(text).toContain("Salon d'alertes");
-  expect(text).toContain("À faire");
-  expect((call.replies[0] as { components: unknown[] }).components).toHaveLength(2);
+  expect(textOf(call.replies[0]!)).toContain("Configurer Sakutina");
+  expect(json).toContain(`https://api.panel.isweat.pro/servers/${GUILD}`);
+  expect(json).toContain("https://api.panel.isweat.pro/docs/getting-started");
 });
 
 function fakeMember(patch: { channel?: unknown; roles?: string[]; sent?: Sent[]; given?: string[][] } = {}) {
@@ -137,6 +137,33 @@ test("message personnalisé : répond au déclencheur, une fois par délai", asy
 
   expect(replies).toHaveLength(1);
   expect(textOf(replies[0]!)).toContain("Lisez #règles.");
+});
+
+test("message personnalisé : les variables ${...} prennent les valeurs du membre qui déclenche", async () => {
+  const { context, toolsStore, economyService } = createContext();
+  await economyService.welcome(GUILD, "u9", 250);
+  toolsStore.messages.push({
+    id: "m2",
+    guildId: GUILD,
+    name: "solde",
+    trigger: "!solde",
+    matchKind: "exact",
+    response: "${userName} a ${userBalance} (${inconnue})",
+    enabled: true,
+    cooldownSeconds: 0,
+  });
+  const replies: Sent[] = [];
+  const message = {
+    guildId: GUILD,
+    content: "!solde",
+    author: { id: "u9", displayName: "Mika" },
+    member: { displayName: "Mika" },
+    reply: async (payload: Sent) => void replies.push(payload),
+  } as unknown as Message<true>;
+
+  await answerCustomMessage(context, message);
+
+  expect(textOf(replies[0]!)).toContain("Mika a 250 pièces (${inconnue})");
 });
 
 test("panneau de rôles : un bouton par rôle, cinq par rangée, identifiants portant le panneau et le rôle", () => {

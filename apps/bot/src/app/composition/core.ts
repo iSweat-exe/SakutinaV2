@@ -5,6 +5,7 @@ import { createAlertPoster, createChannelPoster } from "@/discord/alerts/alert-p
 import type { CoreContext } from "@/discord/handler-context.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
+import { InviteService } from "@/domain/invites/invite-service.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
@@ -35,6 +36,7 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
       discordPing: () => client.ws.ping,
     }),
     inviteTracker: new InviteTracker(),
+    inviteService: new InviteService(storage.inviteStore),
     nsfwImages: (category) => randomNsfwImage(category),
   };
 }

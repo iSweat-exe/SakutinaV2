@@ -69,3 +69,4 @@ export {
   ticket,
   ticketSettings,
 } from "./server-tools.ts";
+export { inviteJoin } from "./invite-join.ts";

@@ -62,7 +62,8 @@ test("l'objectif de la communauté suit les membres, avec un plancher et un plaf
 
   expect(communityGoal(def, 0)).toBe(def.perMember * 5);
   expect(communityGoal(def, 50)).toBe(def.perMember * 50);
-  expect(communityGoal(def, 5000)).toBe(def.perMember * 200);
+  expect(communityGoal(def, 150)).toBe(def.perMember * 100);
+  expect(communityGoal(def, 5000)).toBe(def.perMember * 275);
 });
 
 function setup() {

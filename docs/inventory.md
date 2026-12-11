@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (111)
+## Commandes Discord (113)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -115,6 +115,8 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/ticket add` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
 | `/ticket remove` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
 | `/poll create` | member | question*: texte, option1*: texte, option2*: texte, option3: texte, option4: texte, option5: texte, option6: texte, hours: entier, multiple: booléen | `apps/bot/src/discord/commands/poll/create.ts` |
+| `/invites show` | member | member: membre | `apps/bot/src/discord/commands/invites/show.ts` |
+| `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
 | `/config start` | admin | — | `apps/bot/src/discord/commands/config/start.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
@@ -155,7 +157,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (48)
+## Migrations (51)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -209,8 +211,11 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0046_panel_activity_rooms.sql` | Panneau : salons de l'Activity ouverts en ce moment (jeu, phase, présents). Lecture seule, réservée aux administrateurs du serveur. |
 | `0047_casino_drop_max_bet.sql` | Casino : la mise maximale par jeu n'est plus un réglage du serveur. La limite réelle était déjà le plus petit de deux |
 | `0048_server_tools.sql` | Outils de serveur : tickets, accueil (onboarding), panneaux de rôles, messages personnalisés, auto-modération étendue. |
+| `0049_invites_and_more.sql` | Compteur d'invitations par membre, nombre de membres humains, et message du journal des nouveautés. |
+| `0050_panel_invites.sql` | Panneau : Invitations. Le classement des membres qui font venir du monde, et la remise à zéro des compteurs. |
+| `0051_panel_presence.sql` | Panneau : Présence. Combien de temps les membres sont en ligne, absents, ne pas déranger ou hors ligne, jour par jour, et |
 
-## Tables (84)
+## Tables (85)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -305,6 +310,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - member_count : integer
 - joined_at : timestamp with time zone
 - updated_at : timestamp with time zone
+- human_count : integer, nullable
 
 ### `casino_entry`
 
@@ -351,6 +357,8 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **guild_id** : text
 - **version** : text
 - posted_at : timestamp with time zone
+- channel_id : text, nullable
+- message_id : text, nullable
 
 ### `changelog_settings`
 
@@ -545,6 +553,15 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - wanted : bigint
 - paid : bigint
 - created_at : timestamp with time zone
+
+### `invite_join`
+
+- **guild_id** : text
+- **member_id** : text
+- inviter_id : text, nullable
+- code : text, nullable
+- joined_at : timestamp with time zone
+- left_at : timestamp with time zone, nullable
 
 ### `market_candle`
 
@@ -1074,7 +1091,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (82)
+## Fonctions du panneau (85)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1099,6 +1116,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
+| `panel_invites` | `p_guild_id text` | oui |
 | `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
@@ -1114,6 +1132,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_overview` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
+| `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_progress` | `p_guild_id text` | oui |
 | `panel_progress_features` | `p_guild_id text` | oui |
@@ -1122,6 +1141,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
 | `panel_request_raid` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
+| `panel_reset_invites` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_reset_social_counts` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_action text DEFAULT NULL::text` | oui |
 | `panel_revoke_sanction` | `p_guild_id text, p_kind text DEFAULT NULL::text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_role` | `p_guild_id text` | oui |
@@ -1163,7 +1183,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (34)
+## Pages du panneau (38)
 
 Routes de `apps/panel/src/app`.
 
@@ -1171,6 +1191,8 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
+| `/docs` | `apps/panel/src/app/docs/page.tsx` |
 | `/login` | `apps/panel/src/app/login/page.tsx` |
 | `/` | `apps/panel/src/app/page.tsx` |
 | `/servers/[guildId]/achievements` | `apps/panel/src/app/servers/[guildId]/achievements/page.tsx` |
@@ -1184,6 +1206,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/dashboard` | `apps/panel/src/app/servers/[guildId]/dashboard/page.tsx` |
 | `/servers/[guildId]/events` | `apps/panel/src/app/servers/[guildId]/events/page.tsx` |
 | `/servers/[guildId]/history` | `apps/panel/src/app/servers/[guildId]/history/page.tsx` |
+| `/servers/[guildId]/invites` | `apps/panel/src/app/servers/[guildId]/invites/page.tsx` |
 | `/servers/[guildId]/jobs` | `apps/panel/src/app/servers/[guildId]/jobs/page.tsx` |
 | `/servers/[guildId]/market` | `apps/panel/src/app/servers/[guildId]/market/page.tsx` |
 | `/servers/[guildId]/messages` | `apps/panel/src/app/servers/[guildId]/messages/page.tsx` |
@@ -1195,6 +1218,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/play/changelog` | `apps/panel/src/app/servers/[guildId]/play/changelog/page.tsx` |
 | `/servers/[guildId]/play/jobs` | `apps/panel/src/app/servers/[guildId]/play/jobs/page.tsx` |
 | `/servers/[guildId]/play/quests` | `apps/panel/src/app/servers/[guildId]/play/quests/page.tsx` |
+| `/servers/[guildId]/presence` | `apps/panel/src/app/servers/[guildId]/presence/page.tsx` |
 | `/servers/[guildId]/profiling` | `apps/panel/src/app/servers/[guildId]/profiling/page.tsx` |
 | `/servers/[guildId]/progression` | `apps/panel/src/app/servers/[guildId]/progression/page.tsx` |
 | `/servers/[guildId]/quests` | `apps/panel/src/app/servers/[guildId]/quests/page.tsx` |

@@ -7,6 +7,9 @@ import { PostgresActivityRoomStore } from "@/database/postgres/repositories/post
 import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
 import { MemoryChangelogStore } from "@/database/in-memory/memory-changelog-store.ts";
 import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
+import type { InviteStore } from "@/domain/invites/invite-store.ts";
+import { MemoryInviteStore } from "@/database/in-memory/memory-invite-store.ts";
+import { PostgresInviteStore } from "@/database/postgres/repositories/postgres-invite-store.ts";
 import type { ToolsStore } from "@/domain/tools/tools-store.ts";
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { PostgresToolsStore } from "@/database/postgres/repositories/postgres-tools-store.ts";
@@ -75,6 +78,7 @@ export type Storage = Readonly<{
   activityRoomStore: ActivityRoomStore;
   eventPostStore: EventPostStore;
   toolsStore: ToolsStore;
+  inviteStore: InviteStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
   warningStore: WarningStore;
@@ -108,6 +112,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       activityRoomStore: new MemoryActivityRoomStore(),
       eventPostStore: new MemoryEventPostStore(),
       toolsStore: new MemoryToolsStore(),
+      inviteStore: new MemoryInviteStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
       warningStore: new MemoryWarningStore(),
@@ -135,6 +140,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
     toolsStore: new PostgresToolsStore(postgres.db),
+    inviteStore: new PostgresInviteStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),
     warningStore: new PostgresWarningStore(postgres.db),

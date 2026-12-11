@@ -26,6 +26,7 @@ import type { AlertPoster } from "@/discord/alerts/alert-poster.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
 import type { MemberService } from "@/domain/members/member-service.ts";
 import type { InviteTracker } from "@/discord/invites/invite-tracker.ts";
+import type { InviteService } from "@/domain/invites/invite-service.ts";
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { ToolsService } from "@/domain/tools/tools-service.ts";
@@ -45,6 +46,8 @@ export type CoreContext = Readonly<{
   cardRenderer: CardRenderer | null;
   healthService: HealthService;
   inviteTracker: InviteTracker;
+  /** Compteur d'invitations par membre. */
+  inviteService: InviteService;
   /** Serveurs du bot et réglages propres à chacun. */
   guildService: GuildService;
   /** Tient la fiche et les gestionnaires de chaque serveur à jour pour le panneau. */

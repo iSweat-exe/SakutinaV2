@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { MESSAGE_VARIABLES } from "@/lib/message-variables";
 import type { CustomMessage, CustomMessageInput, CustomMessages } from "@/lib/panel-db/tools/tools-schema";
 
 const EMPTY: CustomMessageInput = { id: null, name: "", trigger: "", match: "exact", response: "", enabled: true, cooldownSeconds: 30 };
@@ -66,6 +67,27 @@ export function CustomMessagesView({ guildId, data }: Readonly<{ guildId: string
               value={editing.response}
               onChange={(event) => patch({ response: event.target.value })}
             />
+            <div className="mt-2 flex flex-col gap-1.5">
+              <p className="text-xs text-muted-foreground">
+                Variables are filled in with the data of the member who triggers the reply. Click one to add it.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {MESSAGE_VARIABLES.map((variable) => (
+                  <Button
+                    key={variable.name}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2 font-mono text-xs"
+                    title={variable.description}
+                    aria-label={`Add ${variable.name}: ${variable.description}`}
+                    onClick={() => patch({ response: `${editing.response}\${${variable.name}}`.slice(0, 1500) })}
+                  >
+                    {"${" + variable.name + "}"}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </SettingRow>
           <SettingRow label="Cooldown (seconds)" htmlFor="cm-cooldown" hint="Minimum time between two replies on this server, 0 to 3600">
             <Input

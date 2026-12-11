@@ -1,0 +1,20 @@
+/** Variables a custom reply can use, as `${name}`. Keep identical to apps/bot/src/domain/tools/message-variables.ts. */
+export const MESSAGE_VARIABLES = [
+  { name: "userMention", description: "Mentions the member who triggered the reply" },
+  { name: "userName", description: "Display name of the member" },
+  { name: "userId", description: "Discord id of the member" },
+  { name: "userBalance", description: "Coins in the member's wallet" },
+  { name: "userBank", description: "Coins in the member's bank" },
+  { name: "userTotal", description: "Wallet and bank together" },
+  { name: "userLevel", description: "XP level of the member" },
+  { name: "userXp", description: "Total XP of the member" },
+  { name: "userRank", description: "XP rank of the member on the server" },
+  { name: "userMessages", description: "Messages sent by the member in the last 30 days" },
+  { name: "userVoice", description: "Time spent in voice by the member in the last 30 days" },
+  { name: "userInvites", description: "Members invited by the member who are still on the server" },
+  { name: "userInvitesTotal", description: "Members ever invited by the member" },
+  { name: "serverName", description: "Name of the server" },
+  { name: "serverMembers", description: "Number of members of the server" },
+  { name: "serverReserve", description: "Coins in the server's reserve" },
+  { name: "channelMention", description: "Mentions the channel where the message was sent" },
+] as const;

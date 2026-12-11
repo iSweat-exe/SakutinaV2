@@ -79,6 +79,8 @@ import { socialTopCommand } from "@/discord/commands/social/top.ts";
 import { unblockCommand } from "@/discord/commands/social/unblock.ts";
 import { nsfwCommands } from "@/discord/commands/nsfw/nsfw.ts";
 import { configStartCommand } from "@/discord/commands/config/start.ts";
+import { invitesShowCommand } from "@/discord/commands/invites/show.ts";
+import { invitesTopCommand } from "@/discord/commands/invites/top.ts";
 import { pollCreateCommand } from "@/discord/commands/poll/create.ts";
 import { ticketCloseCommand } from "@/discord/commands/ticket/close.ts";
 import { ticketAddCommand, ticketRemoveCommand } from "@/discord/commands/ticket/members.ts";
@@ -218,6 +220,11 @@ export const groups: readonly CommandGroup[] = [
     name: "poll",
     description: messages.groups.poll,
     commands: [pollCreateCommand],
+  },
+  {
+    name: "invites",
+    description: messages.groups.invites,
+    commands: [invitesShowCommand, invitesTopCommand],
   },
   {
     name: "config",

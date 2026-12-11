@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages reachable without a session: the panel signs in by itself (Discord through Supabase). */
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
+/** The documentation (guides, terms of service, privacy policy) is readable by anyone. */
+const isDocs = (pathname: string) => pathname === "/docs" || pathname.startsWith("/docs/");
 
 /** Sans session, on renvoie vers /login ; avec une session, /login renvoie vers la liste des serveurs. */
 export async function proxy(request: NextRequest) {
@@ -31,7 +33,7 @@ export async function proxy(request: NextRequest) {
     signedIn = data !== null;
   }
 
-  const isPublic = PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path);
+  const isPublic = PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path) || isDocs(request.nextUrl.pathname);
 
   if (!signedIn && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));

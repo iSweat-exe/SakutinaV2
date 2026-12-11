@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
-import { guideSteps } from "@/domain/tools/config-guide.ts";
 import { normalizePollAnswers } from "@/domain/tools/poll.ts";
 import { matchesCustomMessage, renderTemplate, rolesToDrop, ticketChannelName } from "@/domain/tools/tools-rules.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
@@ -102,29 +101,5 @@ describe("sondages", () => {
   test("les réponses vides sont ignorées, les doublons refusés", () => {
     expect(normalizePollAnswers([" Oui ", "Non", null, ""])).toEqual(["Oui", "Non"]);
     expect(normalizePollAnswers(["Oui", "oui"])).toBeNull();
-  });
-});
-
-describe("guide de configuration", () => {
-  test("chaque étape passe à « faite » avec son réglage", () => {
-    const base = defaultSettings("g");
-    const none = guideSteps(base, defaultOnboardingSettings("g"), defaultTicketSettings("g"), false);
-
-    expect(none.every((step) => !step.done)).toBe(true);
-
-    const done = guideSteps(
-      {
-        ...base,
-        alertChannelId: "c",
-        adminRoleIds: ["r"],
-        automod: { ...base.automod, caps: true },
-        antiRaid: { ...base.antiRaid, enabled: true },
-      },
-      { ...defaultOnboardingSettings("g"), welcomeEnabled: true },
-      { ...defaultTicketSettings("g"), enabled: true },
-      true,
-    );
-
-    expect(done.every((step) => step.done)).toBe(true);
   });
 });

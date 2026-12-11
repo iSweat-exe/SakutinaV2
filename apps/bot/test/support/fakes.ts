@@ -1,4 +1,6 @@
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
+import { MemoryInviteStore } from "@/database/in-memory/memory-invite-store.ts";
+import { InviteService } from "@/domain/invites/invite-service.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
 import type { ChatInputCommandInteraction, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
 
@@ -158,6 +160,7 @@ export function createContext() {
     communityService,
     progressService,
     toolsService,
+    inviteService: new InviteService(new MemoryInviteStore()),
     eventBoard,
     messageCache: new MessageCache(),
     phaethonTracker,

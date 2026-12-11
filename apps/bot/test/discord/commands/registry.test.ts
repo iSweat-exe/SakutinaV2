@@ -37,6 +37,7 @@ test("les commandes sont rangées par section : 20 commandes de premier niveau a
     ["mod", ["warn", "warnings", "unwarn", "timeout", "untimeout", "kick", "ban", "unban", "purge"]],
     ["ticket", ["panel", "close", "add", "remove"]],
     ["poll", ["create"]],
+    ["invites", ["show", "top"]],
     ["config", ["start"]],
     ["phaethon", ["profile", "search", "compare", "activity"]],
   ]);
@@ -59,10 +60,11 @@ test("les commandes sont rangées par section : 20 commandes de premier niveau a
     "mod",
     "ticket",
     "poll",
+    "invites",
     "config",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(111);
+  expect(commands).toHaveLength(113);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {

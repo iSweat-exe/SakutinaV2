@@ -40,6 +40,7 @@ export class PostgresGuildStore implements GuildStore {
       banner: guild.banner,
       ownerId: guild.ownerId,
       memberCount: guild.memberCount,
+      humanCount: guild.humanCount ?? null,
       updatedAt: new Date(),
     };
 

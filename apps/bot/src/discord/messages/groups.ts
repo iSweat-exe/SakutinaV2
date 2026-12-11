@@ -18,5 +18,6 @@ export const groupsMessages = {
   suggestion: "Suggestions : proposer une idée au serveur, anonymement",
   ticket: "Tickets : ouvrir un salon privé avec l'équipe de support, fermer, ajouter ou retirer un membre",
   poll: "Sondages : poser une question, les membres votent",
+  invites: "Invitations : combien de membres chacun a fait venir, classement",
   config: "Configuration : guide pour installer et régler le bot (administrateurs)",
 } as const;

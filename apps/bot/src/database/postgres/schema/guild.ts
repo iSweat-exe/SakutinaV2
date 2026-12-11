@@ -11,6 +11,7 @@ export const botGuild = pgTable("bot_guild", {
   banner: text("banner"),
   ownerId: text("owner_id").notNull(),
   memberCount: integer("member_count").notNull().default(0),
+  humanCount: integer("human_count"),
   joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

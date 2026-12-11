@@ -19,6 +19,18 @@ export interface ChangelogStore {
    */
   claim(guildId: string, version: string, at: Date): Promise<boolean>;
 
+  /** Retient où une version a été publiée, pour pouvoir retirer ce message quand la suivante arrive. */
+  rememberMessage(guildId: string, version: string, channelId: string, messageId: string): Promise<void>;
+
+  /** Les messages encore publiés des autres versions de ce serveur (ceux à retirer), avec leur version. */
+  staleMessages(
+    guildId: string,
+    keepVersion: string,
+  ): Promise<ReadonlyArray<Readonly<{ version: string; channelId: string; messageId: string }>>>;
+
+  /** Oublie le message d'une version (il vient d'être retiré, ou n'existe plus). */
+  forgetMessage(guildId: string, version: string): Promise<void>;
+
   /** Rend la réservation (l'envoi a échoué) pour qu'un prochain passage réessaie. */
   release(guildId: string, version: string): Promise<void>;
 

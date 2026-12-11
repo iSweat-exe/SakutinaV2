@@ -21,8 +21,19 @@ async function appendAuditEvent(auditLog: AuditLog, event: AuditEvent): Promise<
 export const guildMemberAdd = defineEvent({
   name: Events.GuildMemberAdd,
   async execute(context, member) {
-    const { activityTracker, auditLog, inviteTracker, memberService, phaethonService, alerts, economyService, guildService, raidGuard } =
-      context;
+    const {
+      activityTracker,
+      auditLog,
+      inviteTracker,
+      inviteService,
+      guildSync,
+      memberService,
+      phaethonService,
+      alerts,
+      economyService,
+      guildService,
+      raidGuard,
+    } = context;
 
     // Le journal du serveur (s'il est ouvert) : sans attendre, l'anti-raid ne perd pas une seconde.
     void logMemberJoin(context, member);
@@ -30,6 +41,9 @@ export const guildMemberAdd = defineEvent({
     if (member.user.bot) {
       return;
     }
+
+    // La fiche du serveur (dont le nombre de membres sans les bots, qui règle les quêtes de la communauté) suit les arrivées.
+    guildSync.schedule(member.guild);
 
     const occurredAt = new Date();
     // L'anti-raid d'abord : pendant un raid, chaque seconde compte.
@@ -88,23 +102,10 @@ export const guildMemberAdd = defineEvent({
       });
     }
 
+    let attribution: Awaited<ReturnType<typeof inviteTracker.attributeJoin>> = null;
+
     try {
-      const attribution = await inviteTracker.attributeJoin(member.guild);
-
-      if (!attribution) {
-        return;
-      }
-
-      activityTracker.recordInviteAttribution(member.guild.id, member.id, occurredAt);
-      await appendAuditEvent(auditLog, {
-        id: crypto.randomUUID(),
-        action: "invite.attributed",
-        guildId: member.guild.id,
-        occurredAt,
-        actorId: attribution.inviterId,
-        targetId: member.id,
-        metadata: { inviteCode: attribution.code },
-      });
+      attribution = await inviteTracker.attributeJoin(member.guild);
     } catch (error) {
       logger.warn("Failed to attribute member invite", {
         guildId: member.guild.id,
@@ -112,5 +113,29 @@ export const guildMemberAdd = defineEvent({
         error: error instanceof Error ? error.message : String(error),
       });
     }
+
+    // Le compteur d'invitations : l'arrivée est notée même sans inviteur connu, pour que le départ la retrouve.
+    const inviterId = attribution?.inviterId && attribution.inviterId !== member.id ? attribution.inviterId : null;
+    await inviteService.recordJoin(member.guild.id, member.id, inviterId, attribution?.code ?? null, occurredAt).catch((error: unknown) => {
+      logger.warn("Failed to record the invite counter", {
+        guildId: member.guild.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+
+    if (!attribution) {
+      return;
+    }
+
+    activityTracker.recordInviteAttribution(member.guild.id, member.id, occurredAt);
+    await appendAuditEvent(auditLog, {
+      id: crypto.randomUUID(),
+      action: "invite.attributed",
+      guildId: member.guild.id,
+      occurredAt,
+      actorId: attribution.inviterId,
+      targetId: member.id,
+      metadata: { inviteCode: attribution.code },
+    });
   },
 });

@@ -19,6 +19,7 @@ export const forgetComponents: ComponentHandler = {
       shopService,
       socialService,
       toolsService,
+      inviteService,
     },
     id,
   ) {
@@ -47,6 +48,8 @@ export const forgetComponents: ComponentHandler = {
         await progressService.forget(guildId, interaction.user.id);
         // Tickets ouverts (le numéro, la date et le membre ; les salons restent à l'équipe de support).
         await toolsService.forget(guildId, interaction.user.id);
+        // Son arrivée par invitation, et son nom sur les invitations qu'il a faites (les compteurs des autres restent).
+        await inviteService.forget(guildId, interaction.user.id);
       }
       // Compteurs d'interactions des conversations privées : une seule fois, ils ne dépendent d'aucun serveur.
       await socialService.forgetDirectMessages(interaction.user.id);

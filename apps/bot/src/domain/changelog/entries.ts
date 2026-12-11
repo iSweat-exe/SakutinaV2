@@ -15,6 +15,19 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.25.0",
+    date: "2026-12-11",
+    title: "Invitations, présence, variables et documentation",
+    items: [
+      "Invitations : le bot sait qui a invité qui. `/invites show` donne le compteur d'un membre (arrivés, toujours là, repartis), qui l'a invité et ses derniers invités ; `/invites top` donne le classement. Une page du panneau gère le classement et les remises à zéro.",
+      "Messages personnalisés : les réponses acceptent des variables comme `${userBalance}`, `${userLevel}` ou `${userInvites}`, remplacées par les données du membre. La liste est dans le panneau.",
+      "Quêtes de la communauté : l'objectif de la semaine suit la taille du serveur sans compter les bots.",
+      "Panneau : une page Présence (temps en ligne, absent ou hors ligne, activités les plus jouées) et une documentation publique avec les conditions d'utilisation et la politique de confidentialité.",
+      "`/config start` renvoie simplement vers le panneau et son guide de démarrage.",
+      "Seule la dernière annonce de nouveautés reste affichée : le bot supprime la précédente.",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-12-11",
     title: "Tickets, accueil, rôles, sondages et /config",

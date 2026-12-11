@@ -66,7 +66,7 @@ export const QUESTS_PER_PERIOD = 3;
 export type CommunityQuestDef = Readonly<{
   id: string;
   metric: CounterMetric;
-  /** Objectif par membre actif ; l'objectif de la semaine est cette valeur fois le nombre de membres actifs (borné). */
+  /** Objectif par membre ; l'objectif de la semaine est cette valeur fois la taille du serveur sans les bots (voir `goalMembers`). */
   perMember: number;
   en: Readonly<{ name: string; description: string }>;
 }>;
@@ -89,9 +89,22 @@ export const COMMUNITY_QUESTS: readonly CommunityQuestDef[] = [
   },
 ];
 
-/** Objectif de la semaine : proportionnel aux membres actifs, avec un plancher (petit serveur) et un plafond. */
-export const communityGoal = (def: CommunityQuestDef, activeMembers: number): number =>
-  def.perMember * Math.min(Math.max(activeMembers, 5), 200);
+/** Jusqu'à ce nombre de membres, chacun compte en entier ; au-delà, la moitié ; au-delà de `GOAL_MEMBERS_CAP`, plus rien. */
+const GOAL_FULL_MEMBERS = 50;
+const GOAL_MEMBERS_CAP = 500;
+
+/**
+ * Nombre de membres que l'objectif de la semaine prend en compte : ceux du serveur, bots exclus. Un grand serveur compte
+ * moins que proportionnellement (tous ses membres ne sont pas actifs), avec un plancher pour un très petit serveur.
+ */
+export function goalMembers(humans: number): number {
+  const counted = Math.min(Math.max(humans, 0), GOAL_MEMBERS_CAP);
+
+  return Math.max(5, Math.min(counted, GOAL_FULL_MEMBERS) + Math.floor(Math.max(counted - GOAL_FULL_MEMBERS, 0) / 2));
+}
+
+/** Objectif de la semaine : l'objectif par membre fois la taille du serveur (membres humains, voir `goalMembers`). */
+export const communityGoal = (def: CommunityQuestDef, humans: number): number => def.perMember * goalMembers(humans);
 
 /** XP donnée à chaque participant quand la quête communautaire est faite, et part minimale (de l'objectif) pour compter comme participant. */
 export const COMMUNITY_XP = 60;

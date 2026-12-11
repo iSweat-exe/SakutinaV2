@@ -5,6 +5,9 @@ import { logger } from "@/shared/logger.ts";
 /** Au plus ce nombre de versions manquées sont annoncées d'un coup quand un serveur reprend l'annonce : pas de rafale. */
 export const MAX_CATCH_UP = 3;
 
+/** Ce que l'envoi renvoie : `true`/`false` (publié ou non), ou où le message a été publié pour qu'on puisse le retirer plus tard. */
+export type SendResult = boolean | Readonly<{ channelId: string; messageId: string }>;
+
 /**
  * Annonce les nouveautés. Un serveur qui vient d'ouvrir l'annonce ne reçoit que la version courante ; ensuite, chaque
  * version manquante, une seule fois (réservation atomique avant l'envoi). Une erreur d'envoi rend la réservation : le
@@ -37,12 +40,40 @@ export class ChangelogService {
   }
 
   /**
+   * Seule la dernière annonce reste affichée : les messages des versions précédentes sont supprimés. Un message déjà parti
+   * (supprimé à la main, salon disparu) n'est pas une erreur ; un message qu'on n'a pas pu retirer sera repris au prochain tour.
+   */
+  private async retireOlder(
+    guildId: string,
+    keepVersion: string,
+    remove?: (guildId: string, channelId: string, messageId: string) => Promise<void>,
+  ): Promise<void> {
+    if (!remove) {
+      return;
+    }
+
+    for (const stale of await this.store.staleMessages(guildId, keepVersion)) {
+      try {
+        await remove(guildId, stale.channelId, stale.messageId);
+        await this.store.forgetMessage(guildId, stale.version);
+      } catch (error) {
+        logger.warn("Could not remove the previous changelog message", {
+          guildId,
+          version: stale.version,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+  }
+
+  /**
    * Passe sur tous les serveurs qui ont ouvert l'annonce. `send` publie une entrée dans le salon et renvoie `false` si
    * elle n'a pas pu l'être (salon supprimé, permission manquante).
    */
   async publish(
-    send: (guildId: string, channelId: string, entry: ChangelogEntry) => Promise<boolean>,
+    send: (guildId: string, channelId: string, entry: ChangelogEntry) => Promise<SendResult>,
     now: Date = new Date(),
+    remove?: (guildId: string, channelId: string, messageId: string) => Promise<void>,
   ): Promise<number> {
     let sent = 0;
 
@@ -53,8 +84,15 @@ export class ChangelogService {
             continue;
           }
 
-          if (await send(guildId, channelId, entry).catch(() => false)) {
+          const result = await send(guildId, channelId, entry).catch(() => false);
+
+          if (result) {
             sent += 1;
+
+            if (typeof result === "object") {
+              await this.store.rememberMessage(guildId, entry.version, result.channelId, result.messageId);
+              await this.retireOlder(guildId, entry.version, remove);
+            }
           } else {
             await this.store.release(guildId, entry.version);
             // Plus ancien d'abord : s'il échoue, les suivants attendent pour garder l'ordre.

@@ -8,7 +8,7 @@ import { defineEvent } from "@/discord/events/types.ts";
 export const guildMemberRemove = defineEvent({
   name: Events.GuildMemberRemove,
   async execute(context, member) {
-    const { activityTracker, memberService, guildSync } = context;
+    const { activityTracker, memberService, guildSync, inviteService } = context;
 
     void logMemberLeave(context, member);
 
@@ -26,6 +26,12 @@ export const guildMemberRemove = defineEvent({
 
     const at = new Date();
     activityTracker.recordLeave(member.guild.id, member.id, at);
+    await inviteService.recordLeave(member.guild.id, member.id, at).catch((error: unknown) => {
+      logger.warn("Failed to record the invite departure", {
+        guildId: member.guild.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
 
     try {
       await memberService.markLeft(member.guild.id, member.id, at);

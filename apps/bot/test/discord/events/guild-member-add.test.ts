@@ -21,6 +21,7 @@ function setup(
   const audit: AuditEvent[] = [];
   const welcomes: unknown[][] = [];
   const alerts: unknown[][] = [];
+  const joins: unknown[][] = [];
   const activityTracker = new ActivityTracker();
   const context = {
     activityTracker,
@@ -32,6 +33,8 @@ function setup(
       },
     },
     inviteTracker: { attributeJoin: async () => options.attribution ?? null },
+    inviteService: { recordJoin: async (...args: unknown[]) => void joins.push(args) },
+    guildSync: { schedule: () => undefined },
     memberService: {
       markJoined: async () => void calls.push("markJoined"),
       setIdentity: async () => void calls.push("setIdentity"),
@@ -48,7 +51,7 @@ function setup(
     raidGuard: { onJoin: async () => (calls.push("raidGuard"), options.removed ?? false) },
   } as unknown as HandlerContext;
 
-  return { context, calls, audit, welcomes, alerts, activityTracker };
+  return { context, calls, audit, welcomes, alerts, activityTracker, joins };
 }
 
 const member = (bot = false) =>
@@ -122,4 +125,18 @@ test("une invitation attribuée est inscrite dans le journal avec son code", asy
 
   expect(audit.map((event) => event.action)).toEqual(["member.joined", "invite.attributed"]);
   expect(audit[1]).toMatchObject({ actorId: "inviter", targetId: "m1", metadata: { inviteCode: "abc" } });
+});
+
+test("l'arrivée est notée dans le compteur d'invitations, avec l'inviteur quand il est connu", async () => {
+  const known = setup({ attribution: { code: "abc", inviterId: "inviter" } });
+  await guildMemberAdd.execute(known.context, member());
+  expect(known.joins).toEqual([["g1", "m1", "inviter", "abc", expect.any(Date)]]);
+
+  const unknown = setup();
+  await guildMemberAdd.execute(unknown.context, member());
+  expect(unknown.joins).toEqual([["g1", "m1", null, null, expect.any(Date)]]);
+
+  const self = setup({ attribution: { code: "abc", inviterId: "m1" } });
+  await guildMemberAdd.execute(self.context, member());
+  expect(self.joins[0]?.[2]).toBeNull();
 });

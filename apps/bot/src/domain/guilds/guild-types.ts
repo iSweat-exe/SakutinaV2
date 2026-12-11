@@ -12,6 +12,8 @@ export type BotGuild = Readonly<{
   banner: string | null;
   ownerId: string;
   memberCount: number;
+  /** Membres sans les bots, quand le bot a la liste des membres en mémoire ; sinon `null`/absent. */
+  humanCount?: number | null;
 }>;
 
 /** Un salon où le bot peut écrire : proposé dans le panneau pour recevoir les alertes. */
