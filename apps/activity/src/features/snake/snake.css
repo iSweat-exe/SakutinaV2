@@ -26,6 +26,8 @@
 .sn-it{position:absolute;width:25px;height:25px;z-index:2;display:grid;place-items:center;animation:sn-itb 1.2s ease-in-out infinite}
 @keyframes sn-itb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.08)}}
 .sn-it .sn-ico{width:21px;height:21px}
+/* The bordered items leave 19px of content for a 21px icon: a symmetric negative margin centres the overflow. */
+.sn-it.sn-bonus .sn-ico,.sn-it.sn-mal .sn-ico{margin:-1px}
 .sn-it.sn-bonus{border:3px solid var(--ink);border-radius:9px;box-shadow:0 0 0 2px #fff,0 0 12px rgba(255,255,255,.7)}
 .sn-it.sn-mal{border:3px dashed var(--ink);border-radius:5px;transform:rotate(45deg) scale(.86);animation:none;box-shadow:0 0 0 2px #ff4f8b}
 .sn-it.sn-mal .sn-ico{transform:rotate(-45deg)}
