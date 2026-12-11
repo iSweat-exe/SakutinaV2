@@ -12,7 +12,15 @@ bun run dev:local --lab         # tout : panneau actuel (3000) + lab (3001)
 ```
 
 Connexion directe : `http://localhost:54321/__dev/login?as=owner&to=http://localhost:3001/servers`.
-Sans session, le lab renvoie vers la page de connexion (`LAB_LOGIN_URL`, par défaut celle du panneau actuel).
+Sans session, le lab renvoie vers sa propre page `/login` (Discord via Supabase, puis `/auth/callback`). Il n'a plus besoin du panneau actuel pour se connecter.
+
+### Brancher le vrai backend (Supabase + Discord)
+
+1. Copier `.env.example` en `.env.local` et renseigner `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (valeurs publiques, les mêmes que le panneau) et `BOT_API_URL`.
+2. Dans Supabase (Authentication, URL Configuration), ajouter `http://localhost:3001/auth/callback` aux *Redirect URLs* ; le fournisseur Discord y est déjà actif (même projet que le panneau).
+3. `cd apps/panel-lab && bun run dev`, ouvrir `http://localhost:3001`, « Continue with Discord ».
+
+Toutes les lectures et écritures passent par les fonctions SQL `panel_*` avec la session de l'administrateur (aucun secret de base côté lab). Le lab reste local : 404 en production.
 
 ## Comment c'est fait
 
