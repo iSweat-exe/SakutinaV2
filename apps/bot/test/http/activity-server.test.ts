@@ -79,13 +79,13 @@ function handler(fake: ReturnType<typeof discord>, knowsGuild = true) {
 
 describe("routage par chemin", () => {
   test("la santé du bot reste au bot, quel que soit l'hôte", async () => {
-    for (const host of ["activity.isweat.pro", "sakutina.isweat.pro", "x.discordsays.com"]) {
+    for (const host of ["activity.sakutina.isweat.xyz", "sakutina.isweat.xyz", "x.discordsays.com"]) {
       expect(await handler(discord()).handle(request("/api/v1/health", { host }), server)).toBeUndefined();
     }
   });
 
   test("l'Activity répond quel que soit l'en-tête Host (les proxys le réécrivent)", async () => {
-    for (const host of ["activity.isweat.pro", "sakutina.isweat.pro", "1566435489974845590.discordsays.com", "localhost"]) {
+    for (const host of ["activity.sakutina.isweat.xyz", "sakutina.isweat.xyz", "1566435489974845590.discordsays.com", "localhost"]) {
       const response = await handler(discord()).handle(request("/?frame_id=1", { host }), server);
 
       expect(await response!.text()).toContain("accueil");

@@ -19,7 +19,7 @@ export type BotHealth =
     }>
   | Readonly<{ state: "unreachable" }>;
 
-const DEFAULT_BOT_URL = "https://sakutina.isweat.pro";
+const DEFAULT_BOT_URL = "https://sakutina.isweat.xyz";
 
 function isPayload(value: unknown): value is HealthPayload {
   if (typeof value !== "object" || value === null) {
@@ -41,7 +41,7 @@ function isPayload(value: unknown): value is HealthPayload {
 
 /**
  * Live state of the bot, read server-side from its health endpoint
- * (BOT_API_URL, default https://sakutina.isweat.pro). Cached for 30 s so
+ * (BOT_API_URL, default https://sakutina.isweat.xyz). Cached for 30 s so
  * every visitor shares one request. Never throws: an unreachable bot is a state.
  */
 export async function getBotHealth(): Promise<BotHealth> {

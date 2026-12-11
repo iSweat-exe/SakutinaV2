@@ -106,12 +106,12 @@ Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|
 
 ## Déploiement
 
-- Domaine : `activity.isweat.pro` (CNAME vers `sakutina.isweat.pro`, service Render du bot). Le bot reconnaît l'Activity à ses
+- Domaine : `activity.sakutina.isweat.xyz` (CNAME vers `sakutina.isweat.xyz`, service Render du bot). Le bot reconnaît l'Activity à ses
   **chemins** (`/ws`, `/api/activity/*`, `/assets/*`) et à `frame_id` (que Discord ajoute toujours à l'URL d'ouverture), jamais à
   l'en-tête `Host` (les proxys de Render et de Discord peuvent le réécrire). Sans `frame_id`, la racine reste la page de
   statut du bot, et `/api/v1/*` (santé) aussi : les deux domaines partagent le même service. Ouvert dans un navigateur,
   l'interface affiche « frame_id query param is not defined » : c'est le SDK Discord, qui exige d'être dans Discord.
-- Portail Discord : Activités activées, mapping racine `/` → `activity.isweat.pro`, plateforme Web.
+- Portail Discord : Activités activées, mapping racine `/` → `activity.sakutina.isweat.xyz`, plateforme Web.
 - `DISCORD_CLIENT_SECRET` (Render) active l'Activity ; sans lui, rien ne change pour le reste du bot. Le Client ID est
   `DISCORD_APPLICATION_ID` côté serveur et `VITE_DISCORD_CLIENT_ID` (public, `apps/activity/.env.production`) côté interface.
 - Le `Dockerfile` construit `apps/activity` dans une étape à part et copie `dist/` dans l'image du bot.

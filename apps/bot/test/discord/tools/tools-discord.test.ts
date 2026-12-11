@@ -45,8 +45,8 @@ test("/config start : un message privé avec le lien du panneau et celui du guid
   const json = JSON.stringify(reply.components.map((component) => component.toJSON()));
   expect(isEphemeral(call.replies[0])).toBe(true);
   expect(textOf(call.replies[0]!)).toContain("Configurer Sakutina");
-  expect(json).toContain(`https://api.panel.isweat.pro/servers/${GUILD}`);
-  expect(json).toContain("https://api.panel.isweat.pro/docs/getting-started");
+  expect(json).toContain(`https://panel.sakutina.isweat.xyz/servers/${GUILD}`);
+  expect(json).toContain("https://panel.sakutina.isweat.xyz/docs/getting-started");
 });
 
 function fakeMember(patch: { channel?: unknown; roles?: string[]; sent?: Sent[]; given?: string[][] } = {}) {

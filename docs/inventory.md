@@ -1255,7 +1255,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | — | Supabase project used for sign-in (Discord OAuth). Public values. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | — | — |
-| `BOT_API_URL` | `https://sakutina.isweat.pro` | Where the panel reads the bot's health (GET /api/v1/health). Server-side only. |
+| `BOT_API_URL` | `https://sakutina.isweat.xyz` | Where the panel reads the bot's health (GET /api/v1/health). Server-side only. |
 | `NEXT_PUBLIC_DISCORD_APPLICATION_ID` | — | Optional. The bot's Discord application id: enables the "Add Bot" button on /servers. Without it the servers you administer are listed without a button. The panel is multi-server: a server opens to its owner and to members with Administrator or Manage Server (synced by the bot), plus manual entries in the `panel_admin` table. |
 
 ## Scripts (racine)
