@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.25.2",
+    date: "2026-12-11",
+    title: "Nouveaux noms de domaine",
+    items: [
+      "Le bot et son panneau d'administration changent d'adresse : le panneau est désormais sur `panel.sakutina.isweat.xyz`, et les liens du bot y mènent.",
+    ],
+  },
+  {
     version: "0.25.1",
     date: "2026-12-11",
     title: "Un bot plus réactif aux heures de pointe",
