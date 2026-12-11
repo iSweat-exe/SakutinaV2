@@ -218,6 +218,8 @@ function TableBody({
   const frame = find("frames", equipped.frames);
   const chipOverride = equipped.chips === "rose" ? undefined : chip.c;
   const myTurn = table.phase === "playing" && table.turn === you;
+  // A spectator's view is the followed player's: that player is not "me", and my skins are not theirs.
+  const self = spectator ? null : you;
   const settled = reveal.settled;
 
   // Being on this screen puts the player at the table; leaving it (Salon) releases an idle seat.
@@ -408,13 +410,13 @@ function TableBody({
           key={seat.memberId}
           seat={seat}
           index={index}
-          me={seat.memberId === you}
+          me={seat.memberId === self}
           active={table.phase === "playing" && table.turn === seat.memberId}
           settled={settled}
-          localBet={seat.memberId === you && isBet ? bet : null}
-          chipColor={seat.memberId === you ? chipOverride : undefined}
+          localBet={seat.memberId === self && isBet ? bet : null}
+          chipColor={seat.memberId === self ? chipOverride : undefined}
           back={equipped.backs === "bonbon" ? undefined : back.bg}
-          frame={seat.memberId === you && equipped.frames !== "none" ? frame : null}
+          frame={seat.memberId === self && equipped.frames !== "none" ? frame : null}
           finished={table.phase === "finished"}
         />
       ))}

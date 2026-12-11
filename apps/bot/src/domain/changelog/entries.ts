@@ -22,6 +22,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Nouvel écran Réglages dans l'Activity : volume général, musique et effets (avec un bouton Muet chacun), langue et affichage.",
       "Les interrupteurs Secousses d'écran, Confettis et Animations réduites s'appliquent tout de suite à la table, à la roulette et à la machine à sous.",
       "Un aperçu permet d'essayer les réglages ; les sons eux-mêmes arrivent bientôt.",
+      "En regardant un joueur, il n'est plus marqué « (toi) » et ne porte plus tes jetons ni ton cadre.",
     ],
   },
   {
