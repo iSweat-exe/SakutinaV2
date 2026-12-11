@@ -1,5 +1,6 @@
 import {
   Events,
+  MessageFlags,
   PermissionFlagsBits,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
@@ -15,6 +16,7 @@ import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
 import { respondPrivately, type Repliable } from "@/discord/ui/replies.ts";
+import { InFlightGate, withSlowWatchdog } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
 import type { GuildSettings } from "@/domain/guilds/guild-types.ts";
 import { hasRole, resolveRole, type Role } from "@/domain/permissions/permissions.ts";
@@ -45,6 +47,19 @@ async function refuse(interaction: Repliable, title: string, description: string
   await respondPrivately(interaction, errorPanel({ category: "general", title, description }));
 }
 
+/** Commandes simultanées d'un même membre : au-delà, on refuse plutôt que d'empiler des requêtes sur la base. */
+export const MEMBER_COMMANDS_IN_FLIGHT = 3;
+/** Délai après lequel une commande encore muette est accusée (Discord invalide l'interaction à 3 s). */
+export const AUTO_DEFER_AFTER_MS = 2000;
+const commandGate = new InFlightGate(MEMBER_COMMANDS_IN_FLIGHT);
+
+/** Accuse réception en privé si la commande n'a pas répondu à temps : mieux qu'un « l'application ne répond pas ». */
+async function deferIfSilent(interaction: ChatInputCommandInteraction): Promise<void> {
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
+}
+
 async function handleCommand(context: HandlerContext, interaction: ChatInputCommandInteraction): Promise<void> {
   const command = findCommand(interaction.commandName, interaction.options.getSubcommand(false));
 
@@ -66,7 +81,22 @@ async function handleCommand(context: HandlerContext, interaction: ChatInputComm
     return;
   }
 
-  await command.execute(interaction, context, { role });
+  const release = commandGate.enter(interaction.user.id);
+
+  if (!release) {
+    await refuse(interaction, messages.errors.busyTitle, messages.errors.busy);
+    return;
+  }
+
+  try {
+    await withSlowWatchdog(
+      () => command.execute(interaction, context, { role }),
+      AUTO_DEFER_AFTER_MS,
+      () => deferIfSilent(interaction),
+    );
+  } finally {
+    release();
+  }
 }
 
 /** Complétion automatique d'une option : mêmes contrôles que la commande, sans réponse d'erreur (on ne propose rien). */

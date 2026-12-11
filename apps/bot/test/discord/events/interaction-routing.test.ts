@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { interactionCreate } from "@/discord/events/interaction-create.ts";
+import { AUTO_DEFER_AFTER_MS, MEMBER_COMMANDS_IN_FLIGHT, interactionCreate } from "@/discord/events/interaction-create.ts";
 import { messages } from "@/discord/messages.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { GUILD, ME, createContext, isEphemeral, type Sent } from "../../support/fakes.ts";
@@ -175,4 +175,49 @@ test("hors serveur, toute autre commande est refusée en privé, comme avant", a
     expect(textOf(replies[0])).toContain(messages.errors.wrongGuild);
     expect(edits).toEqual([]);
   }
+});
+
+test("un membre ne lance pas plus de trois commandes à la fois : la suivante est refusée en privé", async () => {
+  const context = routed();
+  const open: Array<() => void> = [];
+  const blocked = Array.from({ length: MEMBER_COMMANDS_IN_FLIGHT }, () => {
+    const { interaction } = slash("economy", "balance");
+    const held = interaction as unknown as { reply: (payload: Sent) => Promise<void> };
+    held.reply = () => new Promise<void>((resolve) => open.push(resolve));
+
+    return interactionCreate.execute(context, interaction);
+  });
+  await Bun.sleep(20);
+
+  const { interaction, replies } = slash("economy", "balance");
+  await interactionCreate.execute(context, interaction);
+
+  expect(textOf(replies[0])).toContain(messages.errors.busy);
+  expect(isEphemeral(replies[0])).toBe(true);
+
+  for (const release of open) {
+    release();
+  }
+
+  await Promise.all(blocked);
+  const after = slash("economy", "balance");
+  await interactionCreate.execute(context, after.interaction);
+
+  expect(textOf(after.replies[0])).toContain(messages.economy.balance.title);
+});
+
+test("une commande qui tarde est accusée en privé avant le délai de Discord", async () => {
+  const context = routed();
+  const { interaction } = slash("economy", "balance");
+  const calls: string[] = [];
+  const slowed = interaction as unknown as { reply: (payload: Sent) => Promise<void>; deferReply: () => Promise<void> };
+  slowed.deferReply = async () => void calls.push("defer");
+  slowed.reply = async () => {
+    await Bun.sleep(AUTO_DEFER_AFTER_MS + 100);
+    calls.push("reply");
+  };
+
+  await interactionCreate.execute(context, interaction);
+
+  expect(calls).toEqual(["defer", "reply"]);
 });

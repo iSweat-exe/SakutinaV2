@@ -6,6 +6,7 @@ import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
 import { answerCustomMessage } from "@/discord/tools/custom-messages.ts";
 import { enforceAutomod } from "@/discord/automod/enforce.ts";
 import { defineEvent } from "@/discord/events/types.ts";
+import { InFlightGate } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
 
 /** Auteur du message auquel celui-ci répond : la mention de réponse, sinon le cache (jamais d'appel réseau). */
@@ -18,6 +19,13 @@ function repliedAuthor(message: Message): User | null {
 
   return message.mentions.repliedUser ?? cached ?? null;
 }
+
+/**
+ * Traitements d'XP simultanés. L'XP d'un message n'est pas vitale : quand la base ne suit plus, on en laisse tomber
+ * plutôt que d'accaparer le pool que les commandes attendent.
+ */
+export const MESSAGE_XP_IN_FLIGHT = 40;
+const xpGate = new InFlightGate(MESSAGE_XP_IN_FLIGHT);
 
 export const messageCreate = defineEvent({
   name: Events.MessageCreate,
@@ -58,7 +66,15 @@ export const messageCreate = defineEvent({
     }
 
     // XP du message (si le serveur a ouvert la progression) : délai, gain dégressif et plafond du jour.
-    await awardAutoXp(context, message.guildId, message.author.id, "message", message.channel);
+    const releaseXp = xpGate.enter();
+
+    if (releaseXp) {
+      try {
+        await awardAutoXp(context, message.guildId, message.author.id, "message", message.channel);
+      } finally {
+        releaseXp();
+      }
+    }
 
     // Journal de messages : copie en mémoire (jamais en base), seulement si le serveur l'a ouvert depuis le panneau.
     await rememberMessage(context, message).catch((error: unknown) => {
