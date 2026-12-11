@@ -133,12 +133,12 @@ const tierOf = (spin: SlotsSpin): Tier => {
   return spin.payout / spin.bet >= 10 ? "big" : "small";
 };
 
-export function SlotsScreen({ connection, onBack }: { connection: Connection; onBack: () => void }) {
+export function SlotsScreen({ connection, onBack, spectator = false }: { connection: Connection; onBack: () => void; spectator?: boolean }) {
   const { slots, send, error, online } = connection;
 
   useEffect(() => {
-    send({ type: "enter" });
-  }, [send]);
+    if (!spectator) send({ type: "enter" });
+  }, [send, spectator]);
 
   if (!slots) return null;
 
@@ -294,7 +294,7 @@ function SlotsBody({ view, viewAt, send, error, online, onBack }: Pick<Connectio
   return (
     <div className={shake ? `shk${shake}` : ""} style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", left: 24, top: 16, right: 24, display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 40 }}>
-        <button className="btn btn-g sm" onClick={onBack}>
+        <button className="btn btn-g sm keep" onClick={onBack}>
           <Back />
           Salon
         </button>

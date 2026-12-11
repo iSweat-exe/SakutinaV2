@@ -268,6 +268,98 @@ describe("une table partagée", () => {
       await until(() => hallOf(a.messages).phase === "open");
     });
 
+    test("jouer seul : un membre ouvre le jeu sans attendre la majorité, les autres peuvent rejoindre", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, { ...options, launchMs: 10_000 });
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "solo", game: "blackjack" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "open", game: "blackjack" });
+
+      await room.handle("a", { type: "enter" });
+      expect(hallOf(b.messages).members.find((member) => member.memberId === "a")?.playing).toBe(true);
+
+      // A game is already open: a second solo (or a vote) cannot replace it.
+      await room.handle("b", { type: "solo", game: "blackjack" });
+      expect(b.errors()).toEqual(["wrong_phase"]);
+      await room.abort();
+    });
+
+    test("regarder un joueur : on reçoit sa partie sans pouvoir agir", async () => {
+      const { bank, wallets } = fakeBank({ a: 100, b: 700 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+
+      // Nothing to watch before a game is open.
+      await room.handle("b", { type: "watch", memberId: "a" });
+      expect(b.errors()).toEqual(["wrong_phase"]);
+
+      await room.handle("a", { type: "solo", game: "blackjack" });
+      await room.handle("a", { type: "enter" });
+      await room.handle("a", { type: "sit" });
+      await room.handle("b", { type: "watch", memberId: "a" });
+
+      expect(hallOf(b.messages).watching).toEqual({ target: "a" });
+      expect(b.last()).toMatchObject({ you: "a", balance: 100 });
+
+      for (const intent of [{ type: "sit" }, { type: "bet", amount: 20 }, { type: "hit" }] as const) {
+        await room.handle("b", intent);
+      }
+
+      expect(b.errors()).toEqual(["wrong_phase", "spectating", "spectating", "spectating"]);
+      expect(wallets["b"]).toBe(700);
+
+      // Watching a player who is not at a game, or oneself, is refused.
+      await room.handle("b", { type: "back" });
+      await room.handle("b", { type: "watch", memberId: "b" });
+      expect(b.errors().at(-1)).toBe("no_game");
+
+      // Whoever watches can still sit down: `enter` ends the spectating.
+      await room.handle("b", { type: "watch" });
+      expect(hallOf(b.messages).watching).toEqual({ target: null });
+      await room.handle("b", { type: "enter" });
+      expect(hallOf(b.messages).watching).toBeNull();
+      await room.abort();
+    });
+
+    test("la partie se ferme quand le dernier joueur part, et renvoie les spectateurs au salon", async () => {
+      const { bank } = fakeBank({ a: 100, b: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "solo", game: "slots" });
+      await room.handle("a", { type: "enter" });
+      await room.handle("b", { type: "watch", memberId: "a" });
+      await room.handle("a", { type: "back" });
+
+      expect(hallOf(b.messages)).toMatchObject({ phase: "voting", watching: null });
+      await room.abort();
+    });
+
+    test("un ami sans de quoi miser ne retarde pas la manche", async () => {
+      const { bank, wallets } = fakeBank({ a: 100, b: 3 });
+      const room = new TableRoom("g", "v", bank, { ...options, betWindowMs: 60_000 });
+      const a = player(room, "a");
+      const b = player(room, "b");
+
+      await Promise.all([a.connected, b.connected]);
+      await room.handle("a", { type: "sit" });
+      await room.handle("b", { type: "sit" });
+      await room.handle("a", { type: "bet", amount: 20 });
+
+      // No 60 s wait: the only seat that could bet has bet.
+      expect(a.last().phase).toBe("playing");
+      expect(wallets["b"]).toBe(3);
+      await room.abort();
+    });
+
     test("perdre la majorité pendant le compte à rebours ramène au vote", async () => {
       const { bank } = fakeBank({ a: 100, b: 100 });
       const room = new TableRoom("g", "v", bank, { ...options, launchMs: 10_000 });

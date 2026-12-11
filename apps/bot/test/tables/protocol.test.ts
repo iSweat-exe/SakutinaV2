@@ -17,6 +17,11 @@ describe("messages du client", () => {
   test("vote, retour et réaction : seuls les jeux et les emojis connus passent", () => {
     expect(parseClientMessage('{"type":"vote","game":"blackjack"}')).toEqual({ type: "vote", game: "blackjack" });
     expect(parseClientMessage('{"type":"vote","game":"poker"}')).toBeNull();
+    expect(parseClientMessage('{"type":"solo","game":"slots"}')).toEqual({ type: "solo", game: "slots" });
+    expect(parseClientMessage('{"type":"solo","game":"poker"}')).toBeNull();
+    expect(parseClientMessage('{"type":"watch"}')).toEqual({ type: "watch" });
+    expect(parseClientMessage('{"type":"watch","memberId":"123"}')).toEqual({ type: "watch", memberId: "123" });
+    expect(parseClientMessage('{"type":"watch","memberId":12}')).toBeNull();
     expect(parseClientMessage('{"type":"unvote"}')).toEqual({ type: "unvote" });
     expect(parseClientMessage('{"type":"enter"}')).toEqual({ type: "enter" });
     expect(parseClientMessage('{"type":"back"}')).toEqual({ type: "back" });

@@ -59,7 +59,18 @@ function Art({ kind }: { kind: GameCard["art"] }) {
   }
 }
 
-export function Home({ connection, onLobby, onProfile }: { connection: Connection; onLobby: () => void; onProfile: () => void }) {
+type HomeProps = Readonly<{
+  connection: Connection;
+  onLobby: () => void;
+  onProfile: () => void;
+  onSettings: () => void;
+  /** Opens a game for this player alone, without the vote. */
+  onSolo: (game: GameId) => void;
+  /** Follows the game read-only; `memberId` picks the player to follow. */
+  onWatch: (memberId?: string) => void;
+}>;
+
+export function Home({ connection, onLobby, onProfile, onSettings, onSolo, onWatch }: HomeProps) {
   const { hall, send } = connection;
   const [page, setPage] = useState(0);
   const [dir, setDir] = useState(1);
@@ -108,6 +119,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
           {hall.level && <LevelBadge level={hall.level.level} percent={percentOf(hall.level)} />}
           <WalletOf hall={hall} />
           <button className="btn btn-v sm" onClick={onProfile} aria-label="Ma tenue et mes cosmétiques">Ma tenue</button>
+          <button className="btn btn-g sm" onClick={onSettings} aria-label="Réglages">Réglages</button>
         </div>
       </div>
 
@@ -129,7 +141,17 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
                   {member.wallet === null ? "—" : fmt(member.wallet)}
                 </span>
               </div>
-              {member.vote ? (
+              {member.playing && hall.phase === "open" ? (
+                member.memberId === hall.you ? (
+                  <span className="tag" style={{ background: "#3be07a", color: "var(--ink)" }}>en jeu</span>
+                ) : (
+                  <button className="btn btn-v sm" style={{ height: 36, fontSize: 15, padding: "0 12px" }} onClick={() => onWatch(member.memberId)} aria-label={`Regarder ${member.name}`}>
+                    REGARDER
+                  </button>
+                )
+              ) : member.spectating ? (
+                <span style={{ fontSize: 13, color: "var(--muted)" }}>regarde</span>
+              ) : member.vote ? (
                 <span className="tag" style={{ background: "var(--y)", color: "var(--ink)", animation: "popin .4s cubic-bezier(.3,1.7,.5,1)" }}>{GAMES.find((game) => game.id === member.vote)?.title}</span>
               ) : (
                 <span style={{ fontSize: 13, color: "var(--muted)" }}>hésite…</span>
@@ -176,6 +198,11 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
                   <div className="vrow" aria-label={`Votes pour ${game.title}`}>
                     {ok && voters.map((member) => <Avatar key={member.memberId} id={member.memberId} name={member.name} size={34} font={15} />)}
                     {(!ok || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{ok ? "" : "Arrive bientôt"}</span>}
+                    {ok && (
+                      <button className="btn btn-g sm" style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }} disabled={launched} onClick={() => onSolo(game.id!)} aria-label={`Jouer seul à ${game.title}`}>
+                        SEUL
+                      </button>
+                    )}
                   </div>
                   {ok ? (
                     <button className={`btn ${mine ? "voted" : "btn-y"}`} style={{ width: "100%" }} disabled={launched} onClick={() => send(mine ? { type: "unvote" } : { type: "vote", game: game.id! })}>
@@ -214,6 +241,7 @@ export function Home({ connection, onLobby, onProfile }: { connection: Connectio
         <div className="panel" style={{ position: "absolute", left: 540, top: 600, zIndex: 12, padding: "12px 20px", display: "flex", alignItems: "center", gap: 16, background: "#2d1a6e" }}>
           <div className="dsp" style={{ fontSize: 22 }}>Une partie de {launchedTitle} est en cours</div>
           <button className="btn btn-y sm" onClick={onLobby}>REJOINDRE</button>
+          {hall.members.some((member) => member.playing) && <button className="btn btn-g sm" onClick={() => onWatch()}>REGARDER</button>}
         </div>
       )}
       <AutoLobby active={launching} onLobby={onLobby} />

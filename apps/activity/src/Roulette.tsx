@@ -86,12 +86,13 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
 
 const sum = (slip: Readonly<Record<string, number>>): number => Object.values(slip).reduce((total, amount) => total + amount, 0);
 
-export function RouletteScreen({ connection, onBack }: { connection: Connection; onBack: () => void }) {
+export function RouletteScreen({ connection, onBack, spectator = false }: { connection: Connection; onBack: () => void; spectator?: boolean }) {
   const { roulette, rouletteAt, send, error, online } = connection;
 
+  // A spectator never takes a place at the wheel; `enter` is what turns them into a player.
   useEffect(() => {
-    send({ type: "enter" });
-  }, [send]);
+    if (!spectator) send({ type: "enter" });
+  }, [send, spectator]);
 
   if (!roulette) return null;
 
@@ -236,7 +237,7 @@ function RouletteBody({ view, viewAt, send, error, online, onBack }: Pick<Connec
   return (
     <div className={fx === "plein" && landed ? "shk1" : ""} key={fx === "plein" && landed ? `plein-${view.round}` : "calm"} style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", left: 24, top: 16, right: 24, display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 40 }}>
-        <button className="btn btn-g sm" onClick={onBack}>
+        <button className="btn btn-g sm keep" onClick={onBack}>
           <Back />
           Salon
         </button>
@@ -408,5 +409,6 @@ const ROULETTE_ERRORS: Readonly<Record<string, string>> = {
   seated: "Ta grille est déjà validée.",
   game_closed: "La roulette est fermée sur ce serveur.",
   casino_limit: "Le casino ne peut pas couvrir cette mise pour l'instant.",
+  spectating: "Tu regardes la partie : rejoins-la pour jouer.",
   unauthorized: "Session expirée : relance l'Activity.",
 };

@@ -14,7 +14,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
   if (typeof value !== "object" || value === null) return null;
 
-  const { type, amount, game, emoji, bets, bet } = value as { type?: unknown; bet?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown };
+  const { type, amount, game, emoji, bets, bet, memberId } = value as { type?: unknown; bet?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown; memberId?: unknown };
 
   switch (type) {
     case "sit":
@@ -27,6 +27,11 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case "enter":
     case "back":
       return { type };
+    case "watch":
+      if (memberId === undefined) return { type };
+
+      return typeof memberId === "string" && memberId.length > 0 && memberId.length <= 32 ? { type, memberId } : null;
+    case "solo":
     case "vote":
       return game === "blackjack" || game === "roulette" || game === "slots" ? { type, game } : null;
     case "slots_spin":

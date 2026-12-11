@@ -172,17 +172,19 @@ export function TableScreen({
   equipped,
   onBack,
   onResults,
+  spectator = false,
 }: {
   connection: Connection;
   equipped: Equipped;
   onBack: () => void;
   onResults: () => void;
+  spectator?: boolean;
 }) {
   const { table, tableAt, send, error, reactions, online } = connection;
 
   if (!table) return null;
 
-  return <TableBody table={table} tableAt={tableAt} send={send} error={error} reactions={reactions} online={online} equipped={equipped} onBack={onBack} onResults={onResults} />;
+  return <TableBody table={table} tableAt={tableAt} send={send} error={error} reactions={reactions} online={online} equipped={equipped} onBack={onBack} onResults={onResults} spectator={spectator} />;
 }
 
 function TableBody({
@@ -195,7 +197,8 @@ function TableBody({
   equipped,
   onBack,
   onResults,
-}: Pick<Connection, "send" | "error" | "reactions" | "online"> & { table: TableView; tableAt: number; equipped: Equipped; onBack: () => void; onResults: () => void }) {
+  spectator,
+}: Pick<Connection, "send" | "error" | "reactions" | "online"> & { table: TableView; tableAt: number; equipped: Equipped; onBack: () => void; onResults: () => void; spectator: boolean }) {
   const { seats, you, limits } = table;
   const me = seats.find((seat) => seat.memberId === you);
   const wallet = table.balance ?? 0;
@@ -219,16 +222,16 @@ function TableBody({
 
   // Being on this screen puts the player at the table; leaving it (Salon) releases an idle seat.
   useEffect(() => {
-    send({ type: "enter" });
-  }, [send]);
+    if (!spectator) send({ type: "enter" });
+  }, [send, spectator]);
 
   // Take a free seat as soon as a betting window is open; one attempt per round so a full table never loops.
   useEffect(() => {
-    if (table.phase === "betting" && !me && triedSit.current !== table.round) {
+    if (!spectator && table.phase === "betting" && !me && triedSit.current !== table.round) {
       triedSit.current = table.round;
       send({ type: "sit" });
     }
-  }, [table.phase, table.round, me, send]);
+  }, [spectator, table.phase, table.round, me, send]);
 
   useEffect(() => {
     if (table.phase === "betting") setBet(0);
@@ -297,7 +300,7 @@ function TableBody({
     return () => clearTimeout(timer);
   }, [error, tableAt]);
 
-  const isBroke = table.phase === "betting" && table.balance !== null && table.balance < limits.min && (!me || me.bet === 0);
+  const isBroke = !spectator && table.phase === "betting" && table.balance !== null && table.balance < limits.min && (!me || me.bet === 0);
   const isBet = table.phase === "betting" && !!me && me.status === "betting" && !isBroke;
   const isSettle = settled;
   const betToPlace = bet > 0 ? bet : Math.min(lastBet.current, wallet, limits.max);
@@ -332,7 +335,7 @@ function TableBody({
   return (
     <div className={`${shake ? `shk${shake}` : ""}`} style={{ position: "absolute", inset: 0 }}>
       <div style={{ position: "absolute", left: 24, top: 16, right: 24, display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 40 }}>
-        <button className="btn btn-g sm" onClick={onBack}>
+        <button className="btn btn-g sm keep" onClick={onBack}>
           <Back />
           Salon
         </button>
@@ -462,7 +465,7 @@ function TableBody({
         {isBroke && (
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div className="dsp" style={{ fontSize: 26, WebkitTextStroke: "6px var(--ink)", paintOrder: "stroke fill" }}>Tu n'as plus de jetons</div>
-            <button className="btn btn-y" onClick={onBack}>Retour au salon</button>
+            <button className="btn btn-y keep" onClick={onBack}>Retour au salon</button>
           </div>
         )}
         {isSettle && (

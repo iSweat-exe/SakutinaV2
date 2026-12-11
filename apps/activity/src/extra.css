@@ -15,3 +15,6 @@ html, body, #root { margin: 0; height: 100%; background: #120a2b; overflow: hidd
 .ptr { cursor: pointer; }
 /* The bar sits in a column shorter than its children: without this it is squashed to a line. */
 .tbar { flex: none; }
+/* Spectator: the screens are the players' own, so everything that plays is switched off here (the server refuses it too). */
+.spectate .btn:not(.keep), .spectate .chipbtn, .spectate .cell, .spectate .sl-lever { pointer-events: none; }
+.spectator-bar { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; background: #2d1a6e; }
