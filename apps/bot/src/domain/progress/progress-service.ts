@@ -15,13 +15,15 @@ import {
   type QuestPeriod,
 } from "@/domain/progress/quests.ts";
 import { JOBS, JOB_LEVELS, jobCatalogEntries, jobDef, jobReward, jobTarget, type JobDef } from "@/domain/progress/jobs.ts";
-import { MetricBuffer } from "@/domain/progress/metric-buffer.ts";
+import { MetricBuffer, type MetricBatch } from "@/domain/progress/metric-buffer.ts";
 import { isBestMetric, metricsOfEntry, type Metric } from "@/domain/progress/metrics.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
 import type {
   AutoXpSource,
   CommunityRow,
+  JobState,
   LevelUp,
+  ProgressFeatures,
   ProgressSettings,
   QuestRow,
   XpGain,
@@ -123,10 +125,11 @@ export class ProgressService {
   /** Donne de l'XP (gain automatique, événement, succès…), puis paie les niveaux franchis. */
   async grantXp(guildId: string, memberId: string, amount: number, source: XpSource): Promise<XpGain> {
     const at = this.clock();
-    const total = await this.store.gainXp(guildId, memberId, amount, source, at);
+    const { total, rewardedLevel } = await this.store.gainXp(guildId, memberId, amount, source, at);
     const level = levelOf(total);
     this.buffer.best(guildId, memberId, "level", level);
-    const rewarded = await this.store.claimLevels(guildId, memberId, level);
+    // Le niveau récompensé revient avec le gain : la réservation (transaction) n'a lieu que si un niveau est franchi.
+    const rewarded = level > rewardedLevel ? await this.store.claimLevels(guildId, memberId, level) : level;
     const levelUps: LevelUp[] = [];
 
     if (level > rewarded) {
@@ -199,94 +202,148 @@ export class ProgressService {
 
   /**
    * Écrit les compteurs en attente (chaque minute) puis débloque les succès atteints. Un serveur dont la progression
-   * est coupée n'est pas compté. Une erreur sur un membre n'empêche pas les autres.
+   * est coupée n'est pas compté. Le lot s'écrit par serveur, en quelques requêtes pour tous les membres : le coût ne
+   * dépend plus du nombre de membres actifs. Une erreur sur un serveur n'empêche pas les autres.
    */
   async flush(): Promise<void> {
-    for (const batch of this.buffer.drain()) {
-      try {
-        if ((await this.settings(batch.guildId)).enabled) {
-          const stats = await this.store.addStats(batch.guildId, batch.memberId, batch.adds, batch.bests);
-          await this.unlockAchievements(batch.guildId, batch.memberId, stats);
-        }
+    await this.write(this.buffer.drain());
+  }
 
-        await this.advanceQuests(batch.guildId, batch.memberId, batch.adds);
-        await this.advanceJob(batch.guildId, batch.memberId, batch.adds);
+  /** Écrit seulement ce qui attend pour ce membre : ses commandes de lecture voient ses propres compteurs sans attendre ceux des autres. */
+  private flushMember(guildId: string, memberId: string): Promise<void> {
+    return this.write(this.buffer.take(guildId, memberId));
+  }
+
+  private async write(batches: readonly MetricBatch[]): Promise<void> {
+    const byGuild = new Map<string, MetricBatch[]>();
+
+    for (const batch of batches) {
+      byGuild.set(batch.guildId, [...(byGuild.get(batch.guildId) ?? []), batch]);
+    }
+
+    for (const [guildId, list] of byGuild) {
+      try {
+        await this.writeGuild(guildId, list);
       } catch (error) {
-        logger.warn("Progress flush failed", { guildId: batch.guildId, error: error instanceof Error ? error.message : String(error) });
+        logger.warn("Progress flush failed", { guildId, error: error instanceof Error ? error.message : String(error) });
       }
     }
   }
 
-  /** Fait avancer les quêtes du membre (solo, puis communautaire) de ce qu'il vient de faire. Rien si le serveur n'a pas ouvert les quêtes. */
-  private async advanceQuests(guildId: string, memberId: string, adds: Readonly<Record<string, number>>): Promise<void> {
+  private async writeGuild(guildId: string, list: readonly MetricBatch[]): Promise<void> {
     const features = await this.store.features(guildId);
 
-    if (!features.questsEnabled) {
-      return;
+    if ((await this.settings(guildId)).enabled) {
+      const stats = await this.store.addStatsMany(
+        guildId,
+        list.map(({ memberId, adds, bests }) => ({ memberId, adds, bests })),
+      );
+      const unlocks = await this.store.unlocksOfMany(
+        guildId,
+        list.map((batch) => batch.memberId),
+      );
+
+      for (const { memberId } of list) {
+        await this.unlockAchievements(guildId, memberId, stats.get(memberId) ?? {}, unlocks.get(memberId));
+      }
     }
 
+    if (features.questsEnabled) {
+      await this.advanceQuests(guildId, features, list);
+    }
+
+    if (features.jobsEnabled) {
+      await this.advanceJobs(guildId, list);
+    }
+  }
+
+  /** Fait avancer les quêtes (solo, puis communautaire) de ce que viennent de faire les membres du lot. */
+  private async advanceQuests(guildId: string, features: ProgressFeatures, list: readonly MetricBatch[]): Promise<void> {
     const now = this.clock();
 
     for (const period of ["daily", "weekly"] as const) {
       const start = periodStart(now, features.timezone, period);
-      const drawn = drawQuests(guildId, memberId, period, start);
-      const touched = drawn.filter((def) => (adds[def.metric] ?? 0) > 0);
+      const assign: Array<{ memberId: string; quests: Array<{ questId: string; goal: number }> }> = [];
+      const steps: Array<{ memberId: string; questId: string; delta: number }> = [];
+      const defs = new Map<string, QuestDef>();
 
-      if (touched.length === 0) {
+      for (const { memberId, adds } of list) {
+        const drawn = drawQuests(guildId, memberId, period, start);
+        const touched = drawn.filter((def) => (adds[def.metric] ?? 0) > 0);
+
+        if (touched.length === 0) {
+          continue;
+        }
+
+        assign.push({ memberId, quests: drawn.map((def) => ({ questId: def.id, goal: def.goal })) });
+
+        for (const def of touched) {
+          steps.push({ memberId, questId: def.id, delta: adds[def.metric]! });
+          defs.set(`${memberId}:${def.id}`, def);
+        }
+      }
+
+      if (steps.length === 0) {
         continue;
       }
 
-      await this.store.assignQuests(
-        guildId,
-        memberId,
-        period,
-        start,
-        drawn.map((def) => ({ questId: def.id, goal: def.goal })),
-      );
+      await this.store.assignQuestsMany(guildId, period, start, assign);
 
-      for (const def of touched) {
-        const step = await this.store.advanceQuest(guildId, memberId, period, start, def.id, adds[def.metric]!, now);
+      for (const done of await this.store.advanceQuestsMany(guildId, period, start, steps, now)) {
+        const def = defs.get(`${done.memberId}:${done.questId}`);
 
-        if (step?.completed) {
-          await this.completeQuest(guildId, memberId, def, start, now);
+        if (def) {
+          await this.completeQuest(guildId, done.memberId, def, start, now);
         }
       }
     }
 
     const week = periodStart(now, features.timezone, "weekly");
     const community = drawCommunityQuest(guildId, week);
-    const delta = adds[community.metric] ?? 0;
+    const entries = list
+      .map(({ memberId, adds }) => ({ memberId, delta: adds[community.metric] ?? 0 }))
+      .filter((entry) => entry.delta > 0);
 
-    if (delta > 0) {
-      const row = await this.store.communityQuest(guildId, week, {
-        questId: community.id,
-        goal: communityGoal(community, await this.store.memberCount(guildId)),
-      });
+    if (entries.length === 0) {
+      return;
+    }
 
-      // Une quête déjà faite ne compte plus : l'argent ne naît qu'une fois par semaine.
-      if (!row.doneAt) {
-        const step = await this.store.contribute(guildId, week, memberId, delta, now);
+    const row = await this.store.communityQuest(guildId, week, {
+      questId: community.id,
+      goal: communityGoal(community, await this.store.memberCount(guildId)),
+    });
 
-        if (step.completed) {
-          await this.completeCommunity(guildId, week, step.row, features.communityMintBp, now);
-        }
+    // Une quête déjà faite ne compte plus : l'argent ne naît qu'une fois par semaine.
+    if (!row.doneAt) {
+      const step = await this.store.contributeMany(guildId, week, entries, now);
+
+      if (step.completed) {
+        await this.completeCommunity(guildId, week, step.row, features.communityMintBp, now);
       }
     }
   }
 
   /**
-   * Ce que le membre fait avance le métier qu'il exerce : à chaque objectif atteint, le niveau monte (le surplus passe
-   * au niveau suivant) et le niveau rapporte de l'XP et des pièces de la réserve, une seule fois. Rien si les métiers
-   * ne sont pas ouverts, ou si le membre n'en exerce aucun.
+   * Ce que les membres font avance le métier qu'ils exercent : à chaque objectif atteint, le niveau monte (le surplus
+   * passe au niveau suivant) et le niveau rapporte de l'XP et des pièces de la réserve, une seule fois. Rien pour ceux
+   * qui n'exercent aucun métier.
    */
-  private async advanceJob(guildId: string, memberId: string, adds: Readonly<Record<string, number>>): Promise<void> {
-    const features = await this.store.features(guildId);
+  private async advanceJobs(guildId: string, list: readonly MetricBatch[]): Promise<void> {
+    const states = await this.store.jobsOfMany(
+      guildId,
+      list.map((batch) => batch.memberId),
+    );
 
-    if (!features.jobsEnabled) {
-      return;
+    for (const { memberId, adds } of list) {
+      const state = states.get(memberId);
+
+      if (state) {
+        await this.advanceJob(guildId, memberId, adds, state);
+      }
     }
+  }
 
-    const state = await this.store.jobsOf(guildId, memberId);
+  private async advanceJob(guildId: string, memberId: string, adds: Readonly<Record<string, number>>, state: JobState): Promise<void> {
     const job = state.active ? jobDef(state.active.jobId) : undefined;
     const gained = job ? (adds[job.metric] ?? 0) : 0;
 
@@ -346,7 +403,7 @@ export class ProgressService {
 
   /** Les métiers d'un membre : le niveau et l'avancement dans chacun, et quand il pourra en changer. */
   async jobBoard(guildId: string, memberId: string): Promise<JobBoard> {
-    await this.flush();
+    await this.flushMember(guildId, memberId);
     const [features, state] = await Promise.all([this.store.features(guildId), this.store.jobsOf(guildId, memberId)]);
     const canSwitchAt = state.active ? new Date(state.active.chosenAt.getTime() + features.jobSwitchHours * 3_600_000) : null;
 
@@ -446,7 +503,7 @@ export class ProgressService {
 
   /** Les quêtes du membre pour aujourd'hui et cette semaine (elles lui sont données au premier appel), et la quête de la communauté. */
   async questBoard(guildId: string, memberId: string): Promise<QuestBoard> {
-    await this.flush();
+    await this.flushMember(guildId, memberId);
     const features = await this.store.features(guildId);
     const now = this.clock();
     const view = async (period: QuestPeriod): Promise<readonly QuestView[]> => {
@@ -490,8 +547,13 @@ export class ProgressService {
     return { enabled: features.questsEnabled, timezone: features.timezone, daily, weekly, community };
   }
 
-  private async unlockAchievements(guildId: string, memberId: string, stats: Readonly<Record<string, number>>): Promise<void> {
-    const mine = await this.store.unlocksOf(guildId, memberId);
+  private async unlockAchievements(
+    guildId: string,
+    memberId: string,
+    stats: Readonly<Record<string, number>>,
+    preloaded?: ReadonlyMap<string, Date>,
+  ): Promise<void> {
+    const mine = preloaded ?? (await this.store.unlocksOf(guildId, memberId));
 
     for (const def of ACHIEVEMENTS) {
       if (mine.has(def.id) || (stats[def.metric] ?? 0) < def.threshold) {
@@ -532,8 +594,8 @@ export class ProgressService {
 
   /** Tous les succès avec ce qu'en a débloqué ce membre et la part du serveur qui les a. */
   async achievementBoard(guildId: string, memberId: string): Promise<AchievementBoard> {
-    // Ce qui est en attente d'écriture compte déjà : on écrit avant de lire.
-    await this.flush();
+    // Ce qui est en attente d'écriture compte déjà : on écrit avant de lire (pour ce membre seulement).
+    await this.flushMember(guildId, memberId);
     const [stats, mine, { members, counts }] = await Promise.all([
       this.store.statsOf(guildId, memberId),
       this.store.unlocksOf(guildId, memberId),

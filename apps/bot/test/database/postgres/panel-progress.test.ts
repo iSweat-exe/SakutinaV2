@@ -187,9 +187,9 @@ test("valeurs hors bornes refusées", async () => {
 test("le store : XP comptée par heure et par source, niveaux payés une seule fois, budget du jour partagé", async () => {
   const at = new Date("2026-12-01T10:30:00Z");
 
-  expect(await store.gainXp("s", "a", 5, "message", at)).toBe(5);
-  expect(await store.gainXp("s", "a", 7, "message", new Date("2026-12-01T10:45:00Z"))).toBe(12);
-  expect(await store.gainXp("s", "a", 3, "voice", at)).toBe(15);
+  expect((await store.gainXp("s", "a", 5, "message", at)).total).toBe(5);
+  expect((await store.gainXp("s", "a", 7, "message", new Date("2026-12-01T10:45:00Z"))).total).toBe(12);
+  expect((await store.gainXp("s", "a", 3, "voice", at)).total).toBe(15);
 
   const { rows } = await client.query<{ source: string; xp: number; gains: number }>(
     "SELECT source, xp, gains FROM xp_hourly WHERE guild_id = 's' ORDER BY source",

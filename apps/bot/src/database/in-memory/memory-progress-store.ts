@@ -39,13 +39,19 @@ export class MemoryProgressStore implements ProgressStore {
     return this.configured.get(guildId) ?? DEFAULT_PROGRESS_SETTINGS;
   }
 
-  async gainXp(guildId: string, memberId: string, amount: number, source: XpSource, at: Date): Promise<number> {
+  async gainXp(
+    guildId: string,
+    memberId: string,
+    amount: number,
+    source: XpSource,
+    at: Date,
+  ): Promise<Readonly<{ total: number; rewardedLevel: number }>> {
     const key = `${guildId}:${memberId}`;
     const total = Math.min((this.xp.get(key) ?? 0) + amount, MAX_XP);
     this.xp.set(key, total);
     this.hourly.push({ guildId, memberId, hour: Math.floor(at.getTime() / 3_600_000) * 3_600_000, source, xp: amount });
 
-    return total;
+    return { total, rewardedLevel: this.rewarded.get(key) ?? 0 };
   }
 
   async claimLevels(guildId: string, memberId: string, level: number): Promise<number> {
@@ -94,6 +100,25 @@ export class MemoryProgressStore implements ProgressStore {
     this.stats.set(key, stats);
 
     return stats;
+  }
+
+  async addStatsMany(
+    guildId: string,
+    rows: ReadonlyArray<
+      Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>
+    >,
+  ): Promise<ReadonlyMap<string, Readonly<Record<string, number>>>> {
+    const result = new Map<string, Readonly<Record<string, number>>>();
+
+    for (const row of rows) {
+      result.set(row.memberId, await this.addStats(guildId, row.memberId, row.adds, row.bests));
+    }
+
+    return result;
+  }
+
+  async unlocksOfMany(guildId: string, memberIds: readonly string[]): Promise<ReadonlyMap<string, ReadonlyMap<string, Date>>> {
+    return new Map(await Promise.all(memberIds.map(async (memberId) => [memberId, await this.unlocksOf(guildId, memberId)] as const)));
   }
 
   async statsOf(guildId: string, memberId: string): Promise<Readonly<Record<string, number>>> {
@@ -171,6 +196,37 @@ export class MemoryProgressStore implements ProgressStore {
     this.quests.set(key, rows);
   }
 
+  async assignQuestsMany(
+    guildId: string,
+    period: "daily" | "weekly",
+    start: string,
+    rows: ReadonlyArray<Readonly<{ memberId: string; quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>> }>>,
+  ): Promise<void> {
+    for (const row of rows) {
+      await this.assignQuests(guildId, row.memberId, period, start, row.quests);
+    }
+  }
+
+  async advanceQuestsMany(
+    guildId: string,
+    period: "daily" | "weekly",
+    start: string,
+    steps: ReadonlyArray<Readonly<{ memberId: string; questId: string; delta: number }>>,
+    at: Date,
+  ): Promise<ReadonlyArray<Readonly<{ memberId: string; questId: string }>>> {
+    const completed: { memberId: string; questId: string }[] = [];
+
+    for (const step of steps) {
+      const result = await this.advanceQuest(guildId, step.memberId, period, start, step.questId, step.delta, at);
+
+      if (result?.completed) {
+        completed.push({ memberId: step.memberId, questId: step.questId });
+      }
+    }
+
+    return completed;
+  }
+
   async advanceQuest(
     guildId: string,
     memberId: string,
@@ -230,6 +286,23 @@ export class MemoryProgressStore implements ProgressStore {
     return { row, completed };
   }
 
+  async contributeMany(
+    guildId: string,
+    week: string,
+    entries: ReadonlyArray<Readonly<{ memberId: string; delta: number }>>,
+    at: Date,
+  ): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
+    let last: Readonly<{ row: CommunityRow; completed: boolean }> | null = null;
+    let completed = false;
+
+    for (const entry of entries) {
+      last = await this.contribute(guildId, week, entry.memberId, entry.delta, at);
+      completed ||= last.completed;
+    }
+
+    return { row: last!.row, completed };
+  }
+
   async contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>> {
     return [...(this.contributions.get(`${guildId}:${week}`) ?? new Map<string, number>())].map(([memberId, amount]) => ({
       memberId,
@@ -250,6 +323,10 @@ export class MemoryProgressStore implements ProgressStore {
       active: this.jobChoices.get(`${guildId}:${memberId}`) ?? null,
       jobs: new Map(this.jobLevels.get(`${guildId}:${memberId}`) ?? []),
     };
+  }
+
+  async jobsOfMany(guildId: string, memberIds: readonly string[]): Promise<ReadonlyMap<string, JobState>> {
+    return new Map(await Promise.all(memberIds.map(async (memberId) => [memberId, await this.jobsOf(guildId, memberId)] as const)));
   }
 
   async chooseJob(guildId: string, memberId: string, jobId: string, at: Date): Promise<void> {

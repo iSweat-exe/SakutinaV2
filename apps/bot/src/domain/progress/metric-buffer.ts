@@ -46,6 +46,15 @@ export class MetricBuffer {
     return batches;
   }
 
+  /** Rend ce qui attend pour ce seul membre (sa propre commande doit le voir) et le retire du tampon. */
+  take(guildId: string, memberId: string): readonly MetricBatch[] {
+    const key = `${guildId}:${memberId}`;
+    const entry = this.pending.get(key);
+    this.pending.delete(key);
+
+    return entry ? [entry] : [];
+  }
+
   /** `/me forget` : ce membre n'a plus rien en attente. */
   forget(guildId: string, memberId: string): void {
     this.pending.delete(`${guildId}:${memberId}`);

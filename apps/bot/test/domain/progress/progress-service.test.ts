@@ -135,3 +135,48 @@ test("oublier un membre efface son XP par heure, sa chronologie et ses compteurs
   expect(store.xp.has("g:a")).toBe(false);
   expect((await service.autoXp(GUILD, "a", "message"))?.xp).toBe(5);
 });
+
+test("sans niveau franchi, aucune réservation de niveau n'est demandée à la base", async () => {
+  const { service, store } = setup();
+  open(store);
+  let claims = 0;
+  const claim = store.claimLevels.bind(store);
+  store.claimLevels = (...args) => {
+    claims++;
+
+    return claim(...args);
+  };
+
+  await service.autoXp(GUILD, "a", "message");
+  expect(claims).toBe(0);
+
+  await service.grantXp(GUILD, "a", 5000, "event");
+  expect(claims).toBe(1);
+});
+
+test("les écritures groupées couvrent tout le lot : compteurs de chaque membre, succès inclus", async () => {
+  const { service, store } = setup();
+  open(store);
+
+  service.note(GUILD, "a", "messages", 3);
+  service.note(GUILD, "b", "messages", 1);
+  await service.flush();
+
+  expect((await store.statsOf(GUILD, "a")).messages).toBe(3);
+  expect((await store.statsOf(GUILD, "b")).messages).toBe(1);
+});
+
+test("un tableau de bord n'écrit que les compteurs de son membre", async () => {
+  const { service, store } = setup();
+  open(store);
+
+  service.note(GUILD, "a", "messages", 2);
+  service.note(GUILD, "b", "messages", 4);
+  await service.achievementBoard(GUILD, "a");
+
+  expect((await store.statsOf(GUILD, "a")).messages).toBe(2);
+  expect((await store.statsOf(GUILD, "b")).messages ?? 0).toBe(0);
+
+  await service.flush();
+  expect((await store.statsOf(GUILD, "b")).messages).toBe(4);
+});
