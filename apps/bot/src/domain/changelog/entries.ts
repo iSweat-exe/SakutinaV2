@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.19.2",
+    date: "2026-12-11",
+    title: "Événements aléatoires : les nouveaux jeux sortent enfin",
+    items: [
+      "Les serveurs qui avaient enregistré leurs événements avant l'arrivée des nouveaux jeux (drapeau, premier à réagir, quiz, suite, mots mélangés, devinette, frappe) ne les recevaient jamais : ils sont maintenant ajoutés, sauf pour ceux qui avaient choisi une liste personnalisée.",
+      "Deux événements de suite ne sont plus jamais du même genre.",
+    ],
+  },
+  {
     version: "0.19.1",
     date: "2026-12-11",
     title: "Activity : le tampon BUST est lisible",
