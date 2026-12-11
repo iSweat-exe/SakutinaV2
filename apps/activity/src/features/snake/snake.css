@@ -81,4 +81,4 @@
 .no-confetti .sn-cf{display:none!important}
 /* The spectator bar of the other games sits over the header; here the header is full, so it moves to the bottom bar. */
 .g:has(.sn-root) .spectator-bar{top:660px}
-.sn-cbtn .chipd b{font-size:22px}
+.sn-cbtn .chipd b{font-size:18px;letter-spacing:-.02em}
