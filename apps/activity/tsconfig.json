@@ -5,6 +5,7 @@
     "jsx": "react-jsx",
     "types": ["vite/client"],
     "paths": {
+      "@/*": ["./src/*"],
       "@sakutina/activity-protocol": ["../../packages/activity-protocol/src/index.ts"]
     }
   },

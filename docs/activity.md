@@ -25,16 +25,33 @@ partagées (blackjack d'abord), avec les pièces du bot.
 
 ## Écrans (design « Sakutina - Activity Discord »)
 
-Le design fait 1280×720 ; `Stage.tsx` le met à l'échelle de la fenêtre. Les feuilles de style du design sont reprises telles quelles
-(`game.css`, une règle par ligne) ; `extra.css` ne contient que ce que l'intégration ajoute.
+Le design fait 1280×720 ; `app/stage.tsx` le met à l'échelle de la fenêtre. Les feuilles de style du design sont reprises telles quelles
+(une règle par ligne) : `styles/base.css` pour ce que tous les écrans partagent, un fichier `.css` par fonctionnalité à côté de son code,
+`styles/overrides.css` pour ce que l'intégration ajoute. L'ordre d'import est dans `app/styles.ts` : il compte.
+
+## Organisation de `apps/activity/src`
+
+| Dossier | Contenu |
+| --- | --- |
+| `app/` | Démarrage : connexion Discord (`app.tsx`), choix de l'écran (`game-root.tsx`, `use-screen-flow.ts`), mise à l'échelle (`stage.tsx`), feuilles de style (`styles.ts`) |
+| `features/<écran>/` | Un dossier par écran ou jeu (`home`, `lobby`, `blackjack`, `roulette`, `slots`, `snake`, `results`, `profile`, `settings`) : l'écran (`*-screen.tsx`), ses sous-composants, ses hooks (`use-*.ts`), ses règles pures et son CSS |
+| `shared/ui/` | Composants réutilisables : `Avatar`, `Chip`, `Coin`, `WalletPill`, `LevelBadge`, `GameHeader`, `BackButton`, `Toast`, `Confetti`… |
+| `shared/hooks/` | Hooks réutilisables : `useErrorToast`, `useEnterGame`, `useTick`, `useTimeouts` |
+| `shared/lib/` | Fonctions pures : formats (`format.ts`), couleurs et jetons (`colors.ts`), confettis (`confetti.ts`), stockage navigateur (`storage.ts`) |
+| `shared/net/` | Socket du serveur de tables (`socket.ts`), connexion Discord (`discord.ts`), textes d'erreur (`messages.ts`) |
+| `shared/audio/` | Musique de fond (`music.ts`) et ses pistes (`tracks/`) |
+
+Règles : une fonctionnalité n'importe pas une autre fonctionnalité (sauf le type `RoundResult` de `results`, lu par `app/`) ;
+`shared/` n'importe jamais `features/`. Imports par l'alias `@/` (= `src/`), sans fichiers `index.ts`. Fichiers en kebab-case.
+Ce qui revient dans deux écrans va dans `shared/` : on n'y copie pas un bloc d'un écran à l'autre.
 
 | Écran | Fichier | Donnée |
 | --- | --- | --- |
-| Salon (vote) | `Home.tsx` | `HallView` : membres du salon vocal, votes, majorité (`Hall`, `tables/hall.ts`) |
-| Lobby (compte à rebours) | `Lobby.tsx` | `HallView.launchInMs`, places = membres dans l'ordre d'arrivée |
-| Table de blackjack | `Table.tsx` | `TableView` ; la révélation du croupier est rejouée côté interface |
-| Fin de manche et classement | `Results.tsx` | `TableView.ranking` (gains cumulés par table, en mémoire) |
-| Ma tenue | `Profile.tsx`, `cosmetics.ts` | niveau du bot ; choix gardé dans le navigateur |
+| Salon (vote) | `features/home/home.tsx` | `HallView` : membres du salon vocal, votes, majorité (`Hall`, `tables/hall.ts`) |
+| Lobby (compte à rebours) | `features/lobby/lobby.tsx` | `HallView.launchInMs`, places = membres dans l'ordre d'arrivée |
+| Table de blackjack | `features/blackjack/table-screen.tsx` | `TableView` ; la révélation du croupier est rejouée côté interface |
+| Fin de manche et classement | `features/results/results.tsx` | `TableView.ranking` (gains cumulés par table, en mémoire) |
+| Ma tenue | `features/profile/profile.tsx`, `shared/lib/cosmetics.ts` | niveau du bot ; choix gardé dans le navigateur |
 
 Le salon vote à la majorité stricte des membres connectés ; une fois atteinte, le compte à rebours (`launchMs`, 6,5 s dont la bannière
 « On y va ») part pour tout le monde et retombe au vote si la majorité se perd. Les réactions emoji (`react`) sont relayées à tout le salon,
@@ -52,9 +69,9 @@ ligne du milieu paie ; les deux autres lignes affichées sont du décor que l'in
 Le tableau des gains vient du serveur (`SlotsView.pays`). Le fil « Gains du salon » n'est publié qu'après `revealMs`, une fois les rouleaux
 arrêtés sur l'écran du joueur, et l'interface retient le portefeuille et la cagnotte jusque-là.
 
-Snake Battle : 2 à 8 joueurs, `tables/snake-game.ts` (le match : mises, compte à rebours, manches, classement, paiement) autour de `domain/casino/snake.ts` (une manche : grille 40×22 qui téléporte aux bords, déplacements, collisions, objets, effets, gagnant ; temps explicite, aléa injecté). Le serveur est seul juge : le client envoie `snake_dir {dir}` (0 haut, 1 droite, 2 bas, 3 gauche, tel que pressé : le serveur applique les commandes inversées et refuse les demi-tours) et `snake_use`, et reçoit une vue `snake` complète à chaque pas qui change quelque chose (tick de 33 ms, un pas de serpent = 115 ms). Mise : `snake_ready {bet}` parmi 10/25/50/100, la première fixe le montant de tous ; il faut au moins 2 joueurs présents, sinon `need_players` et rien n'est prélevé ; une fois deux joueurs prêts, les autres ont `betMs` (20 s). La cagnotte (mise × joueurs) est versée une seule fois à la fin des 3 manches (manches gagnées, puis victimes ; égalité parfaite = partage), clés `snk:<partie>:<membre>:bet|out|refund`. Qui part en pleine partie est éliminé et perd sa mise (s'il ne reste personne, la partie se règle sur l'état courant) ; `abort` rembourse une partie non terminée. L'argent passe par le même compte du casino que les autres jeux (`casino:snake:*`) mais sans pire gain à couvrir : il ne rend que ce que les joueurs ont mis. Limites fixes (10–100), pas de réglage par serveur ni de coupure par jeu dans le panneau (Snake n'est pas dans `GAMES`). L'interface : `Snake.tsx` + `snake.css` (classes `sn-`), carte « Nouveau » sur la 2e page de l'accueil.
+Snake Battle : 2 à 8 joueurs, `tables/snake-game.ts` (le match : mises, compte à rebours, manches, classement, paiement) autour de `domain/casino/snake.ts` (une manche : grille 40×22 qui téléporte aux bords, déplacements, collisions, objets, effets, gagnant ; temps explicite, aléa injecté). Le serveur est seul juge : le client envoie `snake_dir {dir}` (0 haut, 1 droite, 2 bas, 3 gauche, tel que pressé : le serveur applique les commandes inversées et refuse les demi-tours) et `snake_use`, et reçoit une vue `snake` complète à chaque pas qui change quelque chose (tick de 33 ms, un pas de serpent = 115 ms). Mise : `snake_ready {bet}` parmi 10/25/50/100, la première fixe le montant de tous ; il faut au moins 2 joueurs présents, sinon `need_players` et rien n'est prélevé ; une fois deux joueurs prêts, les autres ont `betMs` (20 s). La cagnotte (mise × joueurs) est versée une seule fois à la fin des 3 manches (manches gagnées, puis victimes ; égalité parfaite = partage), clés `snk:<partie>:<membre>:bet|out|refund`. Qui part en pleine partie est éliminé et perd sa mise (s'il ne reste personne, la partie se règle sur l'état courant) ; `abort` rembourse une partie non terminée. L'argent passe par le même compte du casino que les autres jeux (`casino:snake:*`) mais sans pire gain à couvrir : il ne rend que ce que les joueurs ont mis. Limites fixes (10–100), pas de réglage par serveur ni de coupure par jeu dans le panneau (Snake n'est pas dans `GAMES`). L'interface : `features/snake/` (`snake-screen.tsx`, `snake.css`) (classes `sn-`), carte « Nouveau » sur la 2e page de l'accueil.
 
-Jouer seul et regarder : `solo {game}` ouvre un jeu sans vote (seulement quand le salon vote encore) ; les autres rejoignent par la bannière « Une partie est en cours ». `watch {memberId?}` met le membre en **spectateur** (`TableRoom.spectators`) : il reçoit les vues du joueur suivi (`viewerOf`, pour la machine à sous : n'importe quel joueur à la machine), toute intention de jeu est refusée (`spectating`), `enter` le fait jouer, `back` le fait sortir. Quand le dernier joueur part, la partie se ferme et les spectateurs retournent au vote (`endIfDeserted`). Un joueur qui ne peut pas couvrir la mise minimale n'est pas attendu : la manche part dès que les autres ont misé (blackjack `readyToDeal`, roulette `waitingFor`). Les réglages du joueur (volumes général, musique et effets avec leur muet ; secousses, confettis, animations réduites ; langue) sont dans `apps/activity/src/settings.ts` (valeurs, `effectiveVolume`) et `Settings.tsx` (design « 10 · Réglages », styles `settings.css` préfixés `st-`), gardés dans le navigateur. Les trois interrupteurs d'affichage agissent par classes sur la racine (`no-shake`, `no-confetti`, `reduce-motion`) ; la musique de fond (`music.ts`) suit le volume général × Musique ; les effets sonores ne sont pas encore branchés.
+Jouer seul et regarder : `solo {game}` ouvre un jeu sans vote (seulement quand le salon vote encore) ; les autres rejoignent par la bannière « Une partie est en cours ». `watch {memberId?}` met le membre en **spectateur** (`TableRoom.spectators`) : il reçoit les vues du joueur suivi (`viewerOf`, pour la machine à sous : n'importe quel joueur à la machine), toute intention de jeu est refusée (`spectating`), `enter` le fait jouer, `back` le fait sortir. Quand le dernier joueur part, la partie se ferme et les spectateurs retournent au vote (`endIfDeserted`). Un joueur qui ne peut pas couvrir la mise minimale n'est pas attendu : la manche part dès que les autres ont misé (blackjack `readyToDeal`, roulette `waitingFor`). Les réglages du joueur (volumes général, musique et effets avec leur muet ; secousses, confettis, animations réduites ; langue) sont dans `apps/activity/src/features/settings/settings.ts` (valeurs, `effectiveVolume`) et `settings-screen.tsx` (design « 10 · Réglages », styles `settings.css` préfixés `st-`), gardés dans le navigateur. Les trois interrupteurs d'affichage agissent par classes sur la racine (`no-shake`, `no-confetti`, `reduce-motion`) ; la musique de fond (`music.ts`) suit le volume général × Musique ; les effets sonores ne sont pas encore branchés.
 
 Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
 acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les effets sonores, et le
@@ -102,4 +119,4 @@ Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|
 
 ## Musique de fond
 
-Quatre pistes dans `apps/activity/src/music/` (servies sous `/assets/`, donc par le bot), lues en boucle aléatoire par `music.ts` après le premier clic (les navigateurs et l'iframe de Discord refusent le son avant). Elles sont **égalisées à -18 LUFS** (EBU R128, crête -1,5 dBTP, MP3 128 kb/s) par `tools/normalize-music.sh <nom>=<fichier source> …` : pour en ajouter une, relancer ce script avec la source, puis la lister dans `TRACKS`. Le volume joué est (général × musique)² multiplié par une enveloppe qui monte et descend sur 2,5 s au début et à la fin de chaque piste (`fadeEnvelope`, mise à jour toutes les 50 ms), et 0 met en pause. Vérifier que la licence des pistes autorise cet usage.
+Quatre pistes dans `apps/activity/src/shared/audio/tracks/` (servies sous `/assets/`, donc par le bot), lues en boucle aléatoire par `shared/audio/music.ts` après le premier clic (les navigateurs et l'iframe de Discord refusent le son avant). Elles sont **égalisées à -18 LUFS** (EBU R128, crête -1,5 dBTP, MP3 128 kb/s) par `tools/normalize-music.sh <nom>=<fichier source> …` : pour en ajouter une, relancer ce script avec la source, puis la lister dans `TRACKS`. Le volume joué est (général × musique)² multiplié par une enveloppe qui monte et descend sur 2,5 s au début et à la fin de chaque piste (`fadeEnvelope`, mise à jour toutes les 50 ms), et 0 met en pause. Vérifier que la licence des pistes autorise cet usage.
