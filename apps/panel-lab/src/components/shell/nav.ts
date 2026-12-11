@@ -10,26 +10,26 @@ export const NAV: ReadonlyArray<NavGroup> = [
     label: "Security",
     items: [
       { name: "Anti-Raid", slug: "anti-raid", icon: ShieldX, ready: true },
-      { name: "Moderation", slug: "moderation", icon: Hand, ready: false },
-      { name: "Phaethon", slug: "phaethon", icon: Eye, ready: false },
+      { name: "Moderation", slug: "moderation", icon: Hand, ready: true },
+      { name: "Phaethon", slug: "phaethon", icon: Eye, ready: true },
     ],
   },
   {
     label: "Economy",
     items: [
       { name: "Balance", slug: "balance", icon: Wallet, ready: true },
-      { name: "Casino", slug: "casino", icon: Star, ready: false },
-      { name: "Market", slug: "market", icon: TrendingUp, ready: false },
-      { name: "Shop", slug: "shop", icon: ShoppingBag, ready: false },
+      { name: "Casino", slug: "casino", icon: Star, ready: true },
+      { name: "Market", slug: "market", icon: TrendingUp, ready: true },
+      { name: "Shop", slug: "shop", icon: ShoppingBag, ready: true },
     ],
   },
   {
     label: "Community",
     items: [
-      { name: "Profiling", slug: "profiling", icon: CircleUser, ready: false },
-      { name: "Social", slug: "social", icon: Heart, ready: false },
-      { name: "Community tools", slug: "community", icon: MessageSquareText, ready: false },
-      { name: "Random events", slug: "events", icon: Zap, ready: false },
+      { name: "Profiling", slug: "profiling", icon: CircleUser, ready: true },
+      { name: "Social", slug: "social", icon: Heart, ready: true },
+      { name: "Community tools", slug: "community", icon: MessageSquareText, ready: true },
+      { name: "Random events", slug: "events", icon: Zap, ready: true },
     ],
   },
   {
@@ -49,5 +49,5 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "What's new", slug: "play/changelog", icon: FileText, ready: true },
     ] },
   { label: "Updates", items: [{ name: "Changelog", slug: "changelog", icon: FileText, ready: true }] },
-  { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: false }] },
+  { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: true }] },
 ];
