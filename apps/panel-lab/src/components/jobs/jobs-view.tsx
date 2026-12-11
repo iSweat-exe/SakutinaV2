@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveJobSettings } from "@/app/servers/[guildId]/jobs/actions";
+import { Layers2, Star, Users, Clock } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+
+import { Section } from "@/components/kit/section";
+import { StatTiles } from "@/components/kit/stat-tiles";
 import { LevelTable } from "@/components/jobs/level-table";
 import { SaveBar } from "@/components/settings/save-bar";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,23 +38,11 @@ export function JobsView({ guildId, features, jobs }: Readonly<{ guildId: string
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Jobs
-            <Badge variant={saved.enabled ? "default" : "secondary"}>{saved.enabled ? "On" : "Off"}</Badge>
-          </CardTitle>
-          <CardDescription>
-            A member practises one job at a time. Each job has 20 levels; each level is a long challenge (hours or days of play) that pays XP and coins from the reserve, within the daily reward budget. A job&apos;s level has nothing to do with server XP, and progress in each job is kept when a member switches.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
-      <SettingGroup title="Settings">
-        <SettingRow label="Open jobs" hint="Off by default." htmlFor="jobs-enabled">
+      <SettingGroup title="Settings" icon={Clock} tint="teal" description={saved.enabled ? "Jobs are open" : "Jobs are closed"}>
+        <SettingRow label="Open jobs" hint="Members can pick a job" htmlFor="jobs-enabled">
           <Switch id="jobs-enabled" checked={draft.enabled} onCheckedChange={(enabled) => setDraft((value) => ({ ...value, enabled }))} />
         </SettingRow>
-        <SettingRow label="Wait between two changes" hint={`Hours before a member may pick another job (${JOB_SWITCH_HOURS.min}–${JOB_SWITCH_HOURS.max}). The first choice is free.`} htmlFor="jobs-hours">
+        <SettingRow label="Wait between two changes" hint={`${JOB_SWITCH_HOURS.min}–${JOB_SWITCH_HOURS.max} h, first pick is free`} htmlFor="jobs-hours">
           <Input
             id="jobs-hours"
             type="number"
@@ -67,29 +58,30 @@ export function JobsView({ guildId, features, jobs }: Readonly<{ guildId: string
       </SettingGroup>
 
       {jobs.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No jobs yet. The bot publishes its catalogue when it starts.</p>
+        <Empty icon={Layers2} tint="teal" title="No jobs yet" hint="The bot publishes them at startup." />
       ) : (
         <Tabs defaultValue={jobs[0]!.id} className="flex flex-col gap-3">
           <TabsList className="flex-wrap">
             {jobs.map((job) => (
               <TabsTrigger key={job.id} value={job.id}>
-                {job.name}
+                <Layers2 size={14} /> {job.name}
               </TabsTrigger>
             ))}
           </TabsList>
           {jobs.map((job) => (
             <TabsContent key={job.id} value={job.id}>
-              <Card className="gap-0 py-0">
-                <CardHeader className="border-b py-4">
-                  <CardTitle>{job.name}</CardTitle>
-                  <CardDescription>
-                    {job.description} {number(job.active)} practising · {number(job.masters)} at level 20 · average level {job.averageLevel}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="px-0">
+              <div className="flex flex-col gap-3">
+                <StatTiles
+                  tiles={[
+                    { icon: Users, tint: "teal", label: "Practising", value: number(job.active), note: job.description },
+                    { icon: Star, tint: "amber", label: "At level 20", value: number(job.masters) },
+                    { icon: Layers2, tint: "violet", label: "Average level", value: job.averageLevel },
+                  ]}
+                />
+                <Section icon={Layers2} tint="teal" title={`${job.name} levels`} flush>
                   <LevelTable job={job} />
-                </CardContent>
-              </Card>
+                </Section>
+              </div>
             </TabsContent>
           ))}
         </Tabs>

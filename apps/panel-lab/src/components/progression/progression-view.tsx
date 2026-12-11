@@ -3,14 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveProgress } from "@/app/servers/[guildId]/progression/actions";
+import { Sparkles, Star, Users, Wallet, Zap, ShieldX } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { TINT } from "@/components/kit/tint";
 import { Person } from "@/components/dashboard/person";
 import { SaveBar } from "@/components/settings/save-bar";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, short } from "@/lib/format";
 import { PROGRESS_LIMITS, levelRewardFor, type Progress, type ProgressSettings } from "@/lib/panel-db/progress/progress-schema";
@@ -87,94 +90,68 @@ export function ProgressionView({ guildId, progress }: Readonly<{ guildId: strin
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Progression
-            <Badge variant={saved.enabled ? "default" : "secondary"}>{saved.enabled ? "On" : "Off"}</Badge>
-          </CardTitle>
-          <CardDescription>
-            Members earn XP by writing, talking in voice and reacting. Each level they reach pays a small share of the server reserve. No coin is created: it all comes from the reserve, within a daily budget.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 text-sm sm:grid-cols-4">
-          <Figure label="Members with XP" value={number(progress.xpMembers)} />
-          <Figure label="Reserve" value={short(progress.reserve)} />
-          <Figure label="One level pays now" value={short(reward)} />
-          <Figure label="Reward budget today" value={`${short(progress.paidToday)} / ${short(budget)}`} />
-        </CardContent>
-      </Card>
+      <StatTiles
+        tiles={[
+          { icon: Users, tint: "blue", label: "Members with XP", value: number(progress.xpMembers), note: saved.enabled ? <Pill tint="green" dot>Auto XP on</Pill> : <Pill dot>Auto XP off</Pill> },
+          { icon: Wallet, tint: "amber", label: "Reserve", value: short(progress.reserve) },
+          { icon: Star, tint: "violet", label: "One level pays", value: short(reward) },
+          { icon: Zap, tint: "teal", label: "Reward budget today", value: `${short(progress.paidToday)} / ${short(budget)}` },
+        ]}
+      />
 
-      <SettingGroup title="Switch">
-        <SettingRow label="Earn XP automatically" hint="Off by default. Random events and quests give XP either way." htmlFor="enabled">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+      <SettingGroup title="Switch" icon={Zap} tint="green">
+        <SettingRow label="Earn XP automatically" hint="Events and quests give XP anyway" htmlFor="enabled">
           <Switch id="enabled" checked={draft.enabled} onCheckedChange={(enabled) => setDraft((current) => ({ ...current, enabled }))} />
         </SettingRow>
-        <SettingRow label="Announce level ups" hint="The bot says it in the channel where the member just wrote." htmlFor="announce">
+        <SettingRow label="Announce level ups" hint="In the channel they wrote in" htmlFor="announce">
           <Switch id="announce" checked={draft.announceLevelUp} onCheckedChange={(announceLevelUp) => setDraft((current) => ({ ...current, announceLevelUp }))} />
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="What activity earns" description="XP of one gain, before the daily decay.">
-        <NumberRow label="Message" hint="XP for a message, at most once per cooldown." field="messageXp" draft={draft} onChange={set} unit="XP" />
-        <NumberRow label="Message cooldown" hint="Seconds between two messages that count." field="messageCooldownSeconds" draft={draft} onChange={set} unit="seconds" />
-        <NumberRow label="Voice" hint="XP per minute in a voice channel with someone else, not deafened, not in the AFK channel." field="voiceXp" draft={draft} onChange={set} unit="XP / min" />
-        <NumberRow label="Reaction" hint="XP for adding a reaction, at most once every 30 seconds." field="reactionXp" draft={draft} onChange={set} unit="XP" />
+      <SettingGroup title="What activity earns" icon={Sparkles} tint="teal" description="Per gain, before decay">
+        <NumberRow label="Message" hint="Once per cooldown" field="messageXp" draft={draft} onChange={set} unit="XP" />
+        <NumberRow label="Message cooldown" hint="Between counted messages" field="messageCooldownSeconds" draft={draft} onChange={set} unit="seconds" />
+        <NumberRow label="Voice" hint="Per minute, with someone, not AFK" field="voiceXp" draft={draft} onChange={set} unit="XP / min" />
+        <NumberRow label="Reaction" hint="At most every 30 s" field="reactionXp" draft={draft} onChange={set} unit="XP" />
       </SettingGroup>
 
-      <SettingGroup title="Against farming">
-        <NumberRow label="Decay" hint="Each gain of the day from one source is worth this much less than the one before (never below 20 % of its base)." field="decayPercent" draft={draft} onChange={set} unit="%" />
-        <NumberRow label="Daily cap" hint="Most automatic XP a member earns per day. 0 means no cap." field="dailyXpCap" draft={draft} onChange={set} unit="XP / day" />
+        </div>
+        <div className="flex flex-col gap-4">
+      <SettingGroup title="Against farming" icon={ShieldX} tint="rose">
+        <NumberRow label="Decay" hint="Each gain worth less, floor 20%" field="decayPercent" draft={draft} onChange={set} unit="%" />
+        <NumberRow label="Daily cap" hint="0 = no cap" field="dailyXpCap" draft={draft} onChange={set} unit="XP / day" />
       </SettingGroup>
 
-      <SettingGroup title="What a level pays" description="Paid from the reserve once per level, never created.">
-        <NumberRow label="Share of the reserve" hint="In basis points: 2 means 0.02 % of the reserve for each level reached." field="levelRewardBp" draft={draft} onChange={set} unit="bp" />
-        <NumberRow label="At least" hint="A level always pays this much, reserve permitting." field="levelRewardMin" draft={draft} onChange={set} unit="coins" />
-        <NumberRow label="At most" hint="No level pays more than this." field="levelRewardMax" draft={draft} onChange={set} unit="coins" />
-        <NumberRow label="Daily reward budget" hint="Per mille of the reserve that levels, achievements, quests and jobs may pay together each day. Once spent, they pay nothing until tomorrow." field="rewardBudgetPermille" draft={draft} onChange={set} unit="‰ / day" />
+      <SettingGroup title="What a level pays" icon={Wallet} tint="amber" description="Taken from the reserve">
+        <NumberRow label="Share of the reserve" hint="Basis points, 2 = 0.02%" field="levelRewardBp" draft={draft} onChange={set} unit="bp" />
+        <NumberRow label="At least" hint="Minimum per level" field="levelRewardMin" draft={draft} onChange={set} unit="coins" />
+        <NumberRow label="At most" hint="Maximum per level" field="levelRewardMax" draft={draft} onChange={set} unit="coins" />
+        <NumberRow label="Daily reward budget" hint="Shared by levels, quests, jobs" field="rewardBudgetPermille" draft={draft} onChange={set} unit="‰ / day" />
       </SettingGroup>
 
-      <Card className="gap-0 py-0">
-        <CardHeader className="border-b py-4">
-          <CardTitle>Top members</CardTitle>
-        </CardHeader>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Member</TableHead>
-              <TableHead className="text-right">Level</TableHead>
-              <TableHead className="text-right">XP</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {progress.top.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="text-muted-foreground">Nobody has XP yet.</TableCell>
-              </TableRow>
-            ) : (
-              progress.top.map((member) => (
-                <TableRow key={member.memberId}>
-                  <TableCell>
-                    <Person name={member.name ?? `Member …${member.memberId.slice(-4)}`} avatarUrl={memberAvatarUrl(member.memberId, member.avatar)} />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{member.level}</TableCell>
-                  <TableCell className="text-right tabular-nums">{number(member.xp)}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+        </div>
+      </div>
+
+      <Section icon={Star} tint="amber" title="Top members" flush>
+        {progress.top.length === 0 ? (
+          <Empty icon={Sparkles} tint="teal" title="Nobody has XP yet" />
+        ) : (
+          <ol className="divide-y">
+            {progress.top.map((member, index) => (
+              <li key={member.memberId} className="grid grid-cols-[2rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-4 py-2.5">
+                <span className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${index < 3 ? TINT[index === 0 ? "amber" : index === 1 ? "neutral" : "rose"].tile : "text-muted-foreground"}`}>{index + 1}</span>
+                <Person name={member.name ?? `Member …${member.memberId.slice(-4)}`} avatarUrl={memberAvatarUrl(member.memberId, member.avatar)} />
+                <Pill tint="teal">Lv {member.level}</Pill>
+                <span className="text-right text-sm tabular-nums">{number(member.xp)} XP</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Section>
 
       <SaveBar dirty={dirty} busy={saving} notice={notice} canSave={canSave} onSave={save} onCancel={() => { setDraft(saved); setNotice(null); }} />
-    </div>
-  );
-}
-
-function Figure({ label, value }: Readonly<{ label: string; value: string }>) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-lg font-semibold tabular-nums">{value}</span>
     </div>
   );
 }

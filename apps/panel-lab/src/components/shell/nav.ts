@@ -1,13 +1,15 @@
+import type { Tint } from "@/components/kit/tint";
 import { Box, ClipboardList, FileText, Layers2, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
 
 export type NavItem = Readonly<{ name: string; slug: string; icon: IconComponent; ready: boolean }>;
-export type NavGroup = Readonly<{ label: string; items: ReadonlyArray<NavItem> }>;
+export type NavGroup = Readonly<{ label: string; tint: Tint; items: ReadonlyArray<NavItem> }>;
 
 /** Les pages du panneau actuel ; seules celles marquées `ready` existent déjà dans le lab. */
 export const NAV: ReadonlyArray<NavGroup> = [
-  { label: "Overview", items: [{ name: "Dashboard", slug: "dashboard", icon: LayoutGrid, ready: true }] },
+  { label: "Overview", tint: "blue", items: [{ name: "Dashboard", slug: "dashboard", icon: LayoutGrid, ready: true }] },
   {
     label: "Security",
+    tint: "rose",
     items: [
       { name: "Anti-Raid", slug: "anti-raid", icon: ShieldX, ready: true },
       { name: "Moderation", slug: "moderation", icon: Hand, ready: true },
@@ -16,6 +18,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
   },
   {
     label: "Economy",
+    tint: "amber",
     items: [
       { name: "Balance", slug: "balance", icon: Wallet, ready: true },
       { name: "Casino", slug: "casino", icon: Star, ready: true },
@@ -25,6 +28,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
   },
   {
     label: "Community",
+    tint: "violet",
     items: [
       { name: "Profiling", slug: "profiling", icon: CircleUser, ready: true },
       { name: "Social", slug: "social", icon: Heart, ready: true },
@@ -34,6 +38,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
   },
   {
     label: "Progression",
+    tint: "teal",
     items: [
       { name: "XP & levels", slug: "progression", icon: Sparkles, ready: true },
       { name: "Achievements", slug: "achievements", icon: Star, ready: true },
@@ -42,12 +47,12 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Member history", slug: "history", icon: History, ready: true },
     ],
   },
-  { label: "Member side", items: [
+  { label: "Member side", tint: "green", items: [
       { name: "My achievements", slug: "play/achievements", icon: Star, ready: true },
       { name: "My quests", slug: "play/quests", icon: ClipboardList, ready: true },
       { name: "My jobs", slug: "play/jobs", icon: Layers2, ready: true },
       { name: "What's new", slug: "play/changelog", icon: FileText, ready: true },
     ] },
-  { label: "Updates", items: [{ name: "Changelog", slug: "changelog", icon: FileText, ready: true }] },
-  { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: true }] },
+  { label: "Updates", tint: "blue", items: [{ name: "Changelog", slug: "changelog", icon: FileText, ready: true }] },
+  { label: "Configuration", tint: "neutral", items: [{ name: "Modules", slug: "modules", icon: Box, ready: true }] },
 ];

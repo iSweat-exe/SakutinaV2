@@ -1,6 +1,11 @@
 import { Person } from "@/components/dashboard/person";
-import { StatStrip } from "@/components/dashboard/stat-strip";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { ChartLine, Star, TrendingUp, Users, Wallet } from "runeicons-react";
+
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
 import { Progress } from "@/components/ui/progress";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, timeAgo } from "@/lib/format";
@@ -15,40 +20,22 @@ function NasdaqCard({ nasdaq, unit, now }: Readonly<{ nasdaq: Nasdaq; unit: stri
   const stale = age !== null && age > NASDAQ_TRADE_MAX_AGE_MS;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Nasdaq 100 share</CardTitle>
-        <CardDescription>
-          The price is the Nasdaq-100 ETF ({nasdaq.symbol}), read by the bot, not made by the players. The reserve is the counterparty and never pays more than 2% of its balance per sale. A member holds 50 shares at most; trading costs 1% and stops when the quote is older than 15 minutes.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <dt className="text-sm text-muted-foreground">Share price</dt>
-            <dd className="font-display text-2xl font-semibold tabular-nums">{nasdaq.priceCents === null ? "No quote yet" : (nasdaq.priceCents / 100).toFixed(2)}</dd>
-            <p className="text-sm text-muted-foreground">{nasdaq.priceCents === null ? "The bot has not read the market yet" : `${unit} per share${change === null ? "" : `, ${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}% on the day`}`}</p>
+    <Section icon={ChartLine} tint="blue" title="Nasdaq 100 share" hint={`${nasdaq.symbol} · read by the bot`}>
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Share price", value: nasdaq.priceCents === null ? "No quote" : (nasdaq.priceCents / 100).toFixed(2), note: nasdaq.priceCents === null ? undefined : change === null ? unit : `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}% today`, tint: change !== null && change < 0 ? "text-tint-rose" : "text-tint-green" },
+          { label: "Source", value: nasdaq.source ?? "None", note: age === null ? undefined : stale ? `${read} · trading paused` : read, tint: stale ? "text-tint-amber" : "" },
+          { label: "Members holding", value: number(nasdaq.holders), note: `${number(nasdaq.sharesHeld)} shares`, tint: "" },
+          { label: "Reserve exposure", value: number(nasdaq.valueHeld), note: unit, tint: "" },
+        ].map((item) => (
+          <div key={item.label} className="flex flex-col gap-0.5 rounded-lg bg-muted/50 p-3">
+            <dt className="text-xs text-muted-foreground">{item.label}</dt>
+            <dd className="font-display text-xl font-semibold tabular-nums">{item.value}</dd>
+            {item.note ? <span className={`text-xs ${item.tint || "text-muted-foreground"}`}>{item.note}</span> : null}
           </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Source</dt>
-            <dd className="font-display text-2xl font-semibold">{nasdaq.source ?? "None"}</dd>
-            <p className="text-sm text-muted-foreground">{age === null ? "Yahoo, Nasdaq.com, then Stooq" : stale ? `${read}: trading is closed until a fresh quote` : read}</p>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Members holding</dt>
-            <dd className="font-display text-2xl font-semibold tabular-nums">{number(nasdaq.holders)}</dd>
-            <p className="text-sm text-muted-foreground">
-              {number(nasdaq.sharesHeld)} {nasdaq.symbol} shares in total
-            </p>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Reserve exposure</dt>
-            <dd className="font-display text-2xl font-semibold tabular-nums">{number(nasdaq.valueHeld)}</dd>
-            <p className="text-sm text-muted-foreground">What the reserve would pay if every share were sold now</p>
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
@@ -59,40 +46,34 @@ export function MarketView({ market, candles, nasdaq, now }: Readonly<{ market: 
 
   return (
     <>
-      <StatStrip
-        stats={[
-          { label: "Share price", value: market.priceCents / 100, note: `Exactly ${(market.priceCents / 100).toFixed(2)} ${unit} per share: casino account ÷ ${number(market.shares)}` },
-          { label: "Casino account", value: market.fund, note: `${market.weekNet >= 0 ? "+" : "−"}${number(Math.abs(market.weekNet))} since last Sunday` },
-          { label: "Jackpot", value: market.jackpot, note: "Won with three 7s at the slots" },
-          { label: "Shares held by members", value: sold, note: `of ${number(market.shares)}; the server sells and buys back the rest` },
+      <StatTiles
+        tiles={[
+          { icon: TrendingUp, tint: "green", label: "Share price", value: <CountUp value={market.priceCents / 100} />, note: "per share" },
+          { icon: Wallet, tint: "amber", label: "Casino account", value: <CountUp value={market.fund} />, note: `${market.weekNet >= 0 ? "+" : "−"}${number(Math.abs(market.weekNet))} since last Sunday` },
+          { icon: Star, tint: "rose", label: "Jackpot", value: <CountUp value={market.jackpot} />, note: "three 7s at slots" },
+          { icon: Users, tint: "blue", label: "Held by members", value: <CountUp value={sold} />, note: `of ${number(market.shares)}` },
         ]}
       />
-      {market.opened ? null : <p className="text-sm text-muted-foreground">The casino account opens the first time the bot uses this server&apos;s economy.</p>}
+      {market.opened ? null : <Pill tint="amber" dot className="self-start">Casino account not opened yet</Pill>}
       <CandleChart title={`CASINO / ${unit.toUpperCase()}`} candles={candles} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Top shareholders</CardTitle>
-          <CardDescription>Every Sunday, 20% of the casino&apos;s weekly profit goes to shareholders and 30% to the reserve. Buying and selling costs 1%.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {market.holders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nobody holds Casino shares yet. Members buy them with /market buy.</p>
-          ) : (
-            <ol className="flex flex-col gap-3">
-              {market.holders.map((holder, index) => (
-                <li key={holder.memberId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_8rem_10rem] items-center gap-3">
-                  <span className="text-sm text-muted-foreground tabular-nums">{index + 1}</span>
-                  <Person name={holder.name ?? `Member …${holder.memberId.slice(-6)}`} avatarUrl={memberAvatarUrl(holder.memberId, holder.avatar)} />
-                  <Progress value={(holder.shares / biggest) * 100} />
-                  <span className="text-right text-sm tabular-nums text-muted-foreground">
-                    {number(holder.shares)} {holder.shares === 1 ? "share" : "shares"} · {((holder.shares / market.shares) * 100).toFixed(1)}%
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+      <Section icon={Users} tint="violet" title="Top shareholders" hint="20% of weekly profit to holders, 30% to reserve · 1% fee">
+        {market.holders.length === 0 ? (
+          <Empty icon={Users} tint="violet" title="No shareholders yet" hint="Members buy with /market buy." />
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {market.holders.map((holder, index) => (
+              <li key={holder.memberId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_8rem_10rem] items-center gap-3">
+                <span className="text-sm text-muted-foreground tabular-nums">{index + 1}</span>
+                <Person name={holder.name ?? `Member …${holder.memberId.slice(-6)}`} avatarUrl={memberAvatarUrl(holder.memberId, holder.avatar)} />
+                <Progress value={(holder.shares / biggest) * 100} />
+                <span className="text-right text-sm tabular-nums text-muted-foreground">
+                  {number(holder.shares)} · {((holder.shares / market.shares) * 100).toFixed(1)}%
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Section>
       {nasdaq ? <NasdaqCard nasdaq={nasdaq} unit={unit} now={now} /> : null}
     </>
   );

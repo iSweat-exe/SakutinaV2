@@ -4,18 +4,21 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { loadTimeline } from "@/app/servers/[guildId]/history/actions";
 import { MemberPicker } from "@/components/balance/pay-out-form";
-import { Person } from "@/components/dashboard/person";
-import { Badge } from "@/components/ui/badge";
+import { CircleUser, Hand, History, Search, Sparkles, Wallet, Star, type IconComponent } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import type { Tint } from "@/components/kit/tint";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number } from "@/lib/format";
 import { TIMELINE_CATEGORIES, describeEntry, type MemberTimeline, type TimelineCategory, type TimelineEntry } from "@/lib/panel-db/member-timeline/member-timeline-schema";
 import type { MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 
 const CATEGORY_LABELS: Record<TimelineCategory, string> = { economy: "Money", xp: "XP", progress: "Progress", moderation: "Moderation" };
+
+const CATEGORY_STYLE: Record<TimelineCategory, Readonly<{ icon: IconComponent; tint: Tint }>> = { economy: { icon: Wallet, tint: "amber" }, xp: { icon: Sparkles, tint: "violet" }, progress: { icon: Star, tint: "teal" }, moderation: { icon: Hand, tint: "rose" } };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -66,23 +69,18 @@ export function HistoryView({ guildId, timeline }: Readonly<{ guildId: string; t
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{timeline ? "Another member" : "Choose a member"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <MemberPicker guildId={guildId} chosen={chosen} onChoose={choose} />
-          <p className="mt-2 text-sm text-muted-foreground">Reading a member&apos;s history is recorded in the audit trail with your name.</p>
-        </CardContent>
-      </Card>
+      <Section icon={Search} tint="blue" title={timeline ? "Another member" : "Find a member"} hint="Reading a history is logged under your name">
+        <MemberPicker guildId={guildId} chosen={chosen} onChoose={choose} />
+      </Section>
 
       {timeline ? (
-        <Card className="gap-0 py-0">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b py-4">
-            <CardTitle className="flex items-center gap-3">
-              <Person name={timeline.memberName ?? `Member …${timeline.memberId.slice(-4)}`} avatarUrl={memberAvatarUrl(timeline.memberId, timeline.memberAvatar)} />
-              <Badge variant="secondary">{entries.length} entries loaded</Badge>
-            </CardTitle>
+        <Section
+          icon={History}
+          tint="violet"
+          title={timeline.memberName ?? `Member …${timeline.memberId.slice(-4)}`}
+          hint={`${entries.length} entries`}
+          flush
+          action={
             <ToggleGroup type="multiple" variant="outline" size="sm" value={[...kinds]} onValueChange={(value) => setKinds(value as TimelineCategory[])} aria-label="Kinds of entry">
               {TIMELINE_CATEGORIES.map((category) => (
                 <ToggleGroupItem key={category} value={category}>
@@ -90,52 +88,47 @@ export function HistoryView({ guildId, timeline }: Readonly<{ guildId: string; t
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
-          </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>When</TableHead>
-                <TableHead>What</TableHead>
-                <TableHead className="text-right">Coins</TableHead>
-                <TableHead className="text-right">XP</TableHead>
-                <TableHead>Detail</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">Nothing recorded for this member{kinds.length < TIMELINE_CATEGORIES.length ? " in the chosen kinds" : ""}.</TableCell>
-                </TableRow>
-              ) : (
-                shown.map((entry, index) => (
-                  <TableRow key={`${entry.at}-${index}`}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{when(entry.at)}</TableCell>
-                    <TableCell>
-                      <span className="flex items-center gap-2">
-                        <Badge variant="outline">{CATEGORY_LABELS[entry.category]}</Badge>
-                        {describeEntry(entry)}
+          }
+        >
+          {shown.length === 0 ? (
+            <Empty icon={History} tint="violet" title="Nothing recorded" hint={kinds.length < TIMELINE_CATEGORIES.length ? "Try other kinds." : undefined} />
+          ) : (
+            <ol className="divide-y">
+              {shown.map((entry, index) => {
+                const style = CATEGORY_STYLE[entry.category];
+                const note = balanceAfter(entry) ?? (typeof entry.detail.reason === "string" ? entry.detail.reason : "");
+
+                return (
+                  <li key={`${entry.at}-${index}`} className="flex items-center gap-3 px-4 py-2.5">
+                    <IconTile icon={style.icon} tint={style.tint} size="sm" />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium">{describeEntry(entry)}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {when(entry.at)}
+                        {note ? ` · ${note}` : ""}
                       </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{signed(entry.coins)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{signed(entry.xp)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{balanceAfter(entry) ?? (typeof entry.detail.reason === "string" ? entry.detail.reason : "")}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-          <div className="flex items-center justify-between gap-3 border-t px-5 py-3">
-            <p role="status" className={`text-sm ${failed ? "text-danger" : "text-muted-foreground"}`}>
-              {failed ? "The next page could not be loaded. Try again." : hasMore ? "There is more, going back in time." : "That is everything recorded."}
+                    </div>
+                    {entry.coins ? <Pill tint={entry.coins > 0 ? "green" : "rose"}>{signed(entry.coins)}</Pill> : null}
+                    {entry.xp ? <Pill tint="violet">{signed(entry.xp)} XP</Pill> : null}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
+            <p role="status" className={`text-xs ${failed ? "text-danger" : "text-muted-foreground"}`}>
+              {failed ? "Could not load the next page." : hasMore ? "Older entries available." : "That is everything."}
             </p>
             {hasMore ? (
-              <Button variant="outline" disabled={loading} onClick={more}>
-                {loading ? "Loading…" : "Load older entries"}
+              <Button variant="outline" size="sm" disabled={loading} onClick={more}>
+                {loading ? "Loading…" : "Load older"}
               </Button>
             ) : null}
           </div>
-        </Card>
-      ) : null}
+        </Section>
+      ) : (
+        <Empty icon={CircleUser} tint="blue" title="Pick a member to read their history" />
+      )}
     </div>
   );
 }

@@ -3,11 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { addGif, changeAction, findMembers, removeGif, resetCounts, saveSocialSettings } from "@/app/servers/[guildId]/social/actions";
 import { Person } from "@/components/dashboard/person";
-import { StatStrip } from "@/components/dashboard/stat-strip";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { Heart, Users, Zap } from "runeicons-react";
+
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
-import { Badge } from "@/components/ui/badge";
+import { Heart as HeartIcon, Image as ImageIcon, Settings as Cog, History, Search } from "runeicons-react";
+
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -30,22 +36,21 @@ function ActionRow({ guildId, action, onSocial }: Readonly<{ guildId: string; ac
   const full = action.gifs.length >= SOCIAL_LIMITS.gifsPerAction;
 
   return (
-    <li className="flex flex-col gap-3 border-b px-5 py-3 last:border-0">
-      <div className="flex flex-wrap items-center gap-3">
+    <li className={`flex flex-col gap-3 rounded-lg border p-3 ${open ? "col-span-full" : ""} ${action.enabled ? "" : "opacity-60"}`}>
+      <div className="flex items-center gap-3">
+        <IconTile icon={HeartIcon} tint={action.enabled ? "rose" : "neutral"} size="sm" />
         <div className="min-w-0 flex-1">
-          <span className="font-medium">{ACTION_LABELS[action.action]}</span>
-          <span className="ml-2 text-xs text-muted-foreground">/interact {action.action}</span>
+          <div className="truncate text-sm font-medium">{ACTION_LABELS[action.action]}</div>
+          <div className="text-xs text-muted-foreground tabular-nums">{number(action.received)} received</div>
         </div>
-        <span className="text-sm text-muted-foreground tabular-nums">{number(action.received)} received</span>
-        <Badge variant="outline">{action.gifs.length} GIF{action.gifs.length === 1 ? "" : "s"}</Badge>
-        <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          {open ? "Hide GIFs" : "GIFs"}
+        <Button size="sm" variant="ghost" aria-expanded={open} aria-label={`GIFs of ${ACTION_LABELS[action.action]}`} onClick={() => setOpen((value) => !value)}>
+          <ImageIcon size={14} /> {action.gifs.length}
         </Button>
         <Switch aria-label={`${ACTION_LABELS[action.action]} is ${action.enabled ? "open" : "closed"}`} checked={action.enabled} disabled={pending} onCheckedChange={(enabled) => run(() => changeAction(guildId, action.action, enabled), onSocial, enabled ? "Action open." : "Action closed.")} />
       </div>
       {open ? (
         <div className="flex flex-col gap-3 border-t pt-3">
-          {action.gifs.length === 0 ? <p className="text-sm text-muted-foreground">No GIF of your own: members see one from nekos.best.</p> : null}
+          {action.gifs.length === 0 ? <p className="text-xs text-muted-foreground">No GIF of your own: nekos.best is used.</p> : null}
           {action.gifs.map((gif) => (
             <div key={gif.id} className="flex items-center gap-2">
               <a href={gif.url} target="_blank" rel="noreferrer noopener" className="min-w-0 flex-1 truncate text-sm underline">
@@ -104,9 +109,9 @@ function MemberCounts({ guildId, hit, onReset }: Readonly<{ guildId: string; hit
       </div>
       <div className="flex flex-wrap gap-1.5">
         {entries.map(([action, count]) => (
-          <Badge key={action} variant="secondary">
+          <Pill key={action} tint="rose">
             {ACTION_LABELS[action]} ×{number(count)}
-          </Badge>
+          </Pill>
         ))}
       </div>
       {notice?.tone === "error" ? <StatusLine notice={notice} /> : null}
@@ -150,28 +155,29 @@ function Counters({ guildId, initial, onSocial }: Readonly<{ guildId: string; in
   }, [guildId, query]);
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div className="flex flex-col gap-1.5">
-          <CardTitle>Counters</CardTitle>
-          <CardDescription>{query.trim() ? `${number(hits.length)} found` : "Members who received the most"}</CardDescription>
-        </div>
-        {confirmAll ? (
+    <Section
+      icon={Search}
+      tint="violet"
+      title="Counters"
+      hint={query.trim() ? `${number(hits.length)} found` : "Most received first"}
+      action={
+        confirmAll ? (
           <div className="flex gap-2">
-            <Button variant="destructive" disabled={all.pending} onClick={() => all.run(() => resetCounts(guildId, {}), (social) => { onSocial(social); setHits([]); setConfirmAll(false); }, "Every counter was reset.")}>
+            <Button size="sm" variant="destructive" disabled={all.pending} onClick={() => all.run(() => resetCounts(guildId, {}), (social) => { onSocial(social); setHits([]); setConfirmAll(false); }, "Every counter was reset.")}>
               Reset every counter
             </Button>
-            <Button variant="outline" onClick={() => setConfirmAll(false)}>
+            <Button size="sm" variant="outline" onClick={() => setConfirmAll(false)}>
               Cancel
             </Button>
           </div>
         ) : (
-          <Button variant="outline" onClick={() => setConfirmAll(true)}>
+          <Button size="sm" variant="outline" onClick={() => setConfirmAll(true)}>
             Reset all…
           </Button>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+        )
+      }
+    >
+      <div className="flex flex-col gap-3">
         <Input type="search" aria-label="Search members" placeholder="Search by name or ID" maxLength={64} autoComplete="off" className="max-w-md" value={query} onChange={(event) => setQuery(event.target.value)} />
         <p aria-live="polite" className={`text-sm ${error ? "text-danger" : "text-muted-foreground"}`}>
           {error ?? (hits.length === 0 ? "No member with counters." : "")}
@@ -182,8 +188,8 @@ function Counters({ guildId, initial, onSocial }: Readonly<{ guildId: string; in
             <MemberCounts key={hit.memberId} guildId={guildId} hit={hit} onReset={(social, memberId) => { onSocial(social); setHits((current) => current.filter((entry) => entry.memberId !== memberId)); }} />
           ))}
         </ul>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -193,44 +199,40 @@ export function SocialView({ guildId, social: initial, members }: Readonly<{ gui
   const open = social.actions.filter((action) => action.enabled).length;
   const settings = social.settings;
   const toggles = [
-    ["enabled", "Social module", "Off: /interact and /marry refuse everywhere on this server."],
-    ["marriageEnabled", "Marriage", "Lets members marry with /marry. Marriages are global and not editable here."],
-    ["customGifsOnly", "Only my GIFs", "Never show nekos.best GIFs: an action without a GIF of your own then has none."],
+    ["enabled", "Social module", "Off: /interact and /marry refuse"],
+    ["marriageEnabled", "Marriage", "Members can /marry"],
+    ["customGifsOnly", "Only my GIFs", "No nekos.best fallback"],
   ] as const;
 
   return (
     <>
-      <StatStrip
-        stats={[
-          { label: "Interactions", value: social.totals.interactions, note: "Received by members of this server" },
-          { label: "Members", value: social.totals.members, note: "Who received at least one" },
-          { label: "Actions open", value: open, note: `of ${social.actions.length}` },
+      <StatTiles
+        tiles={[
+          { icon: Heart, tint: "rose", label: "Interactions", value: <CountUp value={social.totals.interactions} />, note: "received" },
+          { icon: Users, tint: "violet", label: "Members reached", value: <CountUp value={social.totals.members} /> },
+          { icon: Zap, tint: "green", label: "Actions open", value: <CountUp value={open} />, note: `of ${social.actions.length}` },
         ]}
       />
       <Tabs defaultValue="actions" className="flex flex-col gap-4">
         <TabsList>
-          <TabsTrigger value="actions">Actions</TabsTrigger>
-          <TabsTrigger value="counters">Counters</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="actions"><HeartIcon size={14} /> Actions</TabsTrigger>
+          <TabsTrigger value="counters"><History size={14} /> Counters</TabsTrigger>
+          <TabsTrigger value="settings"><Cog size={14} /> Settings</TabsTrigger>
         </TabsList>
         <TabsContent value="actions">
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b py-4">
-              <CardTitle>/interact actions</CardTitle>
-              <CardDescription>Close an action to refuse it with a private message. Add up to {SOCIAL_LIMITS.gifsPerAction} GIFs of your own per action.</CardDescription>
-            </CardHeader>
-            <ul>
+          <Section icon={HeartIcon} tint="rose" title="/interact actions" hint={`Close one to refuse it · up to ${SOCIAL_LIMITS.gifsPerAction} GIFs each`}>
+            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {social.actions.map((action) => (
                 <ActionRow key={action.action} guildId={guildId} action={action} onSocial={setSocial} />
               ))}
             </ul>
-          </Card>
+          </Section>
         </TabsContent>
         <TabsContent value="counters">
           <Counters guildId={guildId} initial={members} onSocial={setSocial} />
         </TabsContent>
         <TabsContent value="settings">
-          <SettingGroup title="Social settings" description="Apply within seconds and are logged under your name.">
+          <SettingGroup title="Social settings" icon={Cog} tint="violet">
             {toggles.map(([key, label, hint]) => (
               <SettingRow key={key} label={label} htmlFor={`social-${key}`} hint={hint}>
                 <Switch id={`social-${key}`} checked={settings[key]} disabled={pending} onCheckedChange={(value) => run(() => saveSocialSettings(guildId, { [key]: value }), setSocial, "Saved.")} />

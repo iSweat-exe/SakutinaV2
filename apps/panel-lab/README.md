@@ -30,13 +30,20 @@ Signes récurrents du design généré (sources : articles et catalogues cités 
 | shadcn laissé à ses valeurs par défaut | Mêmes composants, **jetons à nous** (`globals.css`) : neutres chauds, un accent corail, rayon 0,5 rem |
 | Police par défaut | Polices du produit (DM Sans, Bricolage Grotesque pour les titres, JetBrains Mono), auto-hébergées |
 | Dégradé violet/bleu, aplat de dégradé sous la courbe | Aucun dégradé ; histogramme à aplats (plus honnête qu'une courbe lissée qui dépasse les valeurs) |
-| Quatre cartes de chiffres identiques, une icône par carte, pastille de tendance | Une seule bande de chiffres, sans icône, variation écrite avec son signe |
+| Quatre cartes de chiffres identiques, pastille de tendance | Tuiles de chiffres (`components/kit/stat-tiles`) : une icône teintée par tuile, un chiffre, une étiquette courte ; variation écrite avec son signe |
 | Tout dans des cartes ombrées, verre dépoli | Pas d'ombre, barre du haut pleine |
 | Pastilles « Soon » partout, badge « Lab » | Pages absentes simplement grisées ; mot « lab » discret |
-| Sous-titres qui répètent le titre | Supprimés |
+| Sous-titres qui répètent le titre, textes à rallonge | Supprimés ; un indice de réglage tient en quelques mots (≤ 40 caractères) |
+| Interface de texte sans repère visuel | Chaque page a son icône, teintée par domaine (sécurité rose, économie ambre, communauté violet, progression sarcelle, configuration bleu/neutre) ; sections, pastilles et états vides du dossier `components/kit/` |
 | Rouge d'accent confondu avec alerte/erreur | Accent réservé à l'action ; couleurs de données à part (bleu-gris, sarcelle) ; vert/rouge seulement pour succès/danger |
 
 Thème clair et sombre : mêmes noms de jetons, valeurs réglées séparément (le sombre n'est pas le clair inversé). Contrastes mesurés : texte ≥ 15:1, texte secondaire ≥ 6,8:1, texte sur l'accent ≥ 6,3:1. Bascule dans la barre du haut, choix mémorisé, sombre par défaut.
+
+## Mise en page des pages (hors tableau de bord)
+
+- **Briques** (`src/components/kit/`) : `Section` (carte à en-tête icône), `StatTiles`, `IconTile`, `Pill` (pastille teintée), `Empty` (état vide). Teintes dans `tint.ts` et `globals.css` (`--tint-*`, clair et sombre).
+- **Gabarits** : réglages en deux colonnes avec résumé collant (Anti-Raid), listes à gauche et réglages à droite (Modération), grilles de cartes pour les jeux, modules, objets, actions sociales et succès, classements avec rang et barre de part, historique en fil.
+- Une teinte colore une icône, un texte ou une pastille, jamais un grand aplat. Le tableau de bord garde sa mise en page d'origine.
 
 ## Icônes : Rune Icons
 

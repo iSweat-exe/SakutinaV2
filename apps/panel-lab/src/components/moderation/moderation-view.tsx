@@ -4,12 +4,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { revoke, saveAutomod, type ActionError } from "@/app/servers/[guildId]/moderation/actions";
 import { Person } from "@/components/dashboard/person";
-import { StatStrip } from "@/components/dashboard/stat-strip";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { Hand, ServerCog, ShieldCheck, TriangleAlert, Users } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+
 import { SaveBar } from "@/components/settings/save-bar";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
-import { Badge } from "@/components/ui/badge";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -65,7 +71,7 @@ function SanctionRow({ guildId, sanction, now }: Readonly<{ guildId: string; san
         <Person name={name} avatarUrl={memberAvatarUrl(sanction.memberId, sanction.avatar)} />
       </TableCell>
       <TableCell>
-        <Badge variant={sanction.kind === "ban" ? "destructive" : "secondary"}>{sanction.kind}</Badge>
+        <Pill tint={sanction.kind === "ban" ? "rose" : sanction.kind === "mute" ? "amber" : "blue"} dot>{sanction.kind}</Pill>
       </TableCell>
       <TableCell className="max-w-64 truncate" title={sanction.reason}>{sanction.reason}</TableCell>
       <TableCell>{sanction.by}</TableCell>
@@ -118,24 +124,24 @@ function AutomodSettings({ guildId, initial }: Readonly<{ guildId: string; initi
   }
 
   const toggles = [
-    ["spam", "Spam", "Deletes repeated messages and mutes the author."],
-    ["links", "Links", "Deletes links posted by members without a permission."],
-    ["words", "Banned words", "Deletes messages containing a banned word."],
-    ["mentions", "Mass mentions", "Deletes messages that mention too many members."],
+    ["spam", "Spam", "Repeated messages"],
+    ["links", "Links", "From members without permission"],
+    ["words", "Banned words", "Delete matching messages"],
+    ["mentions", "Mass mentions", "Too many members tagged"],
   ] as const;
 
   return (
     <>
-      <SettingGroup title="Auto-moderation" description="Rules the bot applies on its own. Every action is logged.">
+      <SettingGroup title="Auto-moderation" icon={ShieldCheck} tint="green" description="Every action is logged">
         {toggles.map(([key, label, hint]) => (
           <SettingRow key={key} label={label} hint={hint} htmlFor={`automod-${key}`}>
             <Switch id={`automod-${key}`} checked={draft[key]} onCheckedChange={(value) => setDraft((current) => ({ ...current, [key]: value }))} />
           </SettingRow>
         ))}
-        <SettingRow label="Mute length" htmlFor="automod-minutes" hint={`In minutes, from ${AUTOMOD_LIMITS.muteMinutes.min} to ${number(AUTOMOD_LIMITS.muteMinutes.max)}.`}>
+        <SettingRow label="Mute length" htmlFor="automod-minutes" hint={`Minutes, ${AUTOMOD_LIMITS.muteMinutes.min} to ${number(AUTOMOD_LIMITS.muteMinutes.max)}`}>
           <Input id="automod-minutes" type="number" min={AUTOMOD_LIMITS.muteMinutes.min} max={AUTOMOD_LIMITS.muteMinutes.max} value={minutes} onChange={(event) => setMinutes(event.target.value)} aria-invalid={!minutesValid} />
         </SettingRow>
-        <SettingRow label="Banned words" htmlFor="automod-words" hint={`${draftWords.length} of ${AUTOMOD_LIMITS.bannedWords.count} words. One per line, whole words, any case.`} className="items-start">
+        <SettingRow label="Banned words" htmlFor="automod-words" hint={`${draftWords.length}/${AUTOMOD_LIMITS.bannedWords.count} · one per line`} className="items-start">
           <textarea
             id="automod-words"
             rows={5}
@@ -159,50 +165,50 @@ export function ModerationView({ guildId, moderation }: Readonly<{ guildId: stri
 
   return (
     <>
-      <StatStrip
-        stats={[
-          { label: "Actions, last 24 h", value: moderation.actions24h, note: "Every moderation action logged" },
-          { label: "By the bot", value: moderation.actionsByBot24h, note: "Auto-moderation, last 24 h" },
-          { label: "Warnings, last 7 days", value: moderation.warnings7d, note: "Given to members" },
-          { label: "Warned twice or more", value: moderation.warnedMembers2plus, note: "Members worth a look" },
+      <StatTiles
+        tiles={[
+          { icon: Hand, tint: "rose", label: "Actions, last 24 h", value: <CountUp value={moderation.actions24h} />, note: "logged" },
+          { icon: ServerCog, tint: "blue", label: "By the bot", value: <CountUp value={moderation.actionsByBot24h} />, note: "auto-mod" },
+          { icon: TriangleAlert, tint: "amber", label: "Warnings, last 7 days", value: <CountUp value={moderation.warnings7d} />, note: "given" },
+          { icon: Users, tint: "violet", label: "Warned twice or more", value: <CountUp value={moderation.warnedMembers2plus} />, note: "worth a look" },
         ]}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Active sanctions</CardTitle>
-          <CardDescription>Mutes, bans and warnings while they last. Lifting a mute or a ban asks the bot, which does it within seconds.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(value) => value && setFilter(value as Filter)} className="justify-start">
-            <ToggleGroupItem value="all">All ({moderation.sanctions.length})</ToggleGroupItem>
-            <ToggleGroupItem value="mute">Mute ({countOf("mute")})</ToggleGroupItem>
-            <ToggleGroupItem value="ban">Ban ({countOf("ban")})</ToggleGroupItem>
-            <ToggleGroupItem value="warn">Warn ({countOf("warn")})</ToggleGroupItem>
-          </ToggleGroup>
-          {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{moderation.sanctions.length === 0 ? "No active sanction. Mutes, bans and warnings appear here while they last." : "Nothing of this type is active."}</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>By</TableHead>
-                  <TableHead>Ends</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shown.map((sanction) => (
-                  <SanctionRow key={sanction.id} guildId={guildId} sanction={sanction} now={now} />
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-      <AutomodSettings guildId={guildId} initial={moderation.automod} />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Section icon={Hand} tint="rose" title="Active sanctions" hint={`${moderation.sanctions.length} in force`} flush>
+          <div className="flex flex-col">
+            <div className="border-b p-3">
+              <ToggleGroup type="single" variant="outline" size="sm" value={filter} onValueChange={(value) => value && setFilter(value as Filter)} className="justify-start">
+                <ToggleGroupItem value="all">All {moderation.sanctions.length}</ToggleGroupItem>
+                <ToggleGroupItem value="mute">Mute {countOf("mute")}</ToggleGroupItem>
+                <ToggleGroupItem value="ban">Ban {countOf("ban")}</ToggleGroupItem>
+                <ToggleGroupItem value="warn">Warn {countOf("warn")}</ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+            {shown.length === 0 ? (
+              <Empty icon={ShieldCheck} tint="green" title={moderation.sanctions.length === 0 ? "All quiet" : "None of this type"} hint={moderation.sanctions.length === 0 ? "Active sanctions show up here." : undefined} />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Member</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>By</TableHead>
+                    <TableHead>Ends</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((sanction) => (
+                    <SanctionRow key={sanction.id} guildId={guildId} sanction={sanction} now={now} />
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+        </Section>
+        <AutomodSettings guildId={guildId} initial={moderation.automod} />
+      </div>
     </>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { TINT } from "@/components/kit/tint";
 import { NAV } from "./nav";
 
 /** Menu de gauche : un `Button` ghost par page, la page courante en `secondary`. */
@@ -32,7 +33,9 @@ export function NavLinks({ guildId }: Readonly<{ guildId: string }>) {
             return (
               <Button key={item.slug} asChild variant={active ? "secondary" : "ghost"} className={cn("justify-start")}>
                 <Link href={href} aria-current={active ? "page" : undefined}>
-                  <Icon />
+                  <span className={TINT[group.tint].text}>
+                    <Icon />
+                  </span>
                   {item.name}
                 </Link>
               </Button>
