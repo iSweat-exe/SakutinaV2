@@ -196,7 +196,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0041_changelog.sql` | Journal des nouveautés (lot 5 de la progression). |
 | `0042_event_post.sql` | Le message de l'événement aléatoire en cours sur un serveur (au plus un). L'événement lui-même vit en mémoire : si le |
 | `0043_nsfw_module.sql` | Module « images NSFW » (/nsfw) : interrupteur par serveur, fermé par défaut. |
-| `0044_backfill_event_kinds.sql` | À décrire : ce que fait cette migration et pourquoi. |
+| `0044_backfill_event_kinds.sql` | Les mini-jeux d'événements ajoutés après coup (0033, 0034) n'ont changé que la valeur par défaut de `kinds` : les |
 
 ## Tables (75)
 
