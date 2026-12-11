@@ -2,7 +2,7 @@ import { EconomyError } from "@/domain/economy/economy-error.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { Account } from "@/domain/economy/economy-types.ts";
 import { dealerPlay, deal, decidedAtDeal, doubleDown, isBust, outcomeOf, payoutOutcome, type Outcome, type Round } from "./blackjack.ts";
-import { BET_CEILING, MIN_BET, WORST_NET, defaultCasinoSettings, secureRandom, type CasinoSettings, type Game, type Random } from "./casino-rules.ts";
+import { MAX_BET, MIN_BET, WORST_NET, defaultCasinoSettings, secureRandom, type CasinoSettings, type Game, type Random } from "./casino-rules.ts";
 import { flipCoin, type CoinflipResult, type Side } from "./coinflip.ts";
 import { isValidChance, rollDice, type DiceResult, type DiceSide } from "./dice.ts";
 import { SPOT_BY_ID, payoutOf, spotMax, throwDice, type Throw } from "./dice-table.ts";
@@ -56,7 +56,7 @@ export class CasinoService {
       throw new EconomyError("game_closed", { game });
     }
 
-    const max = Math.min(rules.maxBet, BET_CEILING);
+    const max = MAX_BET[game];
 
     if (!Number.isSafeInteger(bet) || bet < MIN_BET || bet > max) {
       throw new EconomyError("bet_limits", { min: MIN_BET, max });
@@ -205,18 +205,18 @@ export class CasinoService {
     };
   }
 
-  /** Open or closed, plus the effective bet range (server setting capped by the absolute ceiling). */
+  /** Open or closed, plus the effective bet range (the game's fixed cap). */
   async blackjackLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
     const rules = (await this.settingsOf(guildId)).blackjack;
 
-    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+    return { enabled: rules.enabled, min: MIN_BET, max: MAX_BET.blackjack };
   }
 
   /** Open or closed, plus the effective bet range of the slot machine. */
   async slotsLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
     const rules = (await this.settingsOf(guildId)).slots;
 
-    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+    return { enabled: rules.enabled, min: MIN_BET, max: MAX_BET.slots };
   }
 
   /** The jackpot pot: what three 7s win on top of their multiple. */
@@ -255,7 +255,7 @@ export class CasinoService {
   async rouletteLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
     const rules = (await this.settingsOf(guildId)).roulette;
 
-    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+    return { enabled: rules.enabled, min: MIN_BET, max: MAX_BET.roulette };
   }
 
   /** One stake for a whole slip, covered for the worst case (a straight-up number pays 35 times). */
@@ -279,7 +279,7 @@ export class CasinoService {
   async diceTableLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
     const rules = (await this.settingsOf(guildId)).dice;
 
-    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+    return { enabled: rules.enabled, min: MIN_BET, max: MAX_BET.dice };
   }
 
   /**

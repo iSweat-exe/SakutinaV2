@@ -39,16 +39,19 @@ export const MAX_BET: Readonly<Record<Game, number>> = {
  */
 export const WORST_NET: Readonly<Record<Game, number>> = { slots: 119, blackjack: 2, roulette: 35, coinflip: 1, dice: 9, wheel: 4, plinko: 19 };
 
-/** Plafond absolu qu'un serveur peut choisir pour la mise maximale d'un jeu (le panneau et la base le vérifient aussi). */
+/** Plafond absolu de toute mise (aucun `MAX_BET` ne le dépasse). */
 export const BET_CEILING = 100_000;
 
-/** Réglages d'un jeu pour un serveur : ouvert ou fermé, et mise maximale (au moins `MIN_BET`, au plus `BET_CEILING`). */
-export type GameSettings = Readonly<{ enabled: boolean; maxBet: number }>;
+/**
+ * Réglage d'un jeu pour un serveur : ouvert ou fermé. La mise maximale n'est pas réglable : c'est `MAX_BET`, bornée par ce que le
+ * compte du casino couvre (`casinoBetCeiling`), qui décidait déjà dès que la réserve était basse.
+ */
+export type GameSettings = Readonly<{ enabled: boolean }>;
 export type CasinoSettings = Readonly<Record<Game, GameSettings>>;
 
-/** Tout ouvert, plafonds historiques : ce que voit un serveur qui n'a rien réglé. */
+/** Tout ouvert, plafonds fixes : ce que voit un serveur qui n'a rien réglé. */
 export function defaultCasinoSettings(): CasinoSettings {
-  return Object.fromEntries(GAMES.map((game) => [game, { enabled: true, maxBet: MAX_BET[game] }])) as unknown as CasinoSettings;
+  return Object.fromEntries(GAMES.map((game) => [game, { enabled: true }])) as unknown as CasinoSettings;
 }
 
 /** Casino coupé (interrupteur général) : tous les jeux fermés, plafonds inchangés pour la réouverture. */

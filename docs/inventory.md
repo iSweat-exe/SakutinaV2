@@ -149,7 +149,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (46)
+## Migrations (47)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -201,6 +201,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0044_backfill_event_kinds.sql` | Les mini-jeux d'événements ajoutés après coup (0033, 0034) n'ont changé que la valeur par défaut de `kinds` : les |
 | `0045_activity_room.sql` | Instantané des salons ouverts de l'Activity, écrit par le bot toutes les quelques secondes (l'état des tables |
 | `0046_panel_activity_rooms.sql` | Panneau : salons de l'Activity ouverts en ce moment (jeu, phase, présents). Lecture seule, réservée aux administrateurs du serveur. |
+| `0047_casino_drop_max_bet.sql` | Casino : la mise maximale par jeu n'est plus un réglage du serveur. La limite réelle était déjà le plus petit de deux |
 
 ## Tables (76)
 
@@ -447,13 +448,9 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - default_mute_minutes : integer
 - bank_interest_permille : integer
 - casino_slots_enabled : boolean
-- casino_slots_max_bet : integer
 - casino_blackjack_enabled : boolean
-- casino_blackjack_max_bet : integer
 - casino_roulette_enabled : boolean
-- casino_roulette_max_bet : integer
 - casino_coinflip_enabled : boolean
-- casino_coinflip_max_bet : integer
 - salary_budget_permille : integer
 - wealth_tax_permille : integer
 - idle_tax_permille : integer
@@ -469,11 +466,8 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - phaethon_enabled : boolean
 - profiling_enabled : boolean
 - casino_dice_enabled : boolean
-- casino_dice_max_bet : integer
 - casino_wheel_enabled : boolean
-- casino_wheel_max_bet : integer
 - casino_plinko_enabled : boolean
-- casino_plinko_max_bet : integer
 - nsfw_enabled : boolean
 
 ### `guild_treasury`
@@ -1032,7 +1026,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
-| `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean, p_max_bet integer DEFAULT NULL::integer` | oui |
+| `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_changelog` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
 | `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |

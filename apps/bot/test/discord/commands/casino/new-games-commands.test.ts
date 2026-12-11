@@ -6,7 +6,7 @@ import { wheelCommand } from "@/discord/commands/casino/wheel.ts";
 import { findCommand } from "@/discord/commands/index.ts";
 import { formatCoins } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
-import { BET_CEILING, MIN_BET, WORST_NET, defaultCasinoSettings } from "@/domain/casino/casino-rules.ts";
+import { BET_CEILING, MAX_BET, MIN_BET, WORST_NET, defaultCasinoSettings } from "@/domain/casino/casino-rules.ts";
 import { MAX_CHANCE, MIN_CHANCE } from "@/domain/casino/dice.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
 import { GUILD, ME, commandInteraction, createContext, isEphemeral } from "../../../support/fakes.ts";
@@ -145,11 +145,11 @@ test("/casino plinko : le centre perd en risque élevé, rend la moitié en risq
   expect(textOf(low.replies[0])).toContain(`−${formatCoins(50)}`);
 });
 
-test("les nouveaux jeux respectent les réglages du serveur : fermés ils sont refusés, la mise maximale s'applique", async () => {
+test("les nouveaux jeux respectent les réglages du serveur : fermés ils sont refusés", async () => {
   const { context, guildStore, wallet } = await funded();
   guildStore.settings.set(GUILD, {
     ...defaultSettings(GUILD),
-    casino: { ...defaultCasinoSettings(), dice: { enabled: false, maxBet: 500 }, wheel: { enabled: true, maxBet: 50 } },
+    casino: { ...defaultCasinoSettings(), dice: { enabled: false } },
   });
 
   const closed = commandInteraction({ integers: { bet: 100, chance: 50 }, strings: { side: "under" } });
@@ -157,29 +157,21 @@ test("les nouveaux jeux respectent les réglages du serveur : fermés ils sont r
   expect(textOf(closed.replies[0])).toContain(messages.economy.errors.gameClosedTitle);
   expect(textOf(closed.replies[0])).toContain(text.dice.title);
 
-  const tooHigh = commandInteraction({ integers: { bet: 51 } });
-  await wheelCommand.execute(tooHigh.fake, context, member);
-  expect(textOf(tooHigh.replies[0])).toContain(messages.economy.errors.betLimitsTitle);
   expect(await wallet()).toBe(1_000);
 });
 
-test("la mise est limitée par le pire gain du jeu : le casino doit pouvoir payer, sinon refus (casino_limit)", async () => {
-  const { context, guildStore, wallet } = await funded(1_000_000);
-  guildStore.settings.set(GUILD, {
-    ...defaultSettings(GUILD),
-    casino: { ...defaultCasinoSettings(), plinko: { enabled: true, maxBet: 100_000 }, wheel: { enabled: true, maxBet: 100_000 } },
-  });
+test("la mise est limitée par le plafond fixe du jeu (le pire gain que le casino couvre est testé avec le service)", async () => {
+  const { context, wallet } = await funded(1_000_000);
   const before = await wallet();
-  // Compte du casino d'un serveur neuf : 100 000. Plinko (pire gain 19) : 20 % = 20 000 / 19 = 1 052, plafonné à 1 % = 1 000.
-  const tooMuch = commandInteraction({ integers: { bet: 1_001 }, strings: { risk: "high" } });
+  const tooMuch = commandInteraction({ integers: { bet: MAX_BET.plinko + 1 }, strings: { risk: "high" } });
   await plinkoCommand.execute(tooMuch.fake, context, member);
-  expect(textOf(tooMuch.replies[0])).toContain(messages.economy.errors.casinoLimitTitle);
+  expect(textOf(tooMuch.replies[0])).toContain(messages.economy.errors.betLimitsTitle);
   expect(WORST_NET.plinko).toBe(19);
   expect(await wallet()).toBe(before);
 
-  const fine = commandInteraction({ integers: { bet: 1_000 }, strings: { risk: "low" } });
+  const fine = commandInteraction({ integers: { bet: MAX_BET.plinko }, strings: { risk: "low" } });
   await plinkoCommand.execute(fine.fake, context, member);
-  expect(textOf(fine.replies[0])).not.toContain(messages.economy.errors.casinoLimitTitle);
+  expect(textOf(fine.replies[0])).not.toContain(messages.economy.errors.betLimitsTitle);
 });
 
 test("la même interaction rejouée n'écrit pas deux fois", async () => {

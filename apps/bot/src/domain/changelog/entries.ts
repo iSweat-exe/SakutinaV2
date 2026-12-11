@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    date: "2026-12-11",
+    title: "Casino : la mise maximale suit la réserve",
+    items: [
+      "Le réglage « mise maximale » du panneau disparaît : il ne servait à rien dès que la réserve du casino était plus basse.",
+      "La mise maximale d'un jeu est son plafond propre, ou ce que la réserve du casino couvre si c'est moins. Le panneau l'affiche.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-12-11",
     title: "Poker et Dés dans l'Activity",

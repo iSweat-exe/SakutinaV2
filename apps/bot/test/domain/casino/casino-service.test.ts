@@ -71,7 +71,7 @@ describe("réglages du serveur", () => {
   }
 
   test("un jeu fermé refuse toute partie, y compris le blackjack, sans toucher aux autres jeux", async () => {
-    const closed = { enabled: false, maxBet: 500 };
+    const closed = { enabled: false };
     const casino = await configured({ ...defaultCasinoSettings(), slots: closed, blackjack: closed });
 
     for (const call of [() => casino.slots(GUILD, ME, 100, "a"), () => casino.startBlackjack(GUILD, ME, 100, "b")]) {
@@ -83,21 +83,8 @@ describe("réglages du serveur", () => {
     expect((await casino.coinflip(GUILD, ME, 100, "heads", "d")).bet).toBe(100);
   });
 
-  test("la mise maximale du serveur remplace celle par défaut, dans les deux sens", async () => {
-    const casino = await configured({
-      ...defaultCasinoSettings(),
-      slots: { enabled: true, maxBet: 40 },
-      coinflip: { enabled: true, maxBet: 900 },
-    });
-
-    const error = await refusal(casino.slots(GUILD, ME, 41, "a"));
-    expect(error.details).toEqual({ min: MIN_BET, max: 40 });
-    // Au-dessus du plafond par défaut (250), et couvert par le compte du casino (1 000).
-    expect((await casino.coinflip(GUILD, ME, 800, "heads", "b")).bet).toBe(800);
-  });
-
   test("un autre serveur garde ses propres réglages", async () => {
-    const casino = await configured({ ...defaultCasinoSettings(), slots: { enabled: false, maxBet: 500 } });
+    const casino = await configured({ ...defaultCasinoSettings(), slots: { enabled: false } });
     const economy = (casino as unknown as { economy: EconomyService }).economy;
     await economy.grantStartingBalance("autre", ME, 1_000);
 

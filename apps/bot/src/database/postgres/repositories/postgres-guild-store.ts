@@ -9,24 +9,17 @@ import { botGuild, guildChannel, guildManager, guildSettings, guildVoiceChannel,
 
 type SettingsRow = typeof guildSettings.$inferSelect;
 type EnabledColumn = `casino${Capitalize<Game>}Enabled`;
-type MaxBetColumn = `casino${Capitalize<Game>}MaxBet`;
 
 const capitalize = (game: Game) => game.charAt(0).toUpperCase() + game.slice(1);
 
-/** Colonnes d'un jeu : `casino<Jeu>Enabled` et `casino<Jeu>MaxBet` (le typage échoue si une colonne manque à `schema/guild.ts`). */
+/** Colonnes d'un jeu : `casino<Jeu>Enabled` (le typage échoue si une colonne manque à `schema/guild.ts`). */
 const enabledColumn = (game: Game) => `casino${capitalize(game)}Enabled` as EnabledColumn;
-const maxBetColumn = (game: Game) => `casino${capitalize(game)}MaxBet` as MaxBetColumn;
 
 const casinoSettingsOf = (row: SettingsRow): CasinoSettings =>
-  Object.fromEntries(GAMES.map((game) => [game, { enabled: row[enabledColumn(game)], maxBet: row[maxBetColumn(game)] }])) as unknown as CasinoSettings;
+  Object.fromEntries(GAMES.map((game) => [game, { enabled: row[enabledColumn(game)] }])) as unknown as CasinoSettings;
 
-const casinoColumnsOf = (casino: CasinoSettings): Pick<SettingsRow, EnabledColumn | MaxBetColumn> =>
-  Object.fromEntries(
-    GAMES.flatMap((game) => [
-      [enabledColumn(game), casino[game].enabled],
-      [maxBetColumn(game), casino[game].maxBet],
-    ]),
-  ) as Pick<SettingsRow, EnabledColumn | MaxBetColumn>;
+const casinoColumnsOf = (casino: CasinoSettings): Pick<SettingsRow, EnabledColumn> =>
+  Object.fromEntries(GAMES.map((game) => [enabledColumn(game), casino[game].enabled])) as Pick<SettingsRow, EnabledColumn>;
 
 export class PostgresGuildStore implements GuildStore {
   constructor(private readonly db: Database) {}
