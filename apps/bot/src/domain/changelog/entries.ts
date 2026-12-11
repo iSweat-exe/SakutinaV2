@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.21.1",
+    date: "2026-12-11",
+    title: "Activity : « Salon » ferme la partie quand on est seul",
+    items: [
+      "Quand le dernier joueur quitte la table avec « Salon », même en pleine manche, la partie se ferme : sa main est jouée et payée, et le salon revient au vote au lieu d'afficher une partie fantôme.",
+      "La musique démarre maintenant à 10 % par défaut (réglable dans Réglages).",
+    ],
+  },
+  {
     version: "0.21.0",
     date: "2026-12-11",
     title: "Activity : de la musique de fond",

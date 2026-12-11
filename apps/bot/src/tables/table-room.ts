@@ -245,7 +245,6 @@ export class TableRoom {
       this.spectators.delete(memberId);
       this.rehearseHall();
       await this.roulette?.leave(memberId);
-      this.endIfDeserted();
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -253,6 +252,8 @@ export class TableRoom {
         this.table = stand(this.table, memberId);
         await this.afterAction();
       }
+
+      await this.endIfDeserted();
 
       this.broadcast();
       this.closeIfEmpty();
@@ -285,10 +286,27 @@ export class TableRoom {
     });
   }
 
-  /** The game closes once nobody plays it; whoever was still watching goes back to the vote with everyone else. */
-  private endIfDeserted(): void {
-    if (this.hall.phase !== "open" || this.atTable.size > 0 || this.table.seats.length > 0) return;
+  /**
+   * The game closes once nobody is on a game screen; whoever was still watching goes back to the vote with everyone
+   * else. A hand left in progress is played out first (everyone stands, so it is paid like any other) and the table is
+   * emptied: otherwise a lone player who pressed "Salon" mid-round left a seat that kept the game open for nobody.
+   */
+  private async endIfDeserted(): Promise<void> {
+    if (this.hall.phase !== "open" || this.atTable.size > 0) return;
 
+    while (this.table.phase === "playing") {
+      const member = this.currentMember();
+
+      if (member === null) break;
+
+      this.table = stand(this.table, member);
+    }
+
+    if (this.table.phase === "finished" && this.deadline?.kind !== "result") await this.finish();
+
+    this.clearTimer();
+    this.table = emptyTable();
+    this.roundId = this.options.newId();
     this.hall.reset();
     this.slots?.stop();
     this.spectators.clear();
@@ -376,7 +394,7 @@ export class TableRoom {
         this.atTable.delete(memberId);
         this.spectators.delete(memberId);
         await this.roulette?.leave(memberId);
-        this.endIfDeserted();
+        await this.endIfDeserted();
 
         break;
       case "react": {
