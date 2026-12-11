@@ -6,11 +6,11 @@ import { LevelBadge } from "./level-badge.tsx";
 import { WalletPill } from "./wallet-pill.tsx";
 
 /** Top bar of a game screen: back to the lounge, the game's name, then the player's level and wallet. */
-export function GameHeader({ title, extra, level, wallet, onBack }: { title: string; extra?: ReactNode; level: LevelView | null; wallet: number; onBack: () => void }) {
+export function GameHeader({ title, extra, gap = 14, level, wallet, onBack }: { title: string; extra?: ReactNode; gap?: number; level: LevelView | null; wallet: number; onBack: () => void }) {
   return (
     <div className="game-header">
       <BackButton onClick={onBack} />
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap }}>
         <div className="logo" style={{ fontSize: 34 }}>{title}</div>
         {extra}
       </div>

@@ -69,7 +69,7 @@ function TableBody({ connection, table, equipped, onBack, onResults, spectator }
 
   return (
     <div className={effects.shake ? `shk${effects.shake}` : ""} style={{ position: "absolute", inset: 0 }}>
-      <GameHeader title="BLACKJACK" extra={<Tag>Manche {table.round}</Tag>} level={table.level} wallet={wallet} onBack={onBack} />
+      <GameHeader title="BLACKJACK" gap={12} extra={<Tag>Manche {table.round}</Tag>} level={table.level} wallet={wallet} onBack={onBack} />
       <ConnectionToast online={online} />
       <Bench members={table.bench} />
 
