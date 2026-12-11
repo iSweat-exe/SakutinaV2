@@ -24,6 +24,9 @@ const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blu
   plinko: { title: "Plinko", command: "/casino plinko", blurb: "Low, medium or high risk, up to 20 times the bet" },
 };
 
+/** Games also playable at a shared table in the Discord Activity: same rules, same limits and same figures as /casino (apps/bot/src/tables). */
+const IN_ACTIVITY: ReadonlySet<GameName> = new Set(["slots", "blackjack", "roulette"]);
+
 const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot change this server's casino.",
   invalid: "That bet limit is out of range. Check it and try again.",
@@ -60,6 +63,7 @@ function GameCard({ guildId, game, casino, casinoOn, onSaved }: Readonly<{ guild
         <CardTitle className="flex items-center justify-between gap-2">
           {info.title}
           <span className="flex items-center gap-2">
+            {IN_ACTIVITY.has(game.game) ? <Badge variant="outline">Activity</Badge> : null}
             <Badge variant={game.enabled && casinoOn ? "secondary" : "outline"}>{!casinoOn ? (game.enabled ? "Reopens" : "Closed") : game.enabled ? "Open" : "Closed"}</Badge>
             <Switch
               aria-label={`${info.title} is ${game.enabled ? "open" : "closed"}`}
@@ -134,7 +138,7 @@ export function CasinoView({ guildId, casino: initial, modules: initialModules }
         ]}
       />
       <p className="text-sm text-muted-foreground">
-        Every bet is at least {number(casino.minBet)} {unit}. A closed game refuses new bets; hands already in progress finish. Lost bets go to the casino account (5% to the jackpot), which pays the winnings.
+        Every bet is at least {number(casino.minBet)} {unit}. A closed game refuses new bets; hands already in progress finish. Lost bets go to the casino account (5% to the jackpot), which pays the winnings. Slots, blackjack and roulette are also played together in the Discord Activity: it uses these same switches, limits and figures, so nothing here is set twice.
       </p>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {casino.games.map((game) => (

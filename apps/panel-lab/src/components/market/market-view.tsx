@@ -61,7 +61,7 @@ export function MarketView({ market, candles, nasdaq, now }: Readonly<{ market: 
     <>
       <StatStrip
         stats={[
-          { label: "Share price", value: market.priceCents / 100, note: `${unit} per share: casino account ÷ ${number(market.shares)}` },
+          { label: "Share price", value: market.priceCents / 100, note: `Exactly ${(market.priceCents / 100).toFixed(2)} ${unit} per share: casino account ÷ ${number(market.shares)}` },
           { label: "Casino account", value: market.fund, note: `${market.weekNet >= 0 ? "+" : "−"}${number(Math.abs(market.weekNet))} since last Sunday` },
           { label: "Jackpot", value: market.jackpot, note: "Won with three 7s at the slots" },
           { label: "Shares held by members", value: sold, note: `of ${number(market.shares)}; the server sells and buys back the rest` },
