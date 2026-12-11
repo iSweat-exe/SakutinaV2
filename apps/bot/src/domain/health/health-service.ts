@@ -1,3 +1,6 @@
+/** How many recent commands the response-time figure covers. */
+const COMMAND_SAMPLES = 200;
+
 export type HealthSnapshot = Readonly<{
   status: "ok" | "degraded";
   environment: string;
@@ -7,6 +10,8 @@ export type HealthSnapshot = Readonly<{
     connected: boolean;
     websocketPingMs: number | null;
   }>;
+  /** Handling time of the latest commands: it rises well before players see "the application is not responding". */
+  commands: Readonly<{ samples: number; p95Ms: number | null; refusedBusy: number }>;
 }>;
 
 export type HealthDependencies = Readonly<{
@@ -17,8 +22,24 @@ export type HealthDependencies = Readonly<{
 
 export class HealthService {
   private readonly startedAt = Date.now();
+  private readonly durations: number[] = [];
+  private refusedBusy = 0;
 
   constructor(private readonly dependencies: HealthDependencies) {}
+
+  /** Records how long a command took from its arrival to the end of its handler. */
+  recordCommand(durationMs: number): void {
+    this.durations.push(Math.max(0, Math.round(durationMs)));
+
+    if (this.durations.length > COMMAND_SAMPLES) {
+      this.durations.shift();
+    }
+  }
+
+  /** A member was refused because too many of their commands were still running. */
+  recordBusyRefusal(): void {
+    this.refusedBusy++;
+  }
 
   snapshot(now = Date.now()): HealthSnapshot {
     const connected = this.dependencies.isDiscordReady();
@@ -33,6 +54,17 @@ export class HealthService {
         connected,
         websocketPingMs: Number.isFinite(ping) && ping >= 0 ? ping : null,
       },
+      commands: { samples: this.durations.length, p95Ms: percentile(this.durations, 0.95), refusedBusy: this.refusedBusy },
     };
   }
+}
+
+function percentile(values: readonly number[], fraction: number): number | null {
+  if (values.length === 0) {
+    return null;
+  }
+
+  const sorted = [...values].sort((a, b) => a - b);
+
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)]!;
 }

@@ -30,6 +30,11 @@ export const healthCommand: Command = {
             name: text.ping,
             value: health.discord.websocketPingMs === null ? text.unavailable : `${health.discord.websocketPingMs} ms`,
           },
+          {
+            name: text.commands,
+            value: health.commands.p95Ms === null ? text.unavailable : text.commandsValue(health.commands.p95Ms, health.commands.samples),
+          },
+          { name: text.refusedBusy, value: String(health.commands.refusedBusy) },
           { name: text.memory, value: `${health.memoryMb} Mo` },
           { name: text.uptime, value: formatDuration(health.uptimeSeconds * 1_000) },
           { name: text.environment, value: health.environment },

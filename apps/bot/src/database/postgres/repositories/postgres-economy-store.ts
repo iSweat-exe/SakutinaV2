@@ -122,12 +122,13 @@ export class PostgresEconomyStore implements EconomyStore {
       const change: PoolChange = { moves: [...(out.pools?.moves ?? []), ...(into.pools?.moves ?? [])] };
       const next = commit(state, change);
 
-      for (const { account, entry } of [out, into]) {
-        await writeAccount(tx, account, entry.createdAt);
-        await tx.insert(economyLedger).values(entry);
-      }
-
-      await writePools(tx, guildId, state, next, change, fromId, out.entry.createdAt);
+      await Promise.all([
+        ...[out, into].flatMap(({ account, entry }) => [
+          writeAccount(tx, account, entry.createdAt),
+          tx.insert(economyLedger).values(entry),
+        ]),
+        writePools(tx, guildId, state, next, change, fromId, out.entry.createdAt),
+      ]);
 
       return {
         from: { account: out.account, entry: out.entry, replayed: false },
@@ -500,30 +501,34 @@ export async function transactIn(
   mutate: (account: Account, pools: Pools) => Mutation | AccountOnlyMutation | null,
   options: TransactOptions = {},
 ): Promise<LooseResult> {
-  // Le compte existe, puis on le verrouille : les opérations d'un même membre s'exécutent l'une après l'autre.
-  await tx.insert(economyAccount).values({ guildId, memberId }).onConflictDoNothing();
-
-  const [locked] = await tx
-    .select()
-    .from(economyAccount)
-    .where(and(eq(economyAccount.guildId, guildId), eq(economyAccount.memberId, memberId)))
-    .for("update");
+  // Un seul aller-retour : les requêtes partent ensemble et s'exécutent dans cet ordre sur la connexion de la
+  // transaction. Le compte existe, puis on le verrouille (les opérations d'un même membre s'exécutent l'une après
+  // l'autre), puis on cherche la clé d'idempotence, puis les caisses sont verrouillées (réserve, puis casino).
+  const at = options.at ?? new Date();
+  const [, [locked], [existing], state] = await Promise.all([
+    tx.insert(economyAccount).values({ guildId, memberId }).onConflictDoNothing(),
+    tx
+      .select()
+      .from(economyAccount)
+      .where(and(eq(economyAccount.guildId, guildId), eq(economyAccount.memberId, memberId)))
+      .for("update"),
+    tx
+      .select()
+      .from(economyLedger)
+      .where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.idempotencyKey, idempotencyKey))),
+    lockPools(tx, guildId, at, options.salaryDay),
+  ]);
 
   if (!locked) {
     throw new Error("economy account vanished during transaction");
   }
 
   const current = toAccount(locked);
-  const [existing] = await tx
-    .select()
-    .from(economyLedger)
-    .where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.idempotencyKey, idempotencyKey)));
 
   if (existing) {
     return { account: current, entry: toEntry(existing), replayed: true };
   }
 
-  const state = await lockPools(tx, guildId, options.at ?? new Date(), options.salaryDay);
   const outcome = mutate(current, state);
 
   if (!outcome) {
@@ -533,13 +538,13 @@ export async function transactIn(
   const { account, entry, pools } = outcome;
   const next = commit(state, pools);
 
-  await writeAccount(tx, account, entry?.createdAt ?? options.at ?? new Date());
+  const writtenAt = entry?.createdAt ?? at;
 
-  if (entry) {
-    await tx.insert(economyLedger).values(entry);
-  }
-
-  await writePools(tx, guildId, state, next, pools, memberId, entry?.createdAt ?? options.at ?? new Date());
+  await Promise.all([
+    writeAccount(tx, account, writtenAt),
+    entry ? tx.insert(economyLedger).values(entry) : null,
+    writePools(tx, guildId, state, next, pools, memberId, writtenAt),
+  ]);
 
   return { account, entry, replayed: false };
 }

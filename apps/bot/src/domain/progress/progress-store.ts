@@ -13,8 +13,17 @@ import type {
 export interface ProgressStore {
   settings(guildId: string): Promise<ProgressSettings>;
 
-  /** Ajoute de l'XP (plafonnée), la compte dans l'heure et la source, et renvoie le total. */
-  gainXp(guildId: string, memberId: string, amount: number, source: XpSource, at: Date): Promise<number>;
+  /**
+   * Ajoute de l'XP (plafonnée), la compte dans l'heure et la source, et renvoie le total avec le niveau déjà récompensé
+   * (un seul aller-retour : le service ne demande `claimLevels` que si un niveau est franchi).
+   */
+  gainXp(
+    guildId: string,
+    memberId: string,
+    amount: number,
+    source: XpSource,
+    at: Date,
+  ): Promise<Readonly<{ total: number; rewardedLevel: number }>>;
 
   /**
    * Marque les niveaux jusqu'à `level` comme récompensés et renvoie le niveau récompensé jusque-là ; si `level` ne
@@ -41,6 +50,15 @@ export interface ProgressStore {
     adds: Readonly<Record<string, number>>,
     bests: Readonly<Record<string, number>>,
   ): Promise<Readonly<Record<string, number>>>;
+
+  /** Comme `addStats` pour tout un lot de membres du serveur ; renvoie les compteurs de chacun après l'écriture. */
+  addStatsMany(
+    guildId: string,
+    rows: ReadonlyArray<Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>>,
+  ): Promise<ReadonlyMap<string, Readonly<Record<string, number>>>>;
+
+  /** Les succès de plusieurs membres d'un coup (un membre sans succès a une carte vide). */
+  unlocksOfMany(guildId: string, memberIds: readonly string[]): Promise<ReadonlyMap<string, ReadonlyMap<string, Date>>>;
 
   /** Tous les compteurs d'un membre. */
   statsOf(guildId: string, memberId: string): Promise<Readonly<Record<string, number>>>;
@@ -78,6 +96,23 @@ export interface ProgressStore {
     quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>,
   ): Promise<void>;
 
+  /** Comme `assignQuests` pour plusieurs membres d'un coup. */
+  assignQuestsMany(
+    guildId: string,
+    period: "daily" | "weekly",
+    start: string,
+    rows: ReadonlyArray<Readonly<{ memberId: string; quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>> }>>,
+  ): Promise<void>;
+
+  /** Comme `advanceQuest` pour plusieurs membres d'un coup ; renvoie les quêtes que cet appel termine. */
+  advanceQuestsMany(
+    guildId: string,
+    period: "daily" | "weekly",
+    start: string,
+    steps: ReadonlyArray<Readonly<{ memberId: string; questId: string; delta: number }>>,
+    at: Date,
+  ): Promise<ReadonlyArray<Readonly<{ memberId: string; questId: string }>>>;
+
   /**
    * Fait avancer une quête de `delta` (jamais au-delà de l'objectif). `completed` n'est vrai que pour l'appel qui la
    * termine : atomique, une quête ne paie qu'une fois. `null` si la quête n'existe pas ou est déjà faite.
@@ -104,11 +139,22 @@ export interface ProgressStore {
     at: Date,
   ): Promise<Readonly<{ row: CommunityRow; completed: boolean }>>;
 
+  /** Comme `contribute` pour plusieurs membres d'un coup : `completed` n'est vrai que si ce lot atteint l'objectif. */
+  contributeMany(
+    guildId: string,
+    week: string,
+    entries: ReadonlyArray<Readonly<{ memberId: string; delta: number }>>,
+    at: Date,
+  ): Promise<Readonly<{ row: CommunityRow; completed: boolean }>>;
+
   /** Ce que chaque membre a apporté cette semaine. */
   contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>>;
 
   /** Retient l'argent que la quête communautaire de la semaine a fait entrer dans la réserve. */
   setCommunityMinted(guildId: string, week: string, minted: number): Promise<void>;
+
+  /** Le métier exercé et la progression de plusieurs membres d'un coup. */
+  jobsOfMany(guildId: string, memberIds: readonly string[]): Promise<ReadonlyMap<string, JobState>>;
 
   /** Le métier exercé par un membre et son niveau dans chacun de ceux qu'il a essayés. */
   jobsOf(guildId: string, memberId: string): Promise<JobState>;

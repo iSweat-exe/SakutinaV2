@@ -1,3 +1,4 @@
+import { TtlCache } from "@/shared/ttl-cache.ts";
 import { CommunityError } from "@/domain/community/community-error.ts";
 import type { CommunityStore } from "@/domain/community/community-store.ts";
 import {
@@ -14,25 +15,18 @@ export const COMMUNITY_SETTINGS_TTL_MS = 10_000;
 
 /** Suggestions, vocaux temporaires et journal de messages : leurs réglages (écrits par le panneau) et leur suivi. */
 export class CommunityService {
-  private readonly cache = new Map<string, Readonly<{ settings: CommunitySettings; expiresAt: number }>>();
+  private readonly cache: TtlCache<CommunitySettings>;
 
   constructor(
     private readonly store: CommunityStore,
     private readonly now: () => number = Date.now,
     private readonly newId: () => string = () => crypto.randomUUID(),
-  ) {}
+  ) {
+    this.cache = new TtlCache(COMMUNITY_SETTINGS_TTL_MS, now);
+  }
 
   async settings(guildId: string): Promise<CommunitySettings> {
-    const cached = this.cache.get(guildId);
-
-    if (cached && cached.expiresAt > this.now()) {
-      return cached.settings;
-    }
-
-    const settings = await this.store.settings(guildId);
-    this.cache.set(guildId, { settings, expiresAt: this.now() + COMMUNITY_SETTINGS_TTL_MS });
-
-    return settings;
+    return this.cache.peek(guildId) ?? this.cache.get(guildId, () => this.store.settings(guildId));
   }
 
   /** Les suggestions sont-elles ouvertes, et ce membre peut-il en envoyer une maintenant ? Sinon `CommunityError`. */

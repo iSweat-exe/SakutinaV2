@@ -1,3 +1,4 @@
+import { TtlCache } from "@/shared/ttl-cache.ts";
 import type { ToolsStore } from "./tools-store.ts";
 import {
   defaultOnboardingSettings,
@@ -13,19 +14,21 @@ import { TICKET_RETENTION_DAYS, matchesCustomMessage } from "./tools-rules.ts";
 /** Comme les réglages du serveur : lus à chaque message ou arrivée, donc gardés quelques secondes seulement. */
 export const TOOLS_TTL_MS = 10_000;
 
-type Cached<T> = Readonly<{ value: T; expiresAt: number }>;
-
 /** Tickets, accueil, panneaux de rôles et messages personnalisés : lecture des réglages et règles de décision. */
 export class ToolsService {
-  private readonly tickets = new Map<string, Cached<TicketSettings>>();
-  private readonly onboarding = new Map<string, Cached<OnboardingSettings>>();
-  private readonly messages = new Map<string, Cached<readonly CustomMessage[]>>();
+  private readonly tickets: TtlCache<TicketSettings>;
+  private readonly onboarding: TtlCache<OnboardingSettings>;
+  private readonly messages: TtlCache<readonly CustomMessage[]>;
   private readonly lastReply = new Map<string, number>();
 
   constructor(
     readonly store: ToolsStore,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    this.tickets = new TtlCache(TOOLS_TTL_MS, now);
+    this.onboarding = new TtlCache(TOOLS_TTL_MS, now);
+    this.messages = new TtlCache(TOOLS_TTL_MS, now);
+  }
 
   async syncDirectory(guildId: string, roles: readonly GuildRoleEntry[], categories: readonly GuildCategoryEntry[]): Promise<void> {
     await this.store.replaceRoles(guildId, roles);
@@ -33,14 +36,16 @@ export class ToolsService {
   }
 
   async ticketSettings(guildId: string): Promise<TicketSettings> {
-    return this.cached(this.tickets, guildId, async () => (await this.store.ticketSettings(guildId)) ?? defaultTicketSettings(guildId));
+    return (
+      this.tickets.peek(guildId) ??
+      this.tickets.get(guildId, async () => (await this.store.ticketSettings(guildId)) ?? defaultTicketSettings(guildId))
+    );
   }
 
   async onboardingSettings(guildId: string): Promise<OnboardingSettings> {
-    return this.cached(
-      this.onboarding,
-      guildId,
-      async () => (await this.store.onboardingSettings(guildId)) ?? defaultOnboardingSettings(guildId),
+    return (
+      this.onboarding.peek(guildId) ??
+      this.onboarding.get(guildId, async () => (await this.store.onboardingSettings(guildId)) ?? defaultOnboardingSettings(guildId))
     );
   }
 
@@ -49,7 +54,7 @@ export class ToolsService {
    * dans le serveur, pour qu'un mot courant ne noie pas le salon.
    */
   async matchCustomMessage(guildId: string, content: string): Promise<CustomMessage | null> {
-    const list = await this.cached(this.messages, guildId, () => this.store.customMessages(guildId));
+    const list = this.messages.peek(guildId) ?? (await this.messages.get(guildId, () => this.store.customMessages(guildId)));
     const found = list.find((message) => matchesCustomMessage(message, content));
 
     if (!found) {
@@ -77,18 +82,5 @@ export class ToolsService {
   /** `/me forget` : les tickets que ce membre a ouverts sur ce serveur. */
   async forget(guildId: string, memberId: string): Promise<void> {
     await this.store.forgetTickets(guildId, memberId);
-  }
-
-  private async cached<T>(map: Map<string, Cached<T>>, guildId: string, load: () => Promise<T>): Promise<T> {
-    const hit = map.get(guildId);
-
-    if (hit && hit.expiresAt > this.now()) {
-      return hit.value;
-    }
-
-    const value = await load();
-    map.set(guildId, { value, expiresAt: this.now() + TOOLS_TTL_MS });
-
-    return value;
   }
 }

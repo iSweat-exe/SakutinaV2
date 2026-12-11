@@ -1,4 +1,5 @@
 const DEFAULT_PORT = 3000;
+const DEFAULT_POOL_MAX = 10;
 
 export type AppConfig = Readonly<{
   discordToken: string;
@@ -34,6 +35,8 @@ export type AppConfig = Readonly<{
   gitCommit: string | null;
   /** Chaîne PostgreSQL ; absente seulement hors production (stockage mémoire). */
   databaseUrl: string | null;
+  /** Taille du pool de connexions à la base (`DATABASE_POOL_MAX`, 10 par défaut) : plafonne les requêtes en vol. */
+  databasePoolMax: number;
   port: number;
   environment: string;
 }>;
@@ -62,6 +65,22 @@ function readPort(environment: NodeJS.ProcessEnv): number {
   }
 
   return port;
+}
+
+function readPoolMax(environment: NodeJS.ProcessEnv): number {
+  const value = environment.DATABASE_POOL_MAX?.trim();
+
+  if (!value) {
+    return DEFAULT_POOL_MAX;
+  }
+
+  const size = Number(value);
+
+  if (!Number.isInteger(size) || size < 1 || size > 50) {
+    throw new Error("DATABASE_POOL_MAX must be an integer between 1 and 50.");
+  }
+
+  return size;
 }
 
 function optionalValue(environment: NodeJS.ProcessEnv, name: string): string | null {
@@ -121,6 +140,7 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     registerCommandsOnStart: readFlagOnByDefault(environment, "REGISTER_COMMANDS_ON_START"),
     gitCommit: optionalValue(environment, "RENDER_GIT_COMMIT"),
     databaseUrl,
+    databasePoolMax: readPoolMax(environment),
     port: readPort(environment),
     environment: nodeEnvironment,
   };

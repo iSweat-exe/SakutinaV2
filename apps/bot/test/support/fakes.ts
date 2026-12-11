@@ -36,6 +36,7 @@ import { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { NsfwImage } from "@/shared/nsfw-images.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { ActivityService } from "@/domain/activity/activity-service.ts";
+import { HealthService } from "@/domain/health/health-service.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import { DraftStore } from "@/discord/drafts.ts";
 import { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
@@ -167,6 +168,7 @@ export function createContext() {
     phaethonService,
     moderationService,
     auditLog,
+    healthService: new HealthService({ environment: "test", isDiscordReady: () => true, discordPing: () => 1 }),
   } as unknown as HandlerContext;
 
   const facts = { characters: 5, isReply: false, attachments: 0, mentions: 0 };

@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.25.1",
+    date: "2026-12-11",
+    title: "Un bot plus réactif aux heures de pointe",
+    items: [
+      "Les commandes qui prennent du temps (`/me quests`, `/me job`, `/me achievements`…) répondent plus vite : elles n'attendent plus l'écriture de la progression de tous les membres.",
+      "Si une commande tarde, le bot l'accuse tout de suite en privé au lieu d'afficher « l'application ne répond pas ».",
+      "Un membre ne peut plus lancer plus de trois commandes à la fois : la suivante est refusée avec un message, le temps que les précédentes finissent.",
+      "L'XP des messages et les paris du casino s'écrivent avec beaucoup moins d'allers-retours vers la base ; sous forte charge, l'XP d'un message peut être ignorée plutôt que de ralentir les commandes.",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-11",
     title: "Invitations, présence, variables et documentation",

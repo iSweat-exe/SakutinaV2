@@ -10,10 +10,15 @@ export type PostgresConnection = Readonly<{
   close: () => Promise<void>;
 }>;
 
-/** Ouvre un petit pool : un seul processus bot, charge faible. */
-export function connectPostgres(url: string): PostgresConnection {
+export const DEFAULT_POOL_MAX = 10;
+
+/**
+ * Ouvre le pool du processus bot. La taille borne les requêtes en vol : à 5, le débit plafonnait à 5 / latence
+ * (≈ 24 événements/s à 10 ms de latence) ; `connect_timeout` évite qu'une base injoignable bloque tout indéfiniment.
+ */
+export function connectPostgres(url: string, poolMax: number = DEFAULT_POOL_MAX): PostgresConnection {
   // `prepare: false` : compatible avec le pooler Supabase en mode transaction.
-  const client = postgres(url, { max: 5, idle_timeout: 30, prepare: false });
+  const client = postgres(url, { max: poolMax, idle_timeout: 30, connect_timeout: 10, max_lifetime: 60 * 30, prepare: false });
 
   return {
     db: drizzle(client),

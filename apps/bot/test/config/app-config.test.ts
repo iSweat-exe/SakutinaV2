@@ -15,6 +15,7 @@ test("accepte le port Render et le serveur historique", () => {
     port: 3000,
     environment: "test",
     databaseUrl: null,
+    databasePoolMax: 10,
     discordClientSecret: null,
     alertChannelId: null,
     trackPresence: false,
@@ -76,4 +77,12 @@ test("la publication des commandes au démarrage est active par défaut et se co
 
 test("le secret OAuth de l'Activity est facultatif", () => {
   expect(readAppConfig({ ...base, NODE_ENV: "test", DISCORD_CLIENT_SECRET: " abc " }).discordClientSecret).toBe("abc");
+});
+
+test("DATABASE_POOL_MAX règle la taille du pool et refuse les valeurs absurdes", () => {
+  expect(readAppConfig({ ...base, NODE_ENV: "test", DATABASE_POOL_MAX: "15" }).databasePoolMax).toBe(15);
+
+  for (const bad of ["0", "51", "abc", "2.5"]) {
+    expect(() => readAppConfig({ ...base, NODE_ENV: "test", DATABASE_POOL_MAX: bad })).toThrow("DATABASE_POOL_MAX");
+  }
 });
