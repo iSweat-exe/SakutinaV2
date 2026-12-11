@@ -20,7 +20,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     title: "Activity : de la musique de fond",
     items: [
       "L'Activity joue maintenant 4 musiques de fond, dans un ordre aléatoire et sans fin, dès ton premier clic.",
-      "Les musiques ont été égalisées : aucune n'est plus forte qu'une autre au même volume.",
+      "Les musiques ont été égalisées : aucune n'est plus forte qu'une autre au même volume, et chacune entre et sort en fondu.",
       "Le volume général, le volume Musique et le bouton Muet de l'écran Réglages la contrôlent.",
     ],
   },

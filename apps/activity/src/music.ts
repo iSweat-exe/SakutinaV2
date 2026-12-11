@@ -29,6 +29,21 @@ export function shuffled(count: number, previous: number | null, random: () => n
 /** Perceived loudness is not linear: squaring the slider gives a natural feel and a quiet low end. */
 export const gainOf = (volume: number): number => Math.min(1, Math.max(0, volume)) ** 2;
 
+/** Length of the fade at the start and at the end of every track. */
+export const FADE_SECONDS = 2.5;
+const FADE_STEP_MS = 50;
+
+/**
+ * Gain from 0 to 1 at `time` seconds of a track lasting `duration`: it rises over the first `fade` seconds and falls over
+ * the last ones, so a track never starts or stops abruptly. Without a known duration only the rise applies.
+ */
+export function fadeEnvelope(time: number, duration: number, fade: number = FADE_SECONDS): number {
+  const rise = Math.min(1, Math.max(0, time / fade));
+  const fall = Number.isFinite(duration) && duration > 0 ? Math.min(1, Math.max(0, (duration - time) / fade)) : 1;
+
+  return Math.min(rise, fall);
+}
+
 /**
  * Plays the tracks one after the other, in a random order, forever. Browsers (and Discord's iframe) refuse sound before
  * a click or key press, so the first gesture starts it; a volume of 0 pauses instead of playing silence.
@@ -49,12 +64,20 @@ export function useMusic(volume: number, tracks: readonly string[] = TRACKS): vo
     const element = new Audio();
     audio.current = element;
 
+    // `volume` is the player's setting; the envelope fades each track in and out on top of it. Updated every 50 ms
+    // (`timeupdate` is too coarse for a smooth fade) and only while something plays.
+    const apply = () => {
+      element.volume = gainOf(wanted.current) * fadeEnvelope(element.currentTime, element.duration);
+    };
+    const ticker = setInterval(apply, FADE_STEP_MS);
+
     const playNext = () => {
       if (queue.current.length === 0) queue.current = shuffled(tracks.length, last.current);
 
       last.current = queue.current.shift()!;
       element.src = tracks[last.current]!;
-      element.volume = gainOf(wanted.current);
+      // Starts silent: the envelope raises it as the track begins, instead of a click at full volume.
+      element.volume = 0;
 
       if (wanted.current > 0) void element.play().catch(() => undefined);
     };
@@ -75,6 +98,7 @@ export function useMusic(volume: number, tracks: readonly string[] = TRACKS): vo
     addEventListener("keydown", unlock);
 
     return () => {
+      clearInterval(ticker);
       removeEventListener("pointerdown", unlock);
       removeEventListener("keydown", unlock);
       element.removeEventListener("ended", playNext);
@@ -90,7 +114,7 @@ export function useMusic(volume: number, tracks: readonly string[] = TRACKS): vo
 
     if (!element || !unlocked.current) return;
 
-    element.volume = gainOf(volume);
+    element.volume = gainOf(volume) * fadeEnvelope(element.currentTime, element.duration);
 
     if (volume === 0) element.pause();
     else if (element.paused && element.src) void element.play().catch(() => undefined);
