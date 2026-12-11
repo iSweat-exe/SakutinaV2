@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Normalises background tracks to the same loudness (EBU R128, two passes) and writes them as 128 kbps MP3 into
-# apps/activity/src/music/. Usage: tools/normalize-music.sh <name>=<source file> ...
+# apps/activity/src/shared/audio/tracks/. Usage: tools/normalize-music.sh <name>=<source file> ...
 # Why -18 LUFS: the music sits under the effects, and the player volume only ever lowers it, so it needs headroom.
 set -euo pipefail
 
 TARGET_I=-18
 TARGET_TP=-1.5
 TARGET_LRA=11
-OUT="$(dirname "$0")/../apps/activity/src/music"
+OUT="$(dirname "$0")/../apps/activity/src/shared/audio/tracks"
 
 mkdir -p "$OUT"
 
