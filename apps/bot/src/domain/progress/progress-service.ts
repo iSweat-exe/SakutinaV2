@@ -1,3 +1,4 @@
+import { TtlCache } from "@/shared/ttl-cache.ts";
 import { levelOf } from "@/domain/community/xp.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import { ACHIEVEMENTS, catalogEntries, type AchievementDef } from "@/domain/progress/catalog.ts";
@@ -79,7 +80,7 @@ const MAX_LEVELS_PER_GAIN = 25;
  * réserve fixée par le serveur) : un jour de récompenses ne peut pas la vider, et aucune pièce n'est créée.
  */
 export class ProgressService {
-  private readonly cache = new Map<string, Readonly<{ settings: ProgressSettings; expiresAt: number }>>();
+  private readonly cache: TtlCache<ProgressSettings>;
 
   constructor(
     private readonly store: ProgressStore,
@@ -87,7 +88,9 @@ export class ProgressService {
     private readonly clock: () => Date = () => new Date(),
     private readonly limiter: XpLimiter = new XpLimiter(),
     private readonly buffer: MetricBuffer = new MetricBuffer(),
-  ) {}
+  ) {
+    this.cache = new TtlCache(PROGRESS_SETTINGS_TTL_MS, () => this.clock().getTime());
+  }
 
   private readonly listeners: Array<(notice: ProgressNotice) => void> = [];
 
@@ -97,16 +100,7 @@ export class ProgressService {
   }
 
   async settings(guildId: string): Promise<ProgressSettings> {
-    const cached = this.cache.get(guildId);
-
-    if (cached && cached.expiresAt > this.clock().getTime()) {
-      return cached.settings;
-    }
-
-    const settings = await this.store.settings(guildId);
-    this.cache.set(guildId, { settings, expiresAt: this.clock().getTime() + PROGRESS_SETTINGS_TTL_MS });
-
-    return settings;
+    return this.cache.peek(guildId) ?? this.cache.get(guildId, () => this.store.settings(guildId));
   }
 
   /** XP d'un message, d'une minute de vocal ou d'une réaction : `null` si la progression est coupée ou si le délai/plafond l'interdit. */
@@ -300,9 +294,7 @@ export class ProgressService {
 
     const week = periodStart(now, features.timezone, "weekly");
     const community = drawCommunityQuest(guildId, week);
-    const entries = list
-      .map(({ memberId, adds }) => ({ memberId, delta: adds[community.metric] ?? 0 }))
-      .filter((entry) => entry.delta > 0);
+    const entries = list.map(({ memberId, adds }) => ({ memberId, delta: adds[community.metric] ?? 0 })).filter((entry) => entry.delta > 0);
 
     if (entries.length === 0) {
       return;

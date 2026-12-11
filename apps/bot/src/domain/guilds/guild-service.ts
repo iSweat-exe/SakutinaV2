@@ -1,3 +1,4 @@
+import { TtlCache } from "@/shared/ttl-cache.ts";
 import type { GuildStore } from "./guild-store.ts";
 import { defaultSettings, type BotGuild, type GuildChannelEntry, type GuildSettings } from "./guild-types.ts";
 
@@ -7,16 +8,16 @@ import { defaultSettings, type BotGuild, type GuildChannelEntry, type GuildSetti
  */
 export const SETTINGS_TTL_MS = 10_000;
 
-type CachedSettings = Readonly<{ settings: GuildSettings; expiresAt: number }>;
-
 /** Serveurs du bot, gestionnaires (accès au panneau) et réglages par serveur. */
 export class GuildService {
-  private readonly cache = new Map<string, CachedSettings>();
+  private readonly cache: TtlCache<GuildSettings>;
 
   constructor(
     private readonly store: GuildStore,
-    private readonly now: () => number = Date.now,
-  ) {}
+    now: () => number = Date.now,
+  ) {
+    this.cache = new TtlCache(SETTINGS_TTL_MS, now);
+  }
 
   /** Arrivée ou mise à jour d'un serveur : sa fiche, ses gestionnaires et, si donnés, les salons où le bot écrit. */
   async sync(
@@ -55,16 +56,9 @@ export class GuildService {
 
   /** Réglages du serveur ; un serveur sans réglages reçoit les valeurs par défaut (aucun rôle, aucun salon). */
   async settings(guildId: string): Promise<GuildSettings> {
-    const cached = this.cache.get(guildId);
-
-    if (cached && cached.expiresAt > this.now()) {
-      return cached.settings;
-    }
-
-    const settings = (await this.store.getSettings(guildId)) ?? defaultSettings(guildId);
-    this.cache.set(guildId, { settings, expiresAt: this.now() + SETTINGS_TTL_MS });
-
-    return settings;
+    return (
+      this.cache.peek(guildId) ?? this.cache.get(guildId, async () => (await this.store.getSettings(guildId)) ?? defaultSettings(guildId))
+    );
   }
 
   /**

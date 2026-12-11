@@ -17,7 +17,13 @@ export interface ProgressStore {
    * Ajoute de l'XP (plafonnée), la compte dans l'heure et la source, et renvoie le total avec le niveau déjà récompensé
    * (un seul aller-retour : le service ne demande `claimLevels` que si un niveau est franchi).
    */
-  gainXp(guildId: string, memberId: string, amount: number, source: XpSource, at: Date): Promise<Readonly<{ total: number; rewardedLevel: number }>>;
+  gainXp(
+    guildId: string,
+    memberId: string,
+    amount: number,
+    source: XpSource,
+    at: Date,
+  ): Promise<Readonly<{ total: number; rewardedLevel: number }>>;
 
   /**
    * Marque les niveaux jusqu'à `level` comme récompensés et renvoie le niveau récompensé jusque-là ; si `level` ne
@@ -48,9 +54,7 @@ export interface ProgressStore {
   /** Comme `addStats` pour tout un lot de membres du serveur ; renvoie les compteurs de chacun après l'écriture. */
   addStatsMany(
     guildId: string,
-    rows: ReadonlyArray<
-      Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>
-    >,
+    rows: ReadonlyArray<Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>>,
   ): Promise<ReadonlyMap<string, Readonly<Record<string, number>>>>;
 
   /** Les succès de plusieurs membres d'un coup (un membre sans succès a une carte vide). */

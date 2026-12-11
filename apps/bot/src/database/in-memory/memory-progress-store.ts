@@ -104,9 +104,7 @@ export class MemoryProgressStore implements ProgressStore {
 
   async addStatsMany(
     guildId: string,
-    rows: ReadonlyArray<
-      Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>
-    >,
+    rows: ReadonlyArray<Readonly<{ memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>>,
   ): Promise<ReadonlyMap<string, Readonly<Record<string, number>>>> {
     const result = new Map<string, Readonly<Record<string, number>>>();
 

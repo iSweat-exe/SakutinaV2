@@ -41,6 +41,7 @@ const config = (url: string): AppConfig => ({
   registerCommandsOnStart: false,
   gitCommit: null,
   databaseUrl: url,
+  databasePoolMax: Number(process.env.POOL_MAX ?? 10),
   port: 0,
   environment: "load-test",
 });

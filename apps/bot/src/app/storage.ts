@@ -120,7 +120,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     };
   }
 
-  const postgres = connectPostgres(config.databaseUrl);
+  const postgres = connectPostgres(config.databaseUrl, config.databasePoolMax);
   const applied = await migrate(postgres.db);
   logger.info("Database ready", { migrationsApplied: applied.length });
 
