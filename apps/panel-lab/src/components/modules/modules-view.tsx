@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { Eye, ShieldX, Star, CircleUser, Image as ImageIcon, Settings, type IconComponent } from "runeicons-react";
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
+import type { Tint } from "@/components/kit/tint";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { MODULE_IDS, type ModuleId, type Modules } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "./use-modules";
 
-type ModuleDef = Readonly<{ id: ModuleId; name: string; description: string; off: string; slug: string | null }>;
+type ModuleDef = Readonly<{ id: ModuleId; name: string; description: string; off: string; slug: string | null; icon: IconComponent; tint: Tint }>;
 
 const MODULES: ReadonlyArray<ModuleDef> = [
-  { id: "antiraid", name: "Anti-Raid", description: "Detects coordinated joins and locks the server down before members are affected.", off: "Joins are no longer watched. Lockdown stays available.", slug: "anti-raid" },
-  { id: "casino", name: "Casino", description: "Slots, blackjack, roulette, coinflip, dice, wheel and plinko, paid in server coins.", off: "Every game is closed; each keeps its own setting.", slug: "casino" },
-  { id: "phaethon", name: "Phaethon", description: "Flags suspicious accounts and queues them for your review.", off: "No alerts and the watchlist is hidden; metadata is still collected.", slug: "phaethon" },
-  { id: "profiling", name: "Profiling", description: "Member profiles with messages, voice time and activity over time.", off: "Member profiles are hidden in this panel.", slug: "profiling" },
-  { id: "nsfw", name: "NSFW images", description: "Adult images from /nsfw neko and /nsfw waifu. Off by default; answers only in age-restricted channels.", off: "/nsfw refuses everywhere. When on, it still only answers in age-restricted channels.", slug: null },
+  { id: "antiraid", name: "Anti-Raid", description: "Spots join bursts, locks down.", off: "Joins not watched.", slug: "anti-raid", icon: ShieldX, tint: "rose" },
+  { id: "casino", name: "Casino", description: "Seven games, paid in server coins.", off: "All games closed.", slug: "casino", icon: Star, tint: "amber" },
+  { id: "phaethon", name: "Phaethon", description: "Flags suspicious accounts.", off: "Watchlist hidden.", slug: "phaethon", icon: Eye, tint: "violet" },
+  { id: "profiling", name: "Profiling", description: "Member profiles and activity.", off: "Profiles hidden.", slug: "profiling", icon: CircleUser, tint: "blue" },
+  { id: "nsfw", name: "NSFW images", description: "Adult images, age-restricted channels only.", off: "/nsfw refuses.", slug: null, icon: ImageIcon, tint: "neutral" },
 ];
 
 export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: string; modules: Modules }>) {
@@ -24,9 +26,12 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {count} of {MODULE_IDS.length} modules on. Changes apply within seconds and are logged under your name.
-      </p>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Pill tint={count > 0 ? "green" : "neutral"} dot>
+          {count} of {MODULE_IDS.length} on
+        </Pill>
+        <span>Changes apply in seconds.</span>
+      </div>
       {error ? (
         <p role="status" className="text-sm text-danger">
           {error}
@@ -37,26 +42,29 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
           const on = modules[module.id];
 
           return (
-            <Card key={module.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  {module.name}
-                  {module.id === "nsfw" ? <Badge variant="outline">18+</Badge> : null}
-                </CardTitle>
-                <CardDescription>{module.description}</CardDescription>
-              </CardHeader>
-              <div className="flex flex-1 flex-col justify-between gap-4 px-6">
-                <p className="text-sm text-muted-foreground">{on ? "On." : `Off: ${module.off}`}</p>
-                <div className="flex items-center justify-between">
-                  <Switch aria-label={module.name} checked={on} disabled={pending} onCheckedChange={(next) => toggle(module.id, next)} />
-                  {module.slug ? (
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/servers/${guildId}/${module.slug}`}>Configure</Link>
-                    </Button>
-                  ) : null}
+            <div key={module.id} className="flex flex-col gap-4 rounded-xl border bg-card p-4">
+              <div className="flex items-center gap-3">
+                <IconTile icon={module.icon} tint={on ? module.tint : "neutral"} size="lg" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-2 font-semibold">
+                    {module.name}
+                    {module.id === "nsfw" ? <Pill tint="rose">18+</Pill> : null}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{module.description}</span>
                 </div>
+                <Switch aria-label={module.name} checked={on} disabled={pending} onCheckedChange={(next) => toggle(module.id, next)} />
               </div>
-            </Card>
+              <div className="mt-auto flex items-center justify-between border-t pt-3">
+                {on ? <Pill tint="green" dot>On</Pill> : <Pill dot>Off · {module.off}</Pill>}
+                {module.slug ? (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={`/servers/${guildId}/${module.slug}`}>
+                      <Settings size={14} /> Configure
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
           );
         })}
       </div>

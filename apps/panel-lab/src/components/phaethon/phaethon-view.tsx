@@ -4,10 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ban, review, type ActionError } from "@/app/servers/[guildId]/phaethon/actions";
 import { Person } from "@/components/dashboard/person";
-import { StatStrip } from "@/components/dashboard/stat-strip";
-import { Badge } from "@/components/ui/badge";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { CircleCheck, Eye, ShieldX, Users } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { TINT } from "@/components/kit/tint";
+
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -172,29 +179,27 @@ export function PhaethonView({ guildId, phaethon }: Readonly<{ guildId: string; 
 
   return (
     <>
-      <StatStrip
-        stats={[
-          { label: "On the list", value: entities.length, note: "Accounts worth a look" },
-          { label: "Members tracked", value: phaethon.membersTracked, note: "Scored every few minutes" },
-          { label: "Banned, last 7 days", value: phaethon.banned7d, note: "Decided from this list" },
-          { label: "Dismissed, last 7 days", value: phaethon.dismissed7d, note: "Looked at and cleared" },
+      <StatTiles
+        tiles={[
+          { icon: Eye, tint: "amber", label: "On the list", value: <CountUp value={entities.length} />, note: "worth a look" },
+          { icon: Users, tint: "blue", label: "Members tracked", value: <CountUp value={phaethon.membersTracked} />, note: "scored" },
+          { icon: ShieldX, tint: "rose", label: "Banned, last 7 days", value: <CountUp value={phaethon.banned7d} />, note: "decided here" },
+          { icon: CircleCheck, tint: "green", label: "Dismissed, last 7 days", value: <CountUp value={phaethon.dismissed7d} />, note: "cleared" },
         ]}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Watchlist</CardTitle>
-          <CardDescription>The database scores each account out of 100 and explains it. Open one to read the evidence and decide.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ToggleGroup type="single" variant="outline" value={filter} onValueChange={(value) => value && setFilter(value as Filter)} className="justify-start">
-            {CATEGORIES.map((category) => (
-              <ToggleGroupItem key={category} value={category}>
-                {category}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+      <Section icon={Eye} tint="amber" title="Watchlist" hint="Click an account to review it" flush>
+        <div className="flex flex-col">
+          <div className="border-b p-3">
+            <ToggleGroup type="single" variant="outline" size="sm" value={filter} onValueChange={(value) => value && setFilter(value as Filter)} className="justify-start">
+              {CATEGORIES.map((category) => (
+                <ToggleGroupItem key={category} value={category}>
+                  {category}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{entities.length === 0 ? "No account is flagged right now." : "No account matches this filter."}</p>
+            <Empty icon={CircleCheck} tint="green" title={entities.length === 0 ? "No account flagged" : "No match"} />
           ) : (
             <Table>
               <TableHeader>
@@ -213,25 +218,30 @@ export function PhaethonView({ guildId, phaethon }: Readonly<{ guildId: string; 
                         <Person name={entity.name} avatarUrl={entity.avatarUrl} />
                       </button>
                     </TableCell>
-                    <TableCell className="tabular-nums">
-                      {entity.score} · {band(entity.score).label}
-                      {entity.delta !== 0 ? <span className="ml-1 text-muted-foreground">({entity.delta > 0 ? "+" : "−"}{Math.abs(entity.delta)})</span> : null}
+                    <TableCell>
+                      <span className="flex items-center gap-2 tabular-nums">
+                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                          <span className={`block h-full rounded-full ${TINT[entity.score >= 70 ? "rose" : entity.score >= 45 ? "amber" : "blue"].bar}`} style={{ width: `${Math.min(100, entity.score)}%` }} />
+                        </span>
+                        <span className="w-6 font-medium">{entity.score}</span>
+                        {entity.delta !== 0 ? <span className={`text-xs ${entity.delta > 0 ? "text-tint-rose" : "text-tint-green"}`}>{entity.delta > 0 ? "+" : "−"}{Math.abs(entity.delta)}</span> : null}
+                      </span>
                     </TableCell>
                     <TableCell className="flex flex-wrap gap-1">
                       {entity.tags.map((tag) => (
-                        <Badge key={tag} variant="outline">{tag}</Badge>
+                        <Pill key={tag}>{tag}</Pill>
                       ))}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {entity.banStatus === "pending" ? "Ban pending" : entity.review === "watch" ? "Watching" : entity.review === "dismissed" ? "Dismissed" : "None"}
+                    <TableCell>
+                      {entity.banStatus === "pending" ? <Pill tint="rose" dot>Ban pending</Pill> : entity.review === "watch" ? <Pill tint="amber" dot>Watching</Pill> : entity.review === "dismissed" ? <Pill tint="green" dot>Dismissed</Pill> : <span className="text-muted-foreground">—</span>}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
       <Sheet open={open !== null} onOpenChange={(value) => !value && setOpenId(null)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
           {open ? (

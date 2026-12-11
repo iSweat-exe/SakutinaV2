@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveChangelog } from "@/app/servers/[guildId]/changelog/actions";
+import { FileText } from "runeicons-react";
 import { SaveBar } from "@/components/settings/save-bar";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,11 +33,11 @@ export function ChangelogSettings({ guildId, changelog }: Readonly<{ guildId: st
 
   return (
     <>
-      <SettingGroup title="Announcement" description="The bot posts each new version once. The first time you turn it on, only the current version is posted. Older versions stay available with /bot changelog and below.">
-        <SettingRow label="Post new versions" htmlFor="changelog-enabled" hint="Off by default.">
+      <SettingGroup title="Announcement" icon={FileText} tint="blue" description="Each version is posted once">
+        <SettingRow label="Post new versions" htmlFor="changelog-enabled" hint="Announce new versions">
           <Switch id="changelog-enabled" checked={draft.enabled} onCheckedChange={(enabled) => setDraft((value) => ({ ...value, enabled }))} />
         </SettingRow>
-        <SettingRow label="Channel" htmlFor="changelog-channel" hint="Where the notes are posted.">
+        <SettingRow label="Channel" htmlFor="changelog-channel" hint="Where notes are posted">
           <Select value={draft.channel} onValueChange={(channel) => setDraft((value) => ({ ...value, channel }))}>
             <SelectTrigger id="changelog-channel" className="w-full">
               <SelectValue />

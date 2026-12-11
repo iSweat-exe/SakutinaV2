@@ -1,13 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Où se connecter : le panneau actuel (même session Supabase ; les cookies de `localhost` sont partagés entre ports). */
-const LOGIN_URL = process.env.LAB_LOGIN_URL ?? "http://localhost:3000/login";
+/** Pages reachable without a session: the lab signs in by itself (Discord through Supabase). */
+const PUBLIC_PATHS = ["/login", "/auth/callback"];
 
 /**
  * Deux garde-fous :
  * 1. Local uniquement : en production (`next start`, Vercel…) rien n'est servi.
- * 2. Pas de session : on renvoie vers la connexion du panneau actuel.
+ * 2. Pas de session : on renvoie vers /login du lab.
  */
 export async function proxy(request: NextRequest) {
   if (process.env.NODE_ENV === "production") {
@@ -39,8 +39,15 @@ export async function proxy(request: NextRequest) {
     signedIn = data !== null;
   }
 
-  if (!signedIn) {
-    return NextResponse.redirect(new URL(LOGIN_URL));
+  const isPublic = PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path);
+
+  if (!signedIn && !isPublic) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // Already signed in: skip the login page.
+  if (signedIn && request.nextUrl.pathname === "/login") {
+    return NextResponse.redirect(new URL("/servers", request.url));
   }
 
   return response;

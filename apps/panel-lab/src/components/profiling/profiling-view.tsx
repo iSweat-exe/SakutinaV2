@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { searchMembers } from "@/app/servers/[guildId]/profiling/actions";
 import { Person } from "@/components/dashboard/person";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CircleUser, MessageSquareText, Mic, TriangleAlert, Users, Wallet } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { StatTiles } from "@/components/kit/stat-tiles";
 import { Input } from "@/components/ui/input";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { dayShort, dayTitle, number, timeAgo } from "@/lib/format";
@@ -58,51 +61,35 @@ function MessagesPerDay({ name, days }: Readonly<{ name: string; days: ReadonlyA
 function ProfileCard({ guildId, member, now }: Readonly<{ guildId: string; member: MemberProfile; now: Date }>) {
   const name = nameOf(member);
   const week = member.days.reduce((sum, day) => sum + day.messages, 0);
-  const stats = [
-    ["Messages · 30 d", number(member.messages30d), `${number(member.messagesTotal)} since joining`],
-    ["Voice · 30 d", voiceTime(member.voiceMinutes30d), `${voiceTime(member.voiceMinutesTotal)} since joining`],
-    ["Balance", number(member.balance), null],
-    ["Warnings", number(member.warnings), null],
-  ] as const;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">
-          <Person name={name} avatarUrl={memberAvatarUrl(member.memberId, member.avatar)} />
-        </CardTitle>
-        <CardDescription>
-          {handleOf(member)} · Joined {monthYear(member.joinedAt)} · {member.lastActiveAt ? `Active ${timeAgo(new Date(member.lastActiveAt), now)}` : "Never active"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <div className="flex flex-wrap gap-2">
+    <Section icon={CircleUser} tint="violet" title={name} hint={`${handleOf(member)} · Joined ${monthYear(member.joinedAt)} · ${member.lastActiveAt ? `Active ${timeAgo(new Date(member.lastActiveAt), now)}` : "Never active"}`}>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap gap-1.5">
           {member.roles.length === 0 ? <span className="text-sm text-muted-foreground">No roles</span> : null}
           {member.roles.map((role, index) => (
-            <Badge key={`${role}-${index}`} variant="outline">
-              {role}
-            </Badge>
+            <Pill key={`${role}-${index}`}>{role}</Pill>
           ))}
         </div>
-        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {stats.map(([label, value, total]) => (
-            <div key={label} className="flex flex-col gap-0.5">
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className={cn("font-display text-2xl font-semibold tabular-nums", label === "Warnings" && member.warnings > 0 && "text-danger")}>{value}</dd>
-              {total ? <span className="text-xs text-muted-foreground">{total}</span> : null}
-            </div>
-          ))}
-        </dl>
+        <StatTiles
+          tiles={[
+            { icon: MessageSquareText, tint: "blue", label: "Messages, 30 d", value: number(member.messages30d), note: `${number(member.messagesTotal)} total` },
+            { icon: Mic, tint: "teal", label: "Voice, 30 d", value: voiceTime(member.voiceMinutes30d), note: `${voiceTime(member.voiceMinutesTotal)} total` },
+            { icon: Wallet, tint: "amber", label: "Balance", value: number(member.balance) },
+            { icon: TriangleAlert, tint: member.warnings > 0 ? "rose" : "neutral", label: "Warnings", value: number(member.warnings) },
+          ]}
+          className="xl:grid-cols-2 2xl:grid-cols-4"
+        />
         <section className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="font-medium">Messages per day, last 7 days</h3>
-            <span className="text-sm text-muted-foreground">{number(week)} this week · days in UTC</span>
+            <h3 className="text-sm font-medium">Messages per day</h3>
+            <span className="text-xs text-muted-foreground">{number(week)} this week · UTC</span>
           </div>
           <MessagesPerDay name={name} days={member.days} />
         </section>
         <MemberInventory key={member.memberId} guildId={guildId} memberId={member.memberId} />
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -150,15 +137,10 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">Look up any of the {number(profiling.membersPresent)} members to see how they take part in the server.</p>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <Card className="lg:w-96 lg:shrink-0">
-          <CardHeader>
-            <CardTitle>Members</CardTitle>
-            <CardDescription>{q ? `${number(list.length)} found` : "Most active, 30 days"}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Input type="search" aria-label="Search members" placeholder="Search by name, username or ID" maxLength={PROFILING_QUERY_MAX} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); setError(null); }} />
+        <Section icon={Users} tint="blue" title="Members" hint={q ? `${number(list.length)} found` : `${number(profiling.membersPresent)} · most active first`} className="lg:w-96 lg:shrink-0">
+          <div className="flex flex-col gap-3">
+            <Input type="search" aria-label="Search members" placeholder="Search name or ID" maxLength={PROFILING_QUERY_MAX} autoComplete="off" value={query} onChange={(event) => { setQuery(event.target.value); setError(null); }} />
             <p aria-live="polite" className={cn("text-sm", error ? "text-danger" : "text-muted-foreground", !error && !waiting && "sr-only")}>
               {error ?? (waiting ? "Searching every member…" : `${number(list.length)} members shown`)}
             </p>
@@ -175,9 +157,9 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
               })}
             </div>
             {list.length === 0 && !waiting ? <p className="py-3 text-center text-sm text-muted-foreground">{q ? "No member matches that search." : "The bot has not seen any member of this server yet."}</p> : null}
-          </CardContent>
-        </Card>
-        <div className="min-w-0 flex-1">{current ? <ProfileCard guildId={guildId} member={current} now={now} /> : <p className="py-10 text-center text-sm text-muted-foreground">Select a member to see their profile.</p>}</div>
+          </div>
+        </Section>
+        <div className="min-w-0 flex-1">{current ? <ProfileCard guildId={guildId} member={current} now={now} /> : <Empty icon={CircleUser} tint="violet" title="Select a member" />}</div>
       </div>
     </>
   );

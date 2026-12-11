@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveAnnounceChannel } from "@/app/servers/[guildId]/achievements/actions";
+import { Star } from "runeicons-react";
 import { AchievementList } from "@/components/achievements/achievement-list";
 import { SaveBar } from "@/components/settings/save-bar";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
@@ -31,8 +32,8 @@ export function AchievementsView({ guildId, board, features }: Readonly<{ guildI
 
   return (
     <div className="flex flex-col gap-4">
-      <SettingGroup title="Announcements" description={`${number(board.items.length)} achievements, ${number(board.members)} members. Rewards come from the reserve, within the daily budget.`}>
-        <SettingRow label="Announce channel" htmlFor="announce-channel" hint="Where the bot says that someone unlocked an achievement. Without one, nothing is posted: members still see it with /me achievements.">
+      <SettingGroup title="Announcements" icon={Star} tint="amber" description={`${number(board.items.length)} achievements · ${number(board.members)} members`}>
+        <SettingRow label="Announce channel" htmlFor="announce-channel" hint="Where unlocks are posted">
           <Select value={channel} onValueChange={setChannel}>
             <SelectTrigger id="announce-channel" className="w-full">
               <SelectValue />

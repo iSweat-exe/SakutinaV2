@@ -1,5 +1,7 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Check, CircleQuestionMark, Lock, Sparkles, Star, Wallet } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
 import { Progress } from "@/components/ui/progress";
 import { number } from "@/lib/format";
 import { acquisitionPercent, type MemberAchievement } from "@/lib/panel-db/achievements/achievements-schema";
@@ -10,49 +12,49 @@ import { acquisitionPercent, type MemberAchievement } from "@/lib/panel-db/achie
  */
 export function AchievementList({ items, members, mine = false }: Readonly<{ items: readonly MemberAchievement[]; members: number; mine?: boolean }>) {
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">No achievements yet. The bot publishes its catalogue when it starts.</p>;
+    return <Empty icon={Star} tint="amber" title="No achievements yet" hint="The bot publishes them at startup." />;
   }
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {items.map((item) => {
         const percent = acquisitionPercent(item.unlocked, members);
         const done = item.unlockedAt !== null;
         const goal = item.threshold ?? 0;
         const progress = item.progress ?? 0;
+        const locked = mine && !done;
 
         return (
-          <Card key={item.id} className={mine && !done ? "opacity-80" : undefined}>
-            <CardContent className="flex flex-col gap-3 py-1">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-sm text-muted-foreground">{item.description}</span>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  {mine && done ? <Badge>Unlocked</Badge> : null}
-                  {item.secret ? <Badge variant="secondary">Secret</Badge> : null}
-                </div>
-              </div>
-              {mine && !done && goal > 0 ? (
-                <div className="flex flex-col gap-1">
-                  <Progress value={Math.min(100, (progress / goal) * 100)} />
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {number(progress)} / {number(goal)}
-                  </span>
-                </div>
-              ) : null}
-              {mine && done ? <span className="text-xs text-muted-foreground">Unlocked {new Date(item.unlockedAt!).toLocaleDateString("en")}</span> : null}
-              <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                <span>
-                  Rewards {number(item.xp)} XP and {number(item.coins)} coins
+          <div key={item.id} className={`flex flex-col gap-3 rounded-xl border bg-card p-4 ${locked ? "opacity-80" : ""}`}>
+            <div className="flex items-start gap-3">
+              <IconTile icon={done ? Check : item.secret && locked ? CircleQuestionMark : locked ? Lock : Star} tint={done ? "green" : "amber"} size="lg" />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="flex items-center gap-2 font-medium">
+                  <span className="truncate">{item.name}</span>
+                  {item.secret ? <Pill tint="violet">Secret</Pill> : null}
                 </span>
-                <span className="tabular-nums">
-                  {percent} % of members ({number(item.unlocked)})
+                <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>
+              </div>
+            </div>
+            {mine && !done && goal > 0 ? (
+              <div className="flex items-center gap-2">
+                <Progress value={Math.min(100, (progress / goal) * 100)} />
+                <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">
+                  {number(progress)}/{number(goal)}
                 </span>
               </div>
-            </CardContent>
-          </Card>
+            ) : null}
+            {mine && done ? <span className="text-xs text-tint-green">Unlocked {new Date(item.unlockedAt!).toLocaleDateString("en")}</span> : null}
+            <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t pt-3">
+              <Pill tint="violet">
+                <Sparkles size={12} /> {number(item.xp)} XP
+              </Pill>
+              <Pill tint="amber">
+                <Wallet size={12} /> {number(item.coins)}
+              </Pill>
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">{percent}% · {number(item.unlocked)}</span>
+            </div>
+          </div>
         );
       })}
     </div>

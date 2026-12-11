@@ -3,6 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tints: one hue per area (security rose, economy amber, community violet, progression teal, config blue). Used as soft tiles and text, never as large fills. */
 /*
  * Jetons du lab. Structure et noms de shadcn/ui, valeurs à nous : neutres légèrement chauds (teinte 50-60), un seul
  * accent (le corail de la marque, 27), texte sur accent sombre. Contrastes mesurés (WCAG) : texte ≥ 15:1, texte
@@ -34,6 +35,12 @@
   --chart-2: oklch(0.55 0.09 190);
   --success: oklch(0.5 0.14 155);
   --danger: oklch(0.52 0.2 27);
+  --tint-blue: oklch(0.5 0.15 255);
+  --tint-teal: oklch(0.5 0.1 190);
+  --tint-amber: oklch(0.55 0.13 75);
+  --tint-violet: oklch(0.5 0.17 295);
+  --tint-rose: oklch(0.52 0.19 10);
+  --tint-green: oklch(0.5 0.14 155);
 }
 
 .dark {
@@ -61,6 +68,12 @@
   --chart-2: oklch(0.76 0.1 190);
   --success: oklch(0.75 0.15 155);
   --danger: oklch(0.72 0.19 25);
+  --tint-blue: oklch(0.76 0.12 250);
+  --tint-teal: oklch(0.78 0.11 190);
+  --tint-amber: oklch(0.8 0.13 80);
+  --tint-violet: oklch(0.76 0.13 295);
+  --tint-rose: oklch(0.76 0.14 10);
+  --tint-green: oklch(0.78 0.15 155);
 }
 
 @theme inline {
@@ -92,6 +105,12 @@
   --color-chart-2: var(--chart-2);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-teal: var(--tint-teal);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-violet: var(--tint-violet);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-green: var(--tint-green);
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;

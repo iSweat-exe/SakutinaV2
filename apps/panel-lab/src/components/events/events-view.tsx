@@ -2,7 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { saveRandomEvents } from "@/app/servers/[guildId]/events/actions";
-import { StatStrip } from "@/components/dashboard/stat-strip";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { Check, Clock, Sparkles, Zap } from "runeicons-react";
+
+import { Section } from "@/components/kit/section";
+
 import { ChannelSelect } from "@/components/settings/channel-select";
 import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
 import { Button } from "@/components/ui/button";
@@ -61,38 +66,55 @@ function EventsSettings({ guildId, events, onEvents }: Readonly<{ guildId: strin
   }
 
   return (
-    <>
-      <SettingGroup title="Random events" description="When it is time, the bot picks one of the kinds below at random and posts it in the channel. Only one event runs at a time, and it ends by itself after a few minutes. Nothing is written to the database while an event runs: only the winner's coins and XP.">
-        <SettingRow label="Post random events" htmlFor="events-enabled" hint="Off, the bot never posts an event; the one in progress simply expires.">
+    <div className="grid items-start gap-4 xl:grid-cols-2">
+      <SettingGroup title="Schedule" icon={Clock} tint="blue" description="One event at a time">
+        <SettingRow label="Post random events" htmlFor="events-enabled" hint="Off: nothing is posted">
           <Switch id="events-enabled" checked={events.enabled} disabled={pending} onCheckedChange={(next) => save(next, next ? "Random events are on." : "Random events are off.")} />
         </SettingRow>
-        <ChannelSelect id="events-channel" label="Events channel" value={channelId} channels={events.textChannels} required={events.enabled} disabled={pending} onChange={setChannelId} hint="Only channels the bot can read and write in are listed. For hangman and math the bot reads this channel's messages; it never keeps them." />
-        <SettingRow label="Average delay (minutes)" htmlFor="events-interval" hint={`${EVENT_LIMITS.intervalMin} to ${EVENT_LIMITS.intervalMax}. Each event comes 75% to 125% of this after the last.`}>
+        <ChannelSelect id="events-channel" label="Events channel" value={channelId} channels={events.textChannels} required={events.enabled} disabled={pending} onChange={setChannelId} hint="Where events are posted" />
+        <SettingRow label="Delay (min)" htmlFor="events-interval" hint={`${EVENT_LIMITS.intervalMin} to ${EVENT_LIMITS.intervalMax}, ±25%`}>
           <Input id="events-interval" type="number" min={EVENT_LIMITS.intervalMin} max={EVENT_LIMITS.intervalMax} value={interval} disabled={pending} onChange={(event) => setInterval(event.target.value)} />
         </SettingRow>
-        <SettingRow label="Coins per win" htmlFor="events-money" hint={`${number(EVENT_LIMITS.moneyMin)} to ${number(EVENT_LIMITS.moneyMax)}. Paid from the daily salary budget.`}>
+        <SettingRow label="Coins per win" htmlFor="events-money" hint={`${number(EVENT_LIMITS.moneyMin)} to ${number(EVENT_LIMITS.moneyMax)}`}>
           <Input id="events-money" type="number" min={EVENT_LIMITS.moneyMin} max={EVENT_LIMITS.moneyMax} value={money} disabled={pending} onChange={(event) => setMoney(event.target.value)} />
         </SettingRow>
-        <SettingRow label="XP per win" htmlFor="events-xp" hint={`${EVENT_LIMITS.xpMin} to ${EVENT_LIMITS.xpMax}. Several kinds give half.`}>
+        <SettingRow label="XP per win" htmlFor="events-xp" hint={`${EVENT_LIMITS.xpMin} to ${EVENT_LIMITS.xpMax}`}>
           <Input id="events-xp" type="number" min={EVENT_LIMITS.xpMin} max={EVENT_LIMITS.xpMax} value={xp} disabled={pending} onChange={(event) => setXp(event.target.value)} />
         </SettingRow>
       </SettingGroup>
-      <SettingGroup title={`Kinds · ${kinds.size} of ${EVENT_KINDS.length}`} description="Pick which games the bot may post.">
-        {EVENT_KINDS.map((kind) => (
-          <SettingRow key={kind} label={EVENT_INFO[kind].label} htmlFor={`kind-${kind}`} hint={EVENT_INFO[kind].description}>
-            <Switch id={`kind-${kind}`} checked={kinds.has(kind)} disabled={pending} onCheckedChange={(on) => toggleKind(kind, on)} />
-          </SettingRow>
-        ))}
-      </SettingGroup>
+      <Section icon={Sparkles} tint="violet" title="Kinds" hint={`${kinds.size} of ${EVENT_KINDS.length} on`}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {EVENT_KINDS.map((kind) => {
+            const on = kinds.has(kind);
+
+            return (
+              <button
+                key={kind}
+                type="button"
+                disabled={pending}
+                aria-pressed={on}
+                onClick={() => toggleKind(kind, !on)}
+                className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${on ? "border-tint-violet/40 bg-tint-violet/10" : "hover:bg-accent"}`}
+              >
+                <span className={`grid size-5 shrink-0 place-items-center rounded-full border ${on ? "border-tint-violet bg-tint-violet text-background" : "border-input"}`}>{on ? <Check size={12} /> : null}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm font-medium">{EVENT_INFO[kind].label}</span>
+                  <span className="truncate text-xs text-muted-foreground">{EVENT_INFO[kind].description}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Section>
       <div className="flex items-center gap-3">
         <Button disabled={pending || !dirty || problem !== null || noKind} onClick={() => save(events.enabled, "Settings saved.")}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
         <span role="status" className={`text-sm ${notice?.tone === "error" || problem || noKind ? "text-danger" : "text-muted-foreground"}`}>
-          {notice?.text ?? problem ?? (noKind ? "Choose at least one kind, or turn random events off." : "")}
+          {notice?.text ?? problem ?? (noKind ? "Pick at least one kind." : "")}
         </span>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -101,11 +123,11 @@ export function EventsView({ guildId, events: initial }: Readonly<{ guildId: str
 
   return (
     <>
-      <StatStrip
-        stats={[
-          { label: "Status", value: events.enabled ? 1 : 0, note: events.enabled ? "On: posting in the chosen channel" : "Off: nothing is posted" },
-          { label: "Average delay", value: events.intervalMinutes, note: `Between two events (${describeInterval(events.intervalMinutes)})` },
-          { label: "Members with XP", value: events.xpMembers, note: "Members see theirs with /me xp" },
+      <StatTiles
+        tiles={[
+          { icon: Zap, tint: events.enabled ? "green" : "neutral", label: "Status", value: events.enabled ? "On" : "Off", note: events.enabled ? "posting" : "paused" },
+          { icon: Clock, tint: "blue", label: "Delay", value: <>{events.intervalMinutes} min</>, note: describeInterval(events.intervalMinutes) },
+          { icon: Sparkles, tint: "violet", label: "Members with XP", value: <CountUp value={events.xpMembers} />, note: "see theirs with /me xp" },
         ]}
       />
       <EventsSettings guildId={guildId} events={events} onEvents={setEvents} />

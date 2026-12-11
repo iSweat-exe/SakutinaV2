@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartBar } from "runeicons-react";
+import { Section } from "@/components/kit/section";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PERIODS, type Candle, type Period } from "@/lib/panel-db/market/market-schema";
 
@@ -24,21 +25,21 @@ export function CandleChart({ title, candles }: Readonly<{ title: string; candle
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => low + span * fraction);
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div className="flex flex-col gap-1.5">
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>{last ? `Last price ${(last.c / 100).toFixed(2)}` : "No trade yet"}</CardDescription>
-        </div>
-        <ToggleGroup type="single" variant="outline" value={period} onValueChange={(value) => value && setPeriod(value as Period)}>
+    <Section
+      icon={ChartBar}
+      tint="green"
+      title={title}
+      hint={last ? `Last price ${(last.c / 100).toFixed(2)}` : "No trade yet"}
+      action={
+        <ToggleGroup type="single" variant="outline" size="sm" value={period} onValueChange={(value) => value && setPeriod(value as Period)}>
           {PERIODS.map((value) => (
             <ToggleGroupItem key={value} value={value}>
               {value}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      </CardHeader>
-      <CardContent>
+      }
+    >
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} candlestick chart, ${period} candles`} className="w-full">
           {ticks.map((tick) => (
             <g key={tick}>
@@ -66,7 +67,6 @@ export function CandleChart({ title, candles }: Readonly<{ title: string; candle
           })}
         </svg>
         <p className="mt-2 text-sm text-muted-foreground">Hollow candle: the price rose over the period. Filled: it fell. Hover a candle for its values.</p>
-      </CardContent>
-    </Card>
+    </Section>
   );
 }

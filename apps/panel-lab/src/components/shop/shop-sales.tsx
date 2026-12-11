@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { loadSales } from "@/app/servers/[guildId]/shop/actions";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartBar, Package, Star } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { dayShort, number } from "@/lib/format";
@@ -30,14 +32,8 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Revenue per day</CardTitle>
-          <CardDescription>
-            {number(sales.revenue)} {unit} from {number(sales.orders)} orders over {sales.days} days (UTC days).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <Section icon={ChartBar} tint="amber" title="Revenue per day" hint={`${number(sales.revenue)} ${unit} · ${number(sales.orders)} orders · ${sales.days} days`}>
+        <div className="flex flex-col gap-4">
           <ToggleGroup type="single" variant="outline" value={String(sales.days)} disabled={loading} onValueChange={(value) => value && pick(Number(value))} className="justify-start">
             {PERIODS.map((days) => (
               <ToggleGroupItem key={days} value={String(days)}>
@@ -48,19 +44,15 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           <div role="img" aria-label="Revenue per day" className="flex h-32 items-end gap-px">
             {sales.daily.map((day) => (
-              <div key={day.day} title={`${dayShort(day.day)}: ${number(day.revenue)} ${unit}, ${day.orders} orders`} className="min-w-0 flex-1 rounded-t-sm bg-chart-1" style={{ height: `${Math.max(2, (day.revenue / peak) * 100)}%` }} />
+              <div key={day.day} title={`${dayShort(day.day)}: ${number(day.revenue)} ${unit}, ${day.orders} orders`} className="min-w-0 flex-1 rounded-t-sm bg-tint-amber" style={{ height: `${Math.max(2, (day.revenue / peak) * 100)}%` }} />
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Best sellers</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Section icon={Star} tint="violet" title="Best sellers" flush>
             {sales.top.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sale in this period.</p>
+              <Empty icon={Star} tint="violet" title="No sale in this period" />
             ) : (
               <Table>
                 <TableHeader>
@@ -81,15 +73,10 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent orders</CardTitle>
-          </CardHeader>
-          <CardContent>
+        </Section>
+        <Section icon={Package} tint="blue" title="Recent orders" flush>
             {sales.recent.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No order yet.</p>
+              <Empty icon={Package} tint="blue" title="No order yet" />
             ) : (
               <Table>
                 <TableBody>
@@ -100,7 +87,7 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
                         <span className="block text-xs text-muted-foreground">{when(order.createdAt)}</span>
                       </TableCell>
                       <TableCell>
-                        {order.quantity} × {order.itemName} {order.refunded ? <Badge variant="outline">Refunded</Badge> : null}
+                        {order.quantity} × {order.itemName} {order.refunded ? <Pill tint="amber">Refunded</Pill> : null}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{number(order.total)}</TableCell>
                     </TableRow>
@@ -108,8 +95,7 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+        </Section>
       </div>
     </div>
   );

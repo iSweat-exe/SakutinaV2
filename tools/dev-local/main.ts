@@ -56,8 +56,6 @@ if (flag(args, "lab")) {
       NEXT_PUBLIC_SUPABASE_URL: supabase.url,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-local",
       BOT_API_URL: `http://localhost:${bot.port}`,
-      // Sans session, le lab renvoie vers la page de connexion de la pile locale.
-      LAB_LOGIN_URL: `${supabase.url}/__dev`,
     },
   });
   console.log(ok(`Panneau expérimental (shadcn/ui) : http://localhost:${labPort}   (connexion : ${supabase.url}/__dev/login?as=owner&to=http://localhost:${labPort}/servers)`));

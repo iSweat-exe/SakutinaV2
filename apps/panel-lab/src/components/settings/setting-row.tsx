@@ -1,26 +1,24 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { IconComponent } from "runeicons-react";
+import { Section } from "@/components/kit/section";
+import type { Tint } from "@/components/kit/tint";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/** Un groupe de réglages : un titre, puis des lignes séparées (libellé et explication à gauche, contrôle à droite). */
-export function SettingGroup({ title, description, children }: Readonly<{ title: string; description?: string; children: React.ReactNode }>) {
+/** A group of settings: icon header, then divided rows (label and short hint left, control right). */
+export function SettingGroup({ title, icon, tint, description, children }: Readonly<{ title: string; icon?: IconComponent; tint?: Tint; description?: string; children: React.ReactNode }>) {
   return (
-    <Card className="gap-0 py-0">
-      <CardHeader className="border-b py-4">
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <div className="divide-y">{children}</div>
-    </Card>
+    <Section icon={icon} tint={tint} title={title} hint={description} flush>
+      <div className="@container divide-y">{children}</div>
+    </Section>
   );
 }
 
 export function SettingRow({ label, hint, htmlFor, children, className }: Readonly<{ label: string; hint: React.ReactNode; htmlFor?: string; children: React.ReactNode; className?: string }>) {
   return (
-    <div className={cn("grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] sm:items-center sm:gap-8", className)}>
+    <div className={cn("grid gap-3 px-4 py-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] @lg:items-center @lg:gap-8", className)}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <Label htmlFor={htmlFor}>{label}</Label>
-        <p className="text-sm text-muted-foreground">{hint}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
       </div>
       <div className="flex min-w-0 items-center justify-end gap-3">{children}</div>
     </div>

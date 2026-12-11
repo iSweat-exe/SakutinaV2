@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDownLeft, ArrowUpRight, Wallet } from "runeicons-react";
 import { useState, useTransition } from "react";
 import { saveEconomyRules } from "@/app/servers/[guildId]/manage/balance/actions";
 import { SaveBar } from "@/components/settings/save-bar";
@@ -39,7 +40,7 @@ export function RulesPanel({ guildId, initial }: Readonly<{ guildId: string; ini
       if (result.ok) {
         setSaved(result.rules);
         setDraft(result.rules);
-        setNotice({ tone: "ok", text: "Saved. The bot applies the new rules within a minute." });
+        setNotice({ tone: "ok", text: "Saved. Applied within a minute." });
       } else {
         setNotice({ tone: "error", text: MESSAGES[result.error] });
       }
@@ -55,38 +56,38 @@ export function RulesPanel({ guildId, initial }: Readonly<{ guildId: string; ini
 
   return (
     <div className="flex flex-col gap-4">
-      <SettingGroup title="Currency">
-        <SettingRow label="Name" htmlFor="currency-name" hint={<>Shown as {strong(`1,250 ${name}`)}.</>}>
+      <SettingGroup title="Currency" icon={Wallet} tint="amber">
+        <SettingRow label="Name" htmlFor="currency-name" hint={<>Shown as {strong(`1,250 ${name}`)}</>}>
           <Input id="currency-name" className="max-w-56" maxLength={RULE_LIMITS.currencyName.max} value={draft.currencyName} onChange={(event) => set("currencyName", event.target.value)} />
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Income" description="How new coins reach members. Everything is paid out of the reserve.">
+      <SettingGroup title="Income" icon={ArrowDownLeft} tint="green" description="Paid from the reserve">
         <SettingRow
           label="Salary budget"
-          hint={draft.salaryBudgetPermille === 0 ? "Off: /economy work and daily pay nothing." : <>Share of the reserve paid each day. A 900,000 reserve pays {strong(number(900 * draft.salaryBudgetPermille))}, split between active members.</>}
+          hint={draft.salaryBudgetPermille === 0 ? "Off: work and daily pay nothing" : <>Reserve share paid daily: {strong(number(900 * draft.salaryBudgetPermille))} on 900K</>}
         >
           {slider("salaryBudgetPermille", RULE_LIMITS.salaryBudgetPermille.max, "Daily salary budget", rate(draft.salaryBudgetPermille))}
         </SettingRow>
-        <SettingRow label="Starting balance" hint="Given once to every new member, even if they leave and come back.">
+        <SettingRow label="Starting balance" hint="Given once per new member">
           {slider("startingBalance", RULE_LIMITS.startingBalance.max, "Starting balance", number(draft.startingBalance), 100)}
         </SettingRow>
         <SettingRow
           label="Bank interest"
-          hint={draft.bankInterestPermille === 0 ? "Off: coins in the bank earn nothing." : <>Paid daily. 10,000 kept for a day earns {strong(number(10 * draft.bankInterestPermille))}, never more than the reserve can pay.</>}
+          hint={draft.bankInterestPermille === 0 ? "Off: bank earns nothing" : <>Daily: 10,000 earns {strong(number(10 * draft.bankInterestPermille))}</>}
         >
           {slider("bankInterestPermille", RULE_LIMITS.bankInterestPermille.max, "Daily bank interest rate", rate(draft.bankInterestPermille))}
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Taxes" description="Taxed coins go back to the reserve, they are never destroyed.">
-        <SettingRow label="Transfer tax" hint={<>Kept on every /economy pay. Sending 1,000 delivers {strong(number(1000 - 10 * draft.transferTaxPercent))}.</>}>
+      <SettingGroup title="Taxes" icon={ArrowUpRight} tint="rose" description="Taxed coins return to the reserve">
+        <SettingRow label="Transfer tax" hint={<>Sending 1,000 delivers {strong(number(1000 - 10 * draft.transferTaxPercent))}</>}>
           {slider("transferTaxPercent", RULE_LIMITS.transferTaxPercent.max, "Transfer tax rate", `${draft.transferTaxPercent}%`)}
         </SettingRow>
-        <SettingRow label="Wealth tax" hint="Every Sunday, on what an active member holds above 3 times the median balance (never below 10,000).">
+        <SettingRow label="Wealth tax" hint="Sundays, above 3× the median">
           {slider("wealthTaxPermille", RULE_LIMITS.wealthTaxPermille.max, "Weekly wealth tax rate", rate(draft.wealthTaxPermille))}
         </SettingRow>
-        <SettingRow label="Idle accounts tax" hint="The same tax for accounts with no activity for 14 days. Puts sleeping coins back into circulation.">
+        <SettingRow label="Idle accounts tax" hint="Accounts idle for 14 days">
           {slider("idleTaxPermille", RULE_LIMITS.idleTaxPermille.max, "Weekly idle accounts tax rate", rate(draft.idleTaxPermille))}
         </SettingRow>
       </SettingGroup>

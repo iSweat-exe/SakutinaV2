@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { changeInventory, findMembers, loadMember } from "@/app/servers/[guildId]/shop/actions";
 import { Person } from "@/components/dashboard/person";
-import { Badge } from "@/components/ui/badge";
+import { CircleUser, Users } from "runeicons-react";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,14 +25,8 @@ function Inventory({ guildId, shop, member, onMember }: Readonly<{ guildId: stri
   const name = member.name ?? `Member …${member.memberId.slice(-4)}`;
 
   return (
-    <Card className="flex-1">
-      <CardHeader>
-        <CardTitle>
-          <Person name={name} avatarUrl={memberAvatarUrl(member.memberId, member.avatar)} />
-        </CardTitle>
-        <CardDescription>ID {member.memberId}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+    <Section icon={CircleUser} tint="violet" title={name} hint={`ID ${member.memberId}`} className="flex-1">
+      <div className="flex flex-col gap-5">
         <section aria-label="Items" className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">Items</h3>
           {member.stacks.length === 0 ? <p className="text-sm text-muted-foreground">No item.</p> : null}
@@ -42,7 +37,7 @@ function Inventory({ guildId, shop, member, onMember }: Readonly<{ guildId: stri
                 {stack.name}
                 {stack.archived ? <span className="ml-2 text-xs font-normal text-muted-foreground">(removed from the shop)</span> : null}
               </span>
-              <Badge variant="outline">{KIND_LABELS[stack.kind]}</Badge>
+              <Pill>{KIND_LABELS[stack.kind]}</Pill>
               <span className="w-12 text-right font-medium tabular-nums">×{number(stack.quantity)}</span>
               <Button size="sm" variant="outline" disabled={pending} aria-label={`Take one ${stack.name} from ${name}`} onClick={() => run(() => changeInventory(guildId, member.memberId, stack.itemId, -1), onMember, `Took one ${stack.name}.`)}>
                 Take 1
@@ -101,8 +96,8 @@ function Inventory({ guildId, shop, member, onMember }: Readonly<{ guildId: stri
             {notice?.text ?? ""}
           </span>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -143,12 +138,8 @@ export function ShopPlayers({ guildId, shop, holders }: Readonly<{ guildId: stri
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <Card className="lg:w-96">
-        <CardHeader>
-          <CardTitle>Members</CardTitle>
-          <CardDescription>{query.trim() ? `${number(hits.length)} found` : "Holding the most items"}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      <Section icon={Users} tint="blue" title="Members" hint={query.trim() ? `${number(hits.length)} found` : "Most items first"} className="lg:w-96">
+        <div className="flex flex-col gap-3">
           <Input type="search" aria-label="Search members" placeholder="Search by name or ID" maxLength={64} autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           {hits.length === 0 ? <p className="text-sm text-muted-foreground">No member found.</p> : null}
@@ -167,9 +158,9 @@ export function ShopPlayers({ guildId, shop, holders }: Readonly<{ guildId: stri
             ))}
           </ul>
           {open.notice?.tone === "error" ? <p className="text-sm text-danger">{open.notice.text}</p> : null}
-        </CardContent>
-      </Card>
-      {member ? <Inventory key={member.memberId} guildId={guildId} shop={shop} member={member} onMember={setMember} /> : <p className="text-sm text-muted-foreground">Pick a member to read their inventory and give or take items.</p>}
+        </div>
+      </Section>
+      {member ? <Inventory key={member.memberId} guildId={guildId} shop={shop} member={member} onMember={setMember} /> : <p className="self-center text-sm text-muted-foreground">Pick a member.</p>}
     </div>
   );
 }
