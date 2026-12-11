@@ -18,7 +18,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
     label: "Economy",
     items: [
       { name: "Balance", slug: "balance", icon: Wallet, ready: true },
-      { name: "Casino", slug: "casino", icon: Star, ready: false },
+      { name: "Casino", slug: "casino", icon: Star, ready: true },
       { name: "Market", slug: "market", icon: TrendingUp, ready: false },
       { name: "Shop", slug: "shop", icon: ShoppingBag, ready: false },
     ],
@@ -49,5 +49,5 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "What's new", slug: "play/changelog", icon: FileText, ready: true },
     ] },
   { label: "Updates", items: [{ name: "Changelog", slug: "changelog", icon: FileText, ready: true }] },
-  { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: false }] },
+  { label: "Configuration", items: [{ name: "Modules", slug: "modules", icon: Box, ready: true }] },
 ];
