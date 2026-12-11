@@ -568,7 +568,7 @@ function Seat({
   const total = seat.total;
   const bust = seat.status === "bust";
   const stamp = bust
-    ? { text: "BUST", cls: "bust" }
+    ? { text: "BUST", cls: "busted" }
     : seat.status === "blackjack" || (settled && seat.outcome === "blackjack")
       ? { text: "BLACKJACK!", cls: "gold" }
       : settled && seat.outcome === "win"
