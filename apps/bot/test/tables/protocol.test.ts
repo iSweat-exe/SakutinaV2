@@ -33,6 +33,12 @@ describe("messages du client", () => {
     expect(parseClientMessage('{"type":"slots_spin","bet":50}')).toEqual({ type: "slots_spin", bet: 50 });
     expect(parseClientMessage('{"type":"slots_spin","bet":"50"}')).toBeNull();
     expect(parseClientMessage('{"type":"slots_spin","bet":1.5}')).toBeNull();
+    expect(parseClientMessage('{"type":"vote","game":"snake"}')).toEqual({ type: "vote", game: "snake" });
+    expect(parseClientMessage('{"type":"snake_ready","bet":25}')).toEqual({ type: "snake_ready", bet: 25 });
+    expect(parseClientMessage('{"type":"snake_ready","bet":"25"}')).toBeNull();
+    expect(parseClientMessage('{"type":"snake_dir","dir":3}')).toEqual({ type: "snake_dir", dir: 3 });
+    expect(parseClientMessage('{"type":"snake_dir","dir":4}')).toBeNull();
+    expect(parseClientMessage('{"type":"snake_use"}')).toEqual({ type: "snake_use" });
     expect(parseClientMessage('{"type":"vote","game":"slots"}')).toEqual({ type: "vote", game: "slots" });
   });
 

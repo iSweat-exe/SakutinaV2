@@ -18,7 +18,7 @@ export type SettingValues = Readonly<{
   reduceMotion: boolean;
 }>;
 
-export const DEFAULT_SETTINGS: SettingValues = { master: 8, music: 6, fx: 9, mutedMaster: false, mutedMusic: false, mutedFx: false, shake: true, confetti: true, reduceMotion: false };
+export const DEFAULT_SETTINGS: SettingValues = { master: 8, music: 1, fx: 9, mutedMaster: false, mutedMusic: false, mutedFx: false, shake: true, confetti: true, reduceMotion: false };
 
 const STORAGE_KEY = "sakutina.settings";
 

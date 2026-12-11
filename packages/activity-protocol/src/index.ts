@@ -13,7 +13,7 @@ export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "b
 export type Phase = "betting" | "playing" | "finished";
 export type Outcome = "blackjack" | "win" | "push" | "lose";
 
-export type GameId = "blackjack" | "roulette" | "slots";
+export type GameId = "blackjack" | "roulette" | "slots" | "snake";
 export type Reaction = "🔥" | "😂" | "😭" | "👏" | "💀" | "🤑";
 
 /** Progress towards the next level (the bot's XP, `/me xp`). */
@@ -111,7 +111,16 @@ export type ClientMessage =
   | Readonly<{ type: "roulette_ready"; bets: Readonly<Record<string, number>> }>
   | Readonly<{ type: "roulette_unready" }>
   /** One spin of the slot machine, staked and settled at once like `/casino slots`. */
-  | Readonly<{ type: "slots_spin"; bet: number }>;
+  | Readonly<{ type: "slots_spin"; bet: number }>
+  /** Snake Battle: commits the stake of the match (every player puts the same amount in the pot). */
+  | Readonly<{ type: "snake_ready"; bet: number }>
+  | Readonly<{ type: "snake_unready" }>
+  /** 0 up, 1 right, 2 down, 3 left, as pressed (the server applies inverted controls). */
+  | Readonly<{ type: "snake_dir"; dir: 0 | 1 | 2 | 3 }>
+  /** Spends the bonus held in the slot. */
+  | Readonly<{ type: "snake_use" }>
+  /** Starts a new match once the final result is shown. */
+  | Readonly<{ type: "snake_again" }>;
 
 export type ErrorCode =
   | "full"
@@ -129,6 +138,7 @@ export type ErrorCode =
   | "casino_limit"
   | "spectating"
   | "no_game"
+  | "need_players"
   | "unauthorized"
   | "internal";
 
@@ -137,6 +147,7 @@ export type ServerMessage =
   | Readonly<{ type: "hall"; hall: HallView }>
   | Readonly<{ type: "roulette"; roulette: RouletteView }>
   | Readonly<{ type: "slots"; slots: SlotsView }>
+  | Readonly<{ type: "snake"; snake: SnakeView }>
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
 
@@ -213,4 +224,67 @@ export type SlotsView = Readonly<{
   /** Wins of the room, most recent first, shown once their reels have stopped. */
   feed: readonly SlotsFeedEntry[];
   pays: Readonly<{ triple: Readonly<Record<SlotSymbol, number>>; twoCherries: number }>;
+}>;
+
+export type SnakePhase = "bet" | "count" | "play" | "roundend" | "final";
+export type SnakeItemKind = "food" | "speed" | "grow" | "shrink" | "slow" | "inv";
+export type SnakeBonus = "speed" | "grow" | "shrink";
+
+export type SnakePlayer = Readonly<{
+  memberId: string;
+  name: string;
+  wallet: number | null;
+  /** Colour index (0-7), stable for the whole match. */
+  slot: number;
+  /** Before the match: the stake is committed. */
+  ready: boolean;
+  wins: number;
+  kills: number;
+  alive: boolean;
+  /** Left the match: the stake stays in the pot. */
+  left: boolean;
+  held: SnakeBonus | null;
+  /** Milliseconds left of each effect (`inv` inverts the controls). */
+  fx: Readonly<{ speed: number; slow: number; inv: number }>;
+}>;
+
+export type SnakeBody = Readonly<{ memberId: string; dir: 0 | 1 | 2 | 3; cells: readonly (readonly [number, number])[] }>;
+
+/** Short-lived marker the interface plays once (shockwave on a wrap, a death, a bonus). */
+export type SnakePop = Readonly<{ id: number; x: number; y: number; kind: "wrap" | "kill" | "use" | "mal" }>;
+
+export type SnakeFeedEntry = Readonly<{ id: number; victim: string; killer: string | null; how: "bite" | "head" | "hit" }>;
+
+export type SnakeFinalRow = Readonly<{ memberId: string; rank: number; wins: number; kills: number; pay: number }>;
+
+/** Snake Battle as one member sees it; `you` is not among `players` for someone who only watches. */
+export type SnakeView = Readonly<{
+  phase: SnakePhase;
+  round: number;
+  rounds: number;
+  grid: Readonly<{ w: number; h: number }>;
+  you: string;
+  balance: number | null;
+  /** Stakes the table offers. */
+  bets: readonly number[];
+  /** The stake committed by the first ready player; everyone else must match it. `null` while nobody is ready. */
+  bet: number | null;
+  pot: number;
+  /** Members on the game screen right now (enough to start when at least 2). */
+  present: number;
+  players: readonly SnakePlayer[];
+  snakes: readonly SnakeBody[];
+  items: readonly Readonly<{ id: number; kind: SnakeItemKind; x: number; y: number }>[];
+  pops: readonly SnakePop[];
+  feed: readonly SnakeFeedEntry[];
+  /** 3, 2, 1, 0 (go) during the countdown. */
+  count: number | null;
+  timeLeftMs: number;
+  /** Set once a round ends: `winner` is `null` on a tie. */
+  roundResult: Readonly<{ winner: string | null; reason: "last" | "time" | "none" }> | null;
+  final: readonly SnakeFinalRow[] | null;
+  /** Time left before the match starts without the members who are not ready yet. */
+  deadline: Deadline | null;
+  limits: Readonly<{ min: number; max: number }>;
+  level: LevelView | null;
 }>;

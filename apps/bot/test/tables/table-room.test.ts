@@ -343,6 +343,29 @@ describe("une table partagée", () => {
       await room.abort();
     });
 
+    test("seul à la table, « Salon » en pleine manche ferme la partie : main jouée et payée, retour au vote", async () => {
+      const { bank, wallets } = fakeBank({ a: 1000 });
+      const room = new TableRoom("g", "v", bank, { ...options, deck: () => stacked("10", "9", "K", "6") });
+      const a = player(room, "a");
+
+      await a.connected;
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      await until(() => hallOf(a.messages).phase === "open");
+      await room.handle("a", { type: "enter" });
+      await room.handle("a", { type: "sit" });
+      await room.handle("a", { type: "bet", amount: 100 });
+      expect(a.last().phase).toBe("playing");
+
+      await room.handle("a", { type: "back" });
+
+      // 19 against a dealer's 16 that draws a 2: the hand was played and paid, nothing is stuck.
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", game: null });
+      expect(hallOf(a.messages).members[0]).toMatchObject({ vote: null, playing: false });
+      expect(a.last().seats).toHaveLength(0);
+      expect(wallets["a"]).toBeGreaterThanOrEqual(900);
+      await room.abort();
+    });
+
     test("un ami sans de quoi miser ne retarde pas la manche", async () => {
       const { bank, wallets } = fakeBank({ a: 100, b: 3 });
       const room = new TableRoom("g", "v", bank, { ...options, betWindowMs: 60_000 });

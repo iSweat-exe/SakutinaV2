@@ -4,12 +4,13 @@ import type { GameId, HallView } from "@sakutina/activity-protocol";
 import type { Connection } from "./socket.ts";
 import { Avatar, Back, Coin, LevelBadge, fmt, percentOf } from "./ui.tsx";
 
-type GameCard = Readonly<{ id: GameId | null; title: string; sub: string; bg: string; rot: number; mt: number; art: "bj" | "roul" | "slot" | "poker" | "dice" }>;
+type GameCard = Readonly<{ id: GameId | null; title: string; sub: string; bg: string; rot: number; mt: number; art: "bj" | "roul" | "slot" | "poker" | "dice" | "snake"; fresh?: boolean; hint?: string }>;
 
 const GAMES: readonly GameCard[] = [
   { id: "blackjack", title: "Blackjack", sub: "Battez le croupier à 21", bg: "#14b88a", rot: -3, mt: 12, art: "bj" },
   { id: "roulette", title: "Roulette", sub: "Rouge, noir ou numéro plein", bg: "#ff4f8b", rot: 0, mt: 0, art: "roul" },
   { id: "slots", title: "Machine à sous", sub: "Trois 7 et c'est le jackpot", bg: "#8b4dff", rot: 3, mt: 12, art: "slot" },
+  { id: "snake", title: "Snake Battle", sub: "Le dernier serpent en vie gagne", bg: "#ffcf3f", rot: -3, mt: 12, art: "snake", fresh: true, hint: "2 à 8 joueurs" },
   { id: null, title: "Poker", sub: "Texas Hold'em entre amis", bg: "#3fd8ff", rot: -3, mt: 12, art: "poker" },
   { id: null, title: "Dés", sub: "Pariez sur le prochain lancer", bg: "#ffb36b", rot: 0, mt: 0, art: "dice" },
 ];
@@ -48,6 +49,25 @@ function Art({ kind }: { kind: GameCard["art"] }) {
             </span>
           ))}
         </div>
+      );
+    case "snake":
+      return (
+        <svg width="200" height="160" viewBox="0 0 200 160" aria-hidden="true">
+          <g stroke="#170b38" strokeWidth="4" strokeLinejoin="round">
+            {[[14, 30, "#e05a9c"], [42, 30, "#ff7eb6"], [70, 30, "#e05a9c"], [70, 58, "#ff7eb6"], [98, 58, "#e05a9c"]].map(([x, y, fill]) => <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />)}
+            <rect x="126" y="58" width="30" height="28" rx="11" fill="#ff7eb6" />
+            {[[172, 100, "#2fb6dc"], [144, 100, "#3fd8ff"], [116, 100, "#2fb6dc"]].map(([x, y, fill]) => <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />)}
+            <rect x="88" y="100" width="28" height="28" rx="11" fill="#3fd8ff" />
+          </g>
+          <g fill="#fff" stroke="#170b38" strokeWidth="2.5">
+            <circle cx="147" cy="66" r="4.5" />
+            <circle cx="147" cy="78" r="4.5" />
+            <circle cx="95" cy="108" r="4.5" />
+            <circle cx="95" cy="120" r="4.5" />
+          </g>
+          <circle cx="168" cy="46" r="12" fill="#ff3b5c" stroke="#170b38" strokeWidth="4" />
+          <path d="M168 34c0-6 4-9 8-9 0 5-3 8-8 9z" fill="#3be07a" stroke="#170b38" strokeWidth="3" strokeLinejoin="round" />
+        </svg>
       );
     case "dice":
       return (
@@ -186,6 +206,7 @@ export function Home({ connection, onLobby, onProfile, onSettings, onSolo, onWat
             return (
               <div key={game.title} className={`gcard ${ok ? `ok${mine ? " voted" : ""}` : "lock"}`} style={{ transform: `rotate(${game.rot}deg)`, marginTop: game.mt }}>
                 {!ok && <div className="ribbon">BIENTÔT</div>}
+                {ok && game.fresh && <div className="ribbon" style={{ background: "var(--c)" }}>NOUVEAU</div>}
                 <div className="art" style={{ background: game.bg }}>
                   <Art kind={game.art} />
                   {ok && <div className="shine" />}
@@ -197,8 +218,8 @@ export function Home({ connection, onLobby, onProfile, onSettings, onSolo, onWat
                 <div style={{ marginTop: "auto", padding: "0 18px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
                   <div className="vrow" aria-label={`Votes pour ${game.title}`}>
                     {ok && voters.map((member) => <Avatar key={member.memberId} id={member.memberId} name={member.name} size={34} font={15} />)}
-                    {(!ok || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{ok ? "" : "Arrive bientôt"}</span>}
-                    {ok && (
+                    {(!ok || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{ok ? (game.hint ?? "") : "Arrive bientôt"}</span>}
+                    {ok && game.id !== "snake" && (
                       <button className="btn btn-g sm" style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }} disabled={launched} onClick={() => onSolo(game.id!)} aria-label={`Jouer seul à ${game.title}`}>
                         SEUL
                       </button>
