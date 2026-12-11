@@ -458,3 +458,21 @@ test("une suppression que Discord refuse est réessayée au passage suivant, jus
 
   expect(w.deletes).toEqual(["message-1"]);
 });
+
+test("deux événements de suite ne sont jamais du même genre : les derniers venus passent aussi", async () => {
+  // random() vaut toujours 0 : sans la règle, le premier genre de la liste sortirait à chaque fois.
+  const w = world(["money_drop", "flag", "quiz"]);
+
+  await launch(w);
+  // L'événement expire (la pluie dure 2 min), puis le prochain est dû.
+  await w.at(50);
+  await w.at(120);
+  await w.at(200);
+
+  const titles = w.sent.map((panel) => textOf(panel));
+
+  expect(titles.length).toBeGreaterThanOrEqual(2);
+  for (let index = 1; index < titles.length; index++) {
+    expect(titles[index]).not.toBe(titles[index - 1]);
+  }
+});

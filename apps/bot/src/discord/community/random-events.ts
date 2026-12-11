@@ -11,7 +11,7 @@ import { parseAnswer, matchesAnswer, HANGMAN_MAX_MISTAKES } from "@/domain/commu
 import { buildEvent, type ActiveEvent, type EventBoard } from "@/domain/community/event-board.ts";
 import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
-import { rewardsOf } from "@/domain/community/random-events.ts";
+import { rewardsOf, type EventKind } from "@/domain/community/random-events.ts";
 import { levelOf } from "@/domain/community/xp.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import { logger } from "@/shared/logger.ts";
@@ -241,6 +241,8 @@ const defaultSchedule = (action: () => void, ms: number): void => void setTimeou
  */
 export function createEventRunner({ client, communityService, guildService, board, posts, guildIds, random = Math.random, now = Date.now, schedule = defaultSchedule }: RunnerDependencies): () => Promise<void> {
   let cleaned = posts === undefined;
+  /** Le dernier genre lancé par serveur : le suivant est toujours un autre, pour que les derniers venus passent aussi. */
+  const lastKind = new Map<string, EventKind>();
 
   /** Clôt les événements dont le délai est passé et supprime leurs messages. Sûr à appeler à tout moment : `expire` retire chaque événement une seule fois. */
   const sweep = async (): Promise<void> => {
@@ -274,7 +276,8 @@ export function createEventRunner({ client, communityService, guildService, boar
           continue;
         }
 
-        const kind = events.kinds[Math.floor(random() * events.kinds.length)]!;
+        const pool = events.kinds.length > 1 ? events.kinds.filter((candidate) => candidate !== lastKind.get(guildId)) : events.kinds;
+        const kind = pool[Math.floor(random() * pool.length)]!;
         const event = buildEvent(kind, guildId, events.channelId, now(), random, rewardsOf(kind, events));
         const { currencyName } = await guildService.settings(guildId);
         const message = await post(channel, announcementPanel(event, currencyName));
@@ -284,6 +287,7 @@ export function createEventRunner({ client, communityService, guildService, boar
           await message.react(event.emoji).catch((error: unknown) => logger.warn("Could not add the event reaction", { guildId, error: error instanceof Error ? error.message : String(error) }));
         }
 
+        lastKind.set(guildId, kind);
         board.open({ ...event, messageId: message.id }, events);
         // Le message disparaît à l'échéance, pas au passage suivant : jusque-là une bonne réponse tardive était ignorée alors que le défi restait affiché.
         schedule(() => void sweep().catch((error: unknown) => logger.warn("Event expiry failed", { guildId, error: error instanceof Error ? error.message : String(error) })), Math.max(0, event.expiresAt - now()) + EXPIRY_GRACE_MS);
