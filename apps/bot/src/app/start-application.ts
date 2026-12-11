@@ -21,6 +21,7 @@ import { createAnniversaryRunner } from "./anniversary-runner.ts";
 import { startBackgroundJobs } from "./background-jobs.ts";
 import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
+import { syncRolePanels } from "@/discord/tools/role-panels.ts";
 import { composeActivity } from "./composition/activity.ts";
 import { composeCommunity } from "./composition/community.ts";
 import { composeCore } from "./composition/core.ts";
@@ -87,9 +88,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
       await runModerationCommands();
       await raidGuard.runPanelCommands();
       await raidGuard.sweep();
+      // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
+      if (client.isReady()) {
+        await syncRolePanels(client, storage.toolsStore);
+      }
     },
     purgeRaids: () => antiRaidService.purgeExpired(),
     purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
+    purgeTickets: () => core.toolsService.purgeTickets(new Date()),
     payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     purgeCandles: () => economyService.purgeCandles(),

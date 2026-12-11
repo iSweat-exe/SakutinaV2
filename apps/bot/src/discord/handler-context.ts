@@ -28,6 +28,7 @@ import type { MemberService } from "@/domain/members/member-service.ts";
 import type { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
+import type { ToolsService } from "@/domain/tools/tools-service.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
@@ -48,6 +49,8 @@ export type CoreContext = Readonly<{
   guildService: GuildService;
   /** Tient la fiche et les gestionnaires de chaque serveur à jour pour le panneau. */
   guildSync: GuildSync;
+  /** Tickets, accueil, panneaux de rôles et messages personnalisés (réglés depuis le panneau). */
+  toolsService: ToolsService;
   /** Images de `/nsfw`, tirées d'API publiques. */
   nsfwImages: NsfwImageProvider;
 }>;

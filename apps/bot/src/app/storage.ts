@@ -7,6 +7,9 @@ import { PostgresActivityRoomStore } from "@/database/postgres/repositories/post
 import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
 import { MemoryChangelogStore } from "@/database/in-memory/memory-changelog-store.ts";
 import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
+import type { ToolsStore } from "@/domain/tools/tools-store.ts";
+import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
+import { PostgresToolsStore } from "@/database/postgres/repositories/postgres-tools-store.ts";
 import type { AppConfig } from "@sakutina/config";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
@@ -71,6 +74,7 @@ export type Storage = Readonly<{
   changelogStore: ChangelogStore;
   activityRoomStore: ActivityRoomStore;
   eventPostStore: EventPostStore;
+  toolsStore: ToolsStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
   warningStore: WarningStore;
@@ -103,6 +107,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       changelogStore: new MemoryChangelogStore(),
       activityRoomStore: new MemoryActivityRoomStore(),
       eventPostStore: new MemoryEventPostStore(),
+      toolsStore: new MemoryToolsStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
       warningStore: new MemoryWarningStore(),
@@ -129,6 +134,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     changelogStore: new PostgresChangelogStore(postgres.db),
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
+    toolsStore: new PostgresToolsStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),
     warningStore: new PostgresWarningStore(postgres.db),

@@ -16,4 +16,7 @@ export const groupsMessages = {
   bot: "Le bot : liste des commandes et de ce qui marche en message privé",
   nsfw: "Images pour adultes, réservées aux salons soumis à une limite d'âge (module à activer)",
   suggestion: "Suggestions : proposer une idée au serveur, anonymement",
+  ticket: "Tickets : ouvrir un salon privé avec l'équipe de support, fermer, ajouter ou retirer un membre",
+  poll: "Sondages : poser une question, les membres votent",
+  config: "Configuration : guide pour installer et régler le bot (administrateurs)",
 } as const;

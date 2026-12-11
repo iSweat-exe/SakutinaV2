@@ -70,7 +70,8 @@ test("les réglages changés directement en base (comme le fait le panneau) sont
   await client.exec(`
     UPDATE guild_settings SET currency_name = 'Gemmes', salary_budget_permille = 25, starting_balance = 1000, transfer_tax_percent = 25,
       wealth_tax_permille = 8, idle_tax_permille = 30,
-      automod_spam = true, automod_words = true, banned_words = ARRAY['arnaque'], default_mute_minutes = 15
+      automod_spam = true, automod_words = true, automod_caps = true, automod_exempt_role_ids = ARRAY['r9'], automod_log_channel_id = 'c9',
+      banned_words = ARRAY['arnaque'], default_mute_minutes = 15
     WHERE guild_id = 'panel'
   `);
 
@@ -83,6 +84,17 @@ test("les réglages changés directement en base (comme le fait le panneau) sont
     transferTaxPercent: 25,
     wealthTaxPermille: 8,
     idleTaxPermille: 30,
-    automod: { spam: true, links: false, words: true, mentions: false, bannedWords: ["arnaque"], muteMinutes: 15 },
+    automod: {
+      spam: true,
+      links: false,
+      words: true,
+      mentions: false,
+      caps: true,
+      invites: false,
+      bannedWords: ["arnaque"],
+      exemptRoleIds: ["r9"],
+      logChannelId: "c9",
+      muteMinutes: 15,
+    },
   });
 });

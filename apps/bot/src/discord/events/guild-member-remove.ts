@@ -2,6 +2,7 @@ import { Events } from "discord.js";
 
 import { logMemberLeave } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
+import { farewellMember } from "@/discord/tools/onboarding.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
 export const guildMemberRemove = defineEvent({
@@ -18,6 +19,10 @@ export const guildMemberRemove = defineEvent({
     if (member.user?.bot) {
       return;
     }
+
+    void farewellMember(context, member).catch((error: unknown) => {
+      logger.warn("Farewell failed", { guildId: member.guild.id, error: error instanceof Error ? error.message : String(error) });
+    });
 
     const at = new Date();
     activityTracker.recordLeave(member.guild.id, member.id, at);

@@ -1,6 +1,11 @@
 import type { Tint } from "@/components/kit/tint";
 import {
   Box,
+  MessageCircle,
+  ShieldCheck,
+  Tag,
+  UserPlus,
+  Users,
   ClipboardList,
   FileText,
   Layers2,
@@ -35,6 +40,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Anti-Raid", slug: "anti-raid", icon: ShieldX, ready: true },
       { name: "Moderation", slug: "moderation", icon: Hand, ready: true },
       { name: "Phaethon", slug: "phaethon", icon: Eye, ready: true },
+      { name: "Auto-Mod", slug: "auto-mod", icon: ShieldCheck, ready: true },
     ],
   },
   {
@@ -56,6 +62,10 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Social", slug: "social", icon: Heart, ready: true },
       { name: "Community tools", slug: "community", icon: MessageSquareText, ready: true },
       { name: "Random events", slug: "events", icon: Zap, ready: true },
+      { name: "Onboarding", slug: "onboarding", icon: UserPlus, ready: true },
+      { name: "Tickets", slug: "tickets", icon: Tag, ready: true },
+      { name: "Roles", slug: "roles", icon: Users, ready: true },
+      { name: "Messages", slug: "messages", icon: MessageCircle, ready: true },
     ],
   },
   {

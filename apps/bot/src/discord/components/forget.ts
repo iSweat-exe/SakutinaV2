@@ -18,6 +18,7 @@ export const forgetComponents: ComponentHandler = {
       phaethonService,
       shopService,
       socialService,
+      toolsService,
     },
     id,
   ) {
@@ -44,6 +45,8 @@ export const forgetComponents: ComponentHandler = {
         await communityService.forget(guildId, interaction.user.id);
         // XP gagnée par heure et chronologie de progression.
         await progressService.forget(guildId, interaction.user.id);
+        // Tickets ouverts (le numéro, la date et le membre ; les salons restent à l'équipe de support).
+        await toolsService.forget(guildId, interaction.user.id);
       }
       // Compteurs d'interactions des conversations privées : une seule fois, ils ne dépendent d'aucun serveur.
       await socialService.forgetDirectMessages(interaction.user.id);

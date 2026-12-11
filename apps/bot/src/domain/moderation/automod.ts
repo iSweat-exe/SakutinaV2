@@ -1,6 +1,6 @@
 import type { AutomodSettings } from "@/domain/guilds/guild-types.ts";
 
-export type AutomodRule = "spam" | "links" | "words" | "mentions";
+export type AutomodRule = "spam" | "links" | "words" | "mentions" | "caps" | "invites";
 
 export type Violation = Readonly<{
   rule: AutomodRule;
@@ -31,6 +31,11 @@ export const BURST_WINDOW_MS = 8_000;
 export const REPEAT_MESSAGES = 3;
 export const REPEAT_WINDOW_MS = 30_000;
 
+/** Au moins 11 lettres, dont plus de 70 % en majuscules. */
+export const CAPS_MIN_LETTERS = 11;
+export const CAPS_RATIO = 0.7;
+
+const INVITE = /discord(?:app)?\.(?:gg|com\/invite)\/\S+/i;
 const LINK = /discord(?:app)?\.(?:gg|com\/invite)\/\S+|https?:\/\/\S+|www\.\S+/i;
 
 const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -90,7 +95,18 @@ export function matchesBannedWord(content: string, words: readonly string[]): bo
   return pattern.test(content.normalize("NFC"));
 }
 
-/** La première règle activée que le message enfreint, ou `null`. Mentions, puis spam, liens, mots. */
+/** Vrai si le message est criaillé : assez de lettres, et presque toutes en majuscules. */
+export function isShouting(content: string): boolean {
+  const letters = [...content].filter((char) => char.toLowerCase() !== char.toUpperCase());
+
+  if (letters.length < CAPS_MIN_LETTERS) {
+    return false;
+  }
+
+  return letters.filter((char) => char === char.toUpperCase()).length / letters.length > CAPS_RATIO;
+}
+
+/** La première règle activée que le message enfreint, ou `null`. Mentions, puis spam, invitations, liens, mots, majuscules. */
 export function evaluateAutomod(facts: MessageFacts, settings: AutomodSettings, spam: SpamWindow): Violation | null {
   // Le spam voit tous les messages, même quand une autre règle les attrape : la rafale se mesure en entier.
   const burst = settings.spam ? spam.observe(facts.guildId, facts.memberId, facts.text, facts.at) : false;
@@ -103,12 +119,20 @@ export function evaluateAutomod(facts: MessageFacts, settings: AutomodSettings, 
     return { rule: "spam", punish: true };
   }
 
+  if (settings.invites && INVITE.test(facts.text)) {
+    return { rule: "invites", punish: false };
+  }
+
   if (settings.links && facts.memberAgeDays !== null && facts.memberAgeDays < NEWCOMER_DAYS && LINK.test(facts.text)) {
     return { rule: "links", punish: false };
   }
 
   if (settings.words && matchesBannedWord(facts.text, settings.bannedWords)) {
     return { rule: "words", punish: false };
+  }
+
+  if (settings.caps && isShouting(facts.text)) {
+    return { rule: "caps", punish: false };
   }
 
   return null;

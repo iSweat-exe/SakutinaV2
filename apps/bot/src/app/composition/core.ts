@@ -6,6 +6,7 @@ import type { CoreContext } from "@/discord/handler-context.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
+import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
 import { randomNsfwImage } from "@/shared/nsfw-images.ts";
 import { createCardRenderer } from "../card-renderer.ts";
@@ -17,11 +18,13 @@ export type CoreParts = CoreContext & Readonly<{ postToChannel: ReturnType<typeo
 /** Serveurs, alertes, santé, journal d'audit : ce dont tous les autres groupes dépendent. */
 export function composeCore(config: AppConfig, storage: Storage, client: Client): CoreParts {
   const guildService = new GuildService(storage.guildStore);
+  const toolsService = new ToolsService(storage.toolsStore);
 
   return {
     config,
     guildService,
-    guildSync: new GuildSync(guildService),
+    guildSync: new GuildSync(guildService, toolsService),
+    toolsService,
     alerts: createAlertPoster(client, guildService, async (guildId) => (await guildService.settings(guildId)).modules.phaethon),
     postToChannel: createChannelPoster(client, guildService),
     auditLog: storage.auditLog,

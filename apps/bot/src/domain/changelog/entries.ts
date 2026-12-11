@@ -15,6 +15,20 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.24.0",
+    date: "2026-12-11",
+    title: "Tickets, accueil, rôles, sondages et /config",
+    items: [
+      "Tickets : `/ticket panel` publie un bouton qui ouvre un salon privé avec l'équipe ; `/ticket close`, `add` et `remove` le gèrent. Les tickets fermés sont effacés après 30 jours, sans transcription.",
+      "Accueil : rôles automatiques, message de bienvenue, message privé et message d'au revoir, réglés depuis le panneau.",
+      "Panneaux de rôles : des boutons pour s'attribuer ou retirer des rôles, publiés par le bot depuis le panneau.",
+      "Messages personnalisés : des réponses automatiques à un mot-clé, avec un délai entre deux réponses.",
+      "`/poll create` lance un sondage Discord natif (jusqu'à 6 choix).",
+      "`/config start` guide l'installation du bot, étape par étape.",
+      "Auto-Mod : nouvelles règles majuscules et invitations, rôles exemptés et salon de journal, avec une page dédiée dans le panneau.",
+    ],
+  },
+  {
     version: "0.23.1",
     date: "2026-12-11",
     title: "Casino : la mise maximale suit la réserve",

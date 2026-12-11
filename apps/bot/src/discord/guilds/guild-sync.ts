@@ -1,5 +1,7 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from "discord.js";
 
+import type { ToolsService } from "@/domain/tools/tools-service.ts";
+import type { GuildCategoryEntry, GuildRoleEntry } from "@/domain/tools/tools-types.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { BotGuild, GuildChannelEntry } from "@/domain/guilds/guild-types.ts";
 import { logger } from "@/shared/logger.ts";
@@ -93,11 +95,43 @@ export function voiceChannelsOf(guild: Guild): GuildChannelEntry[] {
   );
 }
 
+/**
+ * Rôles que le bot voit (sauf @everyone et ceux des intégrations) : candidats aux rôles d'accueil, de support et des panneaux de
+ * rôles. `assignable` = ordinaire, sous le rôle le plus haut du bot, sans permission d'administration, et le bot peut les gérer.
+ */
+export function rolesOf(guild: Guild): GuildRoleEntry[] {
+  const me = guild.members.me;
+  const canManage = me?.permissions.has(PermissionFlagsBits.ManageRoles) ?? false;
+  const top = me?.roles.highest.position ?? 0;
+  const risky =
+    PermissionFlagsBits.Administrator | PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageRoles | PermissionFlagsBits.BanMembers;
+
+  return [...guild.roles.cache.values()]
+    .filter((role) => role.id !== guild.id && !role.managed)
+    .map((role) => ({
+      roleId: role.id,
+      name: role.name,
+      color: role.color,
+      position: role.position,
+      assignable: canManage && role.position < top && !role.permissions.has(risky),
+    }));
+}
+
+/** Catégories de salons, où les tickets sont créés. */
+export function categoriesOf(guild: Guild): GuildCategoryEntry[] {
+  return [...guild.channels.cache.values()]
+    .filter((channel) => channel.type === ChannelType.GuildCategory)
+    .map((channel) => ({ categoryId: channel.id, name: channel.name, position: channel.rawPosition }));
+}
+
 /** Tient à jour, pour chaque serveur, sa fiche, ses gestionnaires (accès au panneau) et les salons où le bot écrit. */
 export class GuildSync {
   private readonly pending = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly guildService: GuildService) {}
+  constructor(
+    private readonly guildService: GuildService,
+    private readonly toolsService?: ToolsService,
+  ) {}
 
   /** Écrit tout de suite (arrivée du bot, démarrage). */
   async syncNow(guild: Guild): Promise<void> {
@@ -105,6 +139,7 @@ export class GuildSync {
 
     try {
       await this.guildService.sync(snapshotGuild(guild), managerIdsOf(guild), writableChannelsOf(guild), voiceChannelsOf(guild));
+      await this.toolsService?.syncDirectory(guild.id, rolesOf(guild), categoriesOf(guild));
     } catch (error) {
       logger.warn("Guild sync failed", {
         guildId: guild.id,

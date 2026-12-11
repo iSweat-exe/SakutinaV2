@@ -78,6 +78,11 @@ import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
 import { socialTopCommand } from "@/discord/commands/social/top.ts";
 import { unblockCommand } from "@/discord/commands/social/unblock.ts";
 import { nsfwCommands } from "@/discord/commands/nsfw/nsfw.ts";
+import { configStartCommand } from "@/discord/commands/config/start.ts";
+import { pollCreateCommand } from "@/discord/commands/poll/create.ts";
+import { ticketCloseCommand } from "@/discord/commands/ticket/close.ts";
+import { ticketAddCommand, ticketRemoveCommand } from "@/discord/commands/ticket/members.ts";
+import { ticketPanelCommand } from "@/discord/commands/ticket/panel.ts";
 import { sendSuggestionCommand } from "@/discord/commands/suggestion/send.ts";
 import { messages } from "@/discord/messages.ts";
 
@@ -203,6 +208,21 @@ export const groups: readonly CommandGroup[] = [
       unbanCommand,
       purgeCommand,
     ],
+  },
+  {
+    name: "ticket",
+    description: messages.groups.ticket,
+    commands: [ticketPanelCommand, ticketCloseCommand, ticketAddCommand, ticketRemoveCommand],
+  },
+  {
+    name: "poll",
+    description: messages.groups.poll,
+    commands: [pollCreateCommand],
+  },
+  {
+    name: "config",
+    description: messages.groups.config,
+    commands: [configStartCommand],
   },
   {
     name: "phaethon",

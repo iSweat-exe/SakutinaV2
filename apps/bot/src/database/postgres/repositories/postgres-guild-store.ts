@@ -5,7 +5,16 @@ import { GAMES, type CasinoSettings, type Game } from "@/domain/casino/casino-ru
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { BotGuild, GuildChannelEntry, GuildSettings } from "@/domain/guilds/guild-types.ts";
 import type { Database } from "../connection.ts";
-import { botGuild, guildChannel, guildManager, guildSettings, guildVoiceChannel, tempVoice } from "../schema/index.ts";
+import {
+  botGuild,
+  guildChannel,
+  guildManager,
+  guildSettings,
+  guildVoiceChannel,
+  tempVoice,
+  guildRole,
+  guildCategory,
+} from "../schema/index.ts";
 
 type SettingsRow = typeof guildSettings.$inferSelect;
 type EnabledColumn = `casino${Capitalize<Game>}Enabled`;
@@ -45,6 +54,8 @@ export class PostgresGuildStore implements GuildStore {
       await tx.delete(guildManager).where(eq(guildManager.guildId, guildId));
       await tx.delete(guildChannel).where(eq(guildChannel.guildId, guildId));
       await tx.delete(guildVoiceChannel).where(eq(guildVoiceChannel.guildId, guildId));
+      await tx.delete(guildRole).where(eq(guildRole.guildId, guildId));
+      await tx.delete(guildCategory).where(eq(guildCategory.guildId, guildId));
       // Les vocaux temporaires suivis n'ont plus de bot pour les supprimer : on les oublie (les salons restent sur Discord).
       await tx.delete(tempVoice).where(eq(tempVoice.guildId, guildId));
       await tx.delete(botGuild).where(eq(botGuild.guildId, guildId));
@@ -122,7 +133,11 @@ export class PostgresGuildStore implements GuildStore {
             links: row.automodLinks,
             words: row.automodWords,
             mentions: row.automodMentions,
+            caps: row.automodCaps,
+            invites: row.automodInvites,
             bannedWords: row.bannedWords,
+            exemptRoleIds: row.automodExemptRoleIds,
+            logChannelId: row.automodLogChannelId,
             muteMinutes: row.defaultMuteMinutes,
           },
           antiRaid: {
@@ -160,6 +175,10 @@ export class PostgresGuildStore implements GuildStore {
         automodLinks: settings.automod.links,
         automodWords: settings.automod.words,
         automodMentions: settings.automod.mentions,
+        automodCaps: settings.automod.caps,
+        automodInvites: settings.automod.invites,
+        automodExemptRoleIds: [...settings.automod.exemptRoleIds],
+        automodLogChannelId: settings.automod.logChannelId,
         bannedWords: [...settings.automod.bannedWords],
         defaultMuteMinutes: settings.automod.muteMinutes,
         antiraidEnabled: settings.antiRaid.enabled,

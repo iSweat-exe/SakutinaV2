@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (105)
+## Commandes Discord (111)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -110,6 +110,12 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/mod ban` | admin | member*: membre, reason*: texte, delete_days: entier | `apps/bot/src/discord/commands/moderation/ban.ts` |
 | `/mod unban` | admin | user_id*: texte, reason: texte | `apps/bot/src/discord/commands/moderation/unban.ts` |
 | `/mod purge` | moderator | count*: entier, member: membre | `apps/bot/src/discord/commands/moderation/purge.ts` |
+| `/ticket panel` | admin | — | `apps/bot/src/discord/commands/ticket/panel.ts` |
+| `/ticket close` | member | — | `apps/bot/src/discord/commands/ticket/close.ts` |
+| `/ticket add` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
+| `/ticket remove` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
+| `/poll create` | member | question*: texte, option1*: texte, option2*: texte, option3: texte, option4: texte, option5: texte, option6: texte, hours: entier, multiple: booléen | `apps/bot/src/discord/commands/poll/create.ts` |
+| `/config start` | admin | — | `apps/bot/src/discord/commands/config/start.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
@@ -149,7 +155,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (47)
+## Migrations (48)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -202,8 +208,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0045_activity_room.sql` | Instantané des salons ouverts de l'Activity, écrit par le bot toutes les quelques secondes (l'état des tables |
 | `0046_panel_activity_rooms.sql` | Panneau : salons de l'Activity ouverts en ce moment (jeu, phase, présents). Lecture seule, réservée aux administrateurs du serveur. |
 | `0047_casino_drop_max_bet.sql` | Casino : la mise maximale par jeu n'est plus un réglage du serveur. La limite réelle était déjà le plus petit de deux |
+| `0048_server_tools.sql` | Outils de serveur : tickets, accueil (onboarding), panneaux de rôles, messages personnalisés, auto-modération étendue. |
 
-## Tables (76)
+## Tables (84)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -369,6 +376,18 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - done_at : timestamp with time zone, nullable
 - minted : bigint
 
+### `custom_message`
+
+- **id** : uuid
+- guild_id : text
+- name : text
+- trigger : text
+- match_kind : text
+- response : text
+- enabled : boolean
+- cooldown_seconds : integer
+- created_at : timestamp with time zone
+
 ### `economy_account`
 
 - **guild_id** : text
@@ -417,6 +436,13 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - message_id : text
 - created_at : timestamp with time zone
 
+### `guild_category`
+
+- **guild_id** : text
+- **category_id** : text
+- name : text
+- position : integer
+
 ### `guild_channel`
 
 - **guild_id** : text
@@ -429,6 +455,15 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 
 - **guild_id** : text
 - **member_id** : text
+
+### `guild_role`
+
+- **guild_id** : text
+- **role_id** : text
+- name : text
+- color : integer
+- position : integer
+- assignable : boolean
 
 ### `guild_settings`
 
@@ -469,6 +504,10 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - casino_wheel_enabled : boolean
 - casino_plinko_enabled : boolean
 - nsfw_enabled : boolean
+- automod_caps : boolean
+- automod_invites : boolean
+- automod_exempt_role_ids : ARRAY
+- automod_log_channel_id : text, nullable
 
 ### `guild_treasury`
 
@@ -655,6 +694,20 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - reason : text
 - created_at : timestamp with time zone
 
+### `onboarding_settings`
+
+- **guild_id** : text
+- welcome_enabled : boolean
+- welcome_channel_id : text, nullable
+- welcome_message : text
+- farewell_enabled : boolean
+- farewell_channel_id : text, nullable
+- farewell_message : text
+- dm_enabled : boolean
+- dm_message : text
+- auto_role_ids : ARRAY
+- updated_at : timestamp with time zone
+
 ### `panel_admin`
 
 - **guild_id** : text
@@ -789,6 +842,26 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **day** : date
 - budget : bigint
 - paid : bigint
+
+### `role_panel`
+
+- **id** : uuid
+- guild_id : text
+- title : text
+- description : text
+- channel_id : text
+- message_id : text, nullable
+- mode : text
+- status : text
+- created_at : timestamp with time zone
+- updated_at : timestamp with time zone
+
+### `role_panel_item`
+
+- **panel_id** : uuid
+- **role_id** : text
+- label : text
+- position : integer
 
 ### `shop_category`
 
@@ -956,6 +1029,30 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - user_limit : integer
 - updated_at : timestamp with time zone
 
+### `ticket`
+
+- **id** : uuid
+- guild_id : text
+- number : integer
+- channel_id : text
+- opener_id : text
+- status : text
+- created_at : timestamp with time zone
+- closed_at : timestamp with time zone, nullable
+- closed_by : text, nullable
+
+### `ticket_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- category_id : text, nullable
+- support_role_ids : ARRAY
+- log_channel_id : text, nullable
+- max_open : integer
+- panel_title : text
+- panel_text : text
+- updated_at : timestamp with time zone
+
 ### `treasury_entry`
 
 - seq : bigint
@@ -977,7 +1074,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (70)
+## Fonctions du panneau (82)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -990,11 +1087,15 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_assert_admin` | `p_guild_id text` | oui |
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
+| `panel_automod` | `p_guild_id text` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
 | `panel_casino` | `p_guild_id text` | oui |
 | `panel_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_community` | `p_guild_id text` | oui |
+| `panel_custom_messages` | `p_guild_id text` | oui |
+| `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
@@ -1009,6 +1110,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_my_jobs` | `p_guild_id text` | oui |
 | `panel_my_quests` | `p_guild_id text` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
+| `panel_onboarding` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
@@ -1023,18 +1125,23 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_reset_social_counts` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_action text DEFAULT NULL::text` | oui |
 | `panel_revoke_sanction` | `p_guild_id text, p_kind text DEFAULT NULL::text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_role` | `p_guild_id text` | oui |
+| `panel_role_panels` | `p_guild_id text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
+| `panel_set_automod_rules` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_changelog` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
+| `panel_set_custom_message` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_economy_rules` | `p_guild_id text, p_currency_name text DEFAULT NULL::text, p_salary_budget_permille integer DEFAULT NULL::integer, p_starting_balance integer DEFAULT NULL::integer, p_transfer_tax_percent integer DEFAULT NULL::integer, p_bank_interest_permille integer DEFAULT NULL::integer, p_wealth_tax_permille integer DEFAULT NULL::integer, p_idle_tax_permille integer DEFAULT NULL::integer` | oui |
 | `panel_set_message_log` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_events text[] DEFAULT NULL::text[]` | oui |
 | `panel_set_module` | `p_guild_id text, p_module text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_onboarding` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_phaethon_review` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_status text DEFAULT NULL::text` | oui |
 | `panel_set_progress` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_message_xp integer DEFAULT NULL::integer, p_message_cooldown_seconds integer DEFAULT NULL::integer, p_voice_xp integer DEFAULT NULL::integer, p_reaction_xp integer DEFAULT NULL::integer, p_decay_percent integer DEFAULT NULL::integer, p_daily_xp_cap integer DEFAULT NULL::integer, p_level_reward_bp integer DEFAULT NULL::integer, p_level_reward_min integer DEFAULT NULL::integer, p_level_reward_max integer DEFAULT NULL::integer, p_reward_budget_permille integer DEFAULT NULL::integer, p_announce_level_up boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_progress_features` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_random_events` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text, p_interval_minutes integer DEFAULT NULL::integer, p_kinds text[] DEFAULT NULL::text[], p_money_reward integer DEFAULT NULL::integer, p_xp_reward integer DEFAULT NULL::integer` | oui |
+| `panel_set_role_panel` | `p_guild_id text, p_panel jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_shop_category` | `p_guild_id text, p_category_id uuid DEFAULT NULL::uuid, p_name text DEFAULT NULL::text, p_delete boolean DEFAULT false` | oui |
 | `panel_set_shop_inventory` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_item_id uuid DEFAULT NULL::uuid, p_delta integer DEFAULT NULL::integer` | oui |
 | `panel_set_shop_item` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
@@ -1045,16 +1152,18 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_social_settings` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_marriage_enabled boolean DEFAULT NULL::boolean, p_custom_gifs_only boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_suggestions` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_temp_voice` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_hub_channel_id text DEFAULT NULL::text, p_name_template text DEFAULT '{user}'::text, p_user_limit integer DEFAULT 0` | oui |
+| `panel_set_tickets` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_shop` | `p_guild_id text` | oui |
 | `panel_shop_member` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_shop_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
 | `panel_shop_sales` | `p_guild_id text, p_days integer DEFAULT 30` | oui |
 | `panel_social` | `p_guild_id text` | oui |
 | `panel_social_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
+| `panel_tickets` | `p_guild_id text` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (29)
+## Pages du panneau (34)
 
 Routes de `apps/panel/src/app`.
 
@@ -1067,6 +1176,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/achievements` | `apps/panel/src/app/servers/[guildId]/achievements/page.tsx` |
 | `/servers/[guildId]/activity` | `apps/panel/src/app/servers/[guildId]/activity/page.tsx` |
 | `/servers/[guildId]/anti-raid` | `apps/panel/src/app/servers/[guildId]/anti-raid/page.tsx` |
+| `/servers/[guildId]/auto-mod` | `apps/panel/src/app/servers/[guildId]/auto-mod/page.tsx` |
 | `/servers/[guildId]/balance` | `apps/panel/src/app/servers/[guildId]/balance/page.tsx` |
 | `/servers/[guildId]/casino` | `apps/panel/src/app/servers/[guildId]/casino/page.tsx` |
 | `/servers/[guildId]/changelog` | `apps/panel/src/app/servers/[guildId]/changelog/page.tsx` |
@@ -1076,8 +1186,10 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/history` | `apps/panel/src/app/servers/[guildId]/history/page.tsx` |
 | `/servers/[guildId]/jobs` | `apps/panel/src/app/servers/[guildId]/jobs/page.tsx` |
 | `/servers/[guildId]/market` | `apps/panel/src/app/servers/[guildId]/market/page.tsx` |
+| `/servers/[guildId]/messages` | `apps/panel/src/app/servers/[guildId]/messages/page.tsx` |
 | `/servers/[guildId]/moderation` | `apps/panel/src/app/servers/[guildId]/moderation/page.tsx` |
 | `/servers/[guildId]/modules` | `apps/panel/src/app/servers/[guildId]/modules/page.tsx` |
+| `/servers/[guildId]/onboarding` | `apps/panel/src/app/servers/[guildId]/onboarding/page.tsx` |
 | `/servers/[guildId]/phaethon` | `apps/panel/src/app/servers/[guildId]/phaethon/page.tsx` |
 | `/servers/[guildId]/play/achievements` | `apps/panel/src/app/servers/[guildId]/play/achievements/page.tsx` |
 | `/servers/[guildId]/play/changelog` | `apps/panel/src/app/servers/[guildId]/play/changelog/page.tsx` |
@@ -1086,8 +1198,10 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/profiling` | `apps/panel/src/app/servers/[guildId]/profiling/page.tsx` |
 | `/servers/[guildId]/progression` | `apps/panel/src/app/servers/[guildId]/progression/page.tsx` |
 | `/servers/[guildId]/quests` | `apps/panel/src/app/servers/[guildId]/quests/page.tsx` |
+| `/servers/[guildId]/roles` | `apps/panel/src/app/servers/[guildId]/roles/page.tsx` |
 | `/servers/[guildId]/shop` | `apps/panel/src/app/servers/[guildId]/shop/page.tsx` |
 | `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
+| `/servers/[guildId]/tickets` | `apps/panel/src/app/servers/[guildId]/tickets/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/page.tsx` |
 
 ## Variables d'environnement

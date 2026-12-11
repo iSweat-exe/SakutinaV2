@@ -3,6 +3,7 @@ import { Events, MessageType, type Message, type User } from "discord.js";
 import { handleEventMessage } from "@/discord/community/random-events.ts";
 import { rememberMessage } from "@/discord/community/message-log.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
+import { answerCustomMessage } from "@/discord/tools/custom-messages.ts";
 import { enforceAutomod } from "@/discord/automod/enforce.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { logger } from "@/shared/logger.ts";
@@ -72,6 +73,11 @@ export const messageCreate = defineEvent({
     // Auto-modération du serveur : supprime le message et, selon la règle, réduit son auteur au silence.
     await enforceAutomod(context, message).catch((error: unknown) => {
       logger.error("Automod failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+
+    // Réponses automatiques écrites par les administrateurs (déclencheur -> texte), avec un délai entre deux réponses.
+    await answerCustomMessage(context, message).catch((error: unknown) => {
+      logger.warn("Custom message failed", { error: error instanceof Error ? error.message : String(error) });
     });
   },
 });

@@ -120,3 +120,19 @@ test("toutes les règles éteintes : jamais de violation", () => {
     evaluateAutomod(facts({ text: "https://x.fr arnaque", mentionedUsers: 50, memberAgeDays: 0 }), DEFAULT_AUTOMOD, new SpamWindow()),
   ).toBeNull();
 });
+
+describe("majuscules et invitations", () => {
+  const facts = (text: string) => ({ guildId: "g", memberId: "m", text, mentionedUsers: 0, memberAgeDays: 100, at: 0 });
+  const on = { ...DEFAULT_AUTOMOD, caps: true, invites: true };
+
+  test("crier est repéré, une phrase normale ou courte non", () => {
+    expect(evaluateAutomod(facts("ARRÊTEZ TOUT DE SUITE"), on, new SpamWindow())?.rule).toBe("caps");
+    expect(evaluateAutomod(facts("Salut tout le monde"), on, new SpamWindow())).toBeNull();
+    expect(evaluateAutomod(facts("OK GG"), on, new SpamWindow())).toBeNull();
+  });
+
+  test("une invitation est repérée même chez un ancien membre, un lien simple non", () => {
+    expect(evaluateAutomod(facts("rejoins discord.gg/abc123"), on, new SpamWindow())?.rule).toBe("invites");
+    expect(evaluateAutomod(facts("regarde https://exemple.fr"), on, new SpamWindow())).toBeNull();
+  });
+});
