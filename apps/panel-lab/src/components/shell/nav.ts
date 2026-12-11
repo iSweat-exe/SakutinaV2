@@ -10,8 +10,8 @@ export const NAV: ReadonlyArray<NavGroup> = [
     label: "Security",
     items: [
       { name: "Anti-Raid", slug: "anti-raid", icon: ShieldX, ready: true },
-      { name: "Moderation", slug: "moderation", icon: Hand, ready: false },
-      { name: "Phaethon", slug: "phaethon", icon: Eye, ready: false },
+      { name: "Moderation", slug: "moderation", icon: Hand, ready: true },
+      { name: "Phaethon", slug: "phaethon", icon: Eye, ready: true },
     ],
   },
   {
