@@ -127,7 +127,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
                       <TableCell>
                         {line.source === "automod" ? (
                           <span className="inline-flex items-center gap-2 text-muted-foreground">
-                            <span className="flex size-6 items-center justify-center rounded-full bg-muted">
+                            <span className="flex size-6 items-center justify-center rounded-full">
                               <Zap size={14} />
                             </span>
                             Automod
@@ -158,7 +158,7 @@ export async function DashboardData({ params, searchParams }: Readonly<{ params:
             {MODULES.map((module) => (
               <div key={module.id} className="flex items-center justify-between gap-3">
                 <label htmlFor={`module-${module.id}`} className="flex items-center gap-2.5 text-sm font-medium">
-                  <span className="flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                  <span className="flex size-7 items-center justify-center rounded-md text-muted-foreground">
                     <module.icon size={16} />
                   </span>
                   {module.label}
