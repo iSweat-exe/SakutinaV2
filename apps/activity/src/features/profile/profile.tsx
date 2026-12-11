@@ -5,7 +5,7 @@ import { useTimeouts } from "@/shared/hooks/use-timeouts.ts";
 import { BackButton } from "@/shared/ui/back-button.tsx";
 import { Pill } from "@/shared/ui/wallet-pill.tsx";
 import { CosmeticCard } from "./cosmetic-card.tsx";
-import { CATALOG, SLOT_LABELS, type Equipped, type Slot } from "./cosmetics.ts";
+import { CATALOG, SLOT_LABELS, type Equipped, type Slot } from "@/shared/lib/cosmetics.ts";
 import { ProfilePreview } from "./profile-preview.tsx";
 
 const SLOTS = Object.keys(SLOT_LABELS) as Slot[];

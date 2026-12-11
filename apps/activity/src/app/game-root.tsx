@@ -1,4 +1,4 @@
-import { useCosmetics } from "@/features/profile/cosmetics.ts";
+import { useCosmetics } from "@/shared/lib/cosmetics.ts";
 import { Home } from "@/features/home/home.tsx";
 import { Lobby } from "@/features/lobby/lobby.tsx";
 import { Profile } from "@/features/profile/profile.tsx";

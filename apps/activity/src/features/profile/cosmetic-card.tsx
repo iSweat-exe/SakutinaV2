@@ -1,6 +1,6 @@
 import { chipRing } from "@/shared/lib/colors.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
-import { isOwned, type Cosmetic, type Slot } from "./cosmetics.ts";
+import { isOwned, type Cosmetic, type Slot } from "@/shared/lib/cosmetics.ts";
 
 type Action = Readonly<{ text: string; cls: string; off: boolean }>;
 

@@ -3,7 +3,7 @@ import { chipRing } from "@/shared/lib/colors.ts";
 import { fmt, percentOf } from "@/shared/lib/format.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { LevelTag } from "@/shared/ui/level-badge.tsx";
-import { find, type Equipped } from "./cosmetics.ts";
+import { find, type Equipped } from "@/shared/lib/cosmetics.ts";
 
 type Props = Readonly<{ hall: HallView; name: string; equipped: Equipped; flash: number }>;
 

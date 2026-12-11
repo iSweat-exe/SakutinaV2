@@ -41,7 +41,7 @@ Le design fait 1280×720 ; `app/stage.tsx` le met à l'échelle de la fenêtre. 
 | `shared/net/` | Socket du serveur de tables (`socket.ts`), connexion Discord (`discord.ts`), textes d'erreur (`messages.ts`) |
 | `shared/audio/` | Musique de fond (`music.ts`) et ses pistes (`tracks/`) |
 
-Règles : une fonctionnalité n'importe pas une autre fonctionnalité (sauf `profile/cosmetics.ts`, lu par le blackjack, et le type `RoundResult` de `results`) ;
+Règles : une fonctionnalité n'importe pas une autre fonctionnalité (sauf le type `RoundResult` de `results`, lu par `app/`) ;
 `shared/` n'importe jamais `features/`. Imports par l'alias `@/` (= `src/`), sans fichiers `index.ts`. Fichiers en kebab-case.
 Ce qui revient dans deux écrans va dans `shared/` : on n'y copie pas un bloc d'un écran à l'autre.
 
@@ -51,7 +51,7 @@ Ce qui revient dans deux écrans va dans `shared/` : on n'y copie pas un bloc d'
 | Lobby (compte à rebours) | `features/lobby/lobby.tsx` | `HallView.launchInMs`, places = membres dans l'ordre d'arrivée |
 | Table de blackjack | `features/blackjack/table-screen.tsx` | `TableView` ; la révélation du croupier est rejouée côté interface |
 | Fin de manche et classement | `features/results/results.tsx` | `TableView.ranking` (gains cumulés par table, en mémoire) |
-| Ma tenue | `features/profile/profile.tsx`, `cosmetics.ts` | niveau du bot ; choix gardé dans le navigateur |
+| Ma tenue | `features/profile/profile.tsx`, `shared/lib/cosmetics.ts` | niveau du bot ; choix gardé dans le navigateur |
 
 Le salon vote à la majorité stricte des membres connectés ; une fois atteinte, le compte à rebours (`launchMs`, 6,5 s dont la bannière
 « On y va ») part pour tout le monde et retombe au vote si la majorité se perd. Les réactions emoji (`react`) sont relayées à tout le salon,

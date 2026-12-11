@@ -9,7 +9,7 @@ import { ConnectionToast, Toast } from "@/shared/ui/toast.tsx";
 import { remainingMs } from "@/shared/lib/format.ts";
 import { useErrorToast } from "@/shared/hooks/use-error-toast.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { find, type Equipped } from "@/features/profile/cosmetics.ts";
+import { find, type Equipped } from "@/shared/lib/cosmetics.ts";
 import { Bench } from "./bench.tsx";
 import { DealerFace, DealerHand } from "./dealer.tsx";
 import { FloatingReactions, ReactionButtons } from "./reactions.tsx";

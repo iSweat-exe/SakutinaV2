@@ -1,0 +1,6 @@
+.ringwrap{position:relative;width:260px;height:260px}
+.ringwrap svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.num{position:absolute;inset:0;display:grid;place-items:center;font:400 150px/1 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;text-shadow:0 10px 0 var(--ink)}
+.go{font-size:62px;color:var(--y);animation:slam .6s cubic-bezier(.3,1.5,.5,1) both}
+.chk{position:absolute;right:-10px;top:-12px;width:42px;height:42px;border-radius:50%;background:#3be07a;border:4px solid var(--ink);display:grid;place-items:center;animation:popin .45s cubic-bezier(.3,1.7,.5,1) both}
+.seatno{font:400 16px/1 'Lilita One',sans-serif;color:var(--muted);letter-spacing:.08em}
