@@ -15,6 +15,26 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    date: "2026-12-11",
+    title: "Casino : la mise maximale suit la réserve",
+    items: [
+      "Le réglage « mise maximale » du panneau disparaît : il ne servait à rien dès que la réserve du casino était plus basse.",
+      "La mise maximale d'un jeu est son plafond propre, ou ce que la réserve du casino couvre si c'est moins. Le panneau l'affiche.",
+    ],
+  },
+  {
+    version: "0.23.0",
+    date: "2026-12-11",
+    title: "Poker et Dés dans l'Activity",
+    items: [
+      "Nouveau jeu : Poker Texas Hold'em, de 2 à 6 joueurs. Tapis de 200 à 1 000, blinds 5 et 10.",
+      "Le casino ne prend qu'un rake de 5 % (30 au plus), seulement si le flop est distribué.",
+      "Nouveau jeu : Dés, un lancer en 3D commun à la table. Chacun parie contre le casino.",
+      "Nouvelles commandes /casino des (un pari sur deux dés) et /casino poker (une main contre la banque, ×1,9).",
+    ],
+  },
+  {
     version: "0.22.0",
     date: "2026-12-11",
     title: "Activity : Snake Battle, 2 à 8 joueurs",

@@ -9,12 +9,9 @@ import { IconTile } from "@/components/kit/icon-tile";
 import { Pill } from "@/components/kit/pill";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import type { Tint } from "@/components/kit/tint";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { number, signed } from "@/lib/format";
-import type { Casino, CasinoGame, GameName } from "@/lib/panel-db/casino/casino-schema";
+import { effectiveMaxBet, type Casino, type CasinoGame, type GameName } from "@/lib/panel-db/casino/casino-schema";
 import type { Modules } from "@/lib/panel-db/modules/modules-schema";
 
 const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blurb: string; icon: IconComponent; tint: Tint }>> = {
@@ -32,21 +29,19 @@ const IN_ACTIVITY: ReadonlySet<GameName> = new Set(["slots", "blackjack", "roule
 
 const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot change this server's casino.",
-  invalid: "That bet limit is out of range. Check it and try again.",
+  invalid: "That change was refused. Reload the page and try again.",
   unavailable: "The change could not be saved right now. Try again in a moment.",
 };
 
 function GameCard({ guildId, game, casino, casinoOn, onSaved }: Readonly<{ guildId: string; game: CasinoGame; casino: Casino; casinoOn: boolean; onSaved: (casino: Casino) => void }>) {
   const info = GAME_INFO[game.game];
   const unit = casino.currencyName.toLowerCase();
-  const [draft, setDraft] = useState(String(game.maxBet));
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const value = Number(draft);
-  const valid = Number.isInteger(value) && value >= casino.minBet && value <= casino.betCeiling;
-  const dirty = value !== game.maxBet;
+  const limit = effectiveMaxBet(game);
+  const capped = game.coveredBet !== null && game.coveredBet < game.maxBet;
 
-  function save(change: Readonly<{ enabled?: boolean; maxBet?: number }>, done: string) {
+  function save(change: Readonly<{ enabled: boolean }>, done: string) {
     setNotice(null);
     start(async () => {
       const result = await saveCasinoGame(guildId, game.game, change);
@@ -80,18 +75,13 @@ function GameCard({ guildId, game, casino, casinoOn, onSaved }: Readonly<{ guild
           onCheckedChange={(next) => save({ enabled: next }, next ? `${info.title} is open.` : `${info.title} is closed.`)}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`bet-${game.game}`} className="text-xs text-muted-foreground">
-          Max bet
-        </Label>
-        <div className="flex gap-2">
-          <Input id={`bet-${game.game}`} type="number" inputMode="numeric" min={casino.minBet} max={casino.betCeiling} step={50} value={draft} onChange={(event) => setDraft(event.target.value)} />
-          <Button disabled={!dirty || !valid || pending} onClick={() => save({ maxBet: value }, `Max bet is now ${number(value)} ${unit}.`)}>
-            {pending ? "…" : "Save"}
-          </Button>
-        </div>
-        <p role="status" className={`min-h-4 text-xs ${notice?.tone === "error" ? "text-danger" : game.coveredBet !== null && game.coveredBet < value ? "text-tint-amber" : "text-muted-foreground"}`}>
-          {notice?.text ?? (dirty && !valid ? `Min ${number(casino.minBet)}, max ${number(casino.betCeiling)}.` : game.coveredBet !== null && game.coveredBet < value ? `Reserve covers only ${number(game.coveredBet)}.` : `${number(casino.minBet)} to ${number(casino.betCeiling)} · default ${number(game.defaultMaxBet)}`)}
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">Bet range right now</span>
+        <span className="font-display text-lg font-semibold tabular-nums">
+          {number(casino.minBet)} to {number(limit)} <span className="text-xs font-normal text-muted-foreground">{unit}</span>
+        </span>
+        <p role="status" className={`min-h-4 text-xs ${notice?.tone === "error" ? "text-danger" : capped ? "text-tint-amber" : "text-muted-foreground"}`}>
+          {notice?.text ?? (capped ? `Capped by the casino account (covers ${number(game.coveredBet ?? 0)}); it grows with the account.` : `The game's own cap (${number(game.maxBet)}).`)}
         </p>
       </div>
       <div className="mt-auto flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
@@ -133,6 +123,15 @@ export function CasinoView({ guildId, casino: initial, modules: initialModules }
         {casino.games.map((game) => (
           <GameCard key={game.game} guildId={guildId} game={game} casino={casino} casinoOn={on} onSaved={setCasino} />
         ))}
+      </div>
+      <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <span className="flex items-center gap-2 font-semibold">
+          Activity table games <Pill tint="violet">Activity</Pill>
+        </span>
+        <p className="text-sm text-muted-foreground">
+          Poker (2 to 6 players, buy-in 200 to 1,000, 5% rake from the flop) and Dice (shared 3D throw) are played at a shared table in the Discord Activity, with no switch of their own.
+          Their Discord versions follow the games above: <code>/casino des</code> uses Dice, <code>/casino poker</code> (×1.9 against the bank) uses Blackjack.
+        </p>
       </div>
       <p className="text-xs text-muted-foreground">
         Min bet {number(casino.minBet)} {unit} · Lost bets feed the casino account (5% to the jackpot).

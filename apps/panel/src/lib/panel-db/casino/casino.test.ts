@@ -1,11 +1,10 @@
 import { expect, test } from "bun:test";
-import { parseCasino } from "./casino-schema";
+import { effectiveMaxBet, parseCasino } from "./casino-schema";
 
 const game = (name: string, extra: Record<string, unknown> = {}) => ({
   game: name,
   enabled: true,
   max_bet: 500,
-  default_max_bet: 500,
   rounds_24h: 3,
   house_net_24h: -40,
   ...extra,
@@ -17,16 +16,15 @@ const casino = (games: unknown[] = ALL.map((name) => game(name))) => ({
   generated_at: "2026-11-05T10:00:00Z",
   currency_name: "pièces",
   min_bet: 10,
-  bet_ceiling: 100_000,
   games,
 });
 
 test("parseCasino accepte la forme de la fonction SQL", () => {
   const parsed = parseCasino(casino());
 
-  expect(parsed).toMatchObject({ generatedAt: "2026-11-05T10:00:00Z", currencyName: "pièces", minBet: 10, betCeiling: 100_000 });
+  expect(parsed).toMatchObject({ generatedAt: "2026-11-05T10:00:00Z", currencyName: "pièces", minBet: 10 });
   expect(parsed?.games.map((item) => item.game)).toEqual(ALL);
-  expect(parsed?.games[0]).toEqual({ game: "slots", enabled: true, maxBet: 500, defaultMaxBet: 500, coveredBet: null, rounds24h: 3, houseNet24h: -40 });
+  expect(parsed?.games[0]).toEqual({ game: "slots", enabled: true, maxBet: 500, coveredBet: null, rounds24h: 3, houseNet24h: -40 });
   expect(parseCasino(casino(ALL.map((name) => game(name, { covered_bet: 168 }))))?.games[0]?.coveredBet).toBe(168);
 });
 
@@ -48,16 +46,23 @@ test("parseCasino exige les sept jeux, chacun une fois, dans l'ordre", () => {
   expect(parseCasino(casino([...all.slice(0, 6), game("poker")]))).toBeNull();
 });
 
-test("parseCasino refuse un jeu mal formé ou un plafond hors limites", () => {
+test("parseCasino refuse un jeu mal formé", () => {
   const bad = (extra: Record<string, unknown>) =>
     parseCasino(casino(ALL.map((name) => (name === "slots" ? game(name, extra) : game(name)))));
 
   expect(bad({ enabled: "yes" })).toBeNull();
-  expect(bad({ max_bet: 9 })).toBeNull();
-  expect(bad({ max_bet: 100_001 })).toBeNull();
+  expect(bad({ max_bet: -9 })).toBeNull();
   expect(bad({ max_bet: 12.5 })).toBeNull();
   expect(bad({ rounds_24h: -1 })).toBeNull();
   expect(bad({ house_net_24h: "1" })).toBeNull();
   expect(bad({ house_net_24h: 0.5 })).toBeNull();
   expect(bad({})).not.toBeNull();
+});
+
+test("effectiveMaxBet : le plus petit du plafond du jeu et de ce que le compte du casino couvre", () => {
+  const base = parseCasino(casino())!.games[0]!;
+
+  expect(effectiveMaxBet(base)).toBe(500);
+  expect(effectiveMaxBet({ ...base, coveredBet: 296 })).toBe(296);
+  expect(effectiveMaxBet({ ...base, coveredBet: 9_000 })).toBe(500);
 });

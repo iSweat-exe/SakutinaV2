@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ClientMessage, ErrorCode, HallView, Reaction, RouletteView, ServerMessage, SlotsView, SnakeView, TableView } from "@sakutina/activity-protocol";
+import type { ClientMessage, DiceView, ErrorCode, HallView, PokerView, Reaction, RouletteView, ServerMessage, SlotsView, SnakeView, TableView } from "@sakutina/activity-protocol";
 
 export type FloatingReaction = Readonly<{ id: number; memberId: string; emoji: Reaction }>;
 
@@ -15,6 +15,10 @@ export type Connection = Readonly<{
   slots: SlotsView | null;
   slotsAt: number;
   snake: SnakeView | null;
+  dice: DiceView | null;
+  diceAt: number;
+  poker: PokerView | null;
+  pokerAt: number;
   error: ErrorCode | null;
   /** When `error` was received, to tell a fresh refusal from one the screen already showed. */
   errorAt: number;
@@ -39,6 +43,10 @@ export function useGame(token: string): Connection {
   const [slots, setSlots] = useState<SlotsView | null>(null);
   const [slotsAt, setSlotsAt] = useState(0);
   const [snake, setSnake] = useState<SnakeView | null>(null);
+  const [dice, setDice] = useState<DiceView | null>(null);
+  const [diceAt, setDiceAt] = useState(0);
+  const [poker, setPoker] = useState<PokerView | null>(null);
+  const [pokerAt, setPokerAt] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [errorAt, setErrorAt] = useState(0);
   const [online, setOnline] = useState(false);
@@ -78,6 +86,12 @@ export function useGame(token: string): Connection {
           setSlotsAt(Date.now());
         } else if (message.type === "snake") {
           setSnake(message.snake);
+        } else if (message.type === "dice") {
+          setDice(message.dice);
+          setDiceAt(Date.now());
+        } else if (message.type === "poker") {
+          setPoker(message.poker);
+          setPokerAt(Date.now());
         } else if (message.type === "react") {
           const id = ++reactionId.current;
 
@@ -112,5 +126,5 @@ export function useGame(token: string): Connection {
     }
   }, []);
 
-  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, snake, error, errorAt, online, reactions, send };
+  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, snake, dice, diceAt, poker, pokerAt, error, errorAt, online, reactions, send };
 }

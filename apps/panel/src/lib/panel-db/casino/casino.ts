@@ -8,19 +8,14 @@ export function getCasino(guildId: string): Promise<Casino> {
 }
 
 /**
- * Opens or closes a game and/or changes its maximum bet; only the given fields change. The database checks the caller
- * manages the server, refuses out-of-range values (PanelDataError with "invalid …") and logs the change with its
- * author. Returns the casino as it is now.
+ * Opens or closes a game. The database checks the caller manages the server, refuses an unknown game (PanelDataError
+ * with "invalid …") and logs the change with its author. Returns the casino as it is now.
  */
-export function setCasinoGame(guildId: string, game: GameName, change: Readonly<{ enabled?: boolean; maxBet?: number }>): Promise<Casino> {
+export function setCasinoGame(guildId: string, game: GameName, change: Readonly<{ enabled: boolean }>): Promise<Casino> {
   return callGuildFunction(
     "panel_set_casino_game",
     guildId,
-    {
-      p_game: game,
-      ...(change.enabled !== undefined ? { p_enabled: change.enabled } : {}),
-      ...(change.maxBet !== undefined ? { p_max_bet: change.maxBet } : {}),
-    },
+    { p_game: game, p_enabled: change.enabled },
     parseCasino,
   );
 }

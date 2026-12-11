@@ -8,7 +8,7 @@ html, body, #root { margin: 0; height: 100%; background: #120a2b; overflow: hidd
 .stroke { -webkit-text-stroke: 10px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); }
 /* The bar sits in a column shorter than its children: without this it is squashed to a line. */
 /* Spectator: the screens are the players' own, so everything that plays is switched off here (the server refuses it too). */
-.spectate .btn:not(.keep), .spectate .chipbtn, .spectate .cell, .spectate .sl-lever { pointer-events: none; }
+.spectate .btn:not(.keep), .spectate .chipbtn, .spectate .cell, .spectate .dc-spot, .spectate .dc-cb, .spectate .pk-cb, .spectate .sl-lever { pointer-events: none; }
 .spectator-bar { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; background: #2d1a6e; }
 .level-tag { background: var(--c); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 9px; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
 .game-header { position: absolute; left: 24px; top: 16px; right: 24px; display: flex; align-items: center; justify-content: space-between; z-index: 40; }

@@ -18,6 +18,7 @@ export const errors: Record<ErrorCode, string> = {
   bet_limits: "Mise hors des limites du serveur.",
   game_closed: "Ce jeu est fermé sur ce serveur.",
   no_slip: "Place au moins un jeton.",
+  table_full: "Table pleine : baisse ta mise.",
   casino_limit: "Le casino ne peut pas couvrir cette mise pour l'instant.",
   spectating: "Tu regardes la partie : rejoins-la pour jouer.",
   need_players: "Il faut au moins deux joueurs dans l'arène.",

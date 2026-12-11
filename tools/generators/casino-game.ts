@@ -176,11 +176,11 @@ export function messagesBlock(id: string, title: string, description: string): s
 }
 
 /** Colonnes ajoutées à `guild_settings` pour un jeu : nom SQL, et Drizzle. */
-const column = (name: string, suffix: "enabled" | "max_bet") => `casino_${snake(name)}_${suffix}`;
+const column = (name: string, suffix: "enabled") => `casino_${snake(name)}_${suffix}`;
 
 /** Fonctions SQL du panneau (`panel_casino`, `panel_set_casino_game`), complètes pour la liste de jeux donnée. */
 export function casinoFunctionsSql(games: readonly string[], maxBet: Readonly<Record<string, number>>, worstNet: Readonly<Record<string, number>>): string {
-  const when = (suffix: "enabled" | "max_bet", fallback: (game: string) => string) =>
+  const when = (suffix: "enabled", fallback: (game: string) => string) =>
     games
       .map((game, index) => {
         const value = `coalesce(s.${column(game, suffix)}, ${fallback(game)})`;
@@ -193,13 +193,12 @@ export function casinoFunctionsSql(games: readonly string[], maxBet: Readonly<Re
   const updates = games
     .map(
       (game) =>
-        `      ${column(game, "enabled")} = CASE WHEN p_game = '${game}' THEN coalesce(p_enabled, ${column(game, "enabled")}) ELSE ${column(game, "enabled")} END,\n` +
-        `      ${column(game, "max_bet")} = CASE WHEN p_game = '${game}' THEN coalesce(p_max_bet, ${column(game, "max_bet")}) ELSE ${column(game, "max_bet")} END,`,
+        `      ${column(game, "enabled")} = CASE WHEN p_game = '${game}' THEN p_enabled ELSE ${column(game, "enabled")} END,`,
     )
     .join("\n");
 
-  return `-- Le casino d'un serveur : chaque jeu (ouvert ou non, mise maximale réglée et mise que le compte du casino couvre vraiment,
--- valeur par défaut, parties et résultat des dernières 24 h) et le compte du casino lui-même.
+  return `-- Le casino d'un serveur : chaque jeu (ouvert ou non, plafond fixe du jeu, mise que le compte du casino couvre vraiment,
+-- parties et résultat des dernières 24 h) et le compte du casino lui-même.
 CREATE OR REPLACE FUNCTION panel_casino(p_guild_id text) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
@@ -218,11 +217,8 @@ BEGIN
       'enabled', CASE d.game
 ${when("enabled", () => "true")}
       END,
-      'max_bet', CASE d.game
-${when("max_bet", () => "d.def")}
-      END,
+      'max_bet', d.def,
       'covered_bet', least(v_fund / 100, (v_fund * 20 / 100) / d.max_net),
-      'default_max_bet', d.def,
       'rounds_24h', st.rounds,
       'house_net_24h', st.net
     ) ORDER BY d.ord
@@ -247,7 +243,6 @@ ${when("max_bet", () => "d.def")}
     'generated_at', now(),
     'currency_name', coalesce((SELECT s.currency_name FROM guild_settings s WHERE s.guild_id = p_guild_id), 'pièces'),
     'min_bet', 10,
-    'bet_ceiling', 100000,
     'fund', v_fund,
     'jackpot', v_jackpot,
     'games', v_games
@@ -255,13 +250,11 @@ ${when("max_bet", () => "d.def")}
 END;
 $$;
 --> statement-breakpoint
--- Ouvre ou ferme un jeu, ou change sa mise maximale (les arguments omis ne changent rien). Journalisé avec son auteur.
--- Renvoie le casino à jour.
+-- Ouvre ou ferme un jeu. Journalisé avec son auteur. Renvoie le casino à jour.
 CREATE OR REPLACE FUNCTION panel_set_casino_game(
   p_guild_id text,
   p_game text DEFAULT NULL,
-  p_enabled boolean DEFAULT NULL,
-  p_max_bet integer DEFAULT NULL
+  p_enabled boolean DEFAULT NULL
 ) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -270,11 +263,8 @@ BEGIN
   IF p_game IS NULL OR p_game NOT IN (${list}) THEN
     RAISE EXCEPTION 'invalid game' USING ERRCODE = '22023';
   END IF;
-  IF p_max_bet IS NOT NULL AND p_max_bet NOT BETWEEN 10 AND 100000 THEN
-    RAISE EXCEPTION 'invalid max bet' USING ERRCODE = '22023';
-  END IF;
 
-  IF p_enabled IS NOT NULL OR p_max_bet IS NOT NULL THEN
+  IF p_enabled IS NOT NULL THEN
     INSERT INTO guild_settings (guild_id) VALUES (p_guild_id) ON CONFLICT (guild_id) DO NOTHING;
 
     UPDATE guild_settings SET
@@ -290,12 +280,7 @@ ${updates}
       now(),
       panel_caller_discord_id(),
       NULL,
-      jsonb_strip_nulls(jsonb_build_object(
-        'game', p_game,
-        'enabled', p_enabled,
-        'max_bet', p_max_bet,
-        'source', 'panel'
-      ))
+      jsonb_build_object('game', p_game, 'enabled', p_enabled, 'source', 'panel')
     );
   END IF;
 
@@ -306,16 +291,13 @@ $$;
 }
 
 export function migrationSource(o: { name: string; maxBet: number; worstNet: number; games: readonly string[]; allMaxBet: Record<string, number>; allWorstNet: Record<string, number> }): string {
-  return `-- Casino : nouveau jeu \`${o.name}\`, réglé comme les autres depuis le panneau (ouvert ou fermé, mise maximale).
--- Mise maximale par défaut ${o.maxBet} ; pire gain net ${o.worstNet} fois la mise (\`WORST_NET.${o.name}\` côté bot, repris dans \`panel_casino\`).
+  return `-- Casino : nouveau jeu \`${o.name}\`, ouvert ou fermé depuis le panneau comme les autres.
+-- Plafond fixe de mise ${o.maxBet} (\`MAX_BET.${o.name}\` côté bot, repris dans \`panel_casino\`) ; pire gain net ${o.worstNet} fois la mise (\`WORST_NET.${o.name}\` côté bot, repris dans \`panel_casino\`).
 -- Règles de l'économie fermée (docs/architecture.md) : aucun jeu ne rend plus que la mise en moyenne.
 -- Généré par \`bun run new casino-game ${o.name}\` : \`panel_casino\` et \`panel_set_casino_game\` sont réécrites pour tous les jeux.
 
 ALTER TABLE guild_settings
-  ADD COLUMN IF NOT EXISTS ${column(o.name, "enabled")} boolean NOT NULL DEFAULT true,
-  ADD COLUMN IF NOT EXISTS ${column(o.name, "max_bet")} integer NOT NULL DEFAULT ${o.maxBet};
---> statement-breakpoint
-ALTER TABLE guild_settings ADD CONSTRAINT guild_settings_casino_${snake(o.name)}_max_bet CHECK (${column(o.name, "max_bet")} BETWEEN 10 AND 100000);
+  ADD COLUMN IF NOT EXISTS ${column(o.name, "enabled")} boolean NOT NULL DEFAULT true;
 --> statement-breakpoint
 ${casinoFunctionsSql(o.games, o.allMaxBet, o.allWorstNet)}`;
 }
@@ -377,8 +359,8 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     })
     .edit(join(src, "discord/messages/casino.ts"), "textes du casino (messages/casino.ts)", (source) => insertInBlock(source, /export const casinoMessages = \{/, messagesBlock(id, title, description), "messages/casino.ts"))
     .edit(join(src, "database/postgres/schema/guild.ts"), "colonnes de guild_settings (schema/guild.ts)", (source) => {
-      const lines = `  casino${cap}Enabled: boolean(${str(column(name, "enabled"))}).notNull().default(true),\n  casino${cap}MaxBet: integer(${str(column(name, "max_bet"))}).notNull().default(${o.maxBet}),\n`;
-      const last = [...source.matchAll(/^  casino\w+MaxBet: [^\n]*\n/gm)].at(-1);
+      const lines = `  casino${cap}Enabled: boolean(${str(column(name, "enabled"))}).notNull().default(true),\n`;
+      const last = [...source.matchAll(/^  casino\w+Enabled: [^\n]*\n/gm)].at(-1);
 
       if (!last) throw new EditError("schema/guild.ts : colonnes casino introuvables");
 

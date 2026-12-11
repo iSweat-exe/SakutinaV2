@@ -1,6 +1,9 @@
 import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import { MemoryEventPostStore } from "@/database/in-memory/memory-event-post-store.ts";
 import { PostgresEventPostStore } from "@/database/postgres/repositories/postgres-event-post-store.ts";
+import type { ActivityRoomStore } from "@/domain/casino/activity-room-store.ts";
+import { MemoryActivityRoomStore } from "@/database/in-memory/memory-activity-room-store.ts";
+import { PostgresActivityRoomStore } from "@/database/postgres/repositories/postgres-activity-room-store.ts";
 import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
 import { MemoryChangelogStore } from "@/database/in-memory/memory-changelog-store.ts";
 import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
@@ -66,6 +69,7 @@ export type Storage = Readonly<{
   raidStore: RaidStore;
   progressStore: ProgressStore;
   changelogStore: ChangelogStore;
+  activityRoomStore: ActivityRoomStore;
   eventPostStore: EventPostStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
@@ -97,6 +101,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       raidStore: new MemoryRaidStore(),
       progressStore: new MemoryProgressStore(),
       changelogStore: new MemoryChangelogStore(),
+      activityRoomStore: new MemoryActivityRoomStore(),
       eventPostStore: new MemoryEventPostStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
@@ -122,6 +127,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     raidStore: new PostgresRaidStore(postgres.db),
     progressStore: new PostgresProgressStore(postgres.db),
     changelogStore: new PostgresChangelogStore(postgres.db),
+    activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),

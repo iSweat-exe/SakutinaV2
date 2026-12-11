@@ -106,7 +106,7 @@ test("un jeu fermé par les administrateurs est refusé en privé, sans rien éc
   const { context, guildStore, wallet } = await funded();
   guildStore.settings.set(GUILD, {
     ...defaultSettings(GUILD),
-    casino: { ...defaultCasinoSettings(), slots: { enabled: false, maxBet: MAX_BET.slots } },
+    casino: { ...defaultCasinoSettings(), slots: { enabled: false } },
   });
 
   const closed = commandInteraction({ integers: { bet: 100 } });
@@ -120,19 +120,6 @@ test("un jeu fermé par les administrateurs est refusé en privé, sans rien éc
   const open = commandInteraction({ integers: { bet: 100 }, strings: { side: "heads" } });
   await coinflipCommand.execute(open.fake, context, member);
   expect(textOf(open.replies[0])).not.toContain(messages.economy.errors.gameClosedTitle);
-});
-
-test("la mise maximale réglée par le serveur s'applique", async () => {
-  const { context, guildStore } = await funded();
-  guildStore.settings.set(GUILD, {
-    ...defaultSettings(GUILD),
-    casino: { ...defaultCasinoSettings(), slots: { enabled: true, maxBet: 50 } },
-  });
-
-  const tooHigh = commandInteraction({ integers: { bet: 51 } });
-  await slotsCommand.execute(tooHigh.fake, context, member);
-  expect(textOf(tooHigh.replies[0])).toContain(messages.economy.errors.betLimitsTitle);
-  expect(textOf(tooHigh.replies[0])).toContain("50");
 });
 
 test("le nom de la monnaie du serveur s'applique aux jeux", async () => {

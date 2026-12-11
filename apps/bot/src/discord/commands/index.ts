@@ -16,7 +16,9 @@ import { withdrawCommand } from "@/discord/commands/economy/withdraw.ts";
 import { workCommand } from "@/discord/commands/economy/work.ts";
 import { blackjackCommand } from "@/discord/commands/casino/blackjack.ts";
 import { coinflipCommand } from "@/discord/commands/casino/coinflip.ts";
+import { desCommand } from "@/discord/commands/casino/des.ts";
 import { diceCommand } from "@/discord/commands/casino/dice.ts";
+import { pokerCommand } from "@/discord/commands/casino/poker.ts";
 import { plinkoCommand } from "@/discord/commands/casino/plinko.ts";
 import { wheelCommand } from "@/discord/commands/casino/wheel.ts";
 import { rouletteCommand } from "@/discord/commands/casino/roulette.ts";
@@ -99,7 +101,7 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "casino",
     description: messages.groups.casino,
-    commands: [slotsCommand, blackjackCommand, rouletteCommand, coinflipCommand, diceCommand, wheelCommand, plinkoCommand],
+    commands: [slotsCommand, blackjackCommand, rouletteCommand, coinflipCommand, diceCommand, wheelCommand, plinkoCommand, desCommand, pokerCommand],
   },
   {
     name: "market",

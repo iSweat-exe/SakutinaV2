@@ -16,9 +16,11 @@ describe("messages du client", () => {
 
   test("vote, retour et réaction : seuls les jeux et les emojis connus passent", () => {
     expect(parseClientMessage('{"type":"vote","game":"blackjack"}')).toEqual({ type: "vote", game: "blackjack" });
-    expect(parseClientMessage('{"type":"vote","game":"poker"}')).toBeNull();
+    expect(parseClientMessage('{"type":"vote","game":"pong"}')).toBeNull();
+    expect(parseClientMessage('{"type":"vote","game":"poker"}')).toEqual({ type: "vote", game: "poker" });
+    expect(parseClientMessage('{"type":"vote","game":"dice"}')).toEqual({ type: "vote", game: "dice" });
     expect(parseClientMessage('{"type":"solo","game":"slots"}')).toEqual({ type: "solo", game: "slots" });
-    expect(parseClientMessage('{"type":"solo","game":"poker"}')).toBeNull();
+    expect(parseClientMessage('{"type":"solo","game":"pong"}')).toBeNull();
     expect(parseClientMessage('{"type":"watch"}')).toEqual({ type: "watch" });
     expect(parseClientMessage('{"type":"watch","memberId":"123"}')).toEqual({ type: "watch", memberId: "123" });
     expect(parseClientMessage('{"type":"watch","memberId":12}')).toBeNull();
@@ -48,6 +50,20 @@ describe("messages du client", () => {
     expect(parseClientMessage('{"type":"roulette_ready","bets":[1]}')).toBeNull();
     expect(parseClientMessage('{"type":"roulette_ready"}')).toBeNull();
     expect(parseClientMessage('{"type":"vote","game":"roulette"}')).toEqual({ type: "vote", game: "roulette" });
+  });
+
+  test("les dés et le poker : un bulletin, un montant ou une relance entière, rien d'autre", () => {
+    expect(parseClientMessage('{"type":"dice_ready","bets":{"under":20,"t2":10}}')).toEqual({ type: "dice_ready", bets: { under: 20, t2: 10 } });
+    expect(parseClientMessage('{"type":"dice_ready","bets":{"under":"20"}}')).toBeNull();
+    expect(parseClientMessage('{"type":"dice_ready","bets":[1]}')).toBeNull();
+    expect(parseClientMessage('{"type":"dice_unready"}')).toEqual({ type: "dice_unready" });
+    expect(parseClientMessage('{"type":"poker_sit","amount":500}')).toEqual({ type: "poker_sit", amount: 500 });
+    expect(parseClientMessage('{"type":"poker_sit","amount":"500"}')).toBeNull();
+    expect(parseClientMessage('{"type":"poker_sit","amount":1.5}')).toBeNull();
+    expect(parseClientMessage('{"type":"poker_raise","to":40}')).toEqual({ type: "poker_raise", to: 40 });
+    expect(parseClientMessage('{"type":"poker_raise","to":null}')).toBeNull();
+    expect(parseClientMessage('{"type":"poker_raise"}')).toBeNull();
+    for (const type of ["poker_fold", "poker_call", "poker_leave"] as const) expect(parseClientMessage(`{"type":"${type}","to":9}`)).toEqual({ type });
   });
 
   test("un champ en trop ne passe pas dans le message", () => {

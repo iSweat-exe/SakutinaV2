@@ -5,12 +5,11 @@ import { saveCasinoGame, type SaveGameResult } from "@/app/servers/[guildId]/man
 import { Card, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
-import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
 import { Tag } from "@/components/ui/tag";
 import { number, short, signed } from "@/lib/format";
 import type { IconName } from "@/lib/icons";
-import type { Casino, CasinoGame, GameName } from "@/lib/panel-db/casino/casino-schema";
+import { effectiveMaxBet, type Casino, type CasinoGame, type GameName } from "@/lib/panel-db/casino/casino-schema";
 import type { Modules } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "@/components/modules/use-modules";
 import { cn } from "@/lib/cn";
@@ -28,13 +27,13 @@ const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blu
 
 const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot change this server's casino.",
-  invalid: "That bet limit is out of range. Check it and try again.",
+  invalid: "That change was refused. Reload the page and try again.",
   unavailable: "The change could not be saved right now. Try again in a moment.",
 };
 
 type Notice = Readonly<{ tone: "ok" | "error"; text: string }>;
 
-/** One game: open or closed, its maximum bet, and what it did in the last 24 h. Each change is saved on its own. */
+/** One game: open or closed, the bet it accepts right now, and what it did in the last 24 h. Each change is saved on its own. */
 function GameTile({
   guildId,
   game,
@@ -44,14 +43,11 @@ function GameTile({
 }: Readonly<{ guildId: string; game: CasinoGame; casino: Casino; casinoOn: boolean; onSaved: (casino: Casino) => void }>) {
   const info = GAME_INFO[game.game];
   const unit = casino.currencyName.toLowerCase();
-  const [draft, setDraft] = useState(game.maxBet);
   const [pending, startSaving] = useTransition();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const limit = effectiveMaxBet(game);
 
-  const dirty = draft !== game.maxBet;
-  const valid = draft >= casino.minBet && draft <= casino.betCeiling;
-
-  function save(change: Readonly<{ enabled?: boolean; maxBet?: number }>, done: string) {
+  function save(change: Readonly<{ enabled: boolean }>, done: string) {
     setNotice(null);
     startSaving(async () => {
       const result = await saveCasinoGame(guildId, game.game, change);
@@ -88,50 +84,22 @@ function GameTile({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-fg-soft">Maximum bet</span>
-        <Stepper
-          label={`${info.title} maximum bet`}
-          value={draft}
-          step={50}
-          max={casino.betCeiling}
-          unit={unit}
-          onChange={setDraft}
-        />
-        <span className="text-[12.5px] leading-snug text-muted">
-          From {number(casino.minBet)} up to {number(draft)}. Default {number(game.defaultMaxBet)}, never more than {number(casino.betCeiling)}.
-          {game.coveredBet !== null && game.coveredBet < draft ? (
-            <>
-              {" "}
-              The casino account covers <span className="font-semibold text-fg">{number(game.coveredBet)}</span> for now: the bot refuses more.
-            </>
-          ) : null}
+      <div className="flex flex-col gap-1">
+        <span className="text-[13px] font-semibold text-fg-soft">Bet range right now</span>
+        <span className="font-display text-[17px] font-bold tabular-nums">
+          {number(casino.minBet)} to {number(limit)} <span className="text-[13px] font-medium text-muted">{unit}</span>
         </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={!dirty || !valid || pending}
-          onClick={() => save({ maxBet: draft }, `${info.title} now accepts bets up to ${number(draft)} ${unit}.`)}
-          className="min-h-11 cursor-pointer rounded-xl border border-transparent bg-accent px-5 text-sm font-semibold text-on-accent hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          {pending ? "Saving…" : "Save limit"}
-        </button>
-        {dirty && !pending ? (
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(game.maxBet);
-              setNotice(null);
-            }}
-            className="min-h-11 cursor-pointer rounded-xl border border-line-strong bg-transparent px-4 text-sm font-semibold text-fg-soft hover:border-accent"
-          >
-            Discard
-          </button>
-        ) : null}
-        <span role="status" className={`text-[13px] ${notice?.tone === "error" ? "text-danger" : "text-muted"}`}>
-          {notice?.text ?? (dirty && !valid ? `The minimum bet is ${number(casino.minBet)}.` : "")}
+        <span className="text-[12.5px] leading-snug text-muted">
+          {game.coveredBet !== null && game.coveredBet < game.maxBet ? (
+            <>
+              Capped by the casino account, which covers <span className="font-semibold text-fg">{number(game.coveredBet)}</span> for now. It is not a setting: it grows with the account.
+            </>
+          ) : (
+            <>The cap of this game ({number(game.maxBet)}). Never more than the casino account covers.</>
+          )}
+        </span>
+        <span role="status" className={`min-h-4 text-[13px] ${notice?.tone === "error" ? "text-danger" : "text-muted"}`}>
+          {notice?.text ?? ""}
         </span>
       </div>
 

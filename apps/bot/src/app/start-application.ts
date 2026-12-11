@@ -28,6 +28,7 @@ import { composeEconomy } from "./composition/economy.ts";
 import { composeModeration } from "./composition/moderation.ts";
 import { composePhaethon } from "./composition/phaethon.ts";
 import { composeProgress } from "./composition/progress.ts";
+import { startRoomSnapshots } from "@/tables/room-snapshots.ts";
 import { composeTables } from "./composition/tables.ts";
 import { createStorage } from "./storage.ts";
 
@@ -61,6 +62,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   void changelogService.sync().catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
 
   const tables = composeTables(config, client, economy.casinoService, communityService);
+  const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
   const jobs = startBackgroundJobs({
     activityService,
@@ -141,6 +143,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.
+    await roomSnapshots?.stop();
     await tables?.registry.abortAll().catch(() => undefined);
     const closedAt = new Date();
     voiceSessionTracker.closeAll(closedAt);

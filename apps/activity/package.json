@@ -14,11 +14,13 @@
     "@fontsource/lilita-one": "^5.3.1",
     "@sakutina/activity-protocol": "workspace:*",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "^7",
     "vite": "^7.0.0"

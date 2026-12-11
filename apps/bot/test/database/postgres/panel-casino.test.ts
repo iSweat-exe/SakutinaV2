@@ -59,10 +59,10 @@ const casino = async (guild = "g") => {
 
 const gameOf = (result: Casino, name: string) => result.games.find((game) => game.game === name)!;
 
-test("un serveur sans réglages voit tout ouvert avec les plafonds historiques", async () => {
+test("un serveur sans réglages voit tout ouvert avec les plafonds fixes", async () => {
   const result = await casino("neuf");
 
-  expect(result).toMatchObject({ min_bet: 10, bet_ceiling: 100_000, currency_name: "pièces" });
+  expect(result).toMatchObject({ min_bet: 10, currency_name: "pièces" });
   expect(result.generated_at).toBeString();
   expect(result.games.map((game) => game.game)).toEqual([...GAMES]);
 
@@ -70,7 +70,6 @@ test("un serveur sans réglages voit tout ouvert avec les plafonds historiques",
     expect(game).toMatchObject({
       enabled: true,
       max_bet: MAX_BET[game.game as keyof typeof MAX_BET],
-      default_max_bet: MAX_BET[game.game as keyof typeof MAX_BET],
       rounds_24h: 0,
       house_net_24h: 0,
     });
@@ -96,25 +95,19 @@ test("chaque jeu : parties et résultat du casino des dernières 24 h, sans le r
   expect(gameOf(result, "coinflip")).toMatchObject({ rounds_24h: 0, house_net_24h: 0 });
 });
 
-test("fermer un jeu et régler sa mise maximale : renvoyé à jour, les autres jeux ne bougent pas", async () => {
+test("fermer et rouvrir un jeu : renvoyé à jour, les autres jeux ne bougent pas", async () => {
   await actAs(client, ADMIN);
-  const closed = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'slots', false, NULL) AS result")).rows[0]!.result;
+  const closed = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'slots', false) AS result")).rows[0]!.result;
 
   expect(gameOf(closed, "slots")).toMatchObject({ enabled: false, max_bet: MAX_BET.slots });
   expect(gameOf(closed, "slots").rounds_24h).toBe(2);
   expect(gameOf(closed, "coinflip")).toMatchObject({ enabled: true, max_bet: MAX_BET.coinflip });
 
-  const raised = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'coinflip', NULL, 1234) AS result")).rows[0]!.result;
-
-  expect(gameOf(raised, "coinflip")).toMatchObject({ enabled: true, max_bet: 1234 });
-  expect(gameOf(raised, "slots").enabled).toBe(false);
-
-  // Les deux à la fois ; rouvrir sans toucher au plafond.
-  await client.query("SELECT panel_set_casino_game('g', 'roulette', false, 80)");
-  const reopened = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'slots', true, NULL) AS result")).rows[0]!.result;
+  await client.query("SELECT panel_set_casino_game('g', 'roulette', false)");
+  const reopened = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'slots', true) AS result")).rows[0]!.result;
 
   expect(gameOf(reopened, "slots")).toMatchObject({ enabled: true, max_bet: MAX_BET.slots });
-  expect(gameOf(reopened, "roulette")).toMatchObject({ enabled: false, max_bet: 80 });
+  expect(gameOf(reopened, "roulette")).toMatchObject({ enabled: false, max_bet: MAX_BET.roulette });
   expect((await casino("neuf")).games.every((game) => game.enabled)).toBe(true);
 });
 
@@ -123,12 +116,11 @@ test("le bot lit ces réglages tels que le panneau les a écrits", async () => {
 
   expect(settings?.casino).toEqual({
     ...defaultCasinoSettings(),
-    roulette: { enabled: false, maxBet: 80 },
-    coinflip: { enabled: true, maxBet: 1234 },
+    roulette: { enabled: false },
   });
 });
 
-test("les nouveaux jeux : mise couverte selon leur pire gain, réglables comme les autres", async () => {
+test("les nouveaux jeux : mise couverte selon leur pire gain, ouverts et fermés comme les autres", async () => {
   const result = await casino();
 
   // Le plus petit de 1 % du compte (500) et de ce dont le pire gain tient sous 20 % du compte (10 000) : dés 9 fois, roue 4, plinko 19.
@@ -137,43 +129,36 @@ test("les nouveaux jeux : mise couverte selon leur pire gain, réglables comme l
   expect(gameOf(result, "plinko").covered_bet).toBe(Math.min(500, Math.floor(10_000 / WORST_NET.plinko)));
 
   await actAs(client, ADMIN);
-  const closed = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'plinko', false, 120) AS result")).rows[0]!.result;
+  const closed = (await client.query<{ result: Casino }>("SELECT panel_set_casino_game('g', 'plinko', false) AS result")).rows[0]!.result;
 
-  expect(gameOf(closed, "plinko")).toMatchObject({ enabled: false, max_bet: 120 });
+  expect(gameOf(closed, "plinko")).toMatchObject({ enabled: false, max_bet: MAX_BET.plinko });
   expect(gameOf(closed, "dice")).toMatchObject({ enabled: true, max_bet: MAX_BET.dice });
-  expect((await new PostgresGuildStore(db).getSettings("g"))?.casino.plinko).toEqual({ enabled: false, maxBet: 120 });
+  expect((await new PostgresGuildStore(db).getSettings("g"))?.casino.plinko).toEqual({ enabled: false });
 
-  await client.query("SELECT panel_set_casino_game('g', 'plinko', true, NULL)");
-  await expect(client.query("SELECT panel_set_casino_game('g', 'wheel', NULL, 9)")).rejects.toThrow("invalid max bet");
+  await client.query("SELECT panel_set_casino_game('g', 'plinko', true)");
 });
 
 test("chaque changement est journalisé avec son auteur ; un appel sans changement n'écrit rien", async () => {
   await actAs(client, ADMIN);
   const before = (await client.query("SELECT 1 FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino'")).rows.length;
-  await client.query("SELECT panel_set_casino_game('g', 'blackjack', NULL, NULL)");
+  await client.query("SELECT panel_set_casino_game('g', 'blackjack', NULL)");
   const after = (await client.query("SELECT 1 FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino'")).rows.length;
 
   expect(after).toBe(before);
 
   const audit = await client.query("SELECT actor_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino' ORDER BY occurred_at, id");
 
-  // Quatre changements de ce fichier, plus la fermeture et la réouverture du plinko du test précédent.
-  expect(audit.rows).toHaveLength(6);
+  // Trois changements de ce fichier, plus la fermeture et la réouverture du plinko du test précédent.
+  expect(audit.rows).toHaveLength(5);
   expect(audit.rows).toContainEqual({ actor_id: "d-admin", metadata: { game: "slots", enabled: false, source: "panel" } });
-  expect(audit.rows).toContainEqual({ actor_id: "d-admin", metadata: { game: "roulette", enabled: false, max_bet: 80, source: "panel" } });
+  expect(audit.rows).toContainEqual({ actor_id: "d-admin", metadata: { game: "roulette", enabled: false, source: "panel" } });
 });
 
-test("refus : jeu inconnu, plafond hors limites, et rien n'est écrit", async () => {
+test("refus : jeu inconnu, et rien n'est écrit", async () => {
   await actAs(client, ADMIN);
 
-  for (const [message, args] of [
-    ["invalid game", "'g', 'poker', true, NULL"],
-    ["invalid game", "'g', NULL, true, NULL"],
-    ["invalid max bet", "'g', 'slots', NULL, 9"],
-    ["invalid max bet", "'g', 'slots', NULL, 100001"],
-    ["invalid max bet", "'g', 'slots', NULL, -5"],
-  ] as const) {
-    await expect(client.query(`SELECT panel_set_casino_game(${args})`), args).rejects.toThrow(message);
+  for (const args of ["'g', 'poker', true", "'g', NULL, true"] as const) {
+    await expect(client.query(`SELECT panel_set_casino_game(${args})`), args).rejects.toThrow("invalid game");
   }
 
   const result = await casino();
@@ -181,14 +166,16 @@ test("refus : jeu inconnu, plafond hors limites, et rien n'est écrit", async ()
   expect(gameOf(result, "slots")).toMatchObject({ enabled: true, max_bet: MAX_BET.slots });
 });
 
-test("la base refuse elle-même un plafond hors limites, même sans passer par la fonction", async () => {
-  await expect(client.exec("UPDATE guild_settings SET casino_slots_max_bet = 5 WHERE guild_id = 'g'")).rejects.toThrow();
-  await expect(client.exec("UPDATE guild_settings SET casino_coinflip_max_bet = 100001 WHERE guild_id = 'g'")).rejects.toThrow();
+test("la mise maximale n'est plus un réglage : colonnes et ancienne signature ont disparu", async () => {
+  const columns = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'guild_settings' AND column_name LIKE 'casino%max_bet'");
+
+  expect(columns.rows).toEqual([]);
+  await expect(client.query("SELECT panel_set_casino_game('g', 'slots', NULL, 100)")).rejects.toThrow();
 });
 
 test("un serveur dont on n'est pas administrateur ne peut ni être lu ni être changé", async () => {
   await actAs(client, ADMIN);
 
   await expect(client.query("SELECT panel_casino('inconnu')")).rejects.toThrow();
-  await expect(client.query("SELECT panel_set_casino_game('inconnu', 'slots', false, NULL)")).rejects.toThrow();
+  await expect(client.query("SELECT panel_set_casino_game('inconnu', 'slots', false)")).rejects.toThrow();
 });

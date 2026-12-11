@@ -1,5 +1,5 @@
 import type { Tint } from "@/components/kit/tint";
-import { Box, ClipboardList, FileText, Layers2, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Zap, type IconComponent } from "runeicons-react";
+import { Box, ClipboardList, FileText, Layers2, CircleUser, History, Sparkles, Eye, Hand, Heart, LayoutGrid, MessageSquareText, ShieldX, ShoppingBag, Star, TrendingUp, Wallet, Wifi, Zap, type IconComponent } from "runeicons-react";
 
 export type NavItem = Readonly<{ name: string; slug: string; icon: IconComponent; ready: boolean }>;
 export type NavGroup = Readonly<{ label: string; tint: Tint; items: ReadonlyArray<NavItem> }>;
@@ -24,6 +24,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Casino", slug: "casino", icon: Star, ready: true },
       { name: "Market", slug: "market", icon: TrendingUp, ready: true },
       { name: "Shop", slug: "shop", icon: ShoppingBag, ready: true },
+      { name: "Activity", slug: "activity", icon: Wifi, ready: true },
     ],
   },
   {

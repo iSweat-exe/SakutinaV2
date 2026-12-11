@@ -7,10 +7,8 @@ export type CasinoGame = Readonly<{
   game: GameName;
   /** Closed games refuse every bet; hands already in progress finish. */
   enabled: boolean;
-  /** Largest bet accepted on this server. */
+  /** The game's fixed cap (not a setting: it is set in the bot's code). */
   maxBet: number;
-  /** What the game allows until an administrator changes it. */
-  defaultMaxBet: number;
   /**
    * Largest bet the casino account can cover right now (1% of it, and the worst win under 20% of it); the bot applies
    * the smaller of this and `maxBet`. `null` from a database without a casino account.
@@ -27,14 +25,12 @@ export type Casino = Readonly<{
   currencyName: string;
   /** Smallest bet, the same for every game. */
   minBet: number;
-  /** Largest value an administrator can set as a game's maximum bet. */
-  betCeiling: number;
   /** Always the four games, in display order. */
   games: readonly CasinoGame[];
 }>;
 
-/** Limits enforced by the database; the form uses the same ones. */
-export const BET_LIMITS = { min: 10, ceiling: 100_000 } as const;
+/** The bet a player can actually place on this game right now: the fixed cap, or what the casino account covers if that is lower. */
+export const effectiveMaxBet = (game: CasinoGame): number => (game.coveredBet === null ? game.maxBet : Math.min(game.maxBet, game.coveredBet));
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value);
@@ -50,9 +46,6 @@ function parseGame(value: unknown): CasinoGame | null {
     !GAMES.includes(v.game as GameName) ||
     typeof v.enabled !== "boolean" ||
     !isCount(v.max_bet) ||
-    v.max_bet < BET_LIMITS.min ||
-    v.max_bet > BET_LIMITS.ceiling ||
-    !isCount(v.default_max_bet) ||
     !isCount(v.rounds_24h) ||
     !isInteger(v.house_net_24h)
   ) {
@@ -63,7 +56,6 @@ function parseGame(value: unknown): CasinoGame | null {
     game: v.game as GameName,
     enabled: v.enabled,
     maxBet: v.max_bet,
-    defaultMaxBet: v.default_max_bet,
     coveredBet: isCount(v.covered_bet) ? v.covered_bet : null,
     rounds24h: v.rounds_24h,
     houseNet24h: v.house_net_24h,
@@ -83,7 +75,6 @@ export function parseCasino(value: unknown): Casino | null {
     typeof v.currency_name !== "string" ||
     !v.currency_name.trim() ||
     !isCount(v.min_bet) ||
-    !isCount(v.bet_ceiling) ||
     !Array.isArray(v.games) ||
     v.games.length !== GAMES.length
   ) {
@@ -107,7 +98,6 @@ export function parseCasino(value: unknown): Casino | null {
     generatedAt: v.generated_at,
     currencyName: v.currency_name,
     minBet: v.min_bet,
-    betCeiling: v.bet_ceiling,
     games,
   };
 }

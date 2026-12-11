@@ -34,7 +34,7 @@ export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Prop
         <div className="vrow" aria-label={`Votes pour ${game.title}`}>
           {playable && voters.map((member) => <Avatar key={member.memberId} id={member.memberId} name={member.name} size={34} font={15} />)}
           {(!playable || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{playable ? (game.hint ?? "") : "Arrive bientôt"}</span>}
-          {playable && game.id !== "snake" && (
+          {playable && game.id !== "snake" && game.id !== "poker" && (
             <button className="btn btn-g sm" style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }} disabled={launched} onClick={() => onSolo(game.id!)} aria-label={`Jouer seul à ${game.title}`}>
               SEUL
             </button>
