@@ -132,9 +132,7 @@ export function decodeGuilds(value: string | undefined): UserGuild[] | null {
 
 /** The server's picture on Discord's CDN, or `null` (the row then shows the initial). */
 export function guildIconUrl(guild: Readonly<{ id: string; icon: string | null }>): string | null {
-  return guild.icon && IMAGE_HASH.test(guild.icon)
-    ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64`
-    : null;
+  return guild.icon && IMAGE_HASH.test(guild.icon) ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.png?size=64` : null;
 }
 
 /** A member's profile picture on Discord's CDN, or `null` (the row then shows their initial). */

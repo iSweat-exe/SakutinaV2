@@ -119,6 +119,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      # Interdit le type `any` (et les commentaires qui désactivent le typage) partout sauf dans le panneau, qui a son ESLint.
+      - run: bun run lint
       - run: bun run --cwd tools check
       - run: bun run --cwd tools test
       - run: bun run inventory --check

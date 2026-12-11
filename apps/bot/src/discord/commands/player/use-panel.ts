@@ -15,7 +15,10 @@ export function usePanel(result: UseResult, currency: string, ownerId: string): 
 
   const text = messages.player.use;
   const name = itemLabel(result.item);
-  const latest = result.effects.reduce<Date | null>((last, effect) => (last === null || effect.expiresAt > last ? effect.expiresAt : last), null);
+  const latest = result.effects.reduce<Date | null>(
+    (last, effect) => (last === null || effect.expiresAt > last ? effect.expiresAt : last),
+    null,
+  );
   const description = (() => {
     switch (result.effect.type) {
       case "money":

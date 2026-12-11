@@ -24,7 +24,6 @@ import { assertAmount } from "@/domain/economy/economy-core.ts";
  * casino, jackpot) ou d'un autre compte, dans la limite de ce qu'elle contient.
  */
 export class EconomyService extends EconomyMarket {
-
   /**
    * Travail, une fois par heure : une part du budget des salaires du jour (`budgetPermille` ‰ de la réserve),
    * partagée entre les membres actifs, entre 50 et 150 % de la part moyenne. Payé par la réserve ; budget épuisé =
@@ -59,15 +58,23 @@ export class EconomyService extends EconomyMarket {
         const bonus = boostBonusFrom(paid.amount, boost, pools.reserve);
         const total = paid.amount + bonus;
 
-        return this.mutation(account, "earn", total, "work", idempotencyKey, now, {
-          wallet: account.wallet + total,
-          lastWorkAt: now,
-        }, { moves: salaryMoves("salary:work", "boost:work", paid.amount, bonus), salary: paid.salary });
+        return this.mutation(
+          account,
+          "earn",
+          total,
+          "work",
+          idempotencyKey,
+          now,
+          {
+            wallet: account.wallet + total,
+            lastWorkAt: now,
+          },
+          { moves: salaryMoves("salary:work", "boost:work", paid.amount, bonus), salary: paid.salary },
+        );
       },
       { salaryDay: utcDay(now) },
     );
   }
-
 
   /**
    * Récompense quotidienne avec série : 20 h de délai, la série continue si la précédente date de moins de 48 h.
@@ -107,16 +114,24 @@ export class EconomyService extends EconomyMarket {
         const bonus = boostBonusFrom(paid.amount, boost, pools.reserve);
         const total = paid.amount + bonus;
 
-        return this.mutation(account, "earn", total, "daily", idempotencyKey, now, {
-          wallet: account.wallet + total,
-          lastDailyAt: now,
-          dailyStreak: streak,
-        }, { moves: salaryMoves("salary:daily", "boost:daily", paid.amount, bonus), salary: paid.salary });
+        return this.mutation(
+          account,
+          "earn",
+          total,
+          "daily",
+          idempotencyKey,
+          now,
+          {
+            wallet: account.wallet + total,
+            lastDailyAt: now,
+            dailyStreak: streak,
+          },
+          { moves: salaryMoves("salary:daily", "boost:daily", paid.amount, bonus), salary: paid.salary },
+        );
       },
       { salaryDay: utcDay(now) },
     );
   }
-
 
   /**
    * Arrivée d'un membre : la réserve reçoit la dotation d'arrivée (une fois par membre, la seule création d'argent
@@ -127,7 +142,6 @@ export class EconomyService extends EconomyMarket {
 
     return this.grantStartingBalance(guildId, memberId, startingBalance);
   }
-
 
   /**
    * Gain d'un événement aléatoire (pluie de pièces, défi remporté). Il est payé par la réserve **sur le budget des
@@ -156,10 +170,19 @@ export class EconomyService extends EconomyMarket {
             throw new EconomyError("salary_exhausted");
           }
 
-          return this.mutation(account, "earn", paid.amount, "event", idempotencyKey, now, { wallet: account.wallet + paid.amount }, {
-            moves: [{ pool: "reserve", amount: -paid.amount, reason: "salary:event" }],
-            salary: paid.salary,
-          });
+          return this.mutation(
+            account,
+            "earn",
+            paid.amount,
+            "event",
+            idempotencyKey,
+            now,
+            { wallet: account.wallet + paid.amount },
+            {
+              moves: [{ pool: "reserve", amount: -paid.amount, reason: "salary:event" }],
+              salary: paid.salary,
+            },
+          );
         },
         { salaryDay: utcDay(now) },
       );
@@ -173,7 +196,6 @@ export class EconomyService extends EconomyMarket {
       throw error;
     }
   }
-
 
   /**
    * Récompense de progression (niveau, succès, quête, métier) : `amount` pièces de la réserve, dans la limite de son
@@ -201,9 +223,18 @@ export class EconomyService extends EconomyMarket {
           throw new EconomyError("salary_exhausted");
         }
 
-        return this.mutation(account, "earn", paid, reason, idempotencyKey, now, { wallet: account.wallet + paid }, {
-          moves: [{ pool: "reserve", amount: -paid, reason: `reward:${reason.split(":")[0]}` }],
-        });
+        return this.mutation(
+          account,
+          "earn",
+          paid,
+          reason,
+          idempotencyKey,
+          now,
+          { wallet: account.wallet + paid },
+          {
+            moves: [{ pool: "reserve", amount: -paid, reason: `reward:${reason.split(":")[0]}` }],
+          },
+        );
       });
 
       return result.entry.amount;
@@ -215,7 +246,6 @@ export class EconomyService extends EconomyMarket {
       throw error;
     }
   }
-
 
   /**
    * Solde de départ d'un nouveau membre, payé par la réserve dans la limite de ce qu'elle contient. La clé
@@ -239,9 +269,18 @@ export class EconomyService extends EconomyMarket {
           throw new EconomyError("salary_exhausted");
         }
 
-        return this.mutation(account, "earn", paid, "starting", key, now, { wallet: account.wallet + paid }, {
-          moves: [{ pool: "reserve", amount: -paid, reason: "starting" }],
-        });
+        return this.mutation(
+          account,
+          "earn",
+          paid,
+          "starting",
+          key,
+          now,
+          { wallet: account.wallet + paid },
+          {
+            moves: [{ pool: "reserve", amount: -paid, reason: "starting" }],
+          },
+        );
       });
     } catch (error) {
       if (error instanceof EconomyError && error.code === "salary_exhausted") {
@@ -251,7 +290,6 @@ export class EconomyService extends EconomyMarket {
       throw error;
     }
   }
-
 
   /**
    * Paiement d'un membre à un autre, portefeuille à portefeuille. Le serveur prélève `taxPercent` % (arrondi à
@@ -299,13 +337,11 @@ export class EconomyService extends EconomyMarket {
           tax > 0 ? { moves: [{ pool: "reserve", amount: tax, reason: "tax" }] } : undefined,
         );
       },
-      (account) =>
-        this.mutation(account, "earn", received, `pay:from:${fromId}`, inKey, now, { wallet: account.wallet + received }),
+      (account) => this.mutation(account, "earn", received, `pay:from:${fromId}`, inKey, now, { wallet: account.wallet + received }),
     );
 
     return { ...result, tax, received };
   }
-
 
   /**
    * Verse les intérêts de la banque du jour (UTC) à `permille` ‰ par jour, payés par la réserve. Une seule fois par
@@ -324,7 +360,6 @@ export class EconomyService extends EconomyMarket {
       planInterest(candidates, permille, reserve, boosts),
     );
   }
-
 
   /**
    * Passage du dimanche (UTC) : impôt sur la fortune (`wealthPermille` ‰ pour les actifs, `idlePermille` ‰ pour les
@@ -347,18 +382,15 @@ export class EconomyService extends EconomyMarket {
     return this.store.weekly(guildId, week, now, (input) => planWeekly(input, wealth, idle, now, shielded));
   }
 
-
   /** Portefeuille → banque. `"all"` déplace tout le portefeuille. */
   async deposit(guildId: string, memberId: string, amount: number | "all", idempotencyKey: string): Promise<TransactionResult> {
     return this.move(guildId, memberId, amount, idempotencyKey, "deposit");
   }
 
-
   /** Banque → portefeuille. `"all"` déplace toute la banque. */
   async withdraw(guildId: string, memberId: string, amount: number | "all", idempotencyKey: string): Promise<TransactionResult> {
     return this.move(guildId, memberId, amount, idempotencyKey, "withdraw");
   }
-
 
   private move(
     guildId: string,
@@ -394,12 +426,10 @@ export class EconomyService extends EconomyMarket {
   }
 }
 
-
 /** Bonus d'un boost sur un salaire de `base`, sans dépasser ce qui reste dans la réserve une fois `base` versé. */
 function boostBonusFrom(base: number, percent: number, reserve: number): number {
   return Math.max(Math.min(Math.floor((base * Math.max(percent - 100, 0)) / 100), reserve - base), 0);
 }
-
 
 /** Déplacements de la réserve pour un salaire : la part du budget, puis le bonus du boost s'il y en a un. */
 function salaryMoves(salaryReason: string, boostReason: string, base: number, bonus: number): PoolMove[] {
@@ -410,7 +440,6 @@ function salaryMoves(salaryReason: string, boostReason: string, base: number, bo
       ]
     : [{ pool: "reserve", amount: -base, reason: salaryReason }];
 }
-
 
 function clampPermille(value: number, max: number): number {
   return Number.isInteger(value) ? Math.min(Math.max(value, 0), max) : 0;

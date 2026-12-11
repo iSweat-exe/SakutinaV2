@@ -10,21 +10,13 @@ import { respond } from "@/discord/ui/replies.ts";
 import { WORK_COOLDOWN_MS } from "@/domain/economy/economy-rules.ts";
 
 export const workCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("work")
-    .setDescription(messages.economy.work.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("work").setDescription(messages.economy.work.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {
     const { currencyName, salaryBudgetPermille } = await guildService.settings(guildIdOf(interaction));
 
     return replyOnEconomyError(interaction, currencyName, async () => {
-      const result = await economyService.work(
-        guildIdOf(interaction),
-        interaction.user.id,
-        interaction.id,
-        salaryBudgetPermille,
-      );
+      const result = await economyService.work(guildIdOf(interaction), interaction.user.id, interaction.id, salaryBudgetPermille);
 
       if (result.replayed) {
         await respond(interaction, replayedPanel(), { ephemeral: true });

@@ -8,28 +8,33 @@ export const eventsMessages = {
   mathTitle: "Défi de calcul",
   math: (question: string, reward: string) => `Combien font **${question}** ? Le premier qui répond dans ce salon gagne ${reward}.`,
   hangmanTitle: "Pendu",
-  hangman: (reward: string) => `Trouvez le mot : écrivez une lettre, ou le mot entier si vous le connaissez. Le premier à le compléter gagne ${reward}.`,
+  hangman: (reward: string) =>
+    `Trouvez le mot : écrivez une lettre, ou le mot entier si vous le connaissez. Le premier à le compléter gagne ${reward}.`,
   hangmanState: (masked: string, left: number, tried: string) =>
     `\`${masked}\`\nErreurs restantes : **${left}**${tried ? `\nDéjà proposées : ${tried}` : ""}`,
   unscrambleTitle: "Mot mélangé",
-  unscramble: (scrambled: string, reward: string) => `Remettez les lettres dans l'ordre : \`${scrambled}\`. Le premier qui écrit le bon mot dans ce salon gagne ${reward}.`,
+  unscramble: (scrambled: string, reward: string) =>
+    `Remettez les lettres dans l'ordre : \`${scrambled}\`. Le premier qui écrit le bon mot dans ce salon gagne ${reward}.`,
   riddleTitle: "Devinette",
   riddle: (question: string, reward: string) => `${question}\nLe premier qui trouve la réponse dans ce salon gagne ${reward}.`,
   typingTitle: "Course de frappe",
-  typing: (phrase: string, reward: string) => `Recopiez cette phrase : \`${phrase}\`. Le premier qui l'écrit dans ce salon gagne ${reward}.`,
+  typing: (phrase: string, reward: string) =>
+    `Recopiez cette phrase : \`${phrase}\`. Le premier qui l'écrit dans ce salon gagne ${reward}.`,
   flagTitle: "Devine le drapeau",
   flag: (reward: string) => `De quel pays est ce drapeau ? Le premier qui écrit son nom dans ce salon gagne ${reward}.`,
   flagAlt: "Drapeau à deviner",
   reactTitle: "Premier à réagir",
   react: (emoji: string, reward: string) => `Réagissez avec ${emoji} : le premier gagne ${reward}.`,
   quizTitle: "Quiz",
-  quiz: (question: string, reward: string) => `${question}\nUne seule tentative par personne. Le premier qui choisit la bonne réponse gagne ${reward}.`,
+  quiz: (question: string, reward: string) =>
+    `${question}\nUne seule tentative par personne. Le premier qui choisit la bonne réponse gagne ${reward}.`,
   quizWrongTitle: "Raté",
   quizWrong: "Ce n'est pas la bonne réponse, et vous n'avez qu'une tentative.",
   quizAlreadyTitle: "Déjà tenté",
   quizAlready: "Vous avez déjà joué votre tentative sur ce quiz.",
   sequenceTitle: "Complète la suite",
-  sequence: (suite: string, reward: string) => `Quel est le nombre suivant ?\n\`${suite}\`\nLe premier qui répond dans ce salon gagne ${reward}.`,
+  sequence: (suite: string, reward: string) =>
+    `Quel est le nombre suivant ?\n\`${suite}\`\nLe premier qui répond dans ce salon gagne ${reward}.`,
   reward: (parts: readonly string[]) => parts.join(" et "),
   rewardCoins: (amount: string) => `**${amount}**`,
   rewardXp: (amount: number) => `**${amount} XP**`,

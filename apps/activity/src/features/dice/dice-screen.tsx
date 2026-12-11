@@ -42,7 +42,17 @@ function rollLabel(view: DiceView, committed: boolean, total: number): string {
   return total > 0 ? `LANCER ${fmt(total)}` : "MISE D'ABORD";
 }
 
-function DiceBody({ view, connection, onBack, spectator }: { view: DiceView; connection: Connection; onBack: () => void; spectator: boolean }) {
+function DiceBody({
+  view,
+  connection,
+  onBack,
+  spectator,
+}: {
+  view: DiceView;
+  connection: Connection;
+  onBack: () => void;
+  spectator: boolean;
+}) {
   const { diceAt, send, error, errorAt, online } = connection;
   const { values } = useSettings();
   const [chip, setChip] = useState<number>(10);
@@ -96,22 +106,44 @@ function DiceBody({ view, connection, onBack, spectator }: { view: DiceView; con
           <DiceStage values={view.dice} phase={view.phase} round={view.round} still={values.reduceMotion} />
         </Suspense>
         {result && (
-          <div key={view.round} className="dc-tot" style={{ top: 232 }}>{result[0] + result[1]}</div>
+          <div key={view.round} className="dc-tot" style={{ top: 232 }}>
+            {result[0] + result[1]}
+          </div>
         )}
       </div>
 
       <div style={{ position: "absolute", left: 44, top: 430, width: 340, zIndex: 5 }}>
-        <div className="dsp" style={{ fontSize: 16, color: "#fff", WebkitTextStroke: "5px var(--ink)", paintOrder: "stroke fill", marginBottom: 8 }}>Derniers lancers</div>
+        <div
+          className="dsp"
+          style={{ fontSize: 16, color: "#fff", WebkitTextStroke: "5px var(--ink)", paintOrder: "stroke fill", marginBottom: 8 }}
+        >
+          Derniers lancers
+        </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {Array.from({ length: 12 }, (_, index) => {
             const sum = view.history[index];
 
-            return <div key={index} className="dc-hs" style={{ background: sum === undefined ? "rgba(14,7,38,.35)" : historyColor(sum) }}>{sum ?? ""}</div>;
+            return (
+              <div key={index} className="dc-hs" style={{ background: sum === undefined ? "rgba(14,7,38,.35)" : historyColor(sum) }}>
+                {sum ?? ""}
+              </div>
+            );
           })}
         </div>
       </div>
 
-      <div style={{ position: "absolute", left: 410, top: 112, width: 620, display: "grid", gridTemplateColumns: "repeat(12,1fr)", gap: "14px 8px", zIndex: 5 }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 410,
+          top: 112,
+          width: 620,
+          display: "grid",
+          gridTemplateColumns: "repeat(12,1fr)",
+          gap: "14px 8px",
+          zIndex: 5,
+        }}
+      >
         {SPOT_LOOKS.map((look) => {
           const staked = slip.slip[look.id] ?? 0;
           const won = result ? spotWins(look.id, result) : false;
@@ -128,18 +160,24 @@ function DiceBody({ view, connection, onBack, spectator }: { view: DiceView; con
               aria-label={`${look.name} ${look.sub} paie ×${label}`}
             >
               <span className="dc-sn">{look.name}</span>
-              <span className="dc-sm">{look.sub} · ×{label}</span>
+              <span className="dc-sm">
+                {look.sub} · ×{label}
+              </span>
               {staked > 0 && <span className="dc-sb">{fmt(staked)}</span>}
             </button>
           );
         })}
       </div>
       {net !== null && result && net !== 0 && (
-        <div key={view.round} className="dc-fl" style={{ left: 520, top: 520 }}>{signed(net)}</div>
+        <div key={view.round} className="dc-fl" style={{ left: 520, top: 520 }}>
+          {signed(net)}
+        </div>
       )}
 
       <div style={{ position: "absolute", left: 1050, top: 104, width: 190, display: "flex", flexDirection: "column", gap: 7, zIndex: 5 }}>
-        <div className="dsp" style={{ fontSize: 16, color: "#fff", WebkitTextStroke: "5px var(--ink)", paintOrder: "stroke fill" }}>À la table</div>
+        <div className="dsp" style={{ fontSize: 16, color: "#fff", WebkitTextStroke: "5px var(--ink)", paintOrder: "stroke fill" }}>
+          À la table
+        </div>
         {others.slice(0, 5).map((player) => {
           const gain = result && player.net !== null ? player.net : null;
 
@@ -147,7 +185,9 @@ function DiceBody({ view, connection, onBack, spectator }: { view: DiceView; con
             <div key={player.memberId} className="dc-rw">
               <Avatar id={player.memberId} name={player.name} size={28} font={13} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="dsp" style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{player.name}</div>
+                <div className="dsp" style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {player.name}
+                </div>
               </div>
               <div className="dsp" style={{ fontSize: 15, color: gain === null ? "#fff" : gain > 0 ? "#ffcf3f" : "#ff9ab5" }}>
                 {gain !== null ? signed(gain) : player.ready ? fmt(player.total) : "…"}
@@ -155,32 +195,70 @@ function DiceBody({ view, connection, onBack, spectator }: { view: DiceView; con
             </div>
           );
         })}
-        <div className="dc-rl" style={{ marginTop: 8 }}>Le lancer est commun à toute la table. Chacun joue contre le casino, pas contre les autres.</div>
+        <div className="dc-rl" style={{ marginTop: 8 }}>
+          Le lancer est commun à toute la table. Chacun joue contre le casino, pas contre les autres.
+        </div>
       </div>
 
-      {hint && <div className="dc-rl" style={{ position: "absolute", left: 24, top: 604, zIndex: 6 }}>{hint}</div>}
-      <div className="dc-bar" style={{ position: "absolute", left: 24, right: 24, top: 620, height: 90, zIndex: 10, display: "flex", alignItems: "center", gap: 14 }}>
+      {hint && (
+        <div className="dc-rl" style={{ position: "absolute", left: 24, top: 604, zIndex: 6 }}>
+          {hint}
+        </div>
+      )}
+      <div
+        className="dc-bar"
+        style={{
+          position: "absolute",
+          left: 24,
+          right: 24,
+          top: 620,
+          height: 90,
+          zIndex: 10,
+          display: "flex",
+          alignItems: "center",
+          gap: 14,
+        }}
+      >
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           {CHIPS.map((item) => (
-            <button key={item.value} className={`dc-cb${chip === item.value ? " sel" : ""}`} onClick={() => setChip(item.value)} aria-label={`Jeton ${item.value}`}>
+            <button
+              key={item.value}
+              className={`dc-cb${chip === item.value ? " sel" : ""}`}
+              onClick={() => setChip(item.value)}
+              aria-label={`Jeton ${item.value}`}
+            >
               <Chip color={item.color} value={item.value} style={{ width: 68, height: 68 }} />
             </button>
           ))}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 120 }}>
-          <div className="dsp" style={{ fontSize: 15, color: "var(--muted)" }}>Mise du lancer</div>
+          <div className="dsp" style={{ fontSize: 15, color: "var(--muted)" }}>
+            Mise du lancer
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Coin />
-            <b className="dsp" style={{ fontSize: 30, color: "var(--y)", WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>{fmt(slip.total)}</b>
+            <b className="dsp" style={{ fontSize: 30, color: "var(--y)", WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>
+              {fmt(slip.total)}
+            </b>
           </div>
         </div>
-        <button className="btn btn-g sm" onClick={slip.undo} disabled={!slip.canUndo}>Annuler</button>
-        <button className="btn btn-g sm" onClick={slip.clear} disabled={!slip.open || slip.total === 0}>Effacer</button>
-        <button className="btn btn-g sm" onClick={slip.again} disabled={!slip.canAgain}>Rejouer {slip.last > 0 ? fmt(slip.last) : ""}</button>
+        <button className="btn btn-g sm" onClick={slip.undo} disabled={!slip.canUndo}>
+          Annuler
+        </button>
+        <button className="btn btn-g sm" onClick={slip.clear} disabled={!slip.open || slip.total === 0}>
+          Effacer
+        </button>
+        <button className="btn btn-g sm" onClick={slip.again} disabled={!slip.canAgain}>
+          Rejouer {slip.last > 0 ? fmt(slip.last) : ""}
+        </button>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-            <div className="dsp" style={{ fontSize: 15, color: "var(--muted)" }}>{phaseText}</div>
-            <div className={`dc-tm${bet && remaining < 5_000 ? " low" : ""}`}><i style={{ width: `${progress}%` }} /></div>
+            <div className="dsp" style={{ fontSize: 15, color: "var(--muted)" }}>
+              {phaseText}
+            </div>
+            <div className={`dc-tm${bet && remaining < 5_000 ? " low" : ""}`}>
+              <i style={{ width: `${progress}%` }} />
+            </div>
           </div>
           <button
             className={`btn ${slip.committed ? "btn-c" : "btn-y"} lg`}

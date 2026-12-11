@@ -17,7 +17,10 @@ test("seuls les serveurs qui ont activé les intérêts sont réglés, au taux d
 
   await run();
 
-  expect(calls).toEqual([["a", 5], ["c", 20]]);
+  expect(calls).toEqual([
+    ["a", 5],
+    ["c", 20],
+  ]);
 });
 
 test("un serveur en échec n'empêche pas les suivants", async () => {

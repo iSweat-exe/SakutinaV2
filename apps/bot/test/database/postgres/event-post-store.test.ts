@@ -36,7 +36,9 @@ for (const [name, make] of stores) {
     await store.save({ guildId: "g1", channelId: "c", messageId: "m2" });
     await store.save({ guildId: "g2", channelId: "c", messageId: "m3" });
 
-    const all = [...(await store.all())].filter((post) => post.guildId === "g1" || post.guildId === "g2").sort((a, b) => a.guildId.localeCompare(b.guildId));
+    const all = [...(await store.all())]
+      .filter((post) => post.guildId === "g1" || post.guildId === "g2")
+      .sort((a, b) => a.guildId.localeCompare(b.guildId));
 
     expect(all.map((post) => post.messageId)).toEqual(["m2", "m3"]);
 
@@ -50,7 +52,11 @@ for (const [name, make] of stores) {
 test("le tableau retient le message d'un événement ouvert et l'oublie quand il est gagné ou expiré", async () => {
   const store = new MemoryEventPostStore();
   let clock = 1_000;
-  const board = new EventBoard(() => 0, () => clock, store);
+  const board = new EventBoard(
+    () => 0,
+    () => clock,
+    store,
+  );
   const settings = { intervalMinutes: 60 };
   const first = buildEvent("math", "g", "c", clock, () => 0, { money: 1, xp: 1 });
 
@@ -81,7 +87,12 @@ test("une panne du stockage ne bloque jamais l'événement : l'erreur est signal
     all: async () => [],
   };
   const errors: unknown[] = [];
-  const board = new EventBoard(() => 0, () => 1_000, failing, (error) => errors.push(error));
+  const board = new EventBoard(
+    () => 0,
+    () => 1_000,
+    failing,
+    (error) => errors.push(error),
+  );
   const event = buildEvent("math", "g", "c", 1_000, () => 0, { money: 1, xp: 1 });
 
   board.open({ ...event, messageId: "m" }, { intervalMinutes: 60 });

@@ -58,7 +58,8 @@ export const socialMessages = {
       none: (member: string) => `${member} n'a encore ni reçu ni fait aucune interaction ici.`,
       header: (member: string, received: number, given: number) =>
         `${member} : ${received} reçue${received > 1 ? "s" : ""} · ${given} faite${given > 1 ? "s" : ""}`,
-      line: (name: string, received: number, given: number) => `**${name}** : ${received} reçue${received > 1 ? "s" : ""} · ${given} faite${given > 1 ? "s" : ""}`,
+      line: (name: string, received: number, given: number) =>
+        `**${name}** : ${received} reçue${received > 1 ? "s" : ""} · ${given} faite${given > 1 ? "s" : ""}`,
     },
     top: {
       description: "Classement des interactions reçues ou faites",
@@ -75,7 +76,8 @@ export const socialMessages = {
       allowOption: "Oui : on peut vous viser avec /interact. Non : vous êtes protégé. Vide : voir l'état actuel.",
       title: "Vie privée",
       open: "Les interactions envers vous sont **autorisées**.",
-      closed: "Les interactions envers vous sont **désactivées**, sur tous les serveurs et en message privé. Vous pouvez toujours en faire.",
+      closed:
+        "Les interactions envers vous sont **désactivées**, sur tous les serveurs et en message privé. Vous pouvez toujours en faire.",
       nowOpen: "C'est fait : on peut de nouveau vous viser avec `/interact`.",
       nowClosed: "C'est fait : personne ne peut plus vous viser avec `/interact`, nulle part.",
     },

@@ -55,7 +55,17 @@ function statusLabel(view: RouletteView, committed: boolean, seconds: number, re
   return `Faites vos jeux · ${seconds} s`;
 }
 
-function RouletteBody({ view, connection, onBack, spectator }: { view: RouletteView; connection: Connection; onBack: () => void; spectator: boolean }) {
+function RouletteBody({
+  view,
+  connection,
+  onBack,
+  spectator,
+}: {
+  view: RouletteView;
+  connection: Connection;
+  onBack: () => void;
+  spectator: boolean;
+}) {
   const { rouletteAt: viewAt, send, error, errorAt, online } = connection;
   const [chip, setChip] = useState<number>(10);
   const slip = useSlip(view, chip);
@@ -78,7 +88,11 @@ function RouletteBody({ view, connection, onBack, spectator }: { view: RouletteV
   const progress = view.phase === "bet" && view.deadline ? Math.max(0, (remaining / view.deadline.durationMs) * 100) : 0;
 
   return (
-    <div className={fx === "plein" && landed ? "shk1" : ""} key={fx === "plein" && landed ? `plein-${view.round}` : "calm"} style={{ position: "absolute", inset: 0 }}>
+    <div
+      className={fx === "plein" && landed ? "shk1" : ""}
+      key={fx === "plein" && landed ? `plein-${view.round}` : "calm"}
+      style={{ position: "absolute", inset: 0 }}
+    >
       <GameHeader title="ROULETTE" extra={<Tag>Tirage {view.round}</Tag>} level={view.level} wallet={slip.wallet} onBack={onBack} />
       <ConnectionToast online={online} />
 
@@ -101,7 +115,16 @@ function RouletteBody({ view, connection, onBack, spectator }: { view: RouletteV
         readyText={readyLabel(view, slip.committed, slip.total)}
         onReady={() => send(slip.committed ? { type: "roulette_unready" } : { type: "roulette_ready", bets: slip.draft })}
       />
-      <PlayerCards players={view.players} you={view.you} spectator={spectator} round={view.round} landed={landed} slip={slip.slip} slipTotal={slip.total} committed={slip.committed} />
+      <PlayerCards
+        players={view.players}
+        you={view.you}
+        spectator={spectator}
+        round={view.round}
+        landed={landed}
+        slip={slip.slip}
+        slipTotal={slip.total}
+        committed={slip.committed}
+      />
 
       {landed && fx !== "none" && (
         <div key={`conf-${view.round}`}>

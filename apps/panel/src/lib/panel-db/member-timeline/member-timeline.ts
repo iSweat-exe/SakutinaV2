@@ -8,4 +8,9 @@ import { TIMELINE_PAGE, parseMemberTimeline, type MemberTimeline } from "./membe
  * the first page is logged in the audit trail (who looked at whom). Throws PanelForbiddenError / PanelDataError.
  */
 export const getMemberTimeline = (guildId: string, memberId: string, before?: string): Promise<MemberTimeline> =>
-  callGuildFunction("panel_member_timeline", guildId, { p_member_id: memberId, p_limit: TIMELINE_PAGE, ...(before ? { p_before: before } : {}) }, parseMemberTimeline);
+  callGuildFunction(
+    "panel_member_timeline",
+    guildId,
+    { p_member_id: memberId, p_limit: TIMELINE_PAGE, ...(before ? { p_before: before } : {}) },
+    parseMemberTimeline,
+  );

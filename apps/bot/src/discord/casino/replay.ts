@@ -1,4 +1,13 @@
-import { coinflipPanel, desPanel, dicePanel, pokerPanel, plinkoPanel, roulettePanel, slotsPanel, wheelPanel } from "@/discord/casino/panels.ts";
+import {
+  coinflipPanel,
+  desPanel,
+  dicePanel,
+  pokerPanel,
+  plinkoPanel,
+  roulettePanel,
+  slotsPanel,
+  wheelPanel,
+} from "@/discord/casino/panels.ts";
 import { encodeId } from "@/discord/components/custom-id.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
@@ -148,7 +157,11 @@ export async function playRound(
 
   if (played.replayed) return null;
 
-  const again = button({ id: encodeId("cr", "again", memberId, ...encodeRound(round)), label: messages.casino.again(round.bet), intent: "primary" });
+  const again = button({
+    id: encodeId("cr", "again", memberId, ...encodeRound(round)),
+    label: messages.casino.again(round.bet),
+    intent: "primary",
+  });
 
   return { ...panel, components: [...panel.components, buttonRow(again)] };
 }

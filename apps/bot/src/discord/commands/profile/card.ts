@@ -42,15 +42,9 @@ async function partnerNameOf(
  * (`/phaethon activity`).
  */
 export const cardCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("card")
-    .setDescription(messages.card.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("card").setDescription(messages.card.description).toJSON(),
   requiredRole: "member",
-  async execute(
-    interaction,
-    { config, activityService, economyService, cardRenderer, socialService },
-  ) {
+  async execute(interaction, { config, activityService, economyService, cardRenderer, socialService }) {
     if (!cardRenderer) {
       await respondPrivately(
         interaction,
@@ -67,9 +61,7 @@ export const cardCommand: Command = {
     await interaction.deferReply();
 
     const user = interaction.user;
-    const displayName = interaction.inCachedGuild()
-      ? interaction.member.displayName
-      : user.displayName;
+    const displayName = interaction.inCachedGuild() ? interaction.member.displayName : user.displayName;
     const guildId = guildIdOf(interaction);
     const partnerName = await partnerNameOf(interaction, socialService, guildId);
     const [totals, account, avatar] = await Promise.all([

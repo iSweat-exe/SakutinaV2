@@ -13,7 +13,12 @@ async function setup(phaethonOn: boolean) {
   const sent: unknown[] = [];
   const client = {
     channels: {
-      fetch: async () => ({ isDMBased: () => false, guildId: "g", isSendable: () => true, send: async (payload: unknown) => sent.push(payload) }),
+      fetch: async () => ({
+        isDMBased: () => false,
+        guildId: "g",
+        isSendable: () => true,
+        send: async (payload: unknown) => sent.push(payload),
+      }),
     },
   } as never;
 

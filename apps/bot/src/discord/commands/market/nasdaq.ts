@@ -15,10 +15,7 @@ import { dayChangePercent } from "@/domain/market/nasdaq.ts";
 
 /** `/market nasdaq` : le cours réel du Nasdaq-100, sa variation du jour, d'où il vient et ce que le membre en détient. */
 export const nasdaqCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("nasdaq")
-    .setDescription(messages.market.nasdaq.view.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("nasdaq").setDescription(messages.market.nasdaq.view.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService, quoteService }) {
     const guildId = guildIdOf(interaction);

@@ -20,10 +20,7 @@ export const statsComponents: ComponentHandler = {
       return;
     }
 
-    const target =
-      targetId === interaction.user.id
-        ? interaction.user
-        : await interaction.client.users.fetch(targetId).catch(() => null);
+    const target = targetId === interaction.user.id ? interaction.user : await interaction.client.users.fetch(targetId).catch(() => null);
 
     if (!target) {
       return;

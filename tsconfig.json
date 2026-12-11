@@ -1,6 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "./apps/bot" }
-  ]
+  "references": [{ "path": "./apps/bot" }]
 }

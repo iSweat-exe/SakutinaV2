@@ -8,7 +8,10 @@ import { VoiceCoPresence } from "@/domain/phaethon/voice-copresence.ts";
 import type { Storage } from "../storage.ts";
 
 /** Profilage : relations, rythme, présence, vocal commun. Lit l'activité et les fiches des membres. */
-export function composePhaethon(storage: Storage, { activityService, memberService }: Pick<ActivityContext, "activityService" | "memberService">): PhaethonContext {
+export function composePhaethon(
+  storage: Storage,
+  { activityService, memberService }: Pick<ActivityContext, "activityService" | "memberService">,
+): PhaethonContext {
   const phaethonTracker = new PhaethonTracker();
 
   return {
@@ -20,7 +23,8 @@ export function composePhaethon(storage: Storage, { activityService, memberServi
       game: (guildId, memberId, name, kind, seconds, at) => phaethonTracker.recordGameSeconds(guildId, memberId, name, kind, seconds, at),
     }),
     voiceCoPresence: new VoiceCoPresence(
-      (guildId, memberId, otherId, seconds, at) => phaethonTracker.recordInteraction(guildId, memberId, otherId, at, { voiceSeconds: seconds }),
+      (guildId, memberId, otherId, seconds, at) =>
+        phaethonTracker.recordInteraction(guildId, memberId, otherId, at, { voiceSeconds: seconds }),
       MAX_COPRESENCE_CHANNEL_SIZE,
     ),
   };

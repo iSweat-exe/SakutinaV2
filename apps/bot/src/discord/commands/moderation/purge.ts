@@ -67,10 +67,7 @@ export const purgeCommand: Command = {
     } catch (error) {
       logger.warn("Purge failed", { error: error instanceof Error ? error.message : String(error) });
       await audit("failed");
-      await respondPrivately(
-        interaction,
-        errorPanel({ category: "admin", title: text.failedTitle, description: text.failed }),
-      );
+      await respondPrivately(interaction, errorPanel({ category: "admin", title: text.failedTitle, description: text.failed }));
     }
   },
 };

@@ -94,9 +94,18 @@ describe("Snake Battle : une manche", () => {
     const a = round.snake("a")!;
     const b = round.snake("b")!;
 
-    b.cells = [{ x: 10, y: 5 }, { x: 10, y: 6 }, { x: 10, y: 7 }];
+    b.cells = [
+      { x: 10, y: 5 },
+      { x: 10, y: 6 },
+      { x: 10, y: 7 },
+    ];
     b.acc = -1_000_000;
-    a.cells = [{ x: 9, y: 6 }, { x: 8, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 6 }];
+    a.cells = [
+      { x: 9, y: 6 },
+      { x: 8, y: 6 },
+      { x: 7, y: 6 },
+      { x: 6, y: 6 },
+    ];
     a.dir = 1;
 
     const events = step(round);
@@ -112,9 +121,17 @@ describe("Snake Battle : une manche", () => {
     const a = round.snake("a")!;
     const b = round.snake("b")!;
 
-    a.cells = [{ x: 9, y: 5 }, { x: 8, y: 5 }, { x: 7, y: 5 }];
+    a.cells = [
+      { x: 9, y: 5 },
+      { x: 8, y: 5 },
+      { x: 7, y: 5 },
+    ];
     a.dir = 1;
-    b.cells = [{ x: 10, y: 5 }, { x: 11, y: 5 }, { x: 12, y: 5 }];
+    b.cells = [
+      { x: 10, y: 5 },
+      { x: 11, y: 5 },
+      { x: 12, y: 5 },
+    ];
     b.dir = 3;
     b.acc = -1_000_000;
     step(round);
@@ -195,7 +212,12 @@ describe("Snake Battle : classement et cagnotte", () => {
 
     expect(order.map((entry) => entry.memberId)).toEqual(["b", "a", "c"]);
     expect(top.map((entry) => entry.memberId)).toEqual(["b"]);
-    expect(rank([{ memberId: "a", wins: 1, kills: 1 }, { memberId: "b", wins: 1, kills: 1 }]).top).toHaveLength(2);
+    expect(
+      rank([
+        { memberId: "a", wins: 1, kills: 1 },
+        { memberId: "b", wins: 1, kills: 1 },
+      ]).top,
+    ).toHaveLength(2);
   });
 
   test("le partage ne perd aucun jeton", () => {

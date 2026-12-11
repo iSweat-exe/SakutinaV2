@@ -31,11 +31,19 @@ type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const textOrNull = (value: unknown): string | null | undefined => (value === null ? null : typeof value === "string" ? value : undefined);
-const numberOrNull = (value: unknown): number | null | undefined => (value === null ? null : typeof value === "number" && Number.isFinite(value) ? value : undefined);
+const numberOrNull = (value: unknown): number | null | undefined =>
+  value === null ? null : typeof value === "number" && Number.isFinite(value) ? value : undefined;
 const isCategory = (value: unknown): value is TimelineCategory => (TIMELINE_CATEGORIES as readonly unknown[]).includes(value);
 
 function parseEntry(value: unknown): TimelineEntry | null {
-  if (!isObject(value) || typeof value.at !== "string" || Number.isNaN(Date.parse(value.at)) || !isCategory(value.category) || typeof value.action !== "string" || !isObject(value.detail)) {
+  if (
+    !isObject(value) ||
+    typeof value.at !== "string" ||
+    Number.isNaN(Date.parse(value.at)) ||
+    !isCategory(value.category) ||
+    typeof value.action !== "string" ||
+    !isObject(value.detail)
+  ) {
     return null;
   }
 
@@ -51,7 +59,8 @@ function parseEntry(value: unknown): TimelineEntry | null {
 
 /** Validates the JSON of `panel_member_timeline`; `null` for any other shape. */
 export function parseMemberTimeline(value: unknown): MemberTimeline | null {
-  if (!isObject(value) || typeof value.member_id !== "string" || typeof value.has_more !== "boolean" || !Array.isArray(value.entries)) return null;
+  if (!isObject(value) || typeof value.member_id !== "string" || typeof value.has_more !== "boolean" || !Array.isArray(value.entries))
+    return null;
 
   const name = textOrNull(value.member_name);
   const avatar = textOrNull(value.member_avatar);
@@ -59,7 +68,13 @@ export function parseMemberTimeline(value: unknown): MemberTimeline | null {
 
   if (name === undefined || avatar === undefined || entries.some((entry) => entry === null)) return null;
 
-  return { memberId: value.member_id, memberName: name, memberAvatar: avatar, entries: entries as TimelineEntry[], hasMore: value.has_more };
+  return {
+    memberId: value.member_id,
+    memberName: name,
+    memberAvatar: avatar,
+    entries: entries as TimelineEntry[],
+    hasMore: value.has_more,
+  };
 }
 
 /** The entry in words: what the member did, with the counterpart when there is one. */
@@ -73,7 +88,8 @@ export function describeEntry(entry: TimelineEntry): string {
       if (head === "casino") return `Casino: ${second ?? "game"}${third ? ` (${third})` : ""}`;
       if (head === "market") return `Market: ${[second, third].filter(Boolean).join(" ")}`.trim();
       if (head === "shop") return `Shop: ${second ?? ""} ${third ?? ""}`.trim();
-      if (head === "level" || head === "achievement" || head === "quest" || head === "job" || head === "community") return `Reward: ${entry.action}`;
+      if (head === "level" || head === "achievement" || head === "quest" || head === "job" || head === "community")
+        return `Reward: ${entry.action}`;
       return ECONOMY_LABELS[head ?? ""] ?? entry.action;
     case "xp":
       return `XP from ${second ?? "activity"}${typeof entry.detail.gains === "number" ? ` (${entry.detail.gains} ${entry.detail.gains === 1 ? "gain" : "gains"})` : ""}`;

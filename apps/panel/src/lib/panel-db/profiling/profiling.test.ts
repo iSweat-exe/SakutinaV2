@@ -39,7 +39,10 @@ test("parseProfiling accepte la forme de la fonction SQL", () => {
     balance: 2000,
   });
   expect(parsed?.members[0]?.days[1]).toEqual({ day: "2026-11-05", messages: 12, voiceMinutes: 60 });
-  expect(parseProfiling({ ...response, query: "aik", members: [{ ...member, name: null, username: null, last_active_at: null }] })?.members[0]?.name).toBeNull();
+  expect(
+    parseProfiling({ ...response, query: "aik", members: [{ ...member, name: null, username: null, last_active_at: null }] })?.members[0]
+      ?.name,
+  ).toBeNull();
 });
 
 test("parseProfiling refuse ce qui n'a pas la forme attendue", () => {

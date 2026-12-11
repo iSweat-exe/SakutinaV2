@@ -7,12 +7,7 @@ import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresWarningStore } from "@/database/postgres/repositories/postgres-warning-store.ts";
 import { ModerationService } from "@/domain/moderation/moderation-service.ts";
-import {
-  MAX_TIMEOUT_MS,
-  evaluateSanction,
-  parseDuration,
-  type Party,
-} from "@/domain/moderation/moderation-rules.ts";
+import { MAX_TIMEOUT_MS, evaluateSanction, parseDuration, type Party } from "@/domain/moderation/moderation-rules.ts";
 import type { WarningStore } from "@/domain/moderation/warning-store.ts";
 
 const pglite = new PGlite();

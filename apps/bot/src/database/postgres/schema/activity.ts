@@ -36,9 +36,7 @@ export const activityChannelDaily = pgTable(
     messages: integer("messages").notNull().default(0),
     voiceSeconds: integer("voice_seconds").notNull().default(0),
   },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.memberId, table.channelId, table.day] }),
-  ],
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.channelId, table.day] })],
 );
 
 export const activityHourly = pgTable(

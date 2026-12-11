@@ -19,23 +19,40 @@ export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Prop
   const playable = game.id !== null;
 
   return (
-    <div className={`gcard ${playable ? `ok${voted ? " voted" : ""}` : "lock"}`} style={{ transform: `rotate(${game.rot}deg)`, marginTop: game.mt }}>
+    <div
+      className={`gcard ${playable ? `ok${voted ? " voted" : ""}` : "lock"}`}
+      style={{ transform: `rotate(${game.rot}deg)`, marginTop: game.mt }}
+    >
       {!playable && <div className="ribbon">BIENTÔT</div>}
-      {playable && game.fresh && <div className="ribbon" style={{ background: "var(--c)" }}>NOUVEAU</div>}
+      {playable && game.fresh && (
+        <div className="ribbon" style={{ background: "var(--c)" }}>
+          NOUVEAU
+        </div>
+      )}
       <div className="art" style={{ background: game.bg }}>
         <GameArt kind={game.art} />
         {playable && <div className="shine" />}
       </div>
       <div style={{ padding: "14px 18px 0", display: "flex", flexDirection: "column", gap: 2 }}>
-        <div className="dsp" style={{ fontSize: 30, lineHeight: 1.05 }}>{game.title}</div>
+        <div className="dsp" style={{ fontSize: 30, lineHeight: 1.05 }}>
+          {game.title}
+        </div>
         <div style={{ fontSize: 15, color: "var(--muted)" }}>{game.sub}</div>
       </div>
       <div style={{ marginTop: "auto", padding: "0 18px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="vrow" aria-label={`Votes pour ${game.title}`}>
           {playable && voters.map((member) => <Avatar key={member.memberId} id={member.memberId} name={member.name} size={34} font={15} />)}
-          {(!playable || voters.length === 0) && <span style={{ fontSize: 14, color: "var(--muted)" }}>{playable ? (game.hint ?? "") : "Arrive bientôt"}</span>}
+          {(!playable || voters.length === 0) && (
+            <span style={{ fontSize: 14, color: "var(--muted)" }}>{playable ? (game.hint ?? "") : "Arrive bientôt"}</span>
+          )}
           {playable && game.id !== "snake" && game.id !== "poker" && (
-            <button className="btn btn-g sm" style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }} disabled={launched} onClick={() => onSolo(game.id!)} aria-label={`Jouer seul à ${game.title}`}>
+            <button
+              className="btn btn-g sm"
+              style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }}
+              disabled={launched}
+              onClick={() => onSolo(game.id!)}
+              aria-label={`Jouer seul à ${game.title}`}
+            >
               SEUL
             </button>
           )}
@@ -45,7 +62,9 @@ export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Prop
             {voted ? "VOTÉ ✓" : "VOTER"}
           </button>
         ) : (
-          <button className="btn btn-g" style={{ width: "100%" }} disabled>Verrouillé</button>
+          <button className="btn btn-g" style={{ width: "100%" }} disabled>
+            Verrouillé
+          </button>
         )}
       </div>
     </div>

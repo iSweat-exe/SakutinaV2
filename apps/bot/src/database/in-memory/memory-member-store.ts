@@ -16,10 +16,7 @@ export class MemoryMemberStore implements MemberStore {
         firstSeenAt: current?.firstSeenAt ?? at,
         joinedAt: current?.joinedAt ?? null,
         leftAt: current?.leftAt ?? null,
-        lastActiveAt:
-          current?.lastActiveAt && current.lastActiveAt.getTime() > at.getTime()
-            ? current.lastActiveAt
-            : at,
+        lastActiveAt: current?.lastActiveAt && current.lastActiveAt.getTime() > at.getTime() ? current.lastActiveAt : at,
         displayName: current?.displayName ?? null,
         avatar: current?.avatar ?? null,
         username: current?.username ?? null,
@@ -89,35 +86,20 @@ export class MemoryMemberStore implements MemberStore {
     return this.profiles.get(keyOf(guildId, memberId)) ?? null;
   }
 
-  async listInactive(
-    guildId: string,
-    before: Date,
-    limit: number,
-  ): Promise<readonly MemberProfile[]> {
+  async listInactive(guildId: string, before: Date, limit: number): Promise<readonly MemberProfile[]> {
     return [...this.profiles.values()]
       .filter(
-        (profile) =>
-          profile.guildId === guildId &&
-          profile.leftAt === null &&
-          inactivityReference(profile).getTime() < before.getTime(),
+        (profile) => profile.guildId === guildId && profile.leftAt === null && inactivityReference(profile).getTime() < before.getTime(),
       )
-      .sort(
-        (a, b) =>
-          inactivityReference(a).getTime() - inactivityReference(b).getTime() ||
-          a.memberId.localeCompare(b.memberId),
-      )
+      .sort((a, b) => inactivityReference(a).getTime() - inactivityReference(b).getTime() || a.memberId.localeCompare(b.memberId))
       .slice(0, limit);
   }
 
   async listPresent(guildId: string): Promise<readonly MemberProfile[]> {
-    return [...this.profiles.values()].filter(
-      (profile) => profile.guildId === guildId && profile.leftAt === null,
-    );
+    return [...this.profiles.values()].filter((profile) => profile.guildId === guildId && profile.leftAt === null);
   }
 
-  async listLeftBefore(
-    before: Date,
-  ): Promise<readonly { guildId: string; memberId: string }[]> {
+  async listLeftBefore(before: Date): Promise<readonly { guildId: string; memberId: string }[]> {
     return [...this.profiles.values()]
       .filter((profile) => profile.leftAt !== null && profile.leftAt.getTime() < before.getTime())
       .map(({ guildId, memberId }) => ({ guildId, memberId }));

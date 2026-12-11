@@ -19,4 +19,5 @@ export const SEAT_SETS: Readonly<Record<number, readonly number[]>> = {
   6: [0, 1, 2, 3, 4, 5],
 };
 
-export const spotFor = (index: number, count: number): SeatSpot => SPOTS[(SEAT_SETS[Math.min(6, Math.max(2, count))] ?? SEAT_SETS[6]!)[index] ?? 0]!;
+export const spotFor = (index: number, count: number): SeatSpot =>
+  SPOTS[(SEAT_SETS[Math.min(6, Math.max(2, count))] ?? SEAT_SETS[6]!)[index] ?? 0]!;

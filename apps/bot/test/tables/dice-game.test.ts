@@ -34,7 +34,8 @@ async function scene(throws: Throw[], funds = 1_000, members: string[] = ["a", "
   await new Promise((resolve) => setTimeout(resolve, 60));
   for (const id of members) await room.handle(id, { type: "enter" });
 
-  const view = (id: string): DiceView => [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "dice" }> => m.type === "dice")!.dice;
+  const view = (id: string): DiceView =>
+    [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "dice" }> => m.type === "dice")!.dice;
   const errors = (id: string) => seen[id]!.filter((m) => m.type === "error").map((m) => (m as { code: string }).code);
   const wallet = async (id: string) => (await economy.getAccount(GUILD, id)).wallet;
 

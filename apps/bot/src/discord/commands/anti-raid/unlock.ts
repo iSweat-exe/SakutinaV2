@@ -8,10 +8,7 @@ import { respondPrivately } from "@/discord/ui/replies.ts";
 
 /** `/server unlock` : lève le raid en cours, qu'il ait été déclaré par la rafale ou à la main, et rétablit tout. */
 export const unlockCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("unlock")
-    .setDescription(messages.antiRaid.unlock.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("unlock").setDescription(messages.antiRaid.unlock.description).toJSON(),
   requiredRole: "admin",
   async execute(interaction, { raidGuard }) {
     const text = messages.antiRaid;

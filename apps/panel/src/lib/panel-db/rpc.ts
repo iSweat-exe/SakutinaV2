@@ -12,11 +12,7 @@ import { PanelDataError, PanelForbiddenError } from "./errors";
 /** Arguments a `panel_*` function takes: text, numbers, booleans, lists of text and (for a record to save) a JSON object. */
 export type RpcArgs = Record<string, string | number | boolean | readonly string[] | Readonly<Record<string, unknown>>>;
 
-export async function callPanelFunction<T>(
-  name: string,
-  args: RpcArgs,
-  parse: (value: unknown) => T | null,
-): Promise<T> {
+export async function callPanelFunction<T>(name: string, args: RpcArgs, parse: (value: unknown) => T | null): Promise<T> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc(name, args as Record<string, unknown>);
 
@@ -37,11 +33,6 @@ export async function callPanelFunction<T>(
 }
 
 /** A `panel_*` function of one server: the database checks the caller manages `guildId`. */
-export function callGuildFunction<T>(
-  name: string,
-  guildId: string,
-  args: RpcArgs,
-  parse: (value: unknown) => T | null,
-): Promise<T> {
+export function callGuildFunction<T>(name: string, guildId: string, args: RpcArgs, parse: (value: unknown) => T | null): Promise<T> {
   return callPanelFunction(name, { p_guild_id: guildId, ...args }, parse);
 }

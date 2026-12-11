@@ -1,10 +1,4 @@
-import type {
-  NewSanction,
-  Sanction,
-  SanctionCommand,
-  SanctionKind,
-  SanctionStore,
-} from "@/domain/moderation/sanction-store.ts";
+import type { NewSanction, Sanction, SanctionCommand, SanctionKind, SanctionStore } from "@/domain/moderation/sanction-store.ts";
 
 type StoredCommand = SanctionCommand & { status: "pending" | "done" | "failed" };
 

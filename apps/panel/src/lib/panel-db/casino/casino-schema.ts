@@ -30,7 +30,8 @@ export type Casino = Readonly<{
 }>;
 
 /** The bet a player can actually place on this game right now: the fixed cap, or what the casino account covers if that is lower. */
-export const effectiveMaxBet = (game: CasinoGame): number => (game.coveredBet === null ? game.maxBet : Math.min(game.maxBet, game.coveredBet));
+export const effectiveMaxBet = (game: CasinoGame): number =>
+  game.coveredBet === null ? game.maxBet : Math.min(game.maxBet, game.coveredBet);
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value);

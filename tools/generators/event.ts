@@ -10,7 +10,9 @@ export type EventOptions = Readonly<{ event: string; once: boolean; events: Read
 
 /** Accepte `GuildBanAdd` (clé de `Events`) ou `guildBanAdd` (valeur). */
 export function resolveEvent(input: string, events: Readonly<Record<string, string>>): { key: string; value: string } | null {
-  const entry = Object.entries(events).find(([key, value]) => key === input || value === input || key.toLowerCase() === input.toLowerCase());
+  const entry = Object.entries(events).find(
+    ([key, value]) => key === input || value === input || key.toLowerCase() === input.toLowerCase(),
+  );
   return entry ? { key: entry[0], value: entry[1] } : null;
 }
 

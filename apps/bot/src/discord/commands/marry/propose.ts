@@ -14,9 +14,7 @@ export const proposeCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("propose")
     .setDescription(messages.social.marry.propose.description)
-    .addUserOption((option) =>
-      option.setName("member").setDescription(messages.social.marry.propose.userOption).setRequired(true),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.social.marry.propose.userOption).setRequired(true))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction, { socialService }) {
@@ -44,10 +42,8 @@ export const proposeCommand: Command = {
 
     const gif = await socialService.gifFor(scope, "kiss");
 
-    await respond(
-      interaction,
-      buildProposalPanel(interaction.user.id, target.id, gif, Math.floor(Date.now() / 1_000)),
-      { mentions: [target.id] },
-    );
+    await respond(interaction, buildProposalPanel(interaction.user.id, target.id, gif, Math.floor(Date.now() / 1_000)), {
+      mentions: [target.id],
+    });
   },
 };

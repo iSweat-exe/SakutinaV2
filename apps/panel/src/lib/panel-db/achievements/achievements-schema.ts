@@ -64,7 +64,19 @@ function parseItem(row: unknown, member: boolean): MemberAchievement | null {
     return null;
   }
 
-  return { id: row.id, name: row.name, description: row.description, metric, threshold, xp: row.xp, coins: row.coins, secret: row.secret, unlocked: row.unlocked, progress, unlockedAt };
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    metric,
+    threshold,
+    xp: row.xp,
+    coins: row.coins,
+    secret: row.secret,
+    unlocked: row.unlocked,
+    progress,
+    unlockedAt,
+  };
 }
 
 function parseBoard(value: unknown, member: boolean): AchievementBoard<MemberAchievement> | null {
@@ -123,8 +135,17 @@ export function parseProgressFeatures(value: unknown): ProgressFeatures | null {
     textChannels.push({ id: row.id, name: row.name, category });
   }
 
-  return { announceChannelId: announce, questsEnabled: value.quests_enabled, timezone: value.timezone, communityMintBp: bp, jobsEnabled: value.jobs_enabled, jobSwitchHours: hours, textChannels };
+  return {
+    announceChannelId: announce,
+    questsEnabled: value.quests_enabled,
+    timezone: value.timezone,
+    communityMintBp: bp,
+    jobsEnabled: value.jobs_enabled,
+    jobSwitchHours: hours,
+    textChannels,
+  };
 }
 
 /** Share of the server's members that have an achievement, in percent with one decimal. */
-export const acquisitionPercent = (unlocked: number, members: number): number => (members > 0 ? Math.round((Math.min(unlocked, members) / members) * 1000) / 10 : 0);
+export const acquisitionPercent = (unlocked: number, members: number): number =>
+  members > 0 ? Math.round((Math.min(unlocked, members) / members) * 1000) / 10 : 0;

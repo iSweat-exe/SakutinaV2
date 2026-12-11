@@ -21,7 +21,9 @@ export const desCommand: Command = {
       option
         .setName("spot")
         .setDescription(messages.casino.des.spotOption)
-        .addChoices(...SPOTS.map((spot) => ({ name: messages.casino.des.spots[spot.id as keyof typeof messages.casino.des.spots], value: spot.id })))
+        .addChoices(
+          ...SPOTS.map((spot) => ({ name: messages.casino.des.spots[spot.id as keyof typeof messages.casino.des.spots], value: spot.id })),
+        )
         .setRequired(true),
     )
     .toJSON(),
@@ -32,7 +34,14 @@ export const desCommand: Command = {
     const spot = interaction.options.getString("spot", true);
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const panel = await playRound({ game: "des", bet: interaction.options.getInteger("bet", true), spot }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
+      const panel = await playRound(
+        { game: "des", bet: interaction.options.getInteger("bet", true), spot },
+        { casinoService },
+        guildId,
+        interaction.user.id,
+        currencyName,
+        interaction.id,
+      );
 
       await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });

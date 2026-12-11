@@ -27,7 +27,14 @@ const FACES: readonly (readonly [Vector3, number])[] = [
   [new Vector3(0, 0, -1), 5],
 ];
 
-const PIPS: Readonly<Record<number, readonly number[]>> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const PIPS: Readonly<Record<number, readonly number[]>> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
 const INK = "#170b38";
 const SIZE = 1;
 /** Length of the scripted throw. The server rolls for 3.3 s: the dice come to rest just before the result shows. */

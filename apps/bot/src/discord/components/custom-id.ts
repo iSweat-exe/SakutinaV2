@@ -14,12 +14,7 @@ export type ComponentId = Readonly<{
 const SEPARATOR = ":";
 const MAX_LENGTH = 100;
 
-export function encodeId(
-  namespace: string,
-  action: string,
-  ownerId: string,
-  ...args: readonly (string | number)[]
-): string {
+export function encodeId(namespace: string, action: string, ownerId: string, ...args: readonly (string | number)[]): string {
   const parts = [namespace, action, ownerId, ...args].map(String);
 
   if (parts.some((part) => part.includes(SEPARATOR))) {

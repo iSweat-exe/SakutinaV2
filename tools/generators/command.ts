@@ -10,9 +10,24 @@ import { path, type Paths } from "../lib/paths.ts";
 import { Plan } from "../lib/plan.ts";
 
 /** Dossier de `discord/commands/` rangeant chaque section (les sections ne suivent pas toujours les dossiers). */
-const GROUP_DIR: Record<string, string> = { economy: "economy", me: "tracking", info: "general", server: "general", mod: "moderation", phaethon: "phaethon" };
+const GROUP_DIR: Record<string, string> = {
+  economy: "economy",
+  me: "tracking",
+  info: "general",
+  server: "general",
+  mod: "moderation",
+  phaethon: "phaethon",
+};
 /** Clé de `messages.ts` (fichier `messages/<clé>.ts`) des textes de chaque dossier. */
-const DIR_MESSAGES: Record<string, string> = { general: "general", economy: "economy", tracking: "tracking", moderation: "moderation", phaethon: "phaethon", administration: "admin", profile: "card" };
+const DIR_MESSAGES: Record<string, string> = {
+  general: "general",
+  economy: "economy",
+  tracking: "tracking",
+  moderation: "moderation",
+  phaethon: "phaethon",
+  administration: "admin",
+  profile: "card",
+};
 /** Catégorie d'UI (couleur d'accent) de chaque dossier. */
 const DIR_CATEGORY: Record<string, string> = { general: "general", economy: "economy", tracking: "tracking", profile: "profile" };
 
@@ -62,7 +77,15 @@ export const ${o.id}Command: Command = {
 `;
 }
 
-export function commandTestSource(o: { group: string; name: string; id: string; key: string; dir: string; role: string; isPublic: boolean }): string {
+export function commandTestSource(o: {
+  group: string;
+  name: string;
+  id: string;
+  key: string;
+  dir: string;
+  role: string;
+  isPublic: boolean;
+}): string {
   return `import { expect, test } from "bun:test";
 
 import { ${o.id}Command } from "@/discord/commands/${o.dir}/${kebab(o.name)}.ts";
@@ -95,17 +118,32 @@ export function registerCommand(plan: Plan, o: { group: string; dir: string; nam
 
   return plan
     .edit(join(paths.botSrc, "discord/commands/index.ts"), "registre des commandes", (source) => {
-      const withImport = insertImport(source, `import { ${id}Command } from "@/discord/commands/${dir}/${kebab(name)}.ts";`, "@/discord/commands/", "registre");
+      const withImport = insertImport(
+        source,
+        `import { ${id}Command } from "@/discord/commands/${dir}/${kebab(name)}.ts";`,
+        "@/discord/commands/",
+        "registre",
+      );
       return appendToArray(withImport, new RegExp(`name:\\s*"${group}",[\\s\\S]*?commands:\\s*`), `${id}Command`, "registre");
     })
     .edit(join(paths.botTest, "discord/commands/registry.test.ts"), "test du registre", (source) => {
-      const withList = replaceOnce(source, new RegExp(`(\\["${group}", \\[[^\\]]*)(\\]\\])`), (_m, head, tail) => `${head}, ${str(name)}${tail}`, "liste des commandes du test");
+      const withList = replaceOnce(
+        source,
+        new RegExp(`(\\["${group}", \\[[^\\]]*)(\\]\\])`),
+        (_m, head, tail) => `${head}, ${str(name)}${tail}`,
+        "liste des commandes du test",
+      );
       // Le nombre se lit dans le fichier (et non dans le registre en mémoire) : deux générations de suite restent cohérentes.
       const count = Number(/expect\(commands\)\.toHaveLength\((\d+)\)/.exec(withList)?.[1]);
 
       if (!Number.isInteger(count)) throw new EditError("test du registre : `expect(commands).toHaveLength(N)` introuvable");
 
-      return replaceOnce(withList.replace(/au lieu de \d+/, `au lieu de ${count + 1}`), `expect(commands).toHaveLength(${count})`, `expect(commands).toHaveLength(${count + 1})`, "nombre de commandes du test");
+      return replaceOnce(
+        withList.replace(/au lieu de \d+/, `au lieu de ${count + 1}`),
+        `expect(commands).toHaveLength(${count})`,
+        `expect(commands).toHaveLength(${count + 1})`,
+        "nombre de commandes du test",
+      );
     });
 }
 
@@ -113,7 +151,9 @@ export function planCommand(o: CommandOptions, paths: Paths = path): Generated {
   const group = groups.find((g) => g.name === o.group);
 
   if (!group) {
-    throw new Error(`Section « ${o.group} » inconnue. Sections : ${groups.map((g) => g.name).join(", ")}. (Une nouvelle section se déclare à la main dans discord/commands/index.ts.)`);
+    throw new Error(
+      `Section « ${o.group} » inconnue. Sections : ${groups.map((g) => g.name).join(", ")}. (Une nouvelle section se déclare à la main dans discord/commands/index.ts.)`,
+    );
   }
   if (!isDiscordName(o.name)) {
     throw new Error(`Nom « ${o.name} » invalide : minuscules, chiffres, - et _ (1 à 32 caractères).`);
@@ -155,7 +195,12 @@ export function planCommand(o: CommandOptions, paths: Paths = path): Generated {
     plan
       .create(messagesFile, `export const ${key}Messages = {\n${messageBlock}\n} as const;\n`)
       .edit(join(paths.botSrc, "discord/messages.ts"), "assemblage des textes (messages.ts)", (source) => {
-        const withImport = insertImport(source, `import { ${key}Messages } from "./messages/${kebab(key)}.ts";`, "./messages/", "messages.ts");
+        const withImport = insertImport(
+          source,
+          `import { ${key}Messages } from "./messages/${kebab(key)}.ts";`,
+          "./messages/",
+          "messages.ts",
+        );
 
         return replaceOnce(withImport, /\n\} as const;\s*$/, `\n  ${key}: ${key}Messages,\n} as const;\n`, "messages.ts");
       });

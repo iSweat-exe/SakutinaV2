@@ -178,7 +178,11 @@ test("plusieurs sources d'effets : les boosts s'additionnent, les protections se
   };
   const marriage: EconomyEffects = {
     boostPercent: async () => 110,
-    boostsOf: async () => new Map([["a", 110], ["b", 110]]),
+    boostsOf: async () =>
+      new Map([
+        ["a", 110],
+        ["b", 110],
+      ]),
     shielded: async () => new Set(["b"]),
   };
   const both = combineEffects(shop, marriage);
@@ -187,7 +191,12 @@ test("plusieurs sources d'effets : les boosts s'additionnent, les protections se
   expect(await both.boostPercent(GUILD, ME, "daily", now)).toBe(160);
   expect(await both.boostPercent(GUILD, ME, "work", now)).toBe(110);
   expect(await combineEffects(noEffects, noEffects).boostPercent(GUILD, ME, "daily", now)).toBe(100);
-  expect(await both.boostsOf(GUILD, "interest", now)).toEqual(new Map([["a", 210], ["b", 110]]));
+  expect(await both.boostsOf(GUILD, "interest", now)).toEqual(
+    new Map([
+      ["a", 210],
+      ["b", 110],
+    ]),
+  );
   expect(await both.shielded(GUILD, now)).toEqual(new Set(["a", "b"]));
 });
 

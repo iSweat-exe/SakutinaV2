@@ -10,7 +10,13 @@ type HealthPayload = Readonly<{
 }>;
 
 export type BotHealth =
-  | Readonly<{ state: "operational" | "degraded"; uptimeSeconds: number; memoryMb: number; pingMs: number | null; discordConnected: boolean }>
+  | Readonly<{
+      state: "operational" | "degraded";
+      uptimeSeconds: number;
+      memoryMb: number;
+      pingMs: number | null;
+      discordConnected: boolean;
+    }>
   | Readonly<{ state: "unreachable" }>;
 
 const DEFAULT_BOT_URL = "https://sakutina.isweat.pro";

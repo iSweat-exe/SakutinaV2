@@ -74,7 +74,9 @@ async function main() {
     return;
   }
 
-  const only = stringOption(args, "only")?.split(",").map((id) => id.trim());
+  const only = stringOption(args, "only")
+    ?.split(",")
+    .map((id) => id.trim());
   const changed = flag(args, "changed") ? await changedFiles() : undefined;
   const steps = selectSteps({ changed, full: flag(args, "full"), only });
   const json = flag(args, "json");
@@ -113,7 +115,9 @@ async function main() {
   } else {
     for (const result of results) {
       if (!result.passed || flag(args, "verbose")) {
-        console.log(`\n${term.bold(`── ${result.step.id}`)} ${term.dim(`(${result.step.command.join(" ")})`)}\n${tail(result.output, result.passed ? 200 : 80)}`);
+        console.log(
+          `\n${term.bold(`── ${result.step.id}`)} ${term.dim(`(${result.step.command.join(" ")})`)}\n${tail(result.output, result.passed ? 200 : 80)}`,
+        );
       }
     }
     console.log(

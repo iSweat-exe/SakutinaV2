@@ -17,7 +17,10 @@ const rawEntry = (over: Record<string, unknown> = {}) => ({
   review: null,
   ban_status: null,
   links: [{ member_id: "1082447199332210001", name: "fox.shade_12", relations: ["join", "avatar"], score: 31, banned: false }],
-  heat: Array.from({ length: 7 }, (_, i) => ({ day: new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10), hours: Array(24).fill(i) })),
+  heat: Array.from({ length: 7 }, (_, i) => ({
+    day: new Date(Date.UTC(2026, 9, 31 + i)).toISOString().slice(0, 10),
+    hours: Array(24).fill(i),
+  })),
   rate: Array(72).fill(0),
   transfers: [{ member_id: "1082447199332210002", name: null, direction: "in", coins: 12000 }],
   casino: { won: 0, played: 0 },
@@ -42,7 +45,13 @@ test("parsePhaethon accepte la forme de la fonction SQL et écarte les signaux i
   expect(parsed?.membersTracked).toBe(80);
   expect(parsed?.serverMedian).toBe(4.5);
   expect(entry?.flags).toEqual(["new-account", "join-cluster", "same-avatar"]);
-  expect(entry?.links[0]).toEqual({ memberId: "1082447199332210001", name: "fox.shade_12", relations: ["join", "avatar"], score: 31, banned: false });
+  expect(entry?.links[0]).toEqual({
+    memberId: "1082447199332210001",
+    name: "fox.shade_12",
+    relations: ["join", "avatar"],
+    score: 31,
+    banned: false,
+  });
   expect(entry?.transfers[0]).toEqual({ memberId: "1082447199332210002", name: null, direction: "in", coins: 12000 });
   expect(entry?.events[0]).toEqual({ at: "2026-11-05T03:12:00Z", kind: "join", change: null, rule: null, by: null });
 });

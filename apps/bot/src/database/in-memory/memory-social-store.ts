@@ -111,11 +111,13 @@ export class MemorySocialStore implements SocialStore {
       }
     }
 
-    return [...totals]
-      .map(([memberId, total]) => ({ memberId, total }))
-      // Même départage que la base : total décroissant, puis identifiant.
-      .sort((a, b) => b.total - a.total || a.memberId.localeCompare(b.memberId))
-      .slice(0, limit);
+    return (
+      [...totals]
+        .map(([memberId, total]) => ({ memberId, total }))
+        // Même départage que la base : total décroissant, puis identifiant.
+        .sort((a, b) => b.total - a.total || a.memberId.localeCompare(b.memberId))
+        .slice(0, limit)
+    );
   }
 
   async isOptedOut(memberId: string): Promise<boolean> {
@@ -157,7 +159,10 @@ export class MemorySocialStore implements SocialStore {
       return false;
     }
 
-    this.blocks.set(blockerId, list.filter((id) => id !== blockedId));
+    this.blocks.set(
+      blockerId,
+      list.filter((id) => id !== blockedId),
+    );
 
     return true;
   }

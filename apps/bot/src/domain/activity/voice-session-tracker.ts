@@ -5,13 +5,7 @@ type ActiveVoiceSession = {
   startedAt: Date;
 };
 
-export type VoiceDurationSink = (
-  guildId: string,
-  memberId: string,
-  channelId: string,
-  seconds: number,
-  at: Date,
-) => void;
+export type VoiceDurationSink = (guildId: string, memberId: string, channelId: string, seconds: number, at: Date) => void;
 
 /**
  * Convertit des entrées, déplacements et sorties vocales en durées par salon.
@@ -86,10 +80,7 @@ export class VoiceSessionTracker {
   }
 
   /** Remplace les sessions par l'état vocal réel (démarrage / reconnexion). */
-  hydrate(
-    members: readonly { guildId: string; memberId: string; channelId: string }[],
-    at: Date,
-  ): void {
+  hydrate(members: readonly { guildId: string; memberId: string; channelId: string }[], at: Date): void {
     this.sessions.clear();
 
     for (const { guildId, memberId, channelId } of members) {
@@ -103,9 +94,7 @@ export class VoiceSessionTracker {
   }
 
   private credit(session: ActiveVoiceSession, at: Date): void {
-    const seconds = Math.floor(
-      (at.getTime() - session.startedAt.getTime()) / 1_000,
-    );
+    const seconds = Math.floor((at.getTime() - session.startedAt.getTime()) / 1_000);
 
     if (seconds <= 0) {
       return;

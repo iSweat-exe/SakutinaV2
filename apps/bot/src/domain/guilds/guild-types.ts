@@ -1,10 +1,6 @@
 import { DEFAULT_ANTI_RAID, type AntiRaidSettings } from "@/domain/anti-raid/anti-raid-rules.ts";
 import { defaultCasinoSettings, type CasinoSettings } from "@/domain/casino/casino-rules.ts";
-import {
-  IDLE_TAX_DEFAULT_PERMILLE,
-  SALARY_BUDGET_DEFAULT_PERMILLE,
-  WEALTH_TAX_DEFAULT_PERMILLE,
-} from "@/domain/economy/economy-rules.ts";
+import { IDLE_TAX_DEFAULT_PERMILLE, SALARY_BUDGET_DEFAULT_PERMILLE, WEALTH_TAX_DEFAULT_PERMILLE } from "@/domain/economy/economy-rules.ts";
 
 /** Un serveur où le bot est présent, tel que le panneau l'affiche. */
 export type BotGuild = Readonly<{

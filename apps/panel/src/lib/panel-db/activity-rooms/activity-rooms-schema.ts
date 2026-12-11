@@ -44,7 +44,15 @@ function parseRoom(value: unknown): ActivityRoom | null {
     return null;
   }
 
-  return { channelId: v.channel_id, game: v.game, phase: v.phase as ActivityRoom["phase"], members, players, spectators, openedAt: v.opened_at };
+  return {
+    channelId: v.channel_id,
+    game: v.game,
+    phase: v.phase as ActivityRoom["phase"],
+    members,
+    players,
+    spectators,
+    openedAt: v.opened_at,
+  };
 }
 
 /** Refuses (null) anything that does not have the expected shape. */

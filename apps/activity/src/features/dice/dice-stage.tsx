@@ -12,13 +12,22 @@ type Props = Readonly<{
   still: boolean;
 }>;
 
-const PIPS: Readonly<Record<number, readonly number[]>> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const PIPS: Readonly<Record<number, readonly number[]>> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
 
 /** What shows when the browser gives no WebGL: two flat dice, same faces. */
 function FlatDie({ value }: { value: number }) {
   return (
     <div className="dc-flat">
-      {Array.from({ length: 9 }, (_, cell) => <i key={cell} className={PIPS[value]?.includes(cell) ? `on${value === 1 || value === 4 ? " r" : ""}` : ""} />)}
+      {Array.from({ length: 9 }, (_, cell) => (
+        <i key={cell} className={PIPS[value]?.includes(cell) ? `on${value === 1 || value === 4 ? " r" : ""}` : ""} />
+      ))}
     </div>
   );
 }

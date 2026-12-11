@@ -51,7 +51,10 @@ export async function seedPhaethon(client: PGlite, guildId: string, now: number)
 
   // 1. Un raid : cinq comptes neufs, même avatar, arrivés dans la même minute il y a trois heures.
   const raidAt = now - 3 * hour;
-  const raid = ["shadow.fox_88", "fox.shade_12", "shadow_fx88", "foxx_shadow", "sh4dow.fox"].map((name, n) => ({ id: accountId(now, 1 + (n % 2), 10 + n), name }));
+  const raid = ["shadow.fox_88", "fox.shade_12", "shadow_fx88", "foxx_shadow", "sh4dow.fox"].map((name, n) => ({
+    id: accountId(now, 1 + (n % 2), 10 + n),
+    name,
+  }));
   for (const [n, member] of raid.entries()) {
     await profile(member.id, raidAt + n * 15_000, member.name, "a1b2c3d4e5f60718293a4b5c6d7e8f90");
     await messages(member.id, raidAt + 8 * 60_000, n === 0 ? 72 : 18);
@@ -88,9 +91,10 @@ export async function seedPhaethon(client: PGlite, guildId: string, now: number)
       await messages(alt, Date.parse(`${utcDay(now - d * day)}T0${h}:00:00Z`), 8 + h * 3);
     }
   }
-  await client.query("INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, 'Insultes', $4)", [
-    guildId, alt, DEV_USERS.admin.discordId, new Date(now - 6 * hour),
-  ]);
+  await client.query(
+    "INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, 'Insultes', $4)",
+    [guildId, alt, DEV_USERS.admin.discordId, new Date(now - 6 * hour)],
+  );
   await audit("moderation.warn", now - 6 * hour, alt, { reason: "Insultes", result: "ok" }, DEV_USERS.admin.discordId);
 
   // 4. Triche économique : récompense réclamée à la même seconde chaque jour, chance insolente au casino,
@@ -111,20 +115,31 @@ export async function seedPhaethon(client: PGlite, guildId: string, now: number)
     }
   }
   await client.query("INSERT INTO phaethon_review (guild_id, member_id, status, score, reviewed_by) VALUES ($1, $2, 'watch', 10, $3)", [
-    guildId, farmer, DEV_USERS.owner.discordId,
+    guildId,
+    farmer,
+    DEV_USERS.owner.discordId,
   ]);
 
   // 5. Abus de mentions : un ancien membre, plusieurs fois averti, que l'auto-modération a dû faire taire.
   const echo = accountId(now, 210, 50);
   await profile(echo, now - 190 * day, "echo.vale");
-  await client.query("INSERT INTO activity_daily (guild_id, member_id, day, messages, mentions) VALUES ($1, $2, $3::date, 40, 64)", [guildId, echo, utcDay(now)]);
-  for (const [h, kind] of [[50, "automod.timeout"], [26, "automod.delete"], [2, "automod.timeout"]] as const) {
+  await client.query("INSERT INTO activity_daily (guild_id, member_id, day, messages, mentions) VALUES ($1, $2, $3::date, 40, 64)", [
+    guildId,
+    echo,
+    utcDay(now),
+  ]);
+  for (const [h, kind] of [
+    [50, "automod.timeout"],
+    [26, "automod.delete"],
+    [2, "automod.timeout"],
+  ] as const) {
     await audit(kind, now - h * hour, echo, { rule: "mentions", durationMinutes: 60, result: "ok" });
   }
   for (const d of [3, 20, 60]) {
-    await client.query("INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, 'Mentions de masse', $4)", [
-      guildId, echo, DEV_USERS.admin.discordId, new Date(now - d * day),
-    ]);
+    await client.query(
+      "INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, 'Mentions de masse', $4)",
+      [guildId, echo, DEV_USERS.admin.discordId, new Date(now - d * day)],
+    );
   }
   for (const [n, kind] of ["nickname", "avatar", "nickname", "display-name"].entries()) {
     await client.query(

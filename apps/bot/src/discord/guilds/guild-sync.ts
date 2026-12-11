@@ -56,7 +56,14 @@ export function writableChannelsOf(guild: Guild): GuildChannelEntry[] {
     const can = channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]) ?? false;
 
     return can
-      ? [{ channelId: channel.id, name: channel.name, category: channel.parent?.name ?? null, position: channel.rawPosition + (channel.parent?.rawPosition ?? 0) * 1_000 }]
+      ? [
+          {
+            channelId: channel.id,
+            name: channel.name,
+            category: channel.parent?.name ?? null,
+            position: channel.rawPosition + (channel.parent?.rawPosition ?? 0) * 1_000,
+          },
+        ]
       : [];
   });
 }
@@ -74,7 +81,14 @@ export function voiceChannelsOf(guild: Guild): GuildChannelEntry[] {
 
   return [...guild.channels.cache.values()].flatMap((channel) =>
     channel.type === ChannelType.GuildVoice && channel.permissionsFor(me)?.has(PermissionFlagsBits.ViewChannel)
-      ? [{ channelId: channel.id, name: channel.name, category: channel.parent?.name ?? null, position: channel.rawPosition + (channel.parent?.rawPosition ?? 0) * 1_000 }]
+      ? [
+          {
+            channelId: channel.id,
+            name: channel.name,
+            category: channel.parent?.name ?? null,
+            position: channel.rawPosition + (channel.parent?.rawPosition ?? 0) * 1_000,
+          },
+        ]
       : [],
   );
 }

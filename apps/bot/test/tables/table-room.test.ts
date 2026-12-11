@@ -56,7 +56,18 @@ const c = (rank: Card["rank"]): Card => ({ rank, suit: "♠" });
 /** Stacked deck: players a then b (two passes), the dealer's two cards, then filler 2s. */
 const stacked = (...ranks: Card["rank"][]): Card[] => [...ranks.map(c), ...Array.from({ length: 30 }, () => c("2"))];
 
-const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => stacked("10", "9", "6", "7", "K", "6"), newId: (() => { let n = 0; return () => `r${++n}`; })(), reactionGapMs: 0, launchMs: 30 };
+const options: RoomOptions = {
+  betWindowMs: 30,
+  turnMs: 40,
+  resultMs: 30,
+  deck: () => stacked("10", "9", "6", "7", "K", "6"),
+  newId: (() => {
+    let n = 0;
+    return () => `r${++n}`;
+  })(),
+  reactionGapMs: 0,
+  launchMs: 30,
+};
 
 function player(room: TableRoom, id: string) {
   const messages: ServerMessage[] = [];
@@ -175,7 +186,6 @@ describe("une table partagée", () => {
 
     await until(() => room.state.phase === "playing");
 
-
     expect(room.state.seats[1]!.hand).toHaveLength(0);
     await room.abort();
   });
@@ -200,7 +210,12 @@ describe("une table partagée", () => {
 
   test("l'arrêt du bot rend les mises d'une manche inachevée, une seule fois", async () => {
     const { bank, wallets } = fakeBank({ a: 1000, b: 1000 });
-    const registry = new TableRegistry(bank, { ...options, betWindowMs: 5_000, turnMs: 5_000, deck: () => stacked("5", "9", "6", "7", "K", "6") });
+    const registry = new TableRegistry(bank, {
+      ...options,
+      betWindowMs: 5_000,
+      turnMs: 5_000,
+      deck: () => stacked("5", "9", "6", "7", "K", "6"),
+    });
     const room = registry.room("g", "ch");
     const a = player(room, "a");
     const b = player(room, "b");
@@ -261,7 +276,9 @@ describe("une table partagée", () => {
     const snapshots = startRoomSnapshots(registry, store, 60_000);
 
     await snapshots.publishNow();
-    expect(store.rooms).toEqual([expect.objectContaining({ guildId: "g", channelId: "ch1", game: null, phase: "voting", members: 2, players: 0, spectators: 0 })]);
+    expect(store.rooms).toEqual([
+      expect.objectContaining({ guildId: "g", channelId: "ch1", game: null, phase: "voting", members: 2, players: 0, spectators: 0 }),
+    ]);
     expect(JSON.stringify(store.rooms)).not.toContain('"a"');
 
     await snapshots.stop();
@@ -270,7 +287,8 @@ describe("une table partagée", () => {
   });
 
   describe("salon", () => {
-    const hallOf = (messages: ServerMessage[]) => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
+    const hallOf = (messages: ServerMessage[]) =>
+      [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
 
     test("la majorité lance le compte à rebours, puis la table s'ouvre", async () => {
       const { bank } = fakeBank({ a: 100, b: 100, c: 100 });
@@ -448,14 +466,20 @@ describe("une table partagée", () => {
       await room.handle("b", { type: "stand" });
       await until(() => a.last().phase === "finished");
 
-      expect(a.last().ranking.map((entry) => entry.memberId).sort()).toEqual(["a", "b"]);
+      expect(
+        a
+          .last()
+          .ranking.map((entry) => entry.memberId)
+          .sort(),
+      ).toEqual(["a", "b"]);
       expect(a.last().round).toBe(1);
       await until(() => a.last().round === 2);
     });
   });
 
   describe("roulette", () => {
-    const rouletteOf = (messages: ServerMessage[]) => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "roulette" }> => m.type === "roulette")!.roulette;
+    const rouletteOf = (messages: ServerMessage[]) =>
+      [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "roulette" }> => m.type === "roulette")!.roulette;
 
     function setup(wallets: Record<string, number>, pocket = 17) {
       const calls: string[] = [];
@@ -478,17 +502,31 @@ describe("une table partagée", () => {
               calls.push(`stake ${member} ${total}`);
             });
           },
-          pay: async (_g, member, payout, key) => once(key, () => {
-            wallets[member] = (wallets[member] ?? 0) + payout;
-            calls.push(`pay ${member} ${payout}`);
-          }),
-          refund: async (_g, member, total, key) => once(key, () => {
-            wallets[member] = (wallets[member] ?? 0) + total;
-            calls.push(`refund ${member} ${total}`);
-          }),
+          pay: async (_g, member, payout, key) =>
+            once(key, () => {
+              wallets[member] = (wallets[member] ?? 0) + payout;
+              calls.push(`pay ${member} ${payout}`);
+            }),
+          refund: async (_g, member, total, key) =>
+            once(key, () => {
+              wallets[member] = (wallets[member] ?? 0) + total;
+              calls.push(`refund ${member} ${total}`);
+            }),
         },
       };
-      const room = new TableRoom("g", "v", withRoulette, { ...options, roulette: { betMs: 60, spinMs: 30, resultMs: 40, pocket: () => pocket, newId: (() => { let n = 0; return () => `q${++n}`; })() } });
+      const room = new TableRoom("g", "v", withRoulette, {
+        ...options,
+        roulette: {
+          betMs: 60,
+          spinMs: 30,
+          resultMs: 40,
+          pocket: () => pocket,
+          newId: (() => {
+            let n = 0;
+            return () => `q${++n}`;
+          })(),
+        },
+      });
 
       return { room, calls, wallets };
     }
@@ -527,7 +565,7 @@ describe("une table partagée", () => {
       const { room, calls } = setup({ a: 200 });
       const [a] = await atTheWheel(room, ["a"]);
 
-      for (const bets of ([{ red: 5 }, { nope: 20 }, { red: -20 }, { red: 600 }, {}] as Record<string, number>[])) {
+      for (const bets of [{ red: 5 }, { nope: 20 }, { red: -20 }, { red: 600 }, {}] as Record<string, number>[]) {
         await room.handle("a", { type: "roulette_ready", bets });
       }
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { toggleModule } from "@/app/servers/[guildId]/manage/modules/actions";
+import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
 import type { ModuleId, Modules } from "@/lib/panel-db/modules/modules-schema";
 
 const ERRORS = {
@@ -11,10 +11,7 @@ const ERRORS = {
   unavailable: "The change could not be saved. Try again in a moment.",
 } as const;
 
-/**
- * Module switches shared by the dashboard, the Modules page and the "module off" screens: the switch moves at once,
- * then follows what the database saved (or goes back, with a message, if it refused).
- */
+/** Module switches: the switch moves at once, then follows what the database saved (or goes back, with a message). */
 export function useModules(guildId: string, initial: Modules) {
   const router = useRouter();
   const [modules, setModules] = useState(initial);
@@ -22,7 +19,6 @@ export function useModules(guildId: string, initial: Modules) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  // Fresh data from the server (navigation, refresh) replaces what is shown.
   if (initial !== seen) {
     setSeen(initial);
     setModules(initial);

@@ -1,10 +1,6 @@
 import { desc, eq, lt } from "drizzle-orm";
 
-import type {
-  AuditAction,
-  AuditEvent,
-  AuditLog,
-} from "@/domain/audit/audit-event.ts";
+import type { AuditAction, AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import type { Database } from "@/database/postgres/connection.ts";
 import { auditEvent } from "@/database/postgres/schema/index.ts";
 
@@ -23,10 +19,7 @@ export class PostgresAuditLog implements AuditLog {
     });
   }
 
-  async listForGuild(
-    guildId: string,
-    limit: number,
-  ): Promise<readonly AuditEvent[]> {
+  async listForGuild(guildId: string, limit: number): Promise<readonly AuditEvent[]> {
     const rows = await this.db
       .select()
       .from(auditEvent)
@@ -46,10 +39,7 @@ export class PostgresAuditLog implements AuditLog {
   }
 
   async purgeBefore(before: Date): Promise<number> {
-    const removed = await this.db
-      .delete(auditEvent)
-      .where(lt(auditEvent.occurredAt, before))
-      .returning({ id: auditEvent.id });
+    const removed = await this.db.delete(auditEvent).where(lt(auditEvent.occurredAt, before)).returning({ id: auditEvent.id });
 
     return removed.length;
   }

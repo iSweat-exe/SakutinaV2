@@ -23,7 +23,14 @@ const progress = (extra: Record<string, unknown> = {}) => ({
 });
 
 test("parseProgress accepte la forme de la fonction SQL", () => {
-  expect(parseProgress(progress())).toMatchObject({ enabled: true, messageXp: 5, levelRewardBp: 2, reserve: 50000, budgetToday: null, top: [{ memberId: "a", name: "Alice", level: 2 }] });
+  expect(parseProgress(progress())).toMatchObject({
+    enabled: true,
+    messageXp: 5,
+    levelRewardBp: 2,
+    reserve: 50000,
+    budgetToday: null,
+    top: [{ memberId: "a", name: "Alice", level: 2 }],
+  });
   expect(parseProgress(progress({ budget_today: 1000, paid_today: 120 }))).toMatchObject({ budgetToday: 1000, paidToday: 120 });
 });
 

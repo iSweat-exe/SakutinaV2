@@ -5,13 +5,12 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { obj, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs est déjà vérifié pour toute fonction panel_* par panel-functions.test.ts :
 // ici, les valeurs par défaut, la validation en base, l'audit et l'isolation entre serveurs.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 let client: PGlite;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -49,17 +48,18 @@ const refused = async (name: string, ...args: unknown[]): Promise<string> => {
 };
 
 const audit = async (action: string, guild = "g"): Promise<Json[]> =>
-  (await client.query("SELECT * FROM audit_event WHERE guild_id = $1 AND action = $2 ORDER BY occurred_at", [guild, action])).rows as Json[];
+  (await client.query("SELECT * FROM audit_event WHERE guild_id = $1 AND action = $2 ORDER BY occurred_at", [guild, action]))
+    .rows as Json[];
 
 test("sans réglage : tout est coupé, les salons du serveur sont listés", async () => {
   const community = await call("panel_community", "g");
 
   expect(community.suggestions).toEqual({ enabled: false, channel_id: null, sent_30d: 0 });
   expect(community.voice).toEqual({ enabled: false, hub_channel_id: null, name_template: "{user}", user_limit: 0, active: 0 });
-  expect(community.message_log.enabled).toBe(false);
-  expect(community.message_log.channel_id).toBeNull();
-  expect(community.message_log.events).toHaveLength(18);
-  expect(community.message_log.events).toContain('message_edit');
+  expect(obj(community.message_log).enabled).toBe(false);
+  expect(obj(community.message_log).channel_id).toBeNull();
+  expect(obj(community.message_log).events).toHaveLength(18);
+  expect(obj(community.message_log).events).toContain("message_edit");
   expect((community.text_channels as Json[]).map((channel) => channel.id)).toEqual(["t1", "t2"]);
   expect((community.voice_channels as Json[]).map((channel) => channel.id)).toEqual(["v1", "v2"]);
 });
@@ -76,7 +76,7 @@ test("suggestions : un salon est exigé pour ouvrir, il doit être connu du bot,
   expect(entry).toMatchObject({ actor_id: "d-admin", metadata: { enabled: true, channel: "t1", source: "panel" } });
 
   // L'autre serveur n'est pas touché.
-  expect((await call("panel_community", "h")).suggestions.enabled).toBe(false);
+  expect(obj((await call("panel_community", "h")).suggestions).enabled).toBe(false);
 });
 
 test("suggestions : le compteur ne compte que les 30 derniers jours et ne révèle aucun auteur", async () => {
@@ -89,7 +89,7 @@ test("suggestions : le compteur ne compte que les 30 derniers jours et ne révè
 
   const community = await call("panel_community", "g");
 
-  expect(community.suggestions.sent_30d).toBe(2);
+  expect(obj(community.suggestions).sent_30d).toBe(2);
   expect(JSON.stringify(community)).not.toMatch(/author|"a"|"b"/);
 });
 
@@ -117,12 +117,13 @@ test("vocaux temporaires : un salon créé par le bot ne peut pas devenir le sal
 
   const community = await call("panel_community", "g");
   expect((community.voice_channels as Json[]).map((channel) => channel.id)).toEqual(["v1"]);
-  expect(community.voice.active).toBe(1);
+  expect(obj(community.voice).active).toBe(1);
 });
 
 test("journal du serveur : salon exigé, au moins un événement, valeurs inconnues ou omises refusées", async () => {
-  const set = (enabled: boolean | null, channel: string | null, events: string[] | null) => ["panel_set_message_log", "g", enabled, channel, events] as const;
-  const all = (await call("panel_community", "g")).message_log.events as string[];
+  const set = (enabled: boolean | null, channel: string | null, events: string[] | null) =>
+    ["panel_set_message_log", "g", enabled, channel, events] as const;
+  const all = obj((await call("panel_community", "g")).message_log).events as string[];
 
   expect(await refused(...set(true, null, all))).toContain("channel required");
   expect(await refused(...set(true, "v1", all))).toContain("invalid channel");
@@ -139,14 +140,17 @@ test("journal du serveur : salon exigé, au moins un événement, valeurs inconn
   expect(community.message_log).toEqual({ enabled: true, channel_id: "t2", events: ["message_delete", "voice_join"] });
 
   // Tout cocher : la liste complète est acceptée telle quelle.
-  expect((await call(...set(true, "t2", all))).message_log.events).toHaveLength(18);
+  expect(obj((await call(...set(true, "t2", all))).message_log).events).toHaveLength(18);
 
   // On peut le couper sans salon ni événement : rien n'est exigé d'un module fermé.
   expect((await call(...set(false, null, []))).message_log).toEqual({ enabled: false, channel_id: null, events: [] });
 
   const entries = await audit("settings.message_log");
   expect(entries).toHaveLength(4);
-  expect(entries[1]).toMatchObject({ actor_id: "d-admin", metadata: { enabled: true, channel: "t2", events: ["message_delete", "voice_join"], source: "panel" } });
+  expect(entries[1]).toMatchObject({
+    actor_id: "d-admin",
+    metadata: { enabled: true, channel: "t2", events: ["message_delete", "voice_join"], source: "panel" },
+  });
 });
 
 test("journal du serveur : l'ancienne signature n'existe plus, la colonne ne sort que des valeurs connues", async () => {

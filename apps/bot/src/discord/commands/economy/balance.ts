@@ -11,12 +11,7 @@ export const balanceCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("balance")
     .setDescription(messages.economy.balance.description)
-    .addUserOption((option) =>
-      option
-        .setName("member")
-        .setDescription(messages.economy.memberOption)
-        .setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.economy.memberOption).setRequired(false))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {

@@ -5,7 +5,9 @@ export function Loading() {
   return (
     <Stage>
       <div className="g">
-        <p className="dsp" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 32 }}>{text.connecting}</p>
+        <p className="dsp" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 32 }}>
+          {text.connecting}
+        </p>
       </div>
     </Stage>
   );

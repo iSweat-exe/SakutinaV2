@@ -18,16 +18,12 @@ export type RoleMapping = Readonly<{
 }>;
 
 /** Déduit le rôle du bot d'un membre à partir de faits Discord. */
-export function resolveRole(
-  evidence: RoleEvidence,
-  mapping: RoleMapping,
-): Role {
+export function resolveRole(evidence: RoleEvidence, mapping: RoleMapping): Role {
   if (evidence.isGuildOwner) {
     return "owner";
   }
 
-  const has = (ids: readonly string[]) =>
-    ids.some((id) => evidence.memberRoleIds.includes(id));
+  const has = (ids: readonly string[]) => ids.some((id) => evidence.memberRoleIds.includes(id));
 
   if (evidence.hasAdministrator || has(mapping.adminRoleIds)) {
     return "admin";

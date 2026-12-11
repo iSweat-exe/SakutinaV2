@@ -100,7 +100,9 @@ export function effectOf(draft: ItemDraft): EffectRead {
     case "object":
       return { effect: { type: "none" } };
     case "role":
-      return draft.roleId ? { effect: { type: "role", roleId: draft.roleId, durationSeconds: duration } } : { problem: "missing", field: "role" };
+      return draft.roleId
+        ? { effect: { type: "role", roleId: draft.roleId, durationSeconds: duration } }
+        : { problem: "missing", field: "role" };
     case "boost":
       if (draft.boostPercent === null) return { problem: "missing", field: "boost-percent" };
       if (duration === null) return { problem: "missing", field: "duration" };

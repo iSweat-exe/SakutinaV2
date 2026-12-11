@@ -8,7 +8,10 @@ import { logger } from "@/shared/logger.ts";
  * minute de vocal (avec les mêmes freins que les messages : gain dégressif, plafond du jour). Un serveur qui n'a pas
  * ouvert la progression n'est pas touché.
  */
-export function createVoiceXpRunner({ client, progressService }: Readonly<{ client: Client; progressService: ProgressService }>): () => Promise<void> {
+export function createVoiceXpRunner({
+  client,
+  progressService,
+}: Readonly<{ client: Client; progressService: ProgressService }>): () => Promise<void> {
   return async () => {
     for (const guild of client.guilds.cache.values()) {
       if (!(await progressService.settings(guild.id)).enabled) {
@@ -16,7 +19,10 @@ export function createVoiceXpRunner({ client, progressService }: Readonly<{ clie
       }
 
       for (const channel of guild.channels.cache.values()) {
-        if ((channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice) || channel.id === guild.afkChannelId) {
+        if (
+          (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice) ||
+          channel.id === guild.afkChannelId
+        ) {
           continue;
         }
 
@@ -32,9 +38,11 @@ export function createVoiceXpRunner({ client, progressService }: Readonly<{ clie
           }
 
           progressService.note(guild.id, member.id, "voice_minutes");
-          await progressService.autoXp(guild.id, member.id, "voice").catch((error: unknown) =>
-            logger.warn("Voice XP failed", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) }),
-          );
+          await progressService
+            .autoXp(guild.id, member.id, "voice")
+            .catch((error: unknown) =>
+              logger.warn("Voice XP failed", { guildId: guild.id, error: error instanceof Error ? error.message : String(error) }),
+            );
         }
       }
     }

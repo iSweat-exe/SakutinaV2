@@ -72,8 +72,7 @@ export class GuildService {
    * pour le serveur historique. Sans effet si le serveur a déjà des réglages.
    */
   async seedLegacySettings(settings: GuildSettings): Promise<boolean> {
-    const hasValues =
-      settings.adminRoleIds.length > 0 || settings.moderatorRoleIds.length > 0 || settings.alertChannelId !== null;
+    const hasValues = settings.adminRoleIds.length > 0 || settings.moderatorRoleIds.length > 0 || settings.alertChannelId !== null;
 
     if (!hasValues) {
       return false;

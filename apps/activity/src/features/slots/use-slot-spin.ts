@@ -2,7 +2,18 @@ import { useEffect, useRef, useState } from "react";
 
 import type { SlotsView } from "@sakutina/activity-protocol";
 import { useTimeouts } from "@/shared/hooks/use-timeouts.ts";
-import { SETTLE_MS, STOP_MS, TEASE_MS, columnsFor, isNearMiss, tierOf, winningCells, type Column, type ReelState, type Tier } from "./reels.ts";
+import {
+  SETTLE_MS,
+  STOP_MS,
+  TEASE_MS,
+  columnsFor,
+  isNearMiss,
+  tierOf,
+  winningCells,
+  type Column,
+  type ReelState,
+  type Tier,
+} from "./reels.ts";
 
 type Phase = "idle" | "spin" | "result";
 

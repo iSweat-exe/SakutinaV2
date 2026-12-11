@@ -23,7 +23,11 @@ function canManage(member: GuildMember): boolean {
 
 /** Supprime un vocal temporaire et l'oublie (même si Discord l'avait déjà supprimé). */
 async function remove({ communityService }: HandlerContext, channel: VoiceBasedChannel): Promise<void> {
-  await channel.delete(REASON).catch((error: unknown) => logger.warn("Could not delete a temporary voice channel", { channelId: channel.id, error: errorText(error) }));
+  await channel
+    .delete(REASON)
+    .catch((error: unknown) =>
+      logger.warn("Could not delete a temporary voice channel", { channelId: channel.id, error: errorText(error) }),
+    );
   await communityService.releaseTempVoice(channel.id);
 }
 

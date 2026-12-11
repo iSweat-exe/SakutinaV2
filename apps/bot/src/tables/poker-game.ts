@@ -71,7 +71,21 @@ export interface PokerHost {
 
 type Sitter = { memberId: string; stack: number; stake: number; leaving: boolean };
 
-const RANK_NAMES: Readonly<Record<number, Rank>> = { 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", 11: "J", 12: "Q", 13: "K", 14: "A" };
+const RANK_NAMES: Readonly<Record<number, Rank>> = {
+  2: "2",
+  3: "3",
+  4: "4",
+  5: "5",
+  6: "6",
+  7: "7",
+  8: "8",
+  9: "9",
+  10: "10",
+  11: "J",
+  12: "Q",
+  13: "K",
+  14: "A",
+};
 
 const faceOf = (card: PokerCard): CardView => ({ rank: RANK_NAMES[card.rank]!, suit: POKER_SUITS[card.suit] });
 
@@ -217,7 +231,11 @@ export class PokerGame {
       // An interrupted hand is void: what each player put in comes back, rake included.
       sitter.stack = seat ? seat.stack + seat.total : sitter.stack;
       await this.cashOut(sitter).catch((error: unknown) => {
-        logger.error("Poker refund failed", { guildId: this.host.guildId, memberId: sitter.memberId, error: error instanceof Error ? error.message : String(error) });
+        logger.error("Poker refund failed", {
+          guildId: this.host.guildId,
+          memberId: sitter.memberId,
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     }
 
@@ -329,9 +347,14 @@ export class PokerGame {
       this.timer = undefined;
 
       // Those who asked to go (or dropped) cash out now; the others stay for the next hand.
-      for (const sitter of this.sitters.filter((other) => other.leaving)) await this.cashOut(sitter).catch((error: unknown) => {
-        logger.error("Poker cash-out failed", { guildId: this.host.guildId, memberId: sitter.memberId, error: error instanceof Error ? error.message : String(error) });
-      });
+      for (const sitter of this.sitters.filter((other) => other.leaving))
+        await this.cashOut(sitter).catch((error: unknown) => {
+          logger.error("Poker cash-out failed", {
+            guildId: this.host.guildId,
+            memberId: sitter.memberId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
 
       this.phase = "wait";
       this.hand = null;
@@ -352,7 +375,11 @@ export class PokerGame {
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.deadline = null;
-      this.host.enqueue(task).catch((error: unknown) => logger.error("Poker timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }));
+      this.host
+        .enqueue(task)
+        .catch((error: unknown) =>
+          logger.error("Poker timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }),
+        );
     }, delayMs);
     this.timer.unref?.();
   }
@@ -367,7 +394,9 @@ export class PokerGame {
     const hand = this.hand;
     const result = this.phase === "handend" ? (hand?.result ?? null) : null;
     const seated = this.sitterOf(memberId);
-    const ordered = seated ? [...this.sitters.slice(this.sitters.indexOf(seated)), ...this.sitters.slice(0, this.sitters.indexOf(seated))] : this.sitters;
+    const ordered = seated
+      ? [...this.sitters.slice(this.sitters.indexOf(seated)), ...this.sitters.slice(0, this.sitters.indexOf(seated))]
+      : this.sitters;
     const options = hand ? optionsOf(hand, memberId) : null;
     const mySeat = hand?.seats.find((seat) => seat.memberId === memberId);
 
@@ -413,7 +442,11 @@ export class PokerGame {
       toCall: options?.toCall ?? 0,
       raise: options?.canRaise ? { min: options.minTo, max: options.maxTo } : null,
       turn: hand?.status === "betting" && hand.turn !== null ? (hand.seats[hand.turn]?.memberId ?? null) : null,
-      deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
+      deadline: this.deadline && {
+        kind: this.deadline.kind,
+        remainingMs: Math.max(0, this.deadline.endsAt - Date.now()),
+        durationMs: this.deadline.durationMs,
+      },
       mine: own ? { category: own[0]!, high: own[1] ?? 0 } : null,
       rakeTaken: this.phase === "handend" ? this.rakeTaken : null,
       level: this.host.levelOf(memberId),

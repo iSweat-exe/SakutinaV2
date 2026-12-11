@@ -48,20 +48,14 @@ export const trackingMessages = {
   },
 
   tags: {
-    new: (measured: number, threshold: number) =>
-      `**Nouveau** · ${measured} j (seuil < ${threshold} j)`,
-    active: (measured: number, threshold: number) =>
-      `**Actif** · ${measured} j (seuil < ${threshold} j)`,
-    inactive: (measured: number, threshold: number) =>
-      `**Inactif** · ${measured} j (seuil ≥ ${threshold} j)`,
-    chatty: (measured: number, threshold: number) =>
-      `**Bavard** · ${measured} msg/j (seuil ≥ ${threshold})`,
+    new: (measured: number, threshold: number) => `**Nouveau** · ${measured} j (seuil < ${threshold} j)`,
+    active: (measured: number, threshold: number) => `**Actif** · ${measured} j (seuil < ${threshold} j)`,
+    inactive: (measured: number, threshold: number) => `**Inactif** · ${measured} j (seuil ≥ ${threshold} j)`,
+    chatty: (measured: number, threshold: number) => `**Bavard** · ${measured} msg/j (seuil ≥ ${threshold})`,
     "voice-regular": (measured: number, threshold: number) =>
       `**Pilier vocal** · ${Math.round(measured / 3600)} h (seuil ≥ ${Math.round(threshold / 3600)} h)`,
-    social: (measured: number, threshold: number) =>
-      `**Sociable** · ${measured} interactions (seuil ≥ ${threshold})`,
-    "media-sharer": (measured: number, threshold: number) =>
-      `**Partageur de médias** · ${measured} pièces (seuil ≥ ${threshold})`,
+    social: (measured: number, threshold: number) => `**Sociable** · ${measured} interactions (seuil ≥ ${threshold})`,
+    "media-sharer": (measured: number, threshold: number) => `**Partageur de médias** · ${measured} pièces (seuil ≥ ${threshold})`,
   },
 
   inactive: {

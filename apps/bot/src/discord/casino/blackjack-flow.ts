@@ -34,7 +34,8 @@ const games = new Map<string, Game>();
 /** Nombre de mains en cours (tests et arrêt propre). */
 export const activeGames = (): number => games.size;
 
-const gone = (): Panel => errorPanel({ category: "casino", title: messages.casino.blackjack.goneTitle, description: messages.casino.blackjack.gone });
+const gone = (): Panel =>
+  errorPanel({ category: "casino", title: messages.casino.blackjack.goneTitle, description: messages.casino.blackjack.gone });
 
 function arm(context: HandlerContext, game: Game): void {
   clearTimeout(game.timer);
@@ -76,7 +77,10 @@ async function expire(context: HandlerContext, game: Game): Promise<void> {
     const panel = await finish(context, game, messages.casino.blackjack.timeout);
     await editOriginal(game.interaction, panel);
   } catch (error) {
-    logger.warn("Could not finish an idle blackjack hand", { gameId: game.id, error: error instanceof Error ? error.message : String(error) });
+    logger.warn("Could not finish an idle blackjack hand", {
+      gameId: game.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
     game.busy = false;
   }
 }
@@ -99,7 +103,10 @@ export async function settleAllGames(context: HandlerContext): Promise<void> {
       const panel = await finish(context, game);
       await editOriginal(game.interaction, panel).catch(() => undefined);
     } catch (error) {
-      logger.error("Could not settle a blackjack hand at shutdown", { gameId: game.id, error: error instanceof Error ? error.message : String(error) });
+      logger.error("Could not settle a blackjack hand at shutdown", {
+        gameId: game.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }
@@ -131,7 +138,10 @@ export async function startBlackjack(interaction: ChatInputCommandInteraction, c
 
     games.set(game.id, game);
     arm(context, game);
-    await respond(interaction, blackjackPanel({ state: "playing", round, gameId: game.id, ownerId: interaction.user.id, currency: currencyName }));
+    await respond(
+      interaction,
+      blackjackPanel({ state: "playing", round, gameId: game.id, ownerId: interaction.user.id, currency: currencyName }),
+    );
   });
 }
 
@@ -154,7 +164,9 @@ export async function actOnBlackjack(
   }
 
   if (game.busy) {
-    return { refused: errorPanel({ category: "casino", title: messages.casino.blackjack.busyTitle, description: messages.casino.blackjack.busy }) };
+    return {
+      refused: errorPanel({ category: "casino", title: messages.casino.blackjack.busyTitle, description: messages.casino.blackjack.busy }),
+    };
   }
 
   game.busy = true;

@@ -11,8 +11,7 @@ export const colorOf = (pocket: number): Color => (pocket === 0 ? "green" : RED.
 
 /** Ce sur quoi on mise : une couleur, la parité, une moitié du tapis, ou un numéro plein. */
 export type RouletteBet =
-  | Readonly<{ kind: "red" | "black" | "even" | "odd" | "low" | "high" }>
-  | Readonly<{ kind: "number"; number: number }>;
+  Readonly<{ kind: "red" | "black" | "even" | "odd" | "low" | "high" }> | Readonly<{ kind: "number"; number: number }>;
 
 export const isValidBet = (bet: RouletteBet): boolean =>
   bet.kind !== "number" || (Number.isInteger(bet.number) && bet.number >= 0 && bet.number <= 36);

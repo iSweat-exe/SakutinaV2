@@ -37,7 +37,9 @@ export const alertsCommand: Command = {
           targetId: null,
           metadata: { channel: channelId, source: "discord" },
         })
-        .catch((error: unknown) => logger.error("Failed to append audit event", { error: error instanceof Error ? error.message : String(error) }));
+        .catch((error: unknown) =>
+          logger.error("Failed to append audit event", { error: error instanceof Error ? error.message : String(error) }),
+        );
 
     if (remove) {
       await guildService.setAlertChannel(guildId, null);
@@ -69,7 +71,10 @@ export const alertsCommand: Command = {
       (resolved.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]) ?? false);
 
     if (!writable || !resolved.isSendable()) {
-      await respondPrivately(interaction, errorPanel({ category: "admin", title: text.title, description: text.notWritable(`<#${channel.id}>`) }));
+      await respondPrivately(
+        interaction,
+        errorPanel({ category: "admin", title: text.title, description: text.notWritable(`<#${channel.id}>`) }),
+      );
       return;
     }
 

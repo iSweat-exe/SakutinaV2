@@ -45,10 +45,12 @@ export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, membe
       buyIn: (guildId, memberId, amount, key) => casino.buyInPoker(guildId, memberId, amount, key),
       cashOut: (guildId, memberId, amount, key) => casino.cashOutPoker(guildId, memberId, amount, key),
     },
-    progress: xpOf && (async (guildId, memberId) => {
-      const { level, into, needed } = progressOf(await xpOf(guildId, memberId));
+    progress:
+      xpOf &&
+      (async (guildId, memberId) => {
+        const { level, into, needed } = progressOf(await xpOf(guildId, memberId));
 
-      return { level, into, needed };
-    }),
+        return { level, into, needed };
+      }),
   };
 }

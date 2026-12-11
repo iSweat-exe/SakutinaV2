@@ -16,7 +16,11 @@ function describe(view: AchievementView, currency: string): string {
   const hidden = view.def.secret && !view.unlockedAt;
   const title = hidden ? text.secretName : (texts?.name ?? view.def.id);
   const body = hidden ? text.secretText : (texts?.description ?? "");
-  const state = view.unlockedAt ? text.unlockedOn(discordTime(view.unlockedAt, "R")) : hidden ? null : text.progress(view.progress, view.def.threshold);
+  const state = view.unlockedAt
+    ? text.unlockedOn(discordTime(view.unlockedAt, "R"))
+    : hidden
+      ? null
+      : text.progress(view.progress, view.def.threshold);
   const share = text.share(view.percent.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 1 }));
   const reward = text.reward(describeRewards(view.def.xp, view.def.coins, currency));
 
@@ -37,7 +41,12 @@ export async function buildAchievementsPanel(context: HandlerContext, guildId: s
   return createPanel({
     category: "profile",
     title: text.title,
-    description: [settings.enabled ? null : text.off, shown.length ? shown.map((view) => describe(view, currencyName)).join("\n\n") : text.empty].filter(Boolean).join("\n\n"),
+    description: [
+      settings.enabled ? null : text.off,
+      shown.length ? shown.map((view) => describe(view, currencyName)).join("\n\n") : text.empty,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
     footer: text.footer(current, pages, items.filter((view) => view.unlockedAt).length, items.length),
     ...(pages > 1
       ? {
@@ -51,4 +60,3 @@ export async function buildAchievementsPanel(context: HandlerContext, guildId: s
       : {}),
   });
 }
-

@@ -1,10 +1,18 @@
-import { HANGMAN_WORDS, Hangman, makeFlagChallenge, makeMathChallenge, makeQuiz, makeRiddle, makeSequenceChallenge, REACTION_EMOJIS, makeTypingChallenge, makeUnscrambleChallenge, type TextChallenge } from "@/domain/community/challenges.ts";
-import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import {
-  EVENT_LIFETIME_MS,
-  type EventKind,
-  type RandomEventSettings,
-} from "@/domain/community/random-events.ts";
+  HANGMAN_WORDS,
+  Hangman,
+  makeFlagChallenge,
+  makeMathChallenge,
+  makeQuiz,
+  makeRiddle,
+  makeSequenceChallenge,
+  REACTION_EMOJIS,
+  makeTypingChallenge,
+  makeUnscrambleChallenge,
+  type TextChallenge,
+} from "@/domain/community/challenges.ts";
+import type { EventPostStore } from "@/domain/community/event-post-store.ts";
+import { EVENT_LIFETIME_MS, type EventKind, type RandomEventSettings } from "@/domain/community/random-events.ts";
 
 /** Un événement en cours : en mémoire seulement, il disparaît avec le processus ; son message est retenu (`event_post`) pour être supprimé au démarrage suivant. */
 export type ActiveEvent = Readonly<{
@@ -51,7 +59,13 @@ export function buildEvent(
   const flag = kind === "flag" ? makeFlagChallenge(random) : null;
   const quiz = kind === "quiz" ? makeQuiz(random) : null;
   const text: TextChallenge | null =
-    kind === "unscramble" ? makeUnscrambleChallenge(random) : kind === "riddle" ? makeRiddle(random) : kind === "typing" ? makeTypingChallenge(random) : null;
+    kind === "unscramble"
+      ? makeUnscrambleChallenge(random)
+      : kind === "riddle"
+        ? makeRiddle(random)
+        : kind === "typing"
+          ? makeTypingChallenge(random)
+          : null;
   const word = kind === "hangman" ? HANGMAN_WORDS[Math.floor(random() * HANGMAN_WORDS.length)]! : null;
 
   return {

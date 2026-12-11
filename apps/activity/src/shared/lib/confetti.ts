@@ -1,4 +1,12 @@
-export type ConfettiPiece = Readonly<{ left: number; delay: string; duration: string; color: string; width: number; height: number; dx: number }>;
+export type ConfettiPiece = Readonly<{
+  left: number;
+  delay: string;
+  duration: string;
+  color: string;
+  width: number;
+  height: number;
+  dx: number;
+}>;
 
 type Recipe = Readonly<{
   count: number;

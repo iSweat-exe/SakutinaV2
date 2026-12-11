@@ -29,14 +29,16 @@ function setup(wallets: Record<string, number>) {
           calls.push(`stake ${member} ${bet}`);
         });
       },
-      pay: async (_g, member, payout, key) => once(key, () => {
-        wallets[member] = (wallets[member] ?? 0) + payout;
-        calls.push(`pay ${member} ${payout}`);
-      }),
-      refund: async (_g, member, bet, key) => once(key, () => {
-        wallets[member] = (wallets[member] ?? 0) + bet;
-        calls.push(`refund ${member} ${bet}`);
-      }),
+      pay: async (_g, member, payout, key) =>
+        once(key, () => {
+          wallets[member] = (wallets[member] ?? 0) + payout;
+          calls.push(`pay ${member} ${payout}`);
+        }),
+      refund: async (_g, member, bet, key) =>
+        once(key, () => {
+          wallets[member] = (wallets[member] ?? 0) + bet;
+          calls.push(`refund ${member} ${bet}`);
+        }),
     },
   };
   let n = 0;
@@ -78,7 +80,8 @@ async function atTheArena(room: TableRoom, ids: string[]) {
   return players;
 }
 
-const snakeOf = (messages: ServerMessage[]): SnakeView => [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "snake" }> => m.type === "snake")!.snake;
+const snakeOf = (messages: ServerMessage[]): SnakeView =>
+  [...messages].reverse().find((m): m is Extract<ServerMessage, { type: "snake" }> => m.type === "snake")!.snake;
 
 describe("Snake Battle", () => {
   test("seul à l'arène, on ne peut pas se mettre prêt ; rien n'est prélevé", async () => {

@@ -52,15 +52,7 @@ export type GameSnapshot = Readonly<{
   seconds: number;
 }>;
 
-export const IDENTITY_KINDS = [
-  "nickname",
-  "username",
-  "display-name",
-  "avatar",
-  "roles",
-  "boost",
-  "timeout",
-] as const;
+export const IDENTITY_KINDS = ["nickname", "username", "display-name", "avatar", "roles", "boost", "timeout"] as const;
 export type IdentityKind = (typeof IDENTITY_KINDS)[number];
 
 /** Un changement d'identité daté. `oldValue` / `newValue` sont des noms, des empreintes ou des identifiants de rôles. */

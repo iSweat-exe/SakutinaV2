@@ -79,7 +79,10 @@ test("les graphiques suivent les vraies données ; un graphique vide est retiré
     ["kaito", "BAN", "Banned before it joined"],
   ]);
 
-  const quiet = drawDossier(toEntity(entry({ heat: days.map((day) => ({ day, hours: Array(24).fill(0) })), rate: Array(72).fill(0), links: [] }), NOW), 4);
+  const quiet = drawDossier(
+    toEntity(entry({ heat: days.map((day) => ({ day, hours: Array(24).fill(0) })), rate: Array(72).fill(0), links: [] }), NOW),
+    4,
+  );
   expect(quiet).toEqual({ heat: null, rate: null, nodes: [] });
 });
 

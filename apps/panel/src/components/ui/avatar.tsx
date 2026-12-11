@@ -1,34 +1,32 @@
-import Image from "next/image";
-import { cn } from "@/lib/cn";
+"use client";
 
-type Props = Readonly<{
-  src?: string | null;
-  size: number;
-  large?: boolean;
-  className?: string;
-}>;
+import * as React from "react";
+import { Avatar as AvatarPrimitive } from "radix-ui";
 
-/** Discord avatar when known, striped placeholder otherwise. */
-export function Avatar({ src, size, large, className }: Props) {
-  if (src) {
-    return (
-      <Image
-        src={src}
-        alt=""
-        width={size}
-        height={size}
-        unoptimized
-        className={cn("flex-none rounded-full border border-[#55555a] object-cover", className)}
-        style={{ width: size, height: size }}
-      />
-    );
-  }
+import { cn } from "@/lib/utils";
 
+function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Root>) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn("avatar-ph", large && "avatar-ph-lg", className)}
-      style={{ width: size, height: size }}
+    <AvatarPrimitive.Root
+      data-slot="avatar"
+      className={cn("relative flex size-8 shrink-0 overflow-hidden rounded-full", className)}
+      {...props}
     />
   );
 }
+
+function AvatarImage({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  return <AvatarPrimitive.Image data-slot="avatar-image" className={cn("aspect-square size-full", className)} {...props} />;
+}
+
+function AvatarFallback({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+  return (
+    <AvatarPrimitive.Fallback
+      data-slot="avatar-fallback"
+      className={cn("flex size-full items-center justify-center rounded-full bg-muted", className)}
+      {...props}
+    />
+  );
+}
+
+export { Avatar, AvatarImage, AvatarFallback };

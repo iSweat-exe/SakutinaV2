@@ -3,7 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { DEFAULT_PROGRESS_SETTINGS, type ProgressSettings } from "@/domain/progress/progress-types.ts";
 import { XpLimiter } from "@/domain/progress/xp-limiter.ts";
 
-const settings = (overrides: Partial<ProgressSettings> = {}): ProgressSettings => ({ ...DEFAULT_PROGRESS_SETTINGS, enabled: true, decayPercent: 0, dailyXpCap: 0, ...overrides });
+const settings = (overrides: Partial<ProgressSettings> = {}): ProgressSettings => ({
+  ...DEFAULT_PROGRESS_SETTINGS,
+  enabled: true,
+  decayPercent: 0,
+  dailyXpCap: 0,
+  ...overrides,
+});
 const at = (seconds: number, day = "2026-12-01") => new Date(new Date(`${day}T10:00:00Z`).getTime() + seconds * 1000);
 
 describe("anti-farm de l'XP automatique", () => {

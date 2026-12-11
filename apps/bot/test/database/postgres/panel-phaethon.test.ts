@@ -165,7 +165,9 @@ test("écarter retire un compte de la liste, surveiller l'y garde ; chaque déci
   );
   expect(audit.rows.filter((r) => r.action === "phaethon.review")).toHaveLength(3);
   // Consulter est journalisé, une fois par heure.
-  expect(audit.rows.filter((r) => r.action === "phaethon.viewed")).toEqual([{ action: "phaethon.viewed", actor_id: "d-admin", target_id: null }] as never);
+  expect(audit.rows.filter((r) => r.action === "phaethon.viewed")).toEqual([
+    { action: "phaethon.viewed", actor_id: "d-admin", target_id: null },
+  ] as never);
 
   expect(await error(`SELECT panel_set_phaethon_review('g', '${ELSEWHERE}', 'watch')`)).toBe("22023");
   expect(await error(`SELECT panel_set_phaethon_review('g', '${BOT}', 'ban')`)).toBe("22023");

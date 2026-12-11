@@ -2,13 +2,27 @@ import { describe, expect, test } from "bun:test";
 
 import type { Random } from "@/domain/casino/casino-rules.ts";
 import { bestScore, compareScores, pokerDeck, scoreFive, type PokerCard } from "@/domain/casino/poker.ts";
-import { BIG_BLIND, RAKE_CAP, SMALL_BLIND, applyAction, forceFold, nextStreet, optionsOf, potOf, startHand, type PokerHand } from "@/domain/casino/poker-table.ts";
+import {
+  BIG_BLIND,
+  RAKE_CAP,
+  SMALL_BLIND,
+  applyAction,
+  forceFold,
+  nextStreet,
+  optionsOf,
+  potOf,
+  startHand,
+  type PokerHand,
+} from "@/domain/casino/poker-table.ts";
 
 /** `"As Kh"`: rank then suit letter (s, h, d, c). */
 function cards(text: string): PokerCard[] {
   const ranks: Record<string, number> = { T: 10, J: 11, Q: 12, K: 13, A: 14 };
 
-  return text.split(" ").map((token) => ({ rank: ranks[token[0]!] ?? Number(token[0]), suit: ({ s: 0, h: 1, d: 2, c: 3 } as const)[token[1] as "s" | "h" | "d" | "c"] }));
+  return text.split(" ").map((token) => ({
+    rank: ranks[token[0]!] ?? Number(token[0]),
+    suit: ({ s: 0, h: 1, d: 2, c: 3 } as const)[token[1] as "s" | "h" | "d" | "c"],
+  }));
 }
 
 /** A deck whose top cards (drawn from the end) are `top` in order, then anything else. */
@@ -19,17 +33,29 @@ function stacked(top: string): PokerCard[] {
   return [...rest, ...wanted.reverse()];
 }
 
-const seeded = (seed: number): Random => () => {
-  seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+const seeded =
+  (seed: number): Random =>
+  () => {
+    seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
 
-  return seed / 2 ** 32;
-};
+    return seed / 2 ** 32;
+  };
 
 describe("évaluation des mains", () => {
   const score = (text: string) => scoreFive(cards(text));
 
   test("les catégories se classent dans l'ordre du poker", () => {
-    const ladder = ["As Kh Qd 9c 7s", "As Ah Qd 9c 7s", "As Ah Qd Qc 7s", "As Ah Ad 9c 7s", "5s 4h 3d 2c As", "As Js 9s 6s 3s", "As Ah Ad Kc Ks", "As Ah Ad Ac 7s", "9s 8s 7s 6s 5s"].map(score);
+    const ladder = [
+      "As Kh Qd 9c 7s",
+      "As Ah Qd 9c 7s",
+      "As Ah Qd Qc 7s",
+      "As Ah Ad 9c 7s",
+      "5s 4h 3d 2c As",
+      "As Js 9s 6s 3s",
+      "As Ah Ad Kc Ks",
+      "As Ah Ad Ac 7s",
+      "9s 8s 7s 6s 5s",
+    ].map(score);
 
     for (let i = 1; i < ladder.length; i++) expect(compareScores(ladder[i]!, ladder[i - 1]!)).toBeGreaterThan(0);
   });
@@ -70,14 +96,19 @@ function playOut(hand: PokerHand, decide: (hand: PokerHand, memberId: string) =>
     const member = current.seats[current.turn!]!.memberId;
     const choice = decide(current, member);
 
-    current = applyAction(current, member, choice === "call" ? { type: "call" } : choice === "fold" ? { type: "fold" } : { type: "raise", to: choice });
+    current = applyAction(
+      current,
+      member,
+      choice === "call" ? { type: "call" } : choice === "fold" ? { type: "fold" } : { type: "raise", to: choice },
+    );
   }
 
   return current;
 }
 
 const players = (...stacks: number[]) => stacks.map((stack, index) => ({ memberId: `p${index}`, stack }));
-const chips = (hand: PokerHand): number => hand.seats.reduce((sum, seat) => sum + seat.stack + (hand.status === "done" ? 0 : seat.total), 0);
+const chips = (hand: PokerHand): number =>
+  hand.seats.reduce((sum, seat) => sum + seat.stack + (hand.status === "done" ? 0 : seat.total), 0);
 
 describe("une main de poker", () => {
   test("les blinds sont postées et le bouton agit le premier en tête-à-tête", () => {
@@ -113,7 +144,10 @@ describe("une main de poker", () => {
   });
 
   test("tout le monde se couche : le dernier ramasse sans rake avant le flop", () => {
-    const hand = playOut(startHand({ players: players(500, 500, 500), dealer: 0, deck: stacked("As Ad Kh Kd 2c 3c 4c 5c 6c") }), (_, member) => (member === "p2" ? "call" : "fold"));
+    const hand = playOut(
+      startHand({ players: players(500, 500, 500), dealer: 0, deck: stacked("As Ad Kh Kd 2c 3c 4c 5c 6c") }),
+      (_, member) => (member === "p2" ? "call" : "fold"),
+    );
 
     expect(hand.status).toBe("done");
     expect(hand.result).toMatchObject({ showdown: false, rake: 0 });
@@ -124,7 +158,9 @@ describe("une main de poker", () => {
   test("abattage : la meilleure main gagne le pot, le rake (5 %, plafonné) est le seul prélèvement", () => {
     // Deal order: p0 gets 1st and 3rd cards, p1 the 2nd and 4th. p0 = AA, p1 = KK; the board gives nothing to either.
     const deck = stacked("As Kh Ad Kd 2c 7d 9h Jc 3s");
-    const hand = playOut(startHand({ players: players(1_000, 1_000), dealer: 0, deck }), (current, member) => (current.street === "pre" && member === "p0" ? 300 : "call"));
+    const hand = playOut(startHand({ players: players(1_000, 1_000), dealer: 0, deck }), (current, member) =>
+      current.street === "pre" && member === "p0" ? 300 : "call",
+    );
 
     expect(hand.result?.showdown).toBe(true);
     expect(hand.result?.won).toEqual({ p0: 570 });

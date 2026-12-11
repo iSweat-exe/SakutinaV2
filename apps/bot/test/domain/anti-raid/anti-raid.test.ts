@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { MemoryRaidStore } from "@/database/in-memory/memory-raid-store.ts";
-import { accountCreatedAt, DEFAULT_ANTI_RAID, joinWeight, RAID_CALM_MS, type AntiRaidSettings } from "@/domain/anti-raid/anti-raid-rules.ts";
+import {
+  accountCreatedAt,
+  DEFAULT_ANTI_RAID,
+  joinWeight,
+  RAID_CALM_MS,
+  type AntiRaidSettings,
+} from "@/domain/anti-raid/anti-raid-rules.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { JoinBurstDetector } from "@/domain/anti-raid/join-burst.ts";
 import { alreadyLocked, LOCK_BITS, lockedOverwrite, restoredOverwrite } from "@/domain/anti-raid/overwrites.ts";
@@ -109,7 +115,11 @@ describe("service", () => {
   const service = (rules = settings({ joinThreshold: 3, minAccountAgeDays: 0 })) => {
     const store = new MemoryRaidStore();
     let now = NOW;
-    const antiRaid = new AntiRaidService(store, async () => rules, () => now);
+    const antiRaid = new AntiRaidService(
+      store,
+      async () => rules,
+      () => now,
+    );
     return { store, antiRaid, advance: (ms: number) => (now = new Date(now.getTime() + ms)) };
   };
 
@@ -153,7 +163,16 @@ describe("service", () => {
     expect(ended).toHaveLength(1);
     expect(ended[0]?.endedBy).toBeNull();
 
-    await store.start({ id: "r2", guildId: "h", startedAt: NOW, trigger: "manual", startedBy: "a", joins: 0, windowSeconds: 30, action: "kick" });
+    await store.start({
+      id: "r2",
+      guildId: "h",
+      startedAt: NOW,
+      trigger: "manual",
+      startedBy: "a",
+      joins: 0,
+      windowSeconds: 30,
+      action: "kick",
+    });
     const restarted = new AntiRaidService(store, async () => settings());
     await restarted.resume();
     expect(restarted.active("h")).toMatchObject({ raidId: "r2", manual: true });
@@ -164,7 +183,15 @@ describe("service", () => {
     const started = await antiRaid.startManual("g", "admin");
     const raidId = started!.raid.id;
 
-    await antiRaid.saveLockdown(raidId, "g", [{ channelId: "c1", overwrite: null }, { channelId: "c2", overwrite: { allow: "1", deny: "0" } }], 1);
+    await antiRaid.saveLockdown(
+      raidId,
+      "g",
+      [
+        { channelId: "c1", overwrite: null },
+        { channelId: "c2", overwrite: { allow: "1", deny: "0" } },
+      ],
+      1,
+    );
     // Une seconde copie (verrouillage repris) ne remplace pas la première.
     await antiRaid.saveLockdown(raidId, "g", [{ channelId: "c1", overwrite: { allow: "0", deny: "2048" } }], null);
     await antiRaid.forgetChannel(raidId, "c2");

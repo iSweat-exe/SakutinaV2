@@ -5,13 +5,12 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import type { Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs est vérifié pour toute fonction panel_* par panel-functions.test.ts :
 // ici, les valeurs par défaut, la validation en base, l'audit et l'isolation entre serveurs.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 let client: PGlite;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -47,26 +46,61 @@ const refused = async (name: string, ...args: unknown[]): Promise<string> => {
   return "";
 };
 
-const set = (guild: string, enabled: boolean | null, channel: string | null, interval: number | null, kinds: string[] | null, money: number | null, xp: number | null) =>
-  call("panel_set_random_events", guild, enabled, channel, interval, kinds, money, xp);
+const set = (
+  guild: string,
+  enabled: boolean | null,
+  channel: string | null,
+  interval: number | null,
+  kinds: string[] | null,
+  money: number | null,
+  xp: number | null,
+) => call("panel_set_random_events", guild, enabled, channel, interval, kinds, money, xp);
 
 test("sans réglage : coupé, valeurs par défaut, salons du serveur et membres qui ont de l'XP", async () => {
   const events = await call("panel_random_events", "g");
 
   expect(events).toMatchObject({ enabled: false, channel_id: null, interval_minutes: 60, money_reward: 100, xp_reward: 50, xp_members: 1 });
-  expect(events.kinds).toEqual(["flag", "hangman", "math", "money_drop", "quiz", "react", "riddle", "sequence", "typing", "unscramble", "xp_drop"]);
+  expect(events.kinds).toEqual([
+    "flag",
+    "hangman",
+    "math",
+    "money_drop",
+    "quiz",
+    "react",
+    "riddle",
+    "sequence",
+    "typing",
+    "unscramble",
+    "xp_drop",
+  ]);
   expect((events.text_channels as Json[]).map((channel) => channel.id)).toEqual(["t1", "t2"]);
 });
 
 test("réglage valide : relu tel quel, genres triés sans doublon, journalisé avec son auteur", async () => {
   const events = await set("g", true, "t2", 30, ["xp_drop", "math", "math"], 250, 80);
 
-  expect(events).toMatchObject({ enabled: true, channel_id: "t2", interval_minutes: 30, kinds: ["math", "xp_drop"], money_reward: 250, xp_reward: 80 });
+  expect(events).toMatchObject({
+    enabled: true,
+    channel_id: "t2",
+    interval_minutes: 30,
+    kinds: ["math", "xp_drop"],
+    money_reward: 250,
+    xp_reward: 80,
+  });
 
-  const [entry] = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'settings.random_events'")).rows as Json[];
+  const [entry] = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'settings.random_events'"))
+    .rows as Json[];
   expect(entry).toMatchObject({
     actor_id: "d-admin",
-    metadata: { enabled: true, channel: "t2", intervalMinutes: 30, kinds: ["math", "xp_drop"], moneyReward: 250, xpReward: 80, source: "panel" },
+    metadata: {
+      enabled: true,
+      channel: "t2",
+      intervalMinutes: 30,
+      kinds: ["math", "xp_drop"],
+      moneyReward: 250,
+      xpReward: 80,
+      source: "panel",
+    },
   });
 
   // L'autre serveur n'est pas touché.

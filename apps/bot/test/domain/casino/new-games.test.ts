@@ -2,8 +2,24 @@ import { expect, test } from "bun:test";
 
 import { WORST_NET, type Random } from "@/domain/casino/casino-rules.ts";
 import { MAX_CHANCE, MIN_CHANCE, diceWinnings, isValidChance, rollDice, theoreticalReturn as diceReturn } from "@/domain/casino/dice.ts";
-import { BINS, MAX_MULTIPLE as PLINKO_MAX, RISKS, ROWS, dropBall, multiples, plinkoWinnings, theoreticalReturn as plinkoReturn } from "@/domain/casino/plinko.ts";
-import { MAX_MULTIPLE as WHEEL_MAX, SEGMENTS, SEGMENT_COUNT, spinWheel, theoreticalReturn as wheelReturn, wheelWinnings } from "@/domain/casino/wheel.ts";
+import {
+  BINS,
+  MAX_MULTIPLE as PLINKO_MAX,
+  RISKS,
+  ROWS,
+  dropBall,
+  multiples,
+  plinkoWinnings,
+  theoreticalReturn as plinkoReturn,
+} from "@/domain/casino/plinko.ts";
+import {
+  MAX_MULTIPLE as WHEEL_MAX,
+  SEGMENTS,
+  SEGMENT_COUNT,
+  spinWheel,
+  theoreticalReturn as wheelReturn,
+  wheelWinnings,
+} from "@/domain/casino/wheel.ts";
 
 /** Un aléa qui rend les valeurs données, une par appel, puis recommence. */
 const sequence = (...values: number[]): Random => {
@@ -20,7 +36,13 @@ const sequence = (...values: number[]): Random => {
 const worstNetOf = (maxMultiple: number) => Math.ceil(maxMultiple - 1);
 
 test("dés : la chance se borne à 10-90 %, le gain est 97 % du multiple équitable, jamais plus", () => {
-  expect([isValidChance(9), isValidChance(10), isValidChance(90), isValidChance(91), isValidChance(50.5)]).toEqual([false, true, true, false, false]);
+  expect([isValidChance(9), isValidChance(10), isValidChance(90), isValidChance(91), isValidChance(50.5)]).toEqual([
+    false,
+    true,
+    true,
+    false,
+    false,
+  ]);
 
   for (let chance = MIN_CHANCE; chance <= MAX_CHANCE; chance += 1) {
     expect(diceReturn(chance)).toBeCloseTo(0.97, 10);
@@ -35,7 +57,12 @@ test("dés : la chance se borne à 10-90 %, le gain est 97 % du multiple équita
 });
 
 test("dés : « moins » et « plus » gagnent exactement `chance` fois sur cent", () => {
-  for (const [side, chance] of [["under", 10], ["under", 55], ["over", 10], ["over", 90]] as const) {
+  for (const [side, chance] of [
+    ["under", 10],
+    ["under", 55],
+    ["over", 10],
+    ["over", 90],
+  ] as const) {
     let wins = 0;
 
     for (let roll = 1; roll <= 100; roll += 1) {

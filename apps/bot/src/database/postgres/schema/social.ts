@@ -43,10 +43,7 @@ export const socialCount = pgTable(
     action: text("action").notNull(),
     count: integer("count").notNull().default(0),
   },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.memberId, table.action] }),
-    index("social_count_member_idx").on(table.memberId),
-  ],
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.action] }), index("social_count_member_idx").on(table.memberId)],
 );
 
 export const marriage = pgTable("marriage", {

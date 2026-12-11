@@ -103,8 +103,10 @@ test("circulation : 7 jours UTC, du plus ancien à aujourd'hui, déduite du gran
   // Attendu recalculé ici : le total actuel moins les flux survenus après la fin de chaque jour.
   const expected = circulation.map((_, index) => {
     const endOfDay = todayStart - (6 - index) * dayMs + dayMs;
-    const after = LEDGER.filter((event) => event.guild === undefined && NOW - event.hoursAgo * 3_600_000 >= endOfDay)
-      .reduce((sum, event) => sum + (event.kind === "earn" ? event.amount : event.kind === "spend" ? -event.amount : 0), 0);
+    const after = LEDGER.filter((event) => event.guild === undefined && NOW - event.hoursAgo * 3_600_000 >= endOfDay).reduce(
+      (sum, event) => sum + (event.kind === "earn" ? event.amount : event.kind === "spend" ? -event.amount : 0),
+      0,
+    );
 
     return 2000 - after;
   });
@@ -187,7 +189,9 @@ test("panel_set_economy_rules règle l'intérêt de la banque (0 à 50 ‰) sans
   expect((await economy()).rules).toMatchObject({ bank_interest_permille: 5, currency_name: "Gemmes", transfer_tax_percent: 5 });
 
   for (const value of [-1, 51]) {
-    await expect(client.query(`SELECT panel_set_economy_rules('g', NULL, NULL, NULL, NULL, ${value})`)).rejects.toThrow(/invalid bank interest/);
+    await expect(client.query(`SELECT panel_set_economy_rules('g', NULL, NULL, NULL, NULL, ${value})`)).rejects.toThrow(
+      /invalid bank interest/,
+    );
   }
 
   expect((await set("NULL, NULL, NULL, NULL, 0")).bank_interest_permille).toBe(0);

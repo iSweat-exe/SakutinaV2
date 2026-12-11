@@ -2,44 +2,35 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// Fonts are self-hosted (Latin subsets, SIL OFL: see ./fonts/OFL.txt) so the
-// build never depends on Google Fonts being reachable.
-const dmSans = localFont({
-  src: "./fonts/DMSans-latin.woff2",
-  variable: "--font-dm-sans",
-  weight: "100 1000",
-  display: "swap",
-});
-
+// Polices auto-hébergées (SIL OFL) : l'identité du produit, pas la police par défaut.
+const dmSans = localFont({ src: "./fonts/DMSans-latin.woff2", variable: "--font-dm-sans", weight: "100 1000", display: "swap" });
 const bricolage = localFont({
   src: "./fonts/BricolageGrotesque-latin.woff2",
   variable: "--font-bricolage",
   weight: "200 800",
   display: "swap",
 });
-
-const jetbrains = localFont({
-  src: "./fonts/JetBrainsMono-latin.woff2",
-  variable: "--font-jetbrains",
-  weight: "100 800",
-  display: "swap",
-});
+const jetbrains = localFont({ src: "./fonts/JetBrainsMono-latin.woff2", variable: "--font-jetbrains", weight: "100 800", display: "swap" });
 
 export const metadata: Metadata = {
-  title: {
-    default: "Sakutina",
-    template: "%s · Sakutina",
-  },
-  description: "Sakutina Discord bot administration panel",
+  title: { default: "Sakutina", template: "%s · Sakutina" },
+  description: "Panneau d'administration de Sakutina : sécurité, économie, communauté et jeux de votre serveur.",
 };
+
+/** Applique le thème choisi avant le premier rendu (pas d'éclair clair). Sombre tant que rien n'est choisi. */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("sakutina-theme");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${dmSans.variable} ${bricolage.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-full font-sans">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

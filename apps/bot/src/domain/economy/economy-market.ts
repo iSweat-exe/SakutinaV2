@@ -18,7 +18,6 @@ export type Market = Readonly<{ priceCents: number; dayAgoCents: number | null; 
 
 /** Actions Casino et action Nasdaq : le serveur est la contrepartie. */
 export abstract class EconomyMarket extends EconomyCasino {
-
   /** Cours de l'action Casino, celui d'il y a 24 h (s'il existe) et les caisses. */
   async market(guildId: string): Promise<Market> {
     const pools = await this.store.pools(guildId, this.clock());
@@ -26,7 +25,6 @@ export abstract class EconomyMarket extends EconomyCasino {
 
     return { priceCents: sharePriceCents(pools.casino, pools.shares), dayAgoCents, pools };
   }
-
 
   /**
    * Achète `count` actions Casino au serveur, au cours (solde du casino par action, arrondi au profit du serveur),
@@ -56,15 +54,23 @@ export abstract class EconomyMarket extends EconomyCasino {
 
       trade = { value, fee, priceCents: sharePriceCents(pools.casino, pools.shares) };
 
-      return this.mutation(account, "spend", cost, `market:buy:${count}`, idempotencyKey, now, {
-        wallet: account.wallet - cost,
-        shares: account.shares + count,
-      }, { moves: [{ pool: "reserve", amount: cost, reason: "market:buy" }], floatDelta: -count, volume: count });
+      return this.mutation(
+        account,
+        "spend",
+        cost,
+        `market:buy:${count}`,
+        idempotencyKey,
+        now,
+        {
+          wallet: account.wallet - cost,
+          shares: account.shares + count,
+        },
+        { moves: [{ pool: "reserve", amount: cost, reason: "market:buy" }], floatDelta: -count, volume: count },
+      );
     });
 
     return { ...result, shares: count, ...trade };
   }
-
 
   /**
    * Vend `count` actions Casino au serveur, au cours (arrondi au profit du serveur), moins 1 % de frais. La réserve
@@ -94,15 +100,23 @@ export abstract class EconomyMarket extends EconomyCasino {
 
       trade = { value, fee, priceCents: sharePriceCents(pools.casino, pools.shares) };
 
-      return this.mutation(account, "earn", proceeds, `market:sell:${count}`, idempotencyKey, now, {
-        wallet: account.wallet + proceeds,
-        shares: account.shares - count,
-      }, { moves: [{ pool: "reserve", amount: -proceeds, reason: "market:sell" }], floatDelta: count, volume: count });
+      return this.mutation(
+        account,
+        "earn",
+        proceeds,
+        `market:sell:${count}`,
+        idempotencyKey,
+        now,
+        {
+          wallet: account.wallet + proceeds,
+          shares: account.shares - count,
+        },
+        { moves: [{ pool: "reserve", amount: -proceeds, reason: "market:sell" }], floatDelta: count, volume: count },
+      );
     });
 
     return { ...result, shares: count, ...trade };
   }
-
 
   /**
    * Achète `count` actions Nasdaq au serveur au cours réel `priceCents` (en centièmes de pièce), arrondi au profit du
@@ -128,15 +142,23 @@ export abstract class EconomyMarket extends EconomyCasino {
 
       trade = { value, fee, priceCents };
 
-      return this.mutation(account, "spend", cost, `market:nasdaq:buy:${count}`, idempotencyKey, now, {
-        wallet: account.wallet - cost,
-        nasdaqShares: account.nasdaqShares + count,
-      }, { moves: [{ pool: "reserve", amount: cost, reason: "market:nasdaq:buy" }] });
+      return this.mutation(
+        account,
+        "spend",
+        cost,
+        `market:nasdaq:buy:${count}`,
+        idempotencyKey,
+        now,
+        {
+          wallet: account.wallet - cost,
+          nasdaqShares: account.nasdaqShares + count,
+        },
+        { moves: [{ pool: "reserve", amount: cost, reason: "market:nasdaq:buy" }] },
+      );
     });
 
     return { ...result, shares: count, ...trade };
   }
-
 
   /**
    * Vend `count` actions Nasdaq au serveur au cours réel, arrondi au profit du serveur, moins 1 % de frais. La réserve
@@ -167,15 +189,23 @@ export abstract class EconomyMarket extends EconomyCasino {
 
       trade = { value, fee, priceCents };
 
-      return this.mutation(account, "earn", proceeds, `market:nasdaq:sell:${count}`, idempotencyKey, now, {
-        wallet: account.wallet + proceeds,
-        nasdaqShares: account.nasdaqShares - count,
-      }, { moves: [{ pool: "reserve", amount: -proceeds, reason: "market:nasdaq:sell" }] });
+      return this.mutation(
+        account,
+        "earn",
+        proceeds,
+        `market:nasdaq:sell:${count}`,
+        idempotencyKey,
+        now,
+        {
+          wallet: account.wallet + proceeds,
+          nasdaqShares: account.nasdaqShares - count,
+        },
+        { moves: [{ pool: "reserve", amount: -proceeds, reason: "market:nasdaq:sell" }] },
+      );
     });
 
     return { ...result, shares: count, ...trade };
   }
-
 
   /** Efface les bougies de 15 min de plus de 30 jours (le graphique d'une heure en montre 80, soit 3 jours et demi). */
   purgeCandles(now: Date = this.clock()): Promise<number> {
@@ -183,13 +213,11 @@ export abstract class EconomyMarket extends EconomyCasino {
   }
 }
 
-
 export function assertShares(count: number): void {
   if (!Number.isSafeInteger(count) || count <= 0) {
     throw new EconomyError("invalid_amount");
   }
 }
-
 
 export function assertPrice(priceCents: number): void {
   if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {

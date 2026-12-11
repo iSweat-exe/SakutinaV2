@@ -57,7 +57,10 @@ export async function buildInventoryPanel(context: HandlerContext, guildId: stri
   ];
   const present = fields.filter((field): field is { name: string; value: string } => field !== null);
   const usable = readOnly ? [] : usableStacks(stacks).slice(0, 25);
-  const description = [readOnly ? text.ofMember(`<@${ownerId}>`) : null, present.length === 0 ? (readOnly ? text.emptyOther : text.empty) : null]
+  const description = [
+    readOnly ? text.ofMember(`<@${ownerId}>`) : null,
+    present.length === 0 ? (readOnly ? text.emptyOther : text.empty) : null,
+  ]
     .filter((line): line is string => line !== null)
     .join("\n");
 

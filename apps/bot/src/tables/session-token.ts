@@ -1,7 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** `avatar` is the Discord avatar hash (absent when the member has none). */
-export type SessionClaims = Readonly<{ userId: string; name: string; avatar?: string; guildId: string; channelId: string; expiresAt: number }>;
+export type SessionClaims = Readonly<{
+  userId: string;
+  name: string;
+  avatar?: string;
+  guildId: string;
+  channelId: string;
+  expiresAt: number;
+}>;
 
 /** Long enough for an evening of play; the client asks for a new one when it reconnects. */
 export const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
@@ -28,7 +35,13 @@ export function verifyToken(token: string, secret: string, now: number): Session
   try {
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SessionClaims;
 
-    return typeof claims.userId === "string" && typeof claims.guildId === "string" && typeof claims.channelId === "string" && typeof claims.expiresAt === "number" && claims.expiresAt > now ? claims : null;
+    return typeof claims.userId === "string" &&
+      typeof claims.guildId === "string" &&
+      typeof claims.channelId === "string" &&
+      typeof claims.expiresAt === "number" &&
+      claims.expiresAt > now
+      ? claims
+      : null;
   } catch {
     return null;
   }

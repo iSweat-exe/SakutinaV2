@@ -23,11 +23,7 @@ export interface MemberStore {
    * Membres présents dont la dernière activité (ou, à défaut, la première
    * observation) est antérieure à `before`, du plus inactif au moins inactif.
    */
-  listInactive(
-    guildId: string,
-    before: Date,
-    limit: number,
-  ): Promise<readonly MemberProfile[]>;
+  listInactive(guildId: string, before: Date, limit: number): Promise<readonly MemberProfile[]>;
 
   /** Fiches des membres actuellement présents sur le serveur. */
   listPresent(guildId: string): Promise<readonly MemberProfile[]>;

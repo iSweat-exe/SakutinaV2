@@ -43,7 +43,10 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { postToChannel, ...core } = composeCore(config, storage, client);
   const activity = composeActivity(storage);
   const phaethon = composePhaethon(storage, activity);
-  const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, { guildService: core.guildService, postToChannel });
+  const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, {
+    guildService: core.guildService,
+    postToChannel,
+  });
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage);
   const progress = composeProgress(storage, economy);
@@ -59,7 +62,9 @@ export async function startApplication(config: AppConfig): Promise<void> {
 
   const changelogService = new ChangelogService(storage.changelogStore, packageJson.version);
 
-  void changelogService.sync().catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
+  void changelogService
+    .sync()
+    .catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
 
   const tables = composeTables(config, client, economy.casinoService, communityService);
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
@@ -94,7 +99,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
     // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).
     refreshQuote: async () => void (await quoteService.refresh()),
-    runRandomEvents: createEventRunner({ client, communityService, guildService, board: eventBoard, posts: storage.eventPostStore, guildIds: () => [...client.guilds.cache.keys()] }),
+    runRandomEvents: createEventRunner({
+      client,
+      communityService,
+      guildService,
+      board: eventBoard,
+      posts: storage.eventPostStore,
+      guildIds: () => [...client.guilds.cache.keys()],
+    }),
     // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
     celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
     // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).
@@ -124,7 +136,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     client.once(Events.ClientReady, (ready) => {
       publishCommands({ rest: ready.rest, applicationId: ready.application.id, legacyGuildId: config.legacyGuildId }).then(
         (result) => logger.info("Slash commands checked", result),
-        (error: unknown) => logger.warn("Could not publish the slash commands", { error: error instanceof Error ? error.message : String(error) }),
+        (error: unknown) =>
+          logger.warn("Could not publish the slash commands", { error: error instanceof Error ? error.message : String(error) }),
       );
     });
   }

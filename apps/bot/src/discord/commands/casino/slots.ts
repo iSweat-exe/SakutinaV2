@@ -23,7 +23,14 @@ export const slotsCommand: Command = {
     const { currencyName } = await guildService.settings(guildId);
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const panel = await playRound({ game: "slots", bet: interaction.options.getInteger("bet", true) }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
+      const panel = await playRound(
+        { game: "slots", bet: interaction.options.getInteger("bet", true) },
+        { casinoService },
+        guildId,
+        interaction.user.id,
+        currencyName,
+        interaction.id,
+      );
 
       await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });

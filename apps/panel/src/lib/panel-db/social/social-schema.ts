@@ -68,7 +68,8 @@ const isObject = (value: unknown): value is Json => typeof value === "object" &&
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isString = (value: unknown): value is string => typeof value === "string";
 const isAction = (value: unknown): value is SocialActionName => SOCIAL_ACTIONS.includes(value as SocialActionName);
-const orNull = (value: unknown): string | null | undefined => (value === null || value === undefined ? null : isString(value) ? value : undefined);
+const orNull = (value: unknown): string | null | undefined =>
+  value === null || value === undefined ? null : isString(value) ? value : undefined;
 
 function parseList<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
   if (!Array.isArray(value)) return null;

@@ -9,7 +9,19 @@ import { TableRoom, type RoomOptions } from "@/tables/table-room.ts";
 import type { ServerMessage, SlotsView } from "@sakutina/activity-protocol";
 
 const GUILD = "g";
-const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => [], newId: (() => { let n = 0; return () => `s${++n}`; })(), reactionGapMs: 0, launchMs: 20, slots: { revealMs: 40, lockMs: 30 } };
+const options: RoomOptions = {
+  betWindowMs: 30,
+  turnMs: 40,
+  resultMs: 30,
+  deck: () => [],
+  newId: (() => {
+    let n = 0;
+    return () => `s${++n}`;
+  })(),
+  reactionGapMs: 0,
+  launchMs: 20,
+  slots: { revealMs: 40, lockMs: 30 },
+};
 
 async function scene(random: () => number, funds = 1_000) {
   const economy = new EconomyService(new MemoryEconomyStore());
@@ -26,7 +38,8 @@ async function scene(random: () => number, funds = 1_000) {
   await new Promise((resolve) => setTimeout(resolve, 60));
   for (const id of ["a", "b"]) await room.handle(id, { type: "enter" });
 
-  const view = (id: string): SlotsView => [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "slots" }> => m.type === "slots")!.slots;
+  const view = (id: string): SlotsView =>
+    [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "slots" }> => m.type === "slots")!.slots;
 
   return { room, casino, economy, seen, view };
 }

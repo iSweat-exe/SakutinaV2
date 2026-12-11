@@ -37,7 +37,15 @@ export const MAX_BET: Readonly<Record<Game, number>> = {
  * dés : à 10 % de chance, 9,7 fois la mise (9 de gain net, arrondi au-dessus) ; roue : la case à 5 fois (4 de gain net) ;
  * plinko : la case extrême du risque élevé, 20 fois (19 de gain net). Chaque jeu doit prouver que son pire gain tient ici.
  */
-export const WORST_NET: Readonly<Record<Game, number>> = { slots: 119, blackjack: 2, roulette: 35, coinflip: 1, dice: 9, wheel: 4, plinko: 19 };
+export const WORST_NET: Readonly<Record<Game, number>> = {
+  slots: 119,
+  blackjack: 2,
+  roulette: 35,
+  coinflip: 1,
+  dice: 9,
+  wheel: 4,
+  plinko: 19,
+};
 
 /** Plafond absolu de toute mise (aucun `MAX_BET` ne le dépasse). */
 export const BET_CEILING = 100_000;

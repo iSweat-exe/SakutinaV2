@@ -50,8 +50,6 @@ Les générateurs sont testés sur une copie jetable des fichiers réels ([`tool
 ```bash
 bun run dev:local                  # panneau (3000) + faux Supabase (54321) + faux bot (3999)
 bun run dev:local --no-panel       # seulement la base et le bot factices
-bun run dev:local --lab            # + le panneau expérimental shadcn/ui (3001, local uniquement)
-bun run dev:lab                    # le panneau expérimental seul sur la même base factice
 bun run dev:local --panel-port 3100 --port 54400 --bot-port 3998
 ```
 

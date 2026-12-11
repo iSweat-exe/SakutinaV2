@@ -42,7 +42,9 @@ export function slotsPanel(played: Played<SlotsResult>, currency: string): Panel
     category: "casino",
     tone: toneOf(played.net),
     title: text.slots.title,
-    description: [text.slots.reels(names), note, settled(played.bet, played.net, played.account.wallet, currency)].filter(Boolean).join("\n"),
+    description: [text.slots.reels(names), note, settled(played.bet, played.net, played.account.wallet, currency)]
+      .filter(Boolean)
+      .join("\n"),
   });
 }
 
@@ -148,13 +150,19 @@ export function wheelPanel(played: Played<WheelResult>, currency: string): Panel
     category: "casino",
     tone: toneOf(played.net),
     title: text.wheel.title,
-    description: [text.wheel.landed(times(played.result.multiple)), `-# ${text.wheel.note}`, settled(played.bet, played.net, played.account.wallet, currency)].join("\n"),
+    description: [
+      text.wheel.landed(times(played.result.multiple)),
+      `-# ${text.wheel.note}`,
+      settled(played.bet, played.net, played.account.wallet, currency),
+    ].join("\n"),
   });
 }
 
 export function plinkoPanel(played: Played<PlinkoResult>, currency: string): Panel {
   const { bin, multiple, risk } = played.result;
-  const row = multiples(risk).map((value, index) => (index === bin ? `**[${times(value)}]**` : times(value))).join(" ");
+  const row = multiples(risk)
+    .map((value, index) => (index === bin ? `**[${times(value)}]**` : times(value)))
+    .join(" ");
 
   return createPanel({
     category: "casino",

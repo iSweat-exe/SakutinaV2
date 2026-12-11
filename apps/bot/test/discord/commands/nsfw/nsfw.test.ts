@@ -6,7 +6,8 @@ import { GUILD, commandInteraction, createContext, isEphemeral } from "../../../
 import { nodesOf, textOf } from "../../../support/panel-text.ts";
 
 const command = (name: string) => nsfwCommands.find((entry) => entry.definition.name === name)!;
-const galleryUrls = (sent: Parameters<typeof nodesOf>[0]) => nodesOf(sent).flatMap((node) => (node.items ?? []).map((item) => item.media?.url));
+const galleryUrls = (sent: Parameters<typeof nodesOf>[0]) =>
+  nodesOf(sent).flatMap((node) => (node.items ?? []).map((item) => item.media?.url));
 
 /** Les réglages sont lus au premier appel puis gardés : on les fixe avant. */
 function open(fixture: ReturnType<typeof createContext>) {

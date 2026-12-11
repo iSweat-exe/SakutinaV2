@@ -25,7 +25,8 @@ export const playerMessages = {
     workReset: (name: string) => `**${name}** utilisé : vous pouvez retravailler tout de suite avec /economy work.`,
     taxShield: (name: string, until: string) => `**${name}** utilisé : exempté de l'impôt du dimanche jusqu'à ${until}.`,
     boost: (name: string, until: string) => `**${name}** utilisé : boost actif jusqu'à ${until}.`,
-    role: (name: string, role: string, until: string | null) => (until ? `**${name}** utilisé : rôle ${role} actif jusqu'à ${until}.` : `**${name}** utilisé : rôle ${role} donné.`),
+    role: (name: string, role: string, until: string | null) =>
+      until ? `**${name}** utilisé : rôle ${role} actif jusqu'à ${until}.` : `**${name}** utilisé : rôle ${role} donné.`,
     back: "Retour à l'inventaire",
   },
   gift: {

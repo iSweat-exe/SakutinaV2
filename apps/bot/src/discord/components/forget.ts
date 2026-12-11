@@ -1,15 +1,26 @@
 import { guildIdOf } from "@/discord/guild.ts";
-import {
-  buildForgetCancelled,
-  buildForgetDone,
-} from "@/discord/commands/tracking/forget-panel.ts";
+import { buildForgetCancelled, buildForgetDone } from "@/discord/commands/tracking/forget-panel.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
 import { update } from "@/discord/ui/replies.ts";
 
 /** Confirmation de `/me forget` : seul « Effacer » supprime quoi que ce soit. */
 export const forgetComponents: ComponentHandler = {
   namespace: "fg",
-  async handle(interaction, { activityService, communityService, progressService, messageCache, economyService, memberService, phaethonService, shopService, socialService }, id) {
+  async handle(
+    interaction,
+    {
+      activityService,
+      communityService,
+      progressService,
+      messageCache,
+      economyService,
+      memberService,
+      phaethonService,
+      shopService,
+      socialService,
+    },
+    id,
+  ) {
     if (!interaction.isButton()) {
       return;
     }

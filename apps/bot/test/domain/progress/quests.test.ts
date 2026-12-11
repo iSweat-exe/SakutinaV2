@@ -6,7 +6,16 @@ import { messages } from "@/discord/messages.ts";
 import { EconomyService } from "@/domain/economy/economy-service.ts";
 import { ProgressService, type ProgressNotice, type RewardPayer } from "@/domain/progress/progress-service.ts";
 import { DEFAULT_PROGRESS_SETTINGS } from "@/domain/progress/progress-types.ts";
-import { COMMUNITY_QUESTS, DAILY_QUESTS, QUESTS, WEEKLY_QUESTS, communityGoal, drawCommunityQuest, drawQuests, periodStart } from "@/domain/progress/quests.ts";
+import {
+  COMMUNITY_QUESTS,
+  DAILY_QUESTS,
+  QUESTS,
+  WEEKLY_QUESTS,
+  communityGoal,
+  drawCommunityQuest,
+  drawQuests,
+  periodStart,
+} from "@/domain/progress/quests.ts";
 
 const GUILD = "g";
 
@@ -36,7 +45,15 @@ test("le tirage donne 3 quêtes différentes de la bonne période, toujours les 
   expect(first.every((def) => DAILY_QUESTS.includes(def))).toBe(true);
   expect(drawQuests(GUILD, "a", "daily", "2026-12-10")).toEqual(first);
   expect(drawQuests(GUILD, "a", "weekly", "2026-12-07").every((def) => WEEKLY_QUESTS.includes(def))).toBe(true);
-  expect(new Set([...Array(30).keys()].map((index) => drawQuests(GUILD, `m${index}`, "daily", "2026-12-10").map((def) => def.id).join())).size).toBeGreaterThan(5);
+  expect(
+    new Set(
+      [...Array(30).keys()].map((index) =>
+        drawQuests(GUILD, `m${index}`, "daily", "2026-12-10")
+          .map((def) => def.id)
+          .join(),
+      ),
+    ).size,
+  ).toBeGreaterThan(5);
   expect(drawCommunityQuest(GUILD, "2026-12-07")).toEqual(drawCommunityQuest(GUILD, "2026-12-07"));
 });
 

@@ -7,10 +7,7 @@ type FetchBytesOptions = Readonly<{
  * Télécharge une ressource avec délai et taille maximaux. Renvoie `null` au
  * moindre problème (réseau, statut, trop gros) : l'appelant dégrade sans échouer.
  */
-export async function fetchBytes(
-  url: string,
-  { timeoutMs, maxBytes }: FetchBytesOptions,
-): Promise<Uint8Array | null> {
+export async function fetchBytes(url: string, { timeoutMs, maxBytes }: FetchBytesOptions): Promise<Uint8Array | null> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
 

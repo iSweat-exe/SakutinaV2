@@ -13,7 +13,8 @@ export async function connect(clientId: string): Promise<Session> {
     const query = new URLSearchParams(location.search);
     const token = query.get("devToken");
 
-    if (token) return { token, userId: query.get("devUser") ?? "0", username: query.get("devName") ?? "Dev", guildId: "dev", channelId: "dev" };
+    if (token)
+      return { token, userId: query.get("devUser") ?? "0", username: query.get("devName") ?? "Dev", guildId: "dev", channelId: "dev" };
   }
 
   const sdk = new DiscordSDK(clientId);

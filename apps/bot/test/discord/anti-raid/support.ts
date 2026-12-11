@@ -22,7 +22,12 @@ export type FakeChannel = {
 };
 
 /** Un salon dont @everyone a cette surcharge (`null` : aucune) ; `manageable: false` : le bot n'y gère pas les permissions. */
-export function channel(id: string, everyone: { allow: bigint; deny: bigint } | null, manageable = true, type = ChannelType.GuildText): FakeChannel {
+export function channel(
+  id: string,
+  everyone: { allow: bigint; deny: bigint } | null,
+  manageable = true,
+  type = ChannelType.GuildText,
+): FakeChannel {
   const cache = new Map<string, FakeOverwrite>();
 
   if (everyone) {
@@ -128,7 +133,11 @@ export function setup(guild: FakeGuild, overrides: Partial<AntiRaidSettings> = {
   const store = new MemoryRaidStore();
   const auditLog = new MemoryAuditLog();
   const sanctionStore = new MemorySanctionStore();
-  const antiRaid = new AntiRaidService(store, async () => settings, () => now);
+  const antiRaid = new AntiRaidService(
+    store,
+    async () => settings,
+    () => now,
+  );
   const posted: unknown[] = [];
   const guard = createRaidGuard({
     client: { guilds: { cache: new Map([[GUILD_ID, guild]]) } } as never,

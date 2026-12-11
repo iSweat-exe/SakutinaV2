@@ -13,11 +13,6 @@ export const presenceUpdate = defineEvent({
       return;
     }
 
-    presenceSessions.observe(
-      guild.id,
-      newPresence.userId,
-      observePresence(newPresence),
-      new Date(),
-    );
+    presenceSessions.observe(guild.id, newPresence.userId, observePresence(newPresence), new Date());
   },
 });

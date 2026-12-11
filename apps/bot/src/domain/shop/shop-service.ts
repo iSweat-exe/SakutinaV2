@@ -5,14 +5,7 @@ import { planUse, type UseOutcome } from "@/domain/shop/shop-use.ts";
 import { normalizeItem, type ItemDraft } from "@/domain/shop/shop-catalog.ts";
 import { ShopError } from "@/domain/shop/shop-error.ts";
 import type { ShopSales, ShopStore } from "@/domain/shop/shop-store.ts";
-import type {
-  MemberContext,
-  MemberInventory,
-  RoleGrant,
-  ShopCategory,
-  ShopItem,
-  ShopSettings,
-} from "@/domain/shop/shop-types.ts";
+import type { MemberContext, MemberInventory, RoleGrant, ShopCategory, ShopItem, ShopSettings } from "@/domain/shop/shop-types.ts";
 
 type Clock = () => Date;
 type Random = () => number;
@@ -29,13 +22,9 @@ export interface RoleGateway {
 
 export type Catalog = Readonly<{ settings: ShopSettings; categories: readonly ShopCategory[]; items: readonly ShopItem[] }>;
 
-export type BuyResult =
-  | Readonly<{ replayed: true }>
-  | (PurchaseOutcome & Readonly<{ replayed: false; roleExpiresAt: Date | null }>);
+export type BuyResult = Readonly<{ replayed: true }> | (PurchaseOutcome & Readonly<{ replayed: false; roleExpiresAt: Date | null }>);
 
-export type UseResult =
-  | Readonly<{ replayed: true }>
-  | (UseOutcome & Readonly<{ replayed: false; roleExpiresAt: Date | null }>);
+export type UseResult = Readonly<{ replayed: true }> | (UseOutcome & Readonly<{ replayed: false; roleExpiresAt: Date | null }>);
 
 export type SellResult = Readonly<{ replayed: true }> | (SellOutcome & Readonly<{ replayed: false }>);
 
@@ -55,7 +44,11 @@ export class ShopService implements EconomyEffects {
   /* ---- Lecture ---- */
 
   async catalog(guildId: string): Promise<Catalog> {
-    const [settings, categories, items] = await Promise.all([this.store.settings(guildId), this.store.categories(guildId), this.store.items(guildId)]);
+    const [settings, categories, items] = await Promise.all([
+      this.store.settings(guildId),
+      this.store.categories(guildId),
+      this.store.items(guildId),
+    ]);
 
     return { settings, categories, items };
   }
@@ -91,7 +84,13 @@ export class ShopService implements EconomyEffects {
       await this.assertRoleUsable(guildId, item.effect.roleId);
     }
 
-    const run = await this.store.run(guildId, memberId, key, { at: now, itemIds: [itemId] }, planPurchase({ guildId, memberId, itemId, quantity, member, key, now }));
+    const run = await this.store.run(
+      guildId,
+      memberId,
+      key,
+      { at: now, itemIds: [itemId] },
+      planPurchase({ guildId, memberId, itemId, quantity, member, key, now }),
+    );
 
     if (run.replayed) {
       return { replayed: true };
@@ -107,7 +106,13 @@ export class ShopService implements EconomyEffects {
 
   async sell(guildId: string, memberId: string, itemId: string, quantity: number, key: string): Promise<SellResult> {
     const now = this.clock();
-    const run = await this.store.run(guildId, memberId, key, { at: now, itemIds: [itemId] }, planSell({ guildId, itemId, quantity, key, now }));
+    const run = await this.store.run(
+      guildId,
+      memberId,
+      key,
+      { at: now, itemIds: [itemId] },
+      planSell({ guildId, itemId, quantity, key, now }),
+    );
 
     return run.replayed ? { replayed: true } : { ...run.result, replayed: false };
   }
@@ -125,7 +130,13 @@ export class ShopService implements EconomyEffects {
       await this.assertRoleUsable(guildId, item.effect.roleId);
     }
 
-    const run = await this.store.run(guildId, memberId, key, { at: now, itemIds: [itemId] }, planUse({ guildId, memberId, itemId, key, now, random: this.random }));
+    const run = await this.store.run(
+      guildId,
+      memberId,
+      key,
+      { at: now, itemIds: [itemId] },
+      planUse({ guildId, memberId, itemId, key, now, random: this.random }),
+    );
 
     if (run.replayed) {
       return { replayed: true };
@@ -181,7 +192,9 @@ export class ShopService implements EconomyEffects {
     let removed = 0;
 
     for (const grant of due) {
-      const outcome = await this.roles.remove(grant.guildId, grant.memberId, grant.roleId, "Boutique : rôle expiré").catch(() => "failed" as const);
+      const outcome = await this.roles
+        .remove(grant.guildId, grant.memberId, grant.roleId, "Boutique : rôle expiré")
+        .catch(() => "failed" as const);
 
       if (outcome !== "failed") {
         await this.store.removeRoleGrant(grant.id);
@@ -364,6 +377,12 @@ export class ShopService implements EconomyEffects {
   private async refund(guildId: string, memberId: string, itemId: string, purchaseId: string): Promise<void> {
     const now = this.clock();
 
-    await this.store.run(guildId, memberId, `shop:refund:${purchaseId}`, { at: now, itemIds: [itemId], purchaseId }, planRefund({ guildId, now }));
+    await this.store.run(
+      guildId,
+      memberId,
+      `shop:refund:${purchaseId}`,
+      { at: now, itemIds: [itemId], purchaseId },
+      planRefund({ guildId, now }),
+    );
   }
 }

@@ -7,15 +7,25 @@ import { CHANGELOG, type ChangelogEntry } from "@/domain/changelog/entries.ts";
 const text = messages.changelog;
 
 /** Une version : son titre, sa date et ses nouveautés. `announce` : l'annonce dans le salon (sans boutons de page). */
-export function changelogPanel(entry: ChangelogEntry, options: Readonly<{ announce: boolean; page?: number; pages?: number; ownerId?: string }>): Panel {
-  const date = new Date(`${entry.date}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export function changelogPanel(
+  entry: ChangelogEntry,
+  options: Readonly<{ announce: boolean; page?: number; pages?: number; ownerId?: string }>,
+): Panel {
+  const date = new Date(`${entry.date}T12:00:00Z`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
   const pages = options.pages ?? 1;
   const page = options.page ?? 1;
 
   return createPanel({
     category: "general",
     title: options.announce ? text.announceTitle(entry.version) : text.title(entry.version, entry.title),
-    description: [options.announce ? `**${entry.title}**` : null, date, entry.items.map((item) => `- ${item}`).join("\n")].filter(Boolean).join("\n\n"),
+    description: [options.announce ? `**${entry.title}**` : null, date, entry.items.map((item) => `- ${item}`).join("\n")]
+      .filter(Boolean)
+      .join("\n\n"),
     ...(options.announce
       ? { footer: text.announceFooter }
       : {

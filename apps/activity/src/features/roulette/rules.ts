@@ -1,5 +1,7 @@
 /** Pockets of the wheel in the order they sit around it, starting at the zero. */
-export const WHEEL_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+export const WHEEL_ORDER = [
+  0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+];
 export const POCKET_DEG = 360 / 37;
 
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -20,20 +22,34 @@ export function wins(key: string, n: number): boolean {
   if (n === 0) return false;
 
   switch (key) {
-    case "red": return toneOf(n) === "r";
-    case "black": return toneOf(n) === "b";
-    case "odd": return n % 2 === 1;
-    case "even": return n % 2 === 0;
-    case "low": return n <= 18;
-    case "high": return n >= 19;
-    case "d1": return n <= 12;
-    case "d2": return n >= 13 && n <= 24;
-    case "d3": return n >= 25;
-    case "c1": return n % 3 === 1;
-    case "c2": return n % 3 === 2;
-    case "c3": return n % 3 === 0;
-    default: return false;
+    case "red":
+      return toneOf(n) === "r";
+    case "black":
+      return toneOf(n) === "b";
+    case "odd":
+      return n % 2 === 1;
+    case "even":
+      return n % 2 === 0;
+    case "low":
+      return n <= 18;
+    case "high":
+      return n >= 19;
+    case "d1":
+      return n <= 12;
+    case "d2":
+      return n >= 13 && n <= 24;
+    case "d3":
+      return n >= 25;
+    case "c1":
+      return n % 3 === 1;
+    case "c2":
+      return n % 3 === 2;
+    case "c3":
+      return n % 3 === 0;
+    default:
+      return false;
   }
 }
 
-export const slipTotal = (slip: Readonly<Record<string, number>>): number => Object.values(slip).reduce((total, amount) => total + amount, 0);
+export const slipTotal = (slip: Readonly<Record<string, number>>): number =>
+  Object.values(slip).reduce((total, amount) => total + amount, 0);

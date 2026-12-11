@@ -8,6 +8,7 @@ import { PostgresSocialStore } from "@/database/postgres/repositories/postgres-s
 import { SocialError } from "@/domain/social/social-error.ts";
 import { MAX_GIFS_PER_ACTION, SOCIAL_ACTIONS } from "@/domain/social/social-types.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs est déjà vérifié pour toute fonction panel_* par panel-functions.test.ts :
 // ici, le contenu, la validation en base, l'isolation entre serveurs et le stockage du bot (mariage atomique).
@@ -15,8 +16,6 @@ const ADMIN = "11111111-1111-1111-1111-111111111111";
 let client: PGlite;
 let db: Database;
 let store: PostgresSocialStore;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -74,7 +73,8 @@ test("régler le module : valeurs omises inchangées, journalisé avec son auteu
   // Sans aucune valeur : rien ne change et rien n'est journalisé.
   await call("panel_set_social_settings", "g");
 
-  const audit = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'settings.social' ORDER BY occurred_at")).rows as Json[];
+  const audit = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'settings.social' ORDER BY occurred_at"))
+    .rows as Json[];
   expect(audit).toHaveLength(2);
   expect(audit[0]).toMatchObject({ actor_id: "d-admin", metadata: { marriage_enabled: false, source: "panel" } });
 
@@ -108,7 +108,13 @@ test("ajouter un GIF : validé, sans doublon, limité à 10 par action, retiré 
   expect(await store.customGifs("g", "hug")).toEqual([GIF]);
   expect(await store.customGifs("h", "hug")).toEqual([]);
 
-  for (const bad of ["http://insecure.example/a.gif", "ftp://x/a.gif", "https://has space.example/a.gif", "", `https://x.example/${"a".repeat(300)}`]) {
+  for (const bad of [
+    "http://insecure.example/a.gif",
+    "ftp://x/a.gif",
+    "https://has space.example/a.gif",
+    "",
+    `https://x.example/${"a".repeat(300)}`,
+  ]) {
     expect(await refused("panel_set_social_gif", "g", "hug", bad, null, false), bad).toContain("invalid url");
   }
 
@@ -129,7 +135,9 @@ test("ajouter un GIF : validé, sans doublon, limité à 10 par action, retiré 
   expect(action(removed, "hug").gifs).toHaveLength(MAX_GIFS_PER_ACTION - 1);
   expect(await refused("panel_set_social_gif", "g", null, null, gif.id, true)).toContain("unknown gif");
 
-  const audit = (await client.query("SELECT action FROM audit_event WHERE guild_id = 'g' AND action LIKE 'social.gif.%' ORDER BY occurred_at")).rows as Json[];
+  const audit = (
+    await client.query("SELECT action FROM audit_event WHERE guild_id = 'g' AND action LIKE 'social.gif.%' ORDER BY occurred_at")
+  ).rows as Json[];
   expect(audit.filter((row) => row.action === "social.gif.added")).toHaveLength(MAX_GIFS_PER_ACTION + 1);
   expect(audit.filter((row) => row.action === "social.gif.removed")).toHaveLength(1);
 });
@@ -147,12 +155,12 @@ test("les compteurs : recherche par nom, total par action, remise à zéro par m
   expect(action(social, "pat").received).toBe(1);
 
   const top = await call("panel_social_members", "g", "");
-  expect(top.map((row: Json) => [row.member_id, row.name, row.total, row.counts])).toEqual([
+  expect(list(top).map((row: Json) => [row.member_id, row.name, row.total, row.counts])).toEqual([
     ["aiko", "Aiko", 3, { hug: 2, pat: 1 }],
     ["bao", "Bao Li", 1, { hug: 1 }],
   ]);
-  expect((await call("panel_social_members", "g", "li")).map((row: Json) => row.member_id)).toEqual(["bao"]);
-  expect((await call("panel_social_members", "g", "zed")).map((row: Json) => row.member_id)).toEqual([]);
+  expect(list(await call("panel_social_members", "g", "li")).map((row: Json) => row.member_id)).toEqual(["bao"]);
+  expect(list(await call("panel_social_members", "g", "zed")).map((row: Json) => row.member_id)).toEqual([]);
   expect(await refused("panel_social_members", "g", "x".repeat(65))).toContain("invalid query");
 
   // Par membre et par action : seul ce compteur disparaît.
@@ -172,9 +180,14 @@ test("les compteurs : recherche par nom, total par action, remise à zéro par m
   expect(social.totals).toEqual({ interactions: 0, members: 0 });
   expect((await call("panel_social", "h")).totals).toEqual({ interactions: 1, members: 1 });
 
-  const audit = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'social.reset' ORDER BY occurred_at")).rows as Json[];
+  const audit = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'social.reset' ORDER BY occurred_at"))
+    .rows as Json[];
   expect(audit).toHaveLength(3);
-  expect(audit[0]).toMatchObject({ actor_id: "d-admin", target_id: "aiko", metadata: { action: "hug", rows: 1, total: 2, source: "panel" } });
+  expect(audit[0]).toMatchObject({
+    actor_id: "d-admin",
+    target_id: "aiko",
+    metadata: { action: "hug", rows: 1, total: 2, source: "panel" },
+  });
   expect(audit[2]).toMatchObject({ target_id: null, metadata: { rows: 1, total: 1 } });
 });
 

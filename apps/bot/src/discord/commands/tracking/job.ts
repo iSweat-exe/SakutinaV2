@@ -44,7 +44,10 @@ export const jobCommand: Command = {
               : text.unknown;
     }
 
-    const [board, { currencyName }] = await Promise.all([context.progressService.jobBoard(guildId, interaction.user.id), context.guildService.settings(guildId)]);
+    const [board, { currencyName }] = await Promise.all([
+      context.progressService.jobBoard(guildId, interaction.user.id),
+      context.guildService.settings(guildId),
+    ]);
 
     if (!board.enabled) {
       await respondPrivately(interaction, createPanel({ category: "profile", title: text.title, description: text.off }));
@@ -57,9 +60,14 @@ export const jobCommand: Command = {
       const texts = messages.progress.jobTexts[job.def.id as keyof typeof messages.progress.jobTexts];
       const unit = text.units[job.def.metric] ?? job.def.metric;
       const status = job.level >= JOB_LEVELS ? text.master : text.level(job.level, JOB_LEVELS);
-      const next = job.target === null ? null : `${text.next(job.progress, job.target, unit)} · ${describeRewards(jobReward(job.level + 1).xp, jobReward(job.level + 1).coins, currencyName)}`;
+      const next =
+        job.target === null
+          ? null
+          : `${text.next(job.progress, job.target, unit)} · ${describeRewards(jobReward(job.level + 1).xp, jobReward(job.level + 1).coins, currencyName)}`;
 
-      return [`**${texts?.name ?? job.def.id}**${job.active ? " (actuel)" : ""} · ${status}`, texts?.description ?? "", next].filter(Boolean).join("\n");
+      return [`**${texts?.name ?? job.def.id}**${job.active ? " (actuel)" : ""} · ${status}`, texts?.description ?? "", next]
+        .filter(Boolean)
+        .join("\n");
     });
 
     await respondPrivately(
@@ -67,7 +75,14 @@ export const jobCommand: Command = {
       createPanel({
         category: "profile",
         title: text.title,
-        description: [note, active ? text.active(jobName(active.def.id)) : text.none, board.canSwitchAt ? text.switchWait(discordTime(board.canSwitchAt, "R")) : null, lines.join("\n\n")].filter(Boolean).join("\n\n"),
+        description: [
+          note,
+          active ? text.active(jobName(active.def.id)) : text.none,
+          board.canSwitchAt ? text.switchWait(discordTime(board.canSwitchAt, "R")) : null,
+          lines.join("\n\n"),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
       }),
     );
   },

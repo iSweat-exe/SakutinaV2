@@ -7,14 +7,13 @@ import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
 import { CHANGELOG } from "@/domain/changelog/entries.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs et des non-membres est vérifié pour toute fonction panel_* par panel-functions.test.ts.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 const MEMBER = "22222222-2222-2222-2222-222222222222";
 let client: PGlite;
 let store: PostgresChangelogStore;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -48,9 +47,15 @@ test("les entrées du dépôt sont recopiées en base, une seule fois chacune, e
   await actAs(client, ADMIN);
   const page = await call("panel_changelog", "g");
 
-  expect(page).toMatchObject({ enabled: false, channel_id: null, page: 1, pages: Math.ceil(CHANGELOG.length / 5), total: CHANGELOG.length });
-  expect(page.items.map((item: Json) => item.version)).toEqual(CHANGELOG.slice(0, 5).map((item) => item.version));
-  expect(page.items[0]).toMatchObject({ title: CHANGELOG[0]!.title, posted_at: null });
+  expect(page).toMatchObject({
+    enabled: false,
+    channel_id: null,
+    page: 1,
+    pages: Math.ceil(CHANGELOG.length / 5),
+    total: CHANGELOG.length,
+  });
+  expect(list(page.items).map((item: Json) => item.version)).toEqual(CHANGELOG.slice(0, 5).map((item) => item.version));
+  expect(list(page.items)[0]).toMatchObject({ title: CHANGELOG[0]!.title, posted_at: null });
 
   await store.syncEntries(CHANGELOG.slice(0, 2));
   expect((await call("panel_changelog", "g")).total).toBe(2);
@@ -58,13 +63,18 @@ test("les entrées du dépôt sont recopiées en base, une seule fois chacune, e
 });
 
 test("les anciennes versions se paginent par 5, la plus récente d'abord", async () => {
-  const many = Array.from({ length: 12 }, (_, index) => ({ version: `1.${11 - index}.0`, date: "2026-01-01", title: `v${index}`, items: ["x"] }));
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    version: `1.${11 - index}.0`,
+    date: "2026-01-01",
+    title: `v${index}`,
+    items: ["x"],
+  }));
 
   await store.syncEntries(many);
   const second = await call("panel_changelog", "g", 2);
 
   expect(second).toMatchObject({ page: 2, pages: 3, total: 12 });
-  expect(second.items.map((item: Json) => item.version)).toEqual(["1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0"]);
+  expect(list(second.items).map((item: Json) => item.version)).toEqual(["1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0"]);
   expect((await call("panel_changelog", "g", 99)).page).toBe(3);
   expect((await call("panel_changelog", "g", -4)).page).toBe(1);
   await store.syncEntries(CHANGELOG);
@@ -92,7 +102,9 @@ test("la réservation d'une version est atomique et rendable ; la date d'annonce
   expect(await store.posted("g")).toEqual(new Set([CHANGELOG[0]!.version]));
 
   await actAs(client, ADMIN);
-  expect((await call("panel_changelog", "g")).items.find((item: Json) => item.version === CHANGELOG[0]!.version).posted_at).not.toBeNull();
+  expect(
+    list((await call("panel_changelog", "g")).items).find((item: Json) => item.version === CHANGELOG[0]!.version)?.posted_at,
+  ).not.toBeNull();
 
   await store.release("g", CHANGELOG[0]!.version);
   expect(await store.posted("g")).toEqual(new Set());
@@ -105,5 +117,5 @@ test("un membre lit les nouveautés sans voir les réglages", async () => {
 
   expect(page).toMatchObject({ page: 1, total: CHANGELOG.length });
   expect(page.enabled).toBeUndefined();
-  expect(page.items[0]).toMatchObject({ version: CHANGELOG[0]!.version });
+  expect(list(page.items)[0]).toMatchObject({ version: CHANGELOG[0]!.version });
 });

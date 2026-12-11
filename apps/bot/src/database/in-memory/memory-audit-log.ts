@@ -14,10 +14,7 @@ export class MemoryAuditLog implements AuditLog {
     }
   }
 
-  async listForGuild(
-    guildId: string,
-    limit: number,
-  ): Promise<readonly AuditEvent[]> {
+  async listForGuild(guildId: string, limit: number): Promise<readonly AuditEvent[]> {
     return this.events
       .filter((event) => event.guildId === guildId)
       .slice(-limit)
@@ -25,9 +22,7 @@ export class MemoryAuditLog implements AuditLog {
   }
 
   async purgeBefore(before: Date): Promise<number> {
-    const kept = this.events.filter(
-      (event) => event.occurredAt.getTime() >= before.getTime(),
-    );
+    const kept = this.events.filter((event) => event.occurredAt.getTime() >= before.getTime());
     const removed = this.events.length - kept.length;
     this.events = kept;
 

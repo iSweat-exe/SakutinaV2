@@ -24,7 +24,21 @@ describe("vue d'une table pour un joueur", () => {
   test("la vue ne contient jamais le jeu restant", () => {
     const table = startRoundWithDeck(seated("a"), [c("10"), c("9"), c("K"), c("6"), c("2"), c("3")]);
 
-    expect(Object.keys(tableViewFor(table, "a", context)).sort()).toEqual(["balance", "bench", "deadline", "dealer", "dealerTotal", "level", "limits", "phase", "ranking", "round", "seats", "turn", "you"]);
+    expect(Object.keys(tableViewFor(table, "a", context)).sort()).toEqual([
+      "balance",
+      "bench",
+      "deadline",
+      "dealer",
+      "dealerTotal",
+      "level",
+      "limits",
+      "phase",
+      "ranking",
+      "round",
+      "seats",
+      "turn",
+      "you",
+    ]);
   });
 
   test("manche finie : toutes les cartes, les issues et les gains", () => {
@@ -42,6 +56,9 @@ describe("vue d'une table pour un joueur", () => {
     const view = tableViewFor(startRoundWithDeck(seated("a"), [c("10"), c("9"), c("A"), c("K")]), "a", context);
 
     expect(view.phase).toBe("finished");
-    expect(view.dealer).toEqual([{ rank: "A", suit: "♠" }, { rank: "K", suit: "♠" }]);
+    expect(view.dealer).toEqual([
+      { rank: "A", suit: "♠" },
+      { rank: "K", suit: "♠" },
+    ]);
   });
 });

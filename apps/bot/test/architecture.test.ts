@@ -22,9 +22,7 @@ function sourceFiles(folder: string): string[] {
 function importsOf(path: string): string[] {
   const source = readFileSync(path, "utf8");
 
-  return [...source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map(
-    (match) => match[1]!,
-  );
+  return [...source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1]!);
 }
 
 /** Dépendances interdites par dossier : la règle de dépendance de `docs/architecture.md`. */
@@ -45,9 +43,7 @@ for (const [folder, banned] of Object.entries(forbidden)) {
 
     for (const file of files) {
       for (const specifier of importsOf(file)) {
-        const hit = banned.find(
-          (prefix) => specifier === prefix || specifier.startsWith(prefix),
-        );
+        const hit = banned.find((prefix) => specifier === prefix || specifier.startsWith(prefix));
 
         expect(hit, `${file} importe « ${specifier} »`).toBeUndefined();
       }
@@ -58,9 +54,7 @@ for (const [folder, banned] of Object.entries(forbidden)) {
 test("toutes les réponses Discord passent par discord/ui (embeds uniquement)", () => {
   const replyCalls = /\.(reply|followUp|editReply|update|deferUpdate)\s*\(/;
   const rawContent = /\bcontent\s*:/;
-  const files = sourceFiles("discord").filter(
-    (file) => !file.replaceAll("\\", "/").endsWith("discord/ui/replies.ts"),
-  );
+  const files = sourceFiles("discord").filter((file) => !file.replaceAll("\\", "/").endsWith("discord/ui/replies.ts"));
 
   for (const file of files) {
     const source = readFileSync(file, "utf8");
@@ -75,9 +69,7 @@ test("toutes les réponses Discord passent par discord/ui (embeds uniquement)", 
 });
 
 test("aucune commande ne choisit sa propre couleur d'embed", () => {
-  const files = sourceFiles("discord").filter(
-    (file) => !file.replaceAll("\\", "/").includes("discord/ui/"),
-  );
+  const files = sourceFiles("discord").filter((file) => !file.replaceAll("\\", "/").includes("discord/ui/"));
 
   for (const file of files) {
     expect(readFileSync(file, "utf8"), `${file} fixe une couleur`).not.toMatch(/setColor\s*\(|\bcolor\s*:\s*0x/);
@@ -91,9 +83,7 @@ test("aucun embed : les messages sont des composants V2 (un message V2 n'accepte
 });
 
 test("chaque identifiant de composant passe par encodeId", () => {
-  const files = sourceFiles("discord").filter(
-    (file) => !file.replaceAll("\\", "/").endsWith("components/custom-id.ts"),
-  );
+  const files = sourceFiles("discord").filter((file) => !file.replaceAll("\\", "/").endsWith("components/custom-id.ts"));
 
   for (const file of files) {
     expect(readFileSync(file, "utf8"), `${file} fabrique un identifiant de routage à la main`).not.toMatch(/setCustomId\(\s*["'`][^"'`]*:/);

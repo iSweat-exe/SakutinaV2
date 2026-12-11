@@ -75,7 +75,9 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
   const extraRoles = live.roleIds.length - roles.length;
 
   const identity = lines(
-    ...(showIdentity ? [`${text.name} **${plain(live.displayName)}** · ${plain(live.username)}`] : [`${text.name} ${plain(live.username)}`]),
+    ...(showIdentity
+      ? [`${text.name} **${plain(live.displayName)}** · ${plain(live.username)}`]
+      : [`${text.name} ${plain(live.username)}`]),
     statLine(
       `${text.created} ${discordTime(live.createdAt)}`,
       profile?.joinedAt ? `${text.joined} ${discordTime(profile.joinedAt)}` : "",
@@ -84,18 +86,12 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
     `${text.lastActive} ${profile?.lastActiveAt ? discordTime(profile.lastActiveAt, "R") : text.neverActive}`,
     `${text.roles} ${roles.length ? `${roles.join(" ")}${extraRoles > 0 ? ` +${extraRoles}` : ""}` : text.noRoles}`,
     ...(live.premiumSince ? [`${text.boost} ${discordTime(live.premiumSince)}`] : []),
-    ...(live.timeoutUntil && live.timeoutUntil.getTime() > Date.now()
-      ? [`${text.timeout} ${discordTime(live.timeoutUntil, "R")}`]
-      : []),
+    ...(live.timeoutUntil && live.timeoutUntil.getTime() > Date.now() ? [`${text.timeout} ${discordTime(live.timeoutUntil, "R")}`] : []),
     ...(live.isBot ? [text.bot] : []),
   );
 
   const activity = lines(
-    statLine(
-      stat(n(totals.messages), "messages"),
-      stat(n(totals.characters), "caractères"),
-      stat(n(totals.replies), "réponses"),
-    ),
+    statLine(stat(n(totals.messages), "messages"), stat(n(totals.characters), "caractères"), stat(n(totals.replies), "réponses")),
     statLine(
       stat(n(totals.attachments), "pièces jointes"),
       stat(n(totals.mentions), "mentions"),
@@ -114,9 +110,7 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
 
   const channelLines = [
     ...dossier.textChannels.slice(0, 3).map((row) => `${text.text} ${id("<#", row.channelId)} **${n(row.value)}**`),
-    ...dossier.voiceChannels
-      .slice(0, 3)
-      .map((row) => `${text.voice} ${id("<#", row.channelId)} **${formatVoiceTime(row.value)}**`),
+    ...dossier.voiceChannels.slice(0, 3).map((row) => `${text.voice} ${id("<#", row.channelId)} **${formatVoiceTime(row.value)}**`),
   ];
 
   const relations = dossier.contacts.slice(0, MAX_CONTACTS).map((contact) => {
@@ -140,9 +134,7 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
     .slice(0, MAX_LIST)
     .map((game) => `${text.kinds[game.kind]} ${plain(game.name)} **${formatVoiceTime(game.seconds)}**`);
 
-  const timeline = dossier.identity
-    .slice(0, MAX_LIST)
-    .map((event) => `${discordTime(event.at, "R")} ${describeIdentityEvent(event)}`);
+  const timeline = dossier.identity.slice(0, MAX_LIST).map((event) => `${discordTime(event.at, "R")} ${describeIdentityEvent(event)}`);
 
   const monthly = dossier.monthly.map((month) =>
     text.monthLine(month.month, n(month.messages), formatVoiceTime(month.voiceSeconds), month.activeDays),

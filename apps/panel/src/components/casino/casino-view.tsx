@@ -1,29 +1,31 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveCasinoGame, type SaveGameResult } from "@/app/servers/[guildId]/manage/casino/actions";
-import { Card, CardTitle } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { saveCasinoGame, type SaveGameResult } from "@/app/servers/[guildId]/casino/actions";
+import { useModules } from "@/components/modules/use-modules";
+import type { IconComponent } from "runeicons-react";
+import { Box, Layers2, Sparkles, Star, TrendingUp, Wallet, Zap } from "runeicons-react";
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import type { Tint } from "@/components/kit/tint";
 import { Switch } from "@/components/ui/switch";
-import { Tag } from "@/components/ui/tag";
-import { number, short, signed } from "@/lib/format";
-import type { IconName } from "@/lib/icons";
+import { number, signed } from "@/lib/format";
 import { effectiveMaxBet, type Casino, type CasinoGame, type GameName } from "@/lib/panel-db/casino/casino-schema";
 import type { Modules } from "@/lib/panel-db/modules/modules-schema";
-import { useModules } from "@/components/modules/use-modules";
-import { cn } from "@/lib/cn";
 
-/** What each game is, as shown on its tile. */
-const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blurb: string; icon: IconName }>> = {
-  slots: { title: "Slots", command: "/casino slots", blurb: "Three reels, up to 120 times the bet", icon: "dice" },
-  blackjack: { title: "Blackjack", command: "/casino blackjack", blurb: "Against the dealer, blackjack pays 3 to 2", icon: "card" },
-  roulette: { title: "Roulette", command: "/casino roulette", blurb: "European wheel: a colour, a half or a number", icon: "clock" },
-  coinflip: { title: "Coinflip", command: "/casino coinflip", blurb: "Heads or tails, 49% chance to double", icon: "coin" },
-  dice: { title: "Dice", command: "/casino dice", blurb: "Choose your own odds, 97% of the fair payout", icon: "dice" },
-  wheel: { title: "Wheel", command: "/casino wheel", blurb: "Twenty segments, up to 10 times the bet", icon: "clock" },
-  plinko: { title: "Plinko", command: "/casino plinko", blurb: "Low, medium or high risk, up to 20 times the bet", icon: "card" },
+const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blurb: string; icon: IconComponent; tint: Tint }>> = {
+  slots: { title: "Slots", command: "/casino slots", blurb: "Up to ×120", icon: Star, tint: "amber" },
+  blackjack: { title: "Blackjack", command: "/casino blackjack", blurb: "Pays 3 to 2", icon: Layers2, tint: "rose" },
+  roulette: { title: "Roulette", command: "/casino roulette", blurb: "Colour, half or number", icon: Sparkles, tint: "green" },
+  coinflip: { title: "Coinflip", command: "/casino coinflip", blurb: "49% to double", icon: Zap, tint: "blue" },
+  dice: { title: "Dice", command: "/casino dice", blurb: "Pick your odds", icon: Box, tint: "violet" },
+  wheel: { title: "Wheel", command: "/casino wheel", blurb: "Up to ×10", icon: Star, tint: "teal" },
+  plinko: { title: "Plinko", command: "/casino plinko", blurb: "Up to ×20", icon: Wallet, tint: "amber" },
 };
+
+/** Games also playable at a shared table in the Discord Activity: same rules, same limits and same figures as /casino (apps/bot/src/tables). */
+const IN_ACTIVITY: ReadonlySet<GameName> = new Set(["slots", "blackjack", "roulette"]);
 
 const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot change this server's casino.",
@@ -31,10 +33,7 @@ const MESSAGES: Record<Extract<SaveGameResult, { ok: false }>["error"], string> 
   unavailable: "The change could not be saved right now. Try again in a moment.",
 };
 
-type Notice = Readonly<{ tone: "ok" | "error"; text: string }>;
-
-/** One game: open or closed, the bet it accepts right now, and what it did in the last 24 h. Each change is saved on its own. */
-function GameTile({
+function GameCard({
   guildId,
   game,
   casino,
@@ -43,13 +42,14 @@ function GameTile({
 }: Readonly<{ guildId: string; game: CasinoGame; casino: Casino; casinoOn: boolean; onSaved: (casino: Casino) => void }>) {
   const info = GAME_INFO[game.game];
   const unit = casino.currencyName.toLowerCase();
-  const [pending, startSaving] = useTransition();
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pending, start] = useTransition();
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const limit = effectiveMaxBet(game);
+  const capped = game.coveredBet !== null && game.coveredBet < game.maxBet;
 
   function save(change: Readonly<{ enabled: boolean }>, done: string) {
     setNotice(null);
-    startSaving(async () => {
+    start(async () => {
       const result = await saveCasinoGame(guildId, game.game, change);
 
       if (result.ok) {
@@ -61,63 +61,65 @@ function GameTile({
     });
   }
 
+  const live = game.enabled && casinoOn;
+
   return (
-    <div className="box-border flex flex-col gap-3.5 rounded-2xl border border-line bg-raised p-[18px] hover:border-line-strong">
-      <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex size-10 flex-none items-center justify-center rounded-xl border border-line-strong bg-selected">
-          <Icon name={info.icon} size={20} className="text-accent" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="font-display text-[17px] font-bold">{info.title}</span>
-          <span className="text-[12.5px] leading-snug text-muted">{info.blurb}</span>
+    <div className={`flex flex-col gap-4 rounded-xl border bg-card p-4 ${live ? "" : "opacity-70"}`}>
+      <div className="flex items-center gap-3">
+        <IconTile icon={info.icon} tint={info.tint} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="flex items-center gap-2 font-semibold">
+            {info.title}
+            {IN_ACTIVITY.has(game.game) ? <Pill tint="violet">Activity</Pill> : null}
+          </span>
+          <span className="text-xs text-muted-foreground">{info.blurb}</span>
         </div>
-        <div className="flex flex-none items-center">
-          <Tag className={game.enabled && casinoOn ? "text-fg" : "text-muted"}>{!casinoOn ? (game.enabled ? "Reopens" : "Closed") : game.enabled ? "Open" : "Closed"}</Tag>
-          <Switch
-            checked={game.enabled}
-            label={`${info.title} is ${game.enabled ? "open" : "closed"}`}
-            onChange={(next) =>
-              !pending &&
-              save({ enabled: next }, next ? `${info.title} is open.` : `${info.title} is closed. Members get a message instead of a game.`)
-            }
-          />
-        </div>
+        <Switch
+          aria-label={`${info.title} is ${game.enabled ? "open" : "closed"}`}
+          checked={game.enabled}
+          disabled={pending}
+          onCheckedChange={(next) => save({ enabled: next }, next ? `${info.title} is open.` : `${info.title} is closed.`)}
+        />
       </div>
-
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] font-semibold text-fg-soft">Bet range right now</span>
-        <span className="font-display text-[17px] font-bold tabular-nums">
-          {number(casino.minBet)} to {number(limit)} <span className="text-[13px] font-medium text-muted">{unit}</span>
+        <span className="text-xs text-muted-foreground">Bet range right now</span>
+        <span className="font-display text-lg font-semibold tabular-nums">
+          {number(casino.minBet)} to {number(limit)} <span className="text-xs font-normal text-muted-foreground">{unit}</span>
         </span>
-        <span className="text-[12.5px] leading-snug text-muted">
-          {game.coveredBet !== null && game.coveredBet < game.maxBet ? (
-            <>
-              Capped by the casino account, which covers <span className="font-semibold text-fg">{number(game.coveredBet)}</span> for now. It is not a setting: it grows with the account.
-            </>
-          ) : (
-            <>The cap of this game ({number(game.maxBet)}). Never more than the casino account covers.</>
-          )}
-        </span>
-        <span role="status" className={`min-h-4 text-[13px] ${notice?.tone === "error" ? "text-danger" : "text-muted"}`}>
-          {notice?.text ?? ""}
-        </span>
+        <p
+          role="status"
+          className={`min-h-4 text-xs ${notice?.tone === "error" ? "text-danger" : capped ? "text-tint-amber" : "text-muted-foreground"}`}
+        >
+          {notice?.text ??
+            (capped
+              ? `Capped by the casino account (covers ${number(game.coveredBet ?? 0)}); it grows with the account.`
+              : `The game's own cap (${number(game.maxBet)}).`)}
+        </p>
       </div>
-
-      <p className="m-0 border-t border-divider pt-3 text-[12.5px] text-muted">
-        {game.rounds24h === 0
-          ? `No rounds in the last 24 h · ${info.command}`
-          : `${number(game.rounds24h)} ${game.rounds24h === 1 ? "round" : "rounds"} in the last 24 h · casino ${game.houseNet24h === 0 ? "even" : `${signed(game.houseNet24h)} ${unit}`}`}
-      </p>
+      <div className="mt-auto flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+        <span className="tabular-nums">
+          {game.rounds24h === 0 ? "No rounds today" : `${number(game.rounds24h)} ${game.rounds24h === 1 ? "round" : "rounds"} / 24 h`}
+        </span>
+        {game.rounds24h === 0 ? (
+          <code>{info.command}</code>
+        ) : (
+          <span className={game.houseNet24h >= 0 ? "text-tint-green" : "text-tint-rose"}>
+            {signed(game.houseNet24h)} {unit}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
 
-/** The seven games and their limits, then what the casino did in the last 24 h. */
-export function CasinoView({ guildId, casino: initial, modules: initialModules }: Readonly<{ guildId: string; casino: Casino; modules: Modules }>) {
+export function CasinoView({
+  guildId,
+  casino: initial,
+  modules: initialModules,
+}: Readonly<{ guildId: string; casino: Casino; modules: Modules }>) {
   const [casino, setCasino] = useState(initial);
-  const { modules, toggle, error: switchError, pending: switching } = useModules(guildId, initialModules);
+  const { modules, toggle, error, pending } = useModules(guildId, initialModules);
   const on = modules.casino;
-  // The general switch sits above the per-game settings: off, every game is closed whatever its own setting.
   const open = on ? casino.games.filter((game) => game.enabled).length : 0;
   const rounds = casino.games.reduce((sum, game) => sum + game.rounds24h, 0);
   const net = casino.games.reduce((sum, game) => sum + game.houseNet24h, 0);
@@ -125,43 +127,42 @@ export function CasinoView({ guildId, casino: initial, modules: initialModules }
 
   return (
     <>
-      <Card label="Casino switch" className={cn("flex-row flex-wrap items-center justify-between gap-3 px-5 py-3.5", !on && "border-warning")}>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[15px] font-semibold">{on ? "The casino is open" : "The casino is closed for everyone"}</span>
-          <span className="text-[12.5px] text-muted">
-            {on
-              ? "Switch it off to close every game at once. Each game keeps its own setting for when you reopen."
-              : "Every game refuses new bets. Turning it back on reopens the games that were open before."}
-          </span>
-          {switchError ? <span className="text-[12.5px] text-danger">{switchError}</span> : null}
+      <div
+        className={`flex items-center gap-4 rounded-xl border p-4 ${on ? "border-tint-green/30 bg-tint-green/10" : "border-tint-rose/30 bg-tint-rose/10"}`}
+      >
+        <IconTile icon={Star} tint={on ? "green" : "rose"} size="lg" />
+        <div className="flex flex-1 flex-col">
+          <span className="font-semibold">{on ? "Casino open" : "Casino closed"}</span>
+          <span className="text-xs text-muted-foreground">{on ? "Every game follows its own switch." : "All games refuse bets."}</span>
+          {error ? <span className="text-xs text-danger">{error}</span> : null}
         </div>
-        <Switch label={on ? "Casino open" : "Casino closed"} checked={on} onChange={(next) => !switching && toggle("casino", next)} />
-      </Card>
-
-      <StatGrid>
-        <StatCard label="Games open" value={`${open} of ${casino.games.length}`} sub={!on ? "Casino switched off" : open === 0 ? "The casino is closed" : "Members can play these now"} />
-        <StatCard label="Rounds, last 24 h" value={short(rounds)} sub="All seven games together" />
-        <StatCard
-          label="Casino result, last 24 h"
-          value={net === 0 ? "0" : signed(net)}
-          sub={net > 0 ? `The casino account kept ${short(net)} ${unit} from the games` : net < 0 ? `The casino account paid ${short(-net)} ${unit} in winnings` : "Stakes and winnings cancel out"}
-        />
-      </StatGrid>
-
-      <Card labelledBy="h-games" className="gap-4 px-5 pt-[18px] pb-[22px]">
-        <div className="flex flex-col gap-1">
-          <CardTitle id="h-games">Games</CardTitle>
-          <p className="m-0 max-w-[72ch] text-[12.5px] leading-snug text-muted">
-            Every bet is at least {number(casino.minBet)} {unit}. A closed game refuses new bets; hands already in progress finish. The bot applies a change
-            within seconds. Lost bets go to the casino account (5% to the jackpot), which pays the winnings and never goes below zero.
-          </p>
-        </div>
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]">
-          {casino.games.map((game) => (
-            <GameTile key={game.game} guildId={guildId} game={game} casino={casino} casinoOn={on} onSaved={setCasino} />
-          ))}
-        </div>
-      </Card>
+        <Switch aria-label="Casino" checked={on} disabled={pending} onCheckedChange={(next) => toggle("casino", next)} />
+      </div>
+      <StatTiles
+        tiles={[
+          { icon: Zap, tint: "green", label: "Games open", value: `${open}/${casino.games.length}` },
+          { icon: TrendingUp, tint: "blue", label: "Rounds, 24 h", value: number(rounds) },
+          { icon: Wallet, tint: net >= 0 ? "amber" : "rose", label: "House result, 24 h", value: `${signed(net)}`, note: unit },
+        ]}
+      />
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {casino.games.map((game) => (
+          <GameCard key={game.game} guildId={guildId} game={game} casino={casino} casinoOn={on} onSaved={setCasino} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <span className="flex items-center gap-2 font-semibold">
+          Activity table games <Pill tint="violet">Activity</Pill>
+        </span>
+        <p className="text-sm text-muted-foreground">
+          Poker (2 to 6 players, buy-in 200 to 1,000, 5% rake from the flop) and Dice (shared 3D throw) are played at a shared table in the
+          Discord Activity, with no switch of their own. Their Discord versions follow the games above: <code>/casino des</code> uses Dice,{" "}
+          <code>/casino poker</code> (×1.9 against the bank) uses Blackjack.
+        </p>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Min bet {number(casino.minBet)} {unit} · Lost bets feed the casino account (5% to the jackpot).
+      </p>
     </>
   );
 }

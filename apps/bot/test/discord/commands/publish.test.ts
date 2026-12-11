@@ -25,7 +25,8 @@ function fakeRest(current: unknown[], legacy: unknown[] = []) {
 }
 
 /** Ce que Discord renvoie : nos commandes, plus ses propres champs. */
-const asDiscordSees = () => commandPayload().map((command, index) => ({ ...command, id: String(index), version: "1", application_id: APP, nsfw: false }));
+const asDiscordSees = () =>
+  commandPayload().map((command, index) => ({ ...command, id: String(index), version: "1", application_id: APP, nsfw: false }));
 
 const OUTSIDE_SERVERS = ["interact", "marry", "social", "bot"];
 

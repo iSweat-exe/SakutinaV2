@@ -9,7 +9,8 @@ export const nsfwMessages = {
   offTitle: "Module désactivé",
   off: "Les images NSFW ne sont pas activées sur ce serveur. Un administrateur peut les ouvrir depuis le panneau, page Modules.",
   channelTitle: "Salon non adapté",
-  channel: "Cette commande ne marche que dans un salon soumis à une limite d'âge. Dans les réglages du salon, activez « Salon soumis à une limite d'âge ».",
+  channel:
+    "Cette commande ne marche que dans un salon soumis à une limite d'âge. Dans les réglages du salon, activez « Salon soumis à une limite d'âge ».",
   unavailableTitle: "Aucune image",
   unavailable: "Aucune source d'images n'a répondu. Réessayez dans un instant.",
 } as const;

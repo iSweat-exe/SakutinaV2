@@ -71,7 +71,6 @@ export function parseOverview(value: unknown): Overview | null {
   };
 }
 
-
 export type AuditEntry = Readonly<{
   id: string;
   action: string;
@@ -120,4 +119,3 @@ export function parseAudit(value: unknown): ReadonlyArray<AuditEntry> | null {
 
   return entries;
 }
-

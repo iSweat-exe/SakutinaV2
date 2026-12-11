@@ -24,7 +24,10 @@ export const privacyCommand: Command = {
     if (allow === null) {
       const closed = await socialService.isOptedOut(interaction.user.id);
 
-      await respondPrivately(interaction, createPanel({ category: "social", title: text.title, description: closed ? text.closed : text.open }));
+      await respondPrivately(
+        interaction,
+        createPanel({ category: "social", title: text.title, description: closed ? text.closed : text.open }),
+      );
       return;
     }
 

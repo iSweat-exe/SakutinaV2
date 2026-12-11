@@ -11,7 +11,17 @@ import { casinoReplayComponents } from "@/discord/components/casino-replay.ts";
 import { blackjackComponents } from "@/discord/components/blackjack.ts";
 import { formatCoins } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
-import { deal, decidedAtDeal, dealerPlay, hit, outcomeOf, payoutOutcome, isBust, playerCanAct, totalOf } from "@/domain/casino/blackjack.ts";
+import {
+  deal,
+  decidedAtDeal,
+  dealerPlay,
+  hit,
+  outcomeOf,
+  payoutOutcome,
+  isBust,
+  playerCanAct,
+  totalOf,
+} from "@/domain/casino/blackjack.ts";
 import { BET_CEILING, MAX_BET, MIN_BET, defaultCasinoSettings } from "@/domain/casino/casino-rules.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
 import { GUILD, ME, OTHER, buttonInteraction, commandInteraction, createContext, isEphemeral, user } from "../../../support/fakes.ts";
@@ -50,7 +60,11 @@ test("chaque jeu borne la mise dans la définition Discord (plafond absolu ; le 
     [rouletteCommand, BET_CEILING],
     [coinflipCommand, BET_CEILING],
   ] as const) {
-    const bet = (command.definition.options ?? []).find((option) => option.name === "bet") as { required?: boolean; min_value?: number; max_value?: number };
+    const bet = (command.definition.options ?? []).find((option) => option.name === "bet") as {
+      required?: boolean;
+      min_value?: number;
+      max_value?: number;
+    };
 
     expect(bet).toMatchObject({ required: true, min_value: MIN_BET, max_value: max });
   }
@@ -186,7 +200,12 @@ test("« Rejouer » refait la même partie en modifiant le message, sans en post
 
   // Un identifiant forgé (mise hors limites) est ignoré.
   const forged = buttonInteraction({ id: "click-2" });
-  await casinoReplayComponents.handle(forged.fake, context, { namespace: "cr", action: "again", ownerId: ME, args: ["coinflip", "999999999", "tails"] }, member);
+  await casinoReplayComponents.handle(
+    forged.fake,
+    context,
+    { namespace: "cr", action: "again", ownerId: ME, args: ["coinflip", "999999999", "tails"] },
+    member,
+  );
   expect(forged.calls.updates).toHaveLength(0);
   expect(await wallet()).toBe(1_200);
 });
@@ -388,8 +407,8 @@ test("à l'arrêt du bot, toutes les mains en cours sont terminées : aucune mis
 });
 
 test("une main décidée dès la donne (blackjack) se règle tout de suite", async () => {
-  const value = [0.5, 0.3, 0.7, 0.1, 0.9, 0.2, 0.4, 0.6, 0.8, 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95].find((candidate) =>
-    decidedAtDeal(deal(() => candidate, 100)),
+  const value = [0.5, 0.3, 0.7, 0.1, 0.9, 0.2, 0.4, 0.6, 0.8, 0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95].find(
+    (candidate) => decidedAtDeal(deal(() => candidate, 100)),
   );
 
   if (value === undefined) {

@@ -97,7 +97,8 @@ export function toAuditLine(entry: AuditEntry): AuditLine | null {
     parts.push(metadata.result.startsWith("refused") ? "refused" : "failed");
   }
 
-  const join = (list: ReadonlyArray<string>) => (list.length === 0 ? "" : `${list[0]?.startsWith("for ") ? " " : " · "}${list.join(" · ")}`);
+  const join = (list: ReadonlyArray<string>) =>
+    list.length === 0 ? "" : `${list[0]?.startsWith("for ") ? " " : " · "}${list.join(" · ")}`;
   const suffix = join(parts);
   const detail = join(parts.filter((part) => !actorParts.has(part)));
   const automod = entry.action.startsWith("automod.");

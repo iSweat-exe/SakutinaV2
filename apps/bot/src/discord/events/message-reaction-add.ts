@@ -26,9 +26,7 @@ export const messageReactionAdd = defineEvent({
     activityTracker.recordReactionGiven(guildId, user.id, at);
 
     // L'auteur d'un message hors cache n'est connu qu'après récupération du message.
-    const message = reaction.message.partial
-      ? await reaction.message.fetch().catch(() => null)
-      : reaction.message;
+    const message = reaction.message.partial ? await reaction.message.fetch().catch(() => null) : reaction.message;
     const author = message?.author;
 
     // Suggestions : un vote par membre, pas pour la sienne.

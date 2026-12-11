@@ -67,25 +67,16 @@ export class MemoryPhaethonStore implements PhaethonStore {
 
   async edgesForMember(guildId: string, memberId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]> {
     return [...this.edges.values()].filter(
-      (edge) =>
-        edge.guildId === guildId &&
-        edge.day >= sinceDay &&
-        (edge.memberId === memberId || edge.targetId === memberId),
+      (edge) => edge.guildId === guildId && edge.day >= sinceDay && (edge.memberId === memberId || edge.targetId === memberId),
     );
   }
 
-  async edgesBetween(
-    guildId: string,
-    leftId: string,
-    rightId: string,
-    sinceDay: string,
-  ): Promise<readonly EdgeSnapshot[]> {
+  async edgesBetween(guildId: string, leftId: string, rightId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]> {
     return [...this.edges.values()].filter(
       (edge) =>
         edge.guildId === guildId &&
         edge.day >= sinceDay &&
-        ((edge.memberId === leftId && edge.targetId === rightId) ||
-          (edge.memberId === rightId && edge.targetId === leftId)),
+        ((edge.memberId === leftId && edge.targetId === rightId) || (edge.memberId === rightId && edge.targetId === leftId)),
     );
   }
 
@@ -143,12 +134,7 @@ export class MemoryPhaethonStore implements PhaethonStore {
     return totals;
   }
 
-  async gamesForMember(
-    guildId: string,
-    memberId: string,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly GameTotal[]> {
+  async gamesForMember(guildId: string, memberId: string, sinceDay: string, limit: number): Promise<readonly GameTotal[]> {
     const totals = new Map<string, GameTotal>();
 
     for (const row of this.games.values()) {
@@ -163,9 +149,7 @@ export class MemoryPhaethonStore implements PhaethonStore {
       }
     }
 
-    return [...totals.values()]
-      .sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name))
-      .slice(0, limit);
+    return [...totals.values()].sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name)).slice(0, limit);
   }
 
   async membersPlaying(guildId: string, sinceDay: string, query: string): Promise<readonly string[]> {
@@ -219,10 +203,7 @@ export class MemoryPhaethonStore implements PhaethonStore {
       }
     }
 
-    for (const map of [this.hours, this.statuses, this.games, this.identity] as Map<
-      string,
-      { guildId: string; memberId: string }
-    >[]) {
+    for (const map of [this.hours, this.statuses, this.games, this.identity] as Map<string, { guildId: string; memberId: string }>[]) {
       for (const [key, row] of map) {
         if (row.guildId === guildId && row.memberId === memberId) {
           map.delete(key);

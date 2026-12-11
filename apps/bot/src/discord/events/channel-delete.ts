@@ -22,7 +22,9 @@ export const channelDelete = defineEvent({
     if (channel.isVoiceBased()) {
       await communityService
         .releaseTempVoice(channel.id)
-        .catch((error: unknown) => logger.warn("Could not forget a deleted voice channel", { error: error instanceof Error ? error.message : String(error) }));
+        .catch((error: unknown) =>
+          logger.warn("Could not forget a deleted voice channel", { error: error instanceof Error ? error.message : String(error) }),
+        );
     }
   },
 });

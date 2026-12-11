@@ -1,13 +1,15 @@
 import { expect, test } from "bun:test";
 
-import { HANGMAN_MAX_MISTAKES, HANGMAN_WORDS, Hangman, makeMathChallenge, normalizeLetters, parseAnswer } from "@/domain/community/challenges.ts";
-import { EventBoard, buildEvent } from "@/domain/community/event-board.ts";
 import {
-  DEFAULT_EVENT_SETTINGS,
-  EVENT_KINDS,
-  EVENT_LIFETIME_MS,
-  rewardsOf,
-} from "@/domain/community/random-events.ts";
+  HANGMAN_MAX_MISTAKES,
+  HANGMAN_WORDS,
+  Hangman,
+  makeMathChallenge,
+  normalizeLetters,
+  parseAnswer,
+} from "@/domain/community/challenges.ts";
+import { EventBoard, buildEvent } from "@/domain/community/event-board.ts";
+import { DEFAULT_EVENT_SETTINGS, EVENT_KINDS, EVENT_LIFETIME_MS, rewardsOf } from "@/domain/community/random-events.ts";
 import { levelOf, progressOf, xpForLevel } from "@/domain/community/xp.ts";
 
 /** Un tirage qui rejoue des valeurs données, puis recommence. */
@@ -19,7 +21,9 @@ const sequence = (...values: number[]) => {
 
 test("les calculs ont toujours une réponse entière et la question qui va avec", () => {
   for (let seed = 0; seed < 400; seed += 1) {
-    const { question, answer } = makeMathChallenge(sequence(((seed * 37) % 100) / 100, ((seed * 91) % 100) / 100, ((seed * 13) % 100) / 100));
+    const { question, answer } = makeMathChallenge(
+      sequence(((seed * 37) % 100) / 100, ((seed * 91) % 100) / 100, ((seed * 13) % 100) / 100),
+    );
     const [a, op, b, op2, c] = question.split(" ");
     const x = Number(a);
     const y = Number(b);
@@ -122,9 +126,33 @@ test("gains : la pluie d'argent ne donne pas d'XP, celle d'XP pas d'argent, les 
 
 test("un événement construit : gains figés, délai propre à son genre, question ou mot selon le cas", () => {
   const rewards = { money: 100, xp: 50 };
-  const math = buildEvent("math", "g", "c", 1_000, () => 0, rewards, () => "abc");
-  const hangman = buildEvent("hangman", "g", "c", 1_000, () => 0, rewards, () => "def");
-  const drop = buildEvent("money_drop", "g", "c", 1_000, () => 0, rewards, () => "ghi");
+  const math = buildEvent(
+    "math",
+    "g",
+    "c",
+    1_000,
+    () => 0,
+    rewards,
+    () => "abc",
+  );
+  const hangman = buildEvent(
+    "hangman",
+    "g",
+    "c",
+    1_000,
+    () => 0,
+    rewards,
+    () => "def",
+  );
+  const drop = buildEvent(
+    "money_drop",
+    "g",
+    "c",
+    1_000,
+    () => 0,
+    rewards,
+    () => "ghi",
+  );
 
   expect(math).toMatchObject({ id: "abc", kind: "math", expiresAt: 1_000 + EVENT_LIFETIME_MS.math, money: 100, xp: 50 });
   expect(math.question).toBe("12 + 12");
@@ -136,7 +164,10 @@ test("un événement construit : gains figés, délai propre à son genre, quest
 
 test("le tableau : premier passage amorcé sans lancer, événement dû après le délai, un seul à la fois par serveur", () => {
   let clock = 30 * 60_000;
-  const board = new EventBoard(() => 0, () => clock);
+  const board = new EventBoard(
+    () => 0,
+    () => clock,
+  );
   const settings = { intervalMinutes: 60 };
   const minute = 60_000;
 
@@ -168,7 +199,10 @@ test("le tableau : premier passage amorcé sans lancer, événement dû après l
 
 test("le tableau : les événements expirés sont clos et rendus, les autres restent", () => {
   let clock = 0;
-  const board = new EventBoard(() => 0, () => clock);
+  const board = new EventBoard(
+    () => 0,
+    () => clock,
+  );
   const settings = { intervalMinutes: 60 };
   const old = buildEvent("math", "g1", "c", 0, () => 0, { money: 1, xp: 0 });
   const fresh = buildEvent("math", "g2", "c", 100_000, () => 0, { money: 1, xp: 0 });

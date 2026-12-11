@@ -26,7 +26,13 @@ export function parseActivityTrend(value: unknown): ActivityTrend | null {
   const v = value as Record<string, unknown>;
   const previous = v.previous as Record<string, unknown> | null | undefined;
 
-  if (typeof v.generated_at !== "string" || !isTrendPeriod(v.days) || !Array.isArray(v.buckets) || typeof previous !== "object" || previous === null) {
+  if (
+    typeof v.generated_at !== "string" ||
+    !isTrendPeriod(v.days) ||
+    !Array.isArray(v.buckets) ||
+    typeof previous !== "object" ||
+    previous === null
+  ) {
     return null;
   }
 

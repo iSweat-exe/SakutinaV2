@@ -78,20 +78,19 @@ export class PhaethonService {
     const now = this.clock();
     const since = windowStart(now, days);
     const window = Math.min(days, DOSSIER_WINDOW_DAYS);
-    const [profile, totals, tagTotals, textChannels, voiceChannels, hours, edges, presence, games, identity, monthly] =
-      await Promise.all([
-        this.members.find(guildId, memberId),
-        this.activity.totalsForMember(guildId, memberId, window),
-        this.activity.totalsForMember(guildId, memberId, TAG_WINDOW_DAYS),
-        this.activity.channelsForMember(guildId, memberId, "messages", window, DOSSIER_CHANNELS),
-        this.activity.channelsForMember(guildId, memberId, "voiceSeconds", window, DOSSIER_CHANNELS),
-        this.store.hoursForMember(guildId, memberId, since),
-        this.store.edgesForMember(guildId, memberId, since),
-        this.store.presenceForMember(guildId, memberId, since),
-        this.store.gamesForMember(guildId, memberId, since, DOSSIER_GAMES),
-        this.store.identityHistory(guildId, memberId, DOSSIER_IDENTITY),
-        this.activity.monthlyForMember(guildId, memberId, DOSSIER_MONTHS),
-      ]);
+    const [profile, totals, tagTotals, textChannels, voiceChannels, hours, edges, presence, games, identity, monthly] = await Promise.all([
+      this.members.find(guildId, memberId),
+      this.activity.totalsForMember(guildId, memberId, window),
+      this.activity.totalsForMember(guildId, memberId, TAG_WINDOW_DAYS),
+      this.activity.channelsForMember(guildId, memberId, "messages", window, DOSSIER_CHANNELS),
+      this.activity.channelsForMember(guildId, memberId, "voiceSeconds", window, DOSSIER_CHANNELS),
+      this.store.hoursForMember(guildId, memberId, since),
+      this.store.edgesForMember(guildId, memberId, since),
+      this.store.presenceForMember(guildId, memberId, since),
+      this.store.gamesForMember(guildId, memberId, since, DOSSIER_GAMES),
+      this.store.identityHistory(guildId, memberId, DOSSIER_IDENTITY),
+      this.activity.monthlyForMember(guildId, memberId, DOSSIER_MONTHS),
+    ]);
 
     return {
       guildId,
@@ -124,9 +123,7 @@ export class PhaethonService {
       right,
       leftToRight: sumDirection(between, leftId, rightId),
       rightToLeft: sumDirection(between, rightId, leftId),
-      voiceTogetherSeconds: between
-        .filter((edge) => edge.memberId === leftId)
-        .reduce((sum, edge) => sum + edge.voiceSeconds, 0),
+      voiceTogetherSeconds: between.filter((edge) => edge.memberId === leftId).reduce((sum, edge) => sum + edge.voiceSeconds, 0),
       sharedContacts: left.contacts
         .map((contact) => contact.otherId)
         .filter((id) => rightContacts.has(id) && id !== leftId && id !== rightId),
@@ -239,10 +236,7 @@ export class PhaethonService {
     };
 
     // 1. Beaucoup de changements d'identité en 24 h.
-    for (const { memberId, count } of await this.store.identityChangeCounts(
-      guildId,
-      new Date(now.getTime() - DAY_MS),
-    )) {
+    for (const { memberId, count } of await this.store.identityChangeCounts(guildId, new Date(now.getTime() - DAY_MS))) {
       await claim(identityChurn(memberId, count, now));
     }
 

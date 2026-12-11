@@ -42,8 +42,18 @@ export function buildBalancePanel({ user, account, ownerId, notice, currency }: 
       ? {
           rows: [
             buttonRow(
-              button({ id: encodeId("ba", "deposit-all", ownerId), label: messages.controls.depositAll, intent: "primary", disabled: account.wallet <= 0 }),
-              button({ id: encodeId("ba", "withdraw-all", ownerId), label: messages.controls.withdrawAll, intent: "neutral", disabled: account.bank <= 0 }),
+              button({
+                id: encodeId("ba", "deposit-all", ownerId),
+                label: messages.controls.depositAll,
+                intent: "primary",
+                disabled: account.wallet <= 0,
+              }),
+              button({
+                id: encodeId("ba", "withdraw-all", ownerId),
+                label: messages.controls.withdrawAll,
+                intent: "neutral",
+                disabled: account.bank <= 0,
+              }),
               button({ id: encodeId("ba", "modal", ownerId), label: messages.controls.custom }),
             ),
           ],

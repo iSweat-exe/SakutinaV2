@@ -13,10 +13,7 @@ import { partnerOf } from "@/domain/social/social-types.ts";
  * serveur a fermé le mariage : on ne retient personne.
  */
 export const divorceCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("divorce")
-    .setDescription(messages.social.marry.divorce.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("divorce").setDescription(messages.social.marry.divorce.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { socialService }) {
     const text = messages.social.marry.divorce;

@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { searchMembers } from "@/app/servers/[guildId]/manage/profiling/actions";
-import { Avatar } from "@/components/ui/avatar";
-import { Card, CardTitle } from "@/components/ui/card";
-import { MemberInventory } from "@/components/profiling/member-inventory";
-import { Icon } from "@/components/ui/icon";
-import { PageHeader } from "@/components/ui/page-header";
-import { cn } from "@/lib/cn";
+import { searchMembers } from "@/app/servers/[guildId]/profiling/actions";
+import { Person } from "@/components/dashboard/person";
+import { CircleUser, MessageSquareText, Mic, TriangleAlert, Users, Wallet } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { Input } from "@/components/ui/input";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { dayShort, dayTitle, number, timeAgo } from "@/lib/format";
 import { PROFILING_QUERY_MAX, type MemberProfile, type ProfileDay, type Profiling } from "@/lib/panel-db/profiling/profiling-schema";
+import { cn } from "@/lib/utils";
+import { MemberInventory } from "./member-inventory";
 
 /** From this many characters on, a search also asks the database (members beyond the most active ones). */
 const REMOTE_FROM = 2;
@@ -25,126 +28,96 @@ const SEARCH_ERRORS = {
 type Remote = Readonly<{ query: string; members: ReadonlyArray<MemberProfile> }>;
 
 /** "45 min", "3.5 h", "212 h". */
-export function voiceTime(minutes: number): string {
-  if (minutes < 60) {
-    return `${minutes} min`;
-  }
-
+function voiceTime(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
   const hours = minutes / 60;
 
   return `${hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours)} h`;
 }
 
-/** "Mar 2025". */
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-
 const nameOf = (member: MemberProfile) => member.name ?? member.username ?? `Member …${member.memberId.slice(-4)}`;
 const handleOf = (member: MemberProfile) => (member.username ? `@${member.username}` : member.memberId);
 
 /** Same test as the database: the name shown, the username, or the exact id. */
-function matches(member: MemberProfile, q: string): boolean {
-  return (
-    !q ||
-    member.memberId === q ||
-    (member.name?.toLowerCase().includes(q) ?? false) ||
-    (member.username?.toLowerCase().includes(q) ?? false)
-  );
-}
+const matches = (member: MemberProfile, q: string) =>
+  !q || member.memberId === q || (member.name?.toLowerCase().includes(q) ?? false) || (member.username?.toLowerCase().includes(q) ?? false);
 
 function MessagesPerDay({ name, days }: Readonly<{ name: string; days: ReadonlyArray<ProfileDay> }>) {
-  const max = Math.max(...days.map((d) => d.messages), 1);
-  const font = "DM Sans, system-ui, sans-serif";
-  const step = days.length > 0 ? 600 / days.length : 600;
+  const max = Math.max(...days.map((day) => day.messages), 1);
 
   return (
-    <svg role="img" aria-label={`Messages sent by ${name} on each of the last ${days.length} days`} viewBox="0 0 640 190" width="100%" className="block h-auto">
-      <line x1="20" x2="620" y1="150" y2="150" stroke="#2e2e31" strokeWidth="1" />
-      {days.map((d, i) => {
-        const h = Math.round((d.messages / max) * 108) + 4;
-        const x = 20 + i * step + (step - 48) / 2;
-
-        return (
-          <g key={d.day}>
-            <title>{`${dayTitle(d.day)}: ${number(d.messages)} ${d.messages === 1 ? "message" : "messages"}, ${voiceTime(d.voiceMinutes)} in voice`}</title>
-            <rect x={x} y={150 - h} width="48" height={h} rx="6" className={d.messages > 0 ? "fill-accent" : "fill-line"} />
-            <text x={x + 24} y={150 - h - 6} textAnchor="middle" fontSize="12" fontWeight="600" fill="#e4e4e8" fontFamily={font}>
-              {number(d.messages)}
-            </text>
-            <text x={x + 24} y="174" textAnchor="middle" fontSize="12" fill="#a6a6ad" fontFamily={font}>
-              {i === days.length - 1 ? "Today" : dayShort(d.day)}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <div role="img" aria-label={`Messages sent by ${name} on each of the last ${days.length} days`} className="flex h-40 items-end gap-2">
+      {days.map((day, index) => (
+        <div
+          key={day.day}
+          title={`${dayTitle(day.day)}: ${number(day.messages)} ${day.messages === 1 ? "message" : "messages"}, ${voiceTime(day.voiceMinutes)} in voice`}
+          className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1"
+        >
+          <span className="text-center text-xs font-medium tabular-nums">{number(day.messages)}</span>
+          <div
+            className={cn("min-h-1 rounded-t-sm", day.messages > 0 ? "bg-chart-1" : "bg-border")}
+            style={{ height: `${Math.max(3, (day.messages / max) * 100)}%` }}
+          />
+          <span className="text-center text-xs text-muted-foreground">{index === days.length - 1 ? "Today" : dayShort(day.day)}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
-function MemberProfileCard({ guildId, member, now }: Readonly<{ guildId: string; member: MemberProfile; now: Date }>) {
+function ProfileCard({ guildId, member, now }: Readonly<{ guildId: string; member: MemberProfile; now: Date }>) {
   const name = nameOf(member);
-  const avatar = memberAvatarUrl(member.memberId, member.avatar)?.replace("size=64", "size=128") ?? null;
-  const week = member.days.reduce((sum, d) => sum + d.messages, 0);
-  const stats = [
-    ["Messages · 30 d", number(member.messages30d), `${number(member.messagesTotal)} since joining`],
-    ["Voice · 30 d", voiceTime(member.voiceMinutes30d), `${voiceTime(member.voiceMinutesTotal)} since joining`],
-    ["Balance", number(member.balance), null],
-    ["Warnings", number(member.warnings), null],
-  ] as const;
+  const week = member.days.reduce((sum, day) => sum + day.messages, 0);
 
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-4">
-        <Avatar src={avatar} size={72} large />
-        <div className="flex min-w-[200px] flex-1 flex-col gap-1">
-          <h2 id="h-prof" className="m-0 font-display text-[30px] font-bold tracking-[-0.01em] break-words">
-            {name}
-          </h2>
-          <span className="text-[13.5px] text-muted">
-            {handleOf(member)} • Joined {monthYear(member.joinedAt)} •{" "}
-            {member.lastActiveAt ? `Active ${timeAgo(new Date(member.lastActiveAt), now)}` : "Never active"}
-          </span>
+    <Section
+      icon={CircleUser}
+      tint="violet"
+      title={name}
+      hint={`${handleOf(member)} · Joined ${monthYear(member.joinedAt)} · ${member.lastActiveAt ? `Active ${timeAgo(new Date(member.lastActiveAt), now)}` : "Never active"}`}
+    >
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap gap-1.5">
+          {member.roles.length === 0 ? <span className="text-sm text-muted-foreground">No roles</span> : null}
+          {member.roles.map((role, index) => (
+            <Pill key={`${role}-${index}`}>{role}</Pill>
+          ))}
         </div>
-        {member.roles.length > 0 ? (
-          <ul aria-label="Roles" className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {member.roles.map((role, i) => (
-              <li key={`${role}-${i}`} className="rounded-full border border-line-strong px-3 py-1 text-[12.5px] font-semibold text-fg-soft">
-                {role}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span className="text-[12.5px] text-muted">No roles</span>
-        )}
-      </div>
-
-      <dl className="m-0 grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))]">
-        {stats.map(([label, value, total]) => (
-          <div key={label} className="flex flex-col gap-1 rounded-[14px] border border-line bg-raised px-4 py-3.5">
-            <dt className="text-[12.5px] text-muted">{label}</dt>
-            <dd className="m-0 flex flex-col gap-0.5">
-              <span className={cn("font-display text-[26px] font-bold", label === "Warnings" && member.warnings > 0 && "text-warning")}>{value}</span>
-              {total ? <span className="text-[12px] text-muted">{total}</span> : null}
-            </dd>
+        <StatTiles
+          tiles={[
+            {
+              icon: MessageSquareText,
+              tint: "blue",
+              label: "Messages, 30 d",
+              value: number(member.messages30d),
+              note: `${number(member.messagesTotal)} total`,
+            },
+            {
+              icon: Mic,
+              tint: "teal",
+              label: "Voice, 30 d",
+              value: voiceTime(member.voiceMinutes30d),
+              note: `${voiceTime(member.voiceMinutesTotal)} total`,
+            },
+            { icon: Wallet, tint: "amber", label: "Balance", value: number(member.balance) },
+            { icon: TriangleAlert, tint: member.warnings > 0 ? "rose" : "neutral", label: "Warnings", value: number(member.warnings) },
+          ]}
+          className="xl:grid-cols-2 2xl:grid-cols-4"
+        />
+        <section className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-medium">Messages per day</h3>
+            <span className="text-xs text-muted-foreground">{number(week)} this week · UTC</span>
           </div>
-        ))}
-      </dl>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="m-0 text-[15px] font-semibold">Messages per day, last 7 days</h3>
-          <span className="text-[12.5px] text-muted">
-            {number(week)} this week · days in UTC
-          </span>
-        </div>
-        <MessagesPerDay name={name} days={member.days} />
+          <MessagesPerDay name={name} days={member.days} />
+        </section>
+        <MemberInventory key={member.memberId} guildId={guildId} memberId={member.memberId} />
       </div>
-
-      <MemberInventory key={member.memberId} guildId={guildId} memberId={member.memberId} />
-    </>
+    </Section>
   );
 }
 
-/** Member profiles: the most active members of the server, any other member by search, and the selected one's figures. */
 export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string; profiling: Profiling }>) {
   const now = useMemo(() => new Date(profiling.generatedAt), [profiling.generatedAt]);
   const [query, setQuery] = useState("");
@@ -152,14 +125,11 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
   const [remote, setRemote] = useState<Remote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searching, startSearch] = useTransition();
-
   const q = query.trim().toLowerCase();
 
   // Beyond the members loaded with the page: ask the database once typing pauses.
   useEffect(() => {
-    if (q.length < REMOTE_FROM || q.length > PROFILING_QUERY_MAX) {
-      return;
-    }
+    if (q.length < REMOTE_FROM || q.length > PROFILING_QUERY_MAX) return;
 
     const timer = setTimeout(() => {
       startSearch(async () => {
@@ -178,105 +148,80 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
   }, [guildId, q]);
 
   const list = useMemo(() => {
-    const local = profiling.members.filter((m) => matches(m, q));
+    const local = profiling.members.filter((member) => matches(member, q));
 
-    if (q.length < REMOTE_FROM || remote?.query !== q) {
-      return local;
-    }
+    if (q.length < REMOTE_FROM || remote?.query !== q) return local;
 
-    const seen = new Set(local.map((m) => m.memberId));
+    const seen = new Set(local.map((member) => member.memberId));
 
-    return [...local, ...remote.members.filter((m) => !seen.has(m.memberId))];
+    return [...local, ...remote.members.filter((member) => !seen.has(member.memberId))];
   }, [profiling.members, q, remote]);
 
-  const current = list.find((m) => m.memberId === selected) ?? list[0];
+  const current = list.find((member) => member.memberId === selected) ?? list[0];
   const waiting = q.length >= REMOTE_FROM && (searching || remote?.query !== q) && !error;
 
   return (
     <>
-      <PageHeader
-        title="Profiling"
-        description={`Look up any of the ${number(profiling.membersPresent)} members to see how they take part in the server.`}
-      />
-
-      <div className="flex flex-wrap items-start gap-4">
-        <Card labelledBy="h-mem" className="max-w-[460px] flex-[1_1_340px] gap-3.5 px-5 py-[18px]">
-          <div className="flex items-baseline justify-between gap-3">
-            <CardTitle id="h-mem">Members</CardTitle>
-            <span className="text-[12.5px] text-muted">{q ? `${number(list.length)} found` : "Most active, 30 days"}</span>
-          </div>
-          <div className="relative">
-            <Icon name="search" size={17} strokeWidth={2} className="absolute top-3.5 left-3.5 text-muted" />
-            <label htmlFor="q" className="sr-clip">
-              Search members
-            </label>
-            <input
-              id="q"
-              className="field pl-10"
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <Section
+          icon={Users}
+          tint="blue"
+          title="Members"
+          hint={q ? `${number(list.length)} found` : `${number(profiling.membersPresent)} · most active first`}
+          className="lg:w-96 lg:shrink-0"
+        >
+          <div className="flex flex-col gap-3">
+            <Input
               type="search"
-              placeholder="Search by name, username or ID"
+              aria-label="Search members"
+              placeholder="Search name or ID"
               maxLength={PROFILING_QUERY_MAX}
               autoComplete="off"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
+              onChange={(event) => {
+                setQuery(event.target.value);
                 setError(null);
               }}
             />
-          </div>
-          <p aria-live="polite" className={cn("m-0 text-[12.5px]", error ? "text-danger" : "text-muted", !error && !waiting && "sr-clip")}>
-            {error ?? (waiting ? "Searching every member…" : `${number(list.length)} members shown`)}
-          </p>
-          <div role="radiogroup" aria-labelledby="h-mem" className="flex max-h-[640px] flex-col gap-2 overflow-y-auto">
-            {list.map((member) => {
-              const on = member.memberId === current?.memberId;
-
-              return (
-                <button
-                  key={member.memberId}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => {
-                    setSelected(member.memberId);
-                    // On a phone the profile sits under the list: bring it into view.
-                    if (window.matchMedia("(max-width: 899px)").matches) {
-                      document.getElementById("profile")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
-                  }}
-                  className={cn(
-                    "box-border flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-1.5 text-left font-sans text-fg hover:border-line-hover",
-                    on ? "border-accent bg-raised" : "border-line bg-transparent",
-                  )}
-                >
-                  <Avatar src={memberAvatarUrl(member.memberId, member.avatar)} size={34} />
-                  <span className="flex min-w-0 flex-1 flex-col gap-px">
-                    <span className="truncate text-[14.5px] font-semibold">{nameOf(member)}</span>
-                    <span className="truncate text-[12.5px] text-muted">{handleOf(member)}</span>
-                  </span>
-                  <span className="flex-none text-right text-[12.5px] text-muted">
-                    <span className="font-semibold text-fg-soft">{number(member.messages30d)}</span> msgs
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {list.length === 0 && !waiting ? (
-            <p className="m-0 py-3 text-center text-sm text-muted">
-              {q ? "No member matches that search." : "The bot has not seen any member of this server yet."}
+            <p
+              aria-live="polite"
+              className={cn("text-sm", error ? "text-danger" : "text-muted-foreground", !error && !waiting && "sr-only")}
+            >
+              {error ?? (waiting ? "Searching every member…" : `${number(list.length)} members shown`)}
             </p>
-          ) : null}
-        </Card>
+            <div role="radiogroup" aria-label="Members" className="flex max-h-[640px] flex-col gap-1 overflow-y-auto">
+              {list.map((member) => {
+                const on = member.memberId === current?.memberId;
 
-        <Card labelledBy="h-prof" className="flex-[3_1_520px] scroll-mt-20 gap-5 px-[22px] pt-5 pb-[22px]" id="profile">
+                return (
+                  <button
+                    key={member.memberId}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setSelected(member.memberId)}
+                    className={cn("flex items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-accent", on && "bg-accent")}
+                  >
+                    <Person name={nameOf(member)} avatarUrl={memberAvatarUrl(member.memberId, member.avatar)} className="flex-1" />
+                    <span className="text-sm text-muted-foreground tabular-nums">{number(member.messages30d)} msgs</span>
+                  </button>
+                );
+              })}
+            </div>
+            {list.length === 0 && !waiting ? (
+              <p className="py-3 text-center text-sm text-muted-foreground">
+                {q ? "No member matches that search." : "The bot has not seen any member of this server yet."}
+              </p>
+            ) : null}
+          </div>
+        </Section>
+        <div className="min-w-0 flex-1">
           {current ? (
-            <MemberProfileCard guildId={guildId} member={current} now={now} />
+            <ProfileCard guildId={guildId} member={current} now={now} />
           ) : (
-            <p id="h-prof" className="m-0 py-10 text-center text-sm text-muted">
-              Select a member to see their profile.
-            </p>
+            <Empty icon={CircleUser} tint="violet" title="Select a member" />
           )}
-        </Card>
+        </div>
       </div>
     </>
   );

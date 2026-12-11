@@ -10,10 +10,7 @@ import { respond } from "@/discord/ui/replies.ts";
 import { DAILY_COOLDOWN_MS } from "@/domain/economy/economy-rules.ts";
 
 export const dailyCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("daily")
-    .setDescription(messages.economy.daily.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("daily").setDescription(messages.economy.daily.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {
     const guildId = guildIdOf(interaction);

@@ -35,7 +35,8 @@ function scene(over: { bansFail?: number; banFails?: number; noMember?: boolean;
   return { run, store, sanctionService, auditLog, calls };
 }
 
-const audits = async (auditLog: MemoryAuditLog) => (await auditLog.listForGuild(GUILD, 10)).map((e) => [e.action, e.actorId, e.targetId, e.metadata.result, e.metadata.source]);
+const audits = async (auditLog: MemoryAuditLog) =>
+  (await auditLog.listForGuild(GUILD, 10)).map((e) => [e.action, e.actorId, e.targetId, e.metadata.result, e.metadata.source]);
 
 test("lever un bannissement : unban sur Discord, sanction close, audit au nom de l'administrateur, demande terminée", async () => {
   const { run, store, sanctionService, auditLog, calls } = scene();

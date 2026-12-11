@@ -48,7 +48,8 @@ type PublishOptions = Readonly<{
 /** Discord creates this command itself when Activities are enabled; we never define it. */
 const PRIMARY_ENTRY_POINT = 4;
 
-const isEntryPoint = (command: Json): boolean => typeof command === "object" && command !== null && (command as { type?: unknown }).type === PRIMARY_ENTRY_POINT;
+const isEntryPoint = (command: Json): boolean =>
+  typeof command === "object" && command !== null && (command as { type?: unknown }).type === PRIMARY_ENTRY_POINT;
 
 /**
  * Publishes the slash commands for every server. Without `force`, nothing is written when Discord already has exactly
@@ -57,11 +58,21 @@ const isEntryPoint = (command: Json): boolean => typeof command === "object" && 
  * The Activity entry point belongs to Discord and a bulk overwrite that omits it is rejected. It is therefore always
  * read (even with `force`), ignored for the comparison, and sent back untouched.
  */
-export async function publishCommands({ rest, applicationId, legacyGuildId = null, force = false }: PublishOptions): Promise<PublishResult> {
+export async function publishCommands({
+  rest,
+  applicationId,
+  legacyGuildId = null,
+  force = false,
+}: PublishOptions): Promise<PublishResult> {
   const body = commandPayload();
   const current = (await rest.get(Routes.applicationCommands(applicationId))) as Json[];
   const entryPoints = current.filter(isEntryPoint);
-  const upToDate = !force && covers(body, current.filter((command) => !isEntryPoint(command)));
+  const upToDate =
+    !force &&
+    covers(
+      body,
+      current.filter((command) => !isEntryPoint(command)),
+    );
 
   if (!upToDate) {
     await rest.put(Routes.applicationCommands(applicationId), { body: [...body, ...entryPoints] });

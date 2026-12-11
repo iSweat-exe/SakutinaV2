@@ -9,7 +9,11 @@ const SHOWN_MS = 2_800;
  * The refusal the server just sent, as French text, for a few seconds. `errorAt` tells a fresh refusal from one the
  * screen already showed (or one received before it opened).
  */
-export function useErrorToast(error: ErrorCode | null, errorAt: number, messages: Readonly<Partial<Record<ErrorCode, string>>> = errors): string | null {
+export function useErrorToast(
+  error: ErrorCode | null,
+  errorAt: number,
+  messages: Readonly<Partial<Record<ErrorCode, string>>> = errors,
+): string | null {
   const [shown, setShown] = useState<string | null>(null);
   const seen = useRef(errorAt);
 

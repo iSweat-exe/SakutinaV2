@@ -2,11 +2,7 @@ import { guildIdOf } from "@/discord/guild.ts";
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
 import type { Command } from "@/discord/commands/command.ts";
-import {
-  DEFAULT_PERIOD,
-  buildLeaderboard,
-  isLeaderboardCategory,
-} from "@/discord/commands/tracking/leaderboard-panel.ts";
+import { DEFAULT_PERIOD, buildLeaderboard, isLeaderboardCategory } from "@/discord/commands/tracking/leaderboard-panel.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
@@ -29,12 +25,7 @@ export const leaderboardCommand: Command = {
         ),
     )
     .addIntegerOption((option) =>
-      option
-        .setName("days")
-        .setDescription(messages.tracking.daysOption)
-        .setMinValue(1)
-        .setMaxValue(30)
-        .setRequired(false),
+      option.setName("days").setDescription(messages.tracking.daysOption).setMinValue(1).setMaxValue(30).setRequired(false),
     )
     .toJSON(),
   requiredRole: "member",

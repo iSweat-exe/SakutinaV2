@@ -53,13 +53,22 @@ export function announcementPanel(event: ActiveEvent, currency: string): Panel {
     case "hangman":
       return hangmanPanel(event, reward);
     case "unscramble":
-      return createPanel({ category: "community", title: text.unscrambleTitle, description: text.unscramble(event.question ?? "", reward) });
+      return createPanel({
+        category: "community",
+        title: text.unscrambleTitle,
+        description: text.unscramble(event.question ?? "", reward),
+      });
     case "riddle":
       return createPanel({ category: "community", title: text.riddleTitle, description: text.riddle(event.question ?? "", reward) });
     case "typing":
       return createPanel({ category: "community", title: text.typingTitle, description: text.typing(event.question ?? "", reward) });
     case "flag":
-      return createPanel({ category: "community", title: text.flagTitle, description: text.flag(reward), ...(event.image ? { images: [{ url: event.image, description: text.flagAlt }] } : {}) });
+      return createPanel({
+        category: "community",
+        title: text.flagTitle,
+        description: text.flag(reward),
+        ...(event.image ? { images: [{ url: event.image, description: text.flagAlt }] } : {}),
+      });
     case "react":
       return createPanel({ category: "community", title: text.reactTitle, description: text.react(event.emoji ?? "", reward) });
     case "sequence":
@@ -71,7 +80,9 @@ export function announcementPanel(event: ActiveEvent, currency: string): Panel {
         description: text.quiz(event.question ?? "", reward),
         rows: [
           buttonRow(
-            ...event.choices.map((choice, index) => button({ id: encodeId(EVENT_NAMESPACE, "pick", EVENT_OWNER, event.id, index), label: choice, intent: "neutral" })),
+            ...event.choices.map((choice, index) =>
+              button({ id: encodeId(EVENT_NAMESPACE, "pick", EVENT_OWNER, event.id, index), label: choice, intent: "neutral" }),
+            ),
           ),
         ],
       });
@@ -103,7 +114,12 @@ type Payer = Pick<HandlerContext, "economyService" | "communityService" | "guild
  * panneau annonçant le gagnant. Une erreur de paiement ne doit pas faire perdre la victoire : elle est journalisée et
  * le panneau dit alors que rien n'a pu être versé.
  */
-export async function settleWinner(payer: Payer, event: ActiveEvent, winnerId: string, detail: (winner: string, gained: string) => string): Promise<Panel> {
+export async function settleWinner(
+  payer: Payer,
+  event: ActiveEvent,
+  winnerId: string,
+  detail: (winner: string, gained: string) => string,
+): Promise<Panel> {
   const { currencyName, salaryBudgetPermille } = await payer.guildService.settings(event.guildId);
   let coins = 0;
   let xp = 0;
@@ -143,7 +159,9 @@ const UNKNOWN_MESSAGE = 10008;
 async function tryDelete(client: Client, ref: MessageRef): Promise<boolean> {
   try {
     // Le cache du serveur ne contient pas les fils : on interroge Discord à défaut.
-    const channel = client.guilds.cache.get(ref.guildId)?.channels.cache.get(ref.channelId) ?? (await client.channels?.fetch(ref.channelId).catch(() => null));
+    const channel =
+      client.guilds.cache.get(ref.guildId)?.channels.cache.get(ref.channelId) ??
+      (await client.channels?.fetch(ref.channelId).catch(() => null));
 
     if (!channel?.isTextBased()) {
       return true;
@@ -157,7 +175,10 @@ async function tryDelete(client: Client, ref: MessageRef): Promise<boolean> {
       return true;
     }
 
-    logger.warn("Could not delete the event message", { guildId: ref.guildId, error: error instanceof Error ? error.message : String(error) });
+    logger.warn("Could not delete the event message", {
+      guildId: ref.guildId,
+      error: error instanceof Error ? error.message : String(error),
+    });
 
     return false;
   }
@@ -193,7 +214,12 @@ async function editEvent(client: Client, event: ActiveEvent, panel: Panel): Prom
     return;
   }
 
-  await editPosted(channel, event.messageId, panel).catch((error: unknown) => logger.warn("Could not edit the event message", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
+  await editPosted(channel, event.messageId, panel).catch((error: unknown) =>
+    logger.warn("Could not edit the event message", {
+      guildId: event.guildId,
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
 }
 
 /**
@@ -206,7 +232,12 @@ async function deleteOrphans(client: Client, posts: EventPostStore): Promise<voi
       const channel = client.guilds.cache.get(post.guildId)?.channels.cache.get(post.channelId);
 
       if (channel?.isTextBased()) {
-        await channel.messages.delete(post.messageId).catch((error: unknown) => logger.warn("Could not delete an orphaned event message", { guildId: post.guildId, error: error instanceof Error ? error.message : String(error) }));
+        await channel.messages.delete(post.messageId).catch((error: unknown) =>
+          logger.warn("Could not delete an orphaned event message", {
+            guildId: post.guildId,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
       }
 
       await posts.remove(post.guildId);
@@ -239,7 +270,17 @@ const defaultSchedule = (action: () => void, ms: number): void => void setTimeou
  * Passage périodique (toutes les 30 secondes) : supprime les messages des événements dont le délai est passé (personne n'a gagné), puis lance un événement
  * sur chaque serveur qui en doit un. Un serveur dont les événements sont coupés n'est jamais touché.
  */
-export function createEventRunner({ client, communityService, guildService, board, posts, guildIds, random = Math.random, now = Date.now, schedule = defaultSchedule }: RunnerDependencies): () => Promise<void> {
+export function createEventRunner({
+  client,
+  communityService,
+  guildService,
+  board,
+  posts,
+  guildIds,
+  random = Math.random,
+  now = Date.now,
+  schedule = defaultSchedule,
+}: RunnerDependencies): () => Promise<void> {
   let cleaned = posts === undefined;
   /** Le dernier genre lancé par serveur : le suivant est toujours un autre, pour que les derniers venus passent aussi. */
   const lastKind = new Map<string, EventKind>();
@@ -284,13 +325,23 @@ export function createEventRunner({ client, communityService, guildService, boar
 
         if (event.kind === "react" && event.emoji) {
           // Le bot pose lui-même l'émoji : il n'y a plus qu'à cliquer dessus.
-          await message.react(event.emoji).catch((error: unknown) => logger.warn("Could not add the event reaction", { guildId, error: error instanceof Error ? error.message : String(error) }));
+          await message
+            .react(event.emoji)
+            .catch((error: unknown) =>
+              logger.warn("Could not add the event reaction", { guildId, error: error instanceof Error ? error.message : String(error) }),
+            );
         }
 
         lastKind.set(guildId, kind);
         board.open({ ...event, messageId: message.id }, events);
         // Le message disparaît à l'échéance, pas au passage suivant : jusque-là une bonne réponse tardive était ignorée alors que le défi restait affiché.
-        schedule(() => void sweep().catch((error: unknown) => logger.warn("Event expiry failed", { guildId, error: error instanceof Error ? error.message : String(error) })), Math.max(0, event.expiresAt - now()) + EXPIRY_GRACE_MS);
+        schedule(
+          () =>
+            void sweep().catch((error: unknown) =>
+              logger.warn("Event expiry failed", { guildId, error: error instanceof Error ? error.message : String(error) }),
+            ),
+          Math.max(0, event.expiresAt - now()) + EXPIRY_GRACE_MS,
+        );
       } catch (error) {
         board.postpone(guildId, now(), { intervalMinutes: 60 });
         logger.error("Random event failed", { guildId, error: error instanceof Error ? error.message : String(error) });
@@ -366,11 +417,21 @@ export async function handleEventMessage(context: HandlerContext, message: Messa
 }
 
 /** Gagnant d'un défi : le gain est versé, le message d'origine est supprimé (seule la victoire reste dans le salon) et la victoire est annoncée en réponse au message gagnant. */
-async function conclude(context: HandlerContext, message: Message<true>, event: ActiveEvent, detail: (winner: string, gained: string) => string): Promise<void> {
+async function conclude(
+  context: HandlerContext,
+  message: Message<true>,
+  event: ActiveEvent,
+  detail: (winner: string, gained: string) => string,
+): Promise<void> {
   const panel = await settleWinner(context, event, message.author.id, detail);
 
   await deleteEvent(message.client, event);
-  await replyTo(message, panel).catch((error: unknown) => logger.warn("Could not announce the event winner", { guildId: event.guildId, error: error instanceof Error ? error.message : String(error) }));
+  await replyTo(message, panel).catch((error: unknown) =>
+    logger.warn("Could not announce the event winner", {
+      guildId: event.guildId,
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
 }
 
 /**

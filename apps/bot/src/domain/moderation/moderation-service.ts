@@ -16,10 +16,7 @@ export class ModerationService {
     return this.store.add({ guildId, memberId, moderatorId, reason, createdAt: this.clock() });
   }
 
-  async warnings(
-    guildId: string,
-    memberId: string,
-  ): Promise<Readonly<{ total: number; latest: readonly Warning[] }>> {
+  async warnings(guildId: string, memberId: string): Promise<Readonly<{ total: number; latest: readonly Warning[] }>> {
     const [total, latest] = await Promise.all([
       this.store.count(guildId, memberId),
       this.store.listForMember(guildId, memberId, LIST_LIMIT),

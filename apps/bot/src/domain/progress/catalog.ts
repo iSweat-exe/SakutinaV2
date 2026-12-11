@@ -1,7 +1,12 @@
 import type { Metric } from "@/domain/progress/metrics.ts";
 
 /** Une entrée du catalogue telle que le panneau la lit (`catalog_entry`) : textes anglais compris. */
-export type CatalogEntry = Readonly<{ kind: "achievement" | "quest" | "job"; id: string; sort: number; data: Readonly<Record<string, unknown>> }>;
+export type CatalogEntry = Readonly<{
+  kind: "achievement" | "quest" | "job";
+  id: string;
+  sort: number;
+  data: Readonly<Record<string, unknown>>;
+}>;
 
 export type AchievementDef = Readonly<{
   id: string;
@@ -14,7 +19,16 @@ export type AchievementDef = Readonly<{
   en: Readonly<{ name: string; description: string }>;
 }>;
 
-const a = (id: string, metric: Metric, threshold: number, xp: number, coins: number, name: string, description: string, secret = false): AchievementDef => ({
+const a = (
+  id: string,
+  metric: Metric,
+  threshold: number,
+  xp: number,
+  coins: number,
+  name: string,
+  description: string,
+  secret = false,
+): AchievementDef => ({
   id,
   metric,
   threshold,

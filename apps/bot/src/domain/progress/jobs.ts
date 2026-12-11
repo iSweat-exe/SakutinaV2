@@ -14,11 +14,36 @@ export type JobDef = Readonly<{
 }>;
 
 export const JOBS: readonly JobDef[] = [
-  { id: "speaker", metric: "voice_minutes", base: 30, en: { name: "Speaker", description: "Talk in voice channels: each level asks for more minutes." } },
-  { id: "chronicler", metric: "messages", base: 60, en: { name: "Chronicler", description: "Keep the server's conversations going: each level asks for more messages." } },
-  { id: "labourer", metric: "work", base: 3, en: { name: "Labourer", description: "Earn an honest living: each level asks for more shifts at work." } },
-  { id: "gambler", metric: "casino_plays", base: 10, en: { name: "Gambler", description: "Try your luck: each level asks for more casino games." } },
-  { id: "trader", metric: "market_trades", base: 2, en: { name: "Trader", description: "Work the markets: each level asks for more stock trades." } },
+  {
+    id: "speaker",
+    metric: "voice_minutes",
+    base: 30,
+    en: { name: "Speaker", description: "Talk in voice channels: each level asks for more minutes." },
+  },
+  {
+    id: "chronicler",
+    metric: "messages",
+    base: 60,
+    en: { name: "Chronicler", description: "Keep the server's conversations going: each level asks for more messages." },
+  },
+  {
+    id: "labourer",
+    metric: "work",
+    base: 3,
+    en: { name: "Labourer", description: "Earn an honest living: each level asks for more shifts at work." },
+  },
+  {
+    id: "gambler",
+    metric: "casino_plays",
+    base: 10,
+    en: { name: "Gambler", description: "Try your luck: each level asks for more casino games." },
+  },
+  {
+    id: "trader",
+    metric: "market_trades",
+    base: 2,
+    en: { name: "Trader", description: "Work the markets: each level asks for more stock trades." },
+  },
 ];
 
 const GROWTH = 1.32;
@@ -46,17 +71,19 @@ export const jobDef = (id: string): JobDef | undefined => JOBS.find((job) => job
 
 /** Le catalogue des métiers tel que le panneau le lit (`catalog_entry`, kind `job`) : les 20 niveaux avec leurs objectifs et récompenses. */
 export function jobCatalogEntries(): readonly CatalogEntry[] {
-  return JOBS.map(
-    (job, index): CatalogEntry => ({
-      kind: "job",
-      id: job.id,
-      sort: index,
-      data: {
-        name: job.en.name,
-        description: job.en.description,
-        metric: job.metric,
-        levels: Array.from({ length: JOB_LEVELS }, (_, level) => ({ level: level + 1, target: jobTarget(job, level + 1), ...jobReward(level + 1) })),
-      },
-    }),
-  );
+  return JOBS.map((job, index): CatalogEntry => ({
+    kind: "job",
+    id: job.id,
+    sort: index,
+    data: {
+      name: job.en.name,
+      description: job.en.description,
+      metric: job.metric,
+      levels: Array.from({ length: JOB_LEVELS }, (_, level) => ({
+        level: level + 1,
+        target: jobTarget(job, level + 1),
+        ...jobReward(level + 1),
+      })),
+    },
+  }));
 }

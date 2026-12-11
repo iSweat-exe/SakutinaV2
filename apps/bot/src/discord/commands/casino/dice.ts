@@ -25,7 +25,12 @@ export const diceCommand: Command = {
         .setRequired(true),
     )
     .addIntegerOption((option) =>
-      option.setName("chance").setDescription(messages.casino.dice.chanceOption).setMinValue(MIN_CHANCE).setMaxValue(MAX_CHANCE).setRequired(true),
+      option
+        .setName("chance")
+        .setDescription(messages.casino.dice.chanceOption)
+        .setMinValue(MIN_CHANCE)
+        .setMaxValue(MAX_CHANCE)
+        .setRequired(true),
     )
     .toJSON(),
   requiredRole: "member",
@@ -36,7 +41,14 @@ export const diceCommand: Command = {
     const chance = interaction.options.getInteger("chance", true);
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const panel = await playRound({ game: "dice", bet: interaction.options.getInteger("bet", true), side, chance }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
+      const panel = await playRound(
+        { game: "dice", bet: interaction.options.getInteger("bet", true), side, chance },
+        { casinoService },
+        guildId,
+        interaction.user.id,
+        currencyName,
+        interaction.id,
+      );
 
       await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });

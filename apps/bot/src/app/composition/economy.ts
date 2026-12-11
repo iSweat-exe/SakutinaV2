@@ -24,7 +24,12 @@ export function composeEconomy(storage: Storage, client: Client, { guildService 
   const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
   // Le stockage est observé : la progression compte travaux, paiements et parties sans que l'économie la connaisse.
   const observed = new ObservedEconomyStore(storage.economyStore);
-  const economyService = new EconomyService(observed, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(storage.socialStore)));
+  const economyService = new EconomyService(
+    observed,
+    () => new Date(),
+    Math.random,
+    combineEffects(shopService, new MarriageEffects(storage.socialStore)),
+  );
 
   return {
     economyService,

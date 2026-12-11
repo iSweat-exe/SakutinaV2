@@ -118,7 +118,8 @@ export function parseRules(value: unknown): EconomyRules | null {
     !isCount(v.transfer_tax_percent) ||
     v.transfer_tax_percent > RULE_LIMITS.transferTaxPercent.max ||
     // A database from before the bank interest has no such field: that is "off", not an error.
-    (v.bank_interest_permille !== undefined && (!isCount(v.bank_interest_permille) || v.bank_interest_permille > RULE_LIMITS.bankInterestPermille.max))
+    (v.bank_interest_permille !== undefined &&
+      (!isCount(v.bank_interest_permille) || v.bank_interest_permille > RULE_LIMITS.bankInterestPermille.max))
   ) {
     return null;
   }

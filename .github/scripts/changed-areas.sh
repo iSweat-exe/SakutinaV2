@@ -33,5 +33,5 @@ emit bot "(apps/bot/|packages/|index\.ts$|$shared)"
 emit docker "(Dockerfile$|\.dockerignore$|apps/bot/|apps/activity/|packages/activity-protocol/|packages/config/|packages/native/|index\.ts$|package\.json$|bun\.lock$)"
 emit panel "(apps/panel/|$shared)"
 emit activity "(apps/activity/|packages/activity-protocol/|$shared)"
-# docs/inventory.md is generated from the bot, the panel, the lab and the docs.
+# docs/inventory.md is generated from the bot, the panel and the docs.
 emit tools "(tools/|apps/|docs/|$shared)"

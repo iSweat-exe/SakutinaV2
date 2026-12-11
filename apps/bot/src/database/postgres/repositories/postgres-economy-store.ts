@@ -15,14 +15,7 @@ import { creditInterest, type InterestCandidate, type InterestPlan } from "@/dom
 import { type PoolChange, type PoolState, type Pools } from "@/domain/economy/pools.ts";
 import type { WeeklyInput, WeeklyPlan } from "@/domain/economy/weekly.ts";
 import type { Database } from "@/database/postgres/connection.ts";
-import {
-  commit,
-  lockPools,
-  lockReserve,
-  readPools,
-  writePools,
-  type Tx,
-} from "@/database/postgres/repositories/postgres-economy-pools.ts";
+import { commit, lockPools, lockReserve, readPools, writePools, type Tx } from "@/database/postgres/repositories/postgres-economy-pools.ts";
 import {
   casinoEntry,
   economyAccount,
@@ -82,7 +75,13 @@ export class PostgresEconomyStore implements EconomyStore {
     mutateTo: (account: Account, pools: Pools) => Mutation,
   ): Promise<TransferResult> {
     return this.db.transaction(async (tx) => {
-      await tx.insert(economyAccount).values([{ guildId, memberId: fromId }, { guildId, memberId: toId }]).onConflictDoNothing();
+      await tx
+        .insert(economyAccount)
+        .values([
+          { guildId, memberId: fromId },
+          { guildId, memberId: toId },
+        ])
+        .onConflictDoNothing();
 
       // Toujours dans l'ordre des identifiants : deux virements croisés ne s'attendent jamais l'un l'autre.
       const locked = await tx
@@ -146,7 +145,11 @@ export class PostgresEconomyStore implements EconomyStore {
   ): Promise<InterestRun | null> {
     return this.db.transaction(async (tx) => {
       // La clé (serveur, jour) est prise en premier : un second passage le même jour s'arrête ici.
-      const claimed = await tx.insert(interestRun).values({ guildId, day, createdAt: now }).onConflictDoNothing().returning({ day: interestRun.day });
+      const claimed = await tx
+        .insert(interestRun)
+        .values({ guildId, day, createdAt: now })
+        .onConflictDoNothing()
+        .returning({ day: interestRun.day });
 
       if (claimed.length === 0) {
         return null;
@@ -166,7 +169,9 @@ export class PostgresEconomyStore implements EconomyStore {
           : await tx
               .selectDistinctOn([economyLedger.memberId], { memberId: economyLedger.memberId, bank: economyLedger.bankAfter })
               .from(economyLedger)
-              .where(and(eq(economyLedger.guildId, guildId), inArray(economyLedger.memberId, memberIds), lte(economyLedger.createdAt, since)))
+              .where(
+                and(eq(economyLedger.guildId, guildId), inArray(economyLedger.memberId, memberIds), lte(economyLedger.createdAt, since)),
+              )
               .orderBy(economyLedger.memberId, desc(economyLedger.seq));
       const bankBefore = new Map(before.map((row) => [row.memberId, row.bank]));
       const reserve = await lockReserve(tx, guildId);
@@ -193,7 +198,10 @@ export class PostgresEconomyStore implements EconomyStore {
       }
 
       if (paid > 0) {
-        await tx.update(guildTreasury).set({ balance: reserve.balance - paid, updatedAt: now }).where(eq(guildTreasury.guildId, guildId));
+        await tx
+          .update(guildTreasury)
+          .set({ balance: reserve.balance - paid, updatedAt: now })
+          .where(eq(guildTreasury.guildId, guildId));
         await tx.insert(treasuryEntry).values({
           id: crypto.randomUUID(),
           guildId,
@@ -215,7 +223,11 @@ export class PostgresEconomyStore implements EconomyStore {
 
   weekly(guildId: string, week: string, now: Date, plan: (input: WeeklyInput) => WeeklyPlan): Promise<WeeklyPlan | null> {
     return this.db.transaction(async (tx) => {
-      const claimed = await tx.insert(economyWeekRun).values({ guildId, week, createdAt: now }).onConflictDoNothing().returning({ week: economyWeekRun.week });
+      const claimed = await tx
+        .insert(economyWeekRun)
+        .values({ guildId, week, createdAt: now })
+        .onConflictDoNothing()
+        .returning({ week: economyWeekRun.week });
 
       if (claimed.length === 0) {
         return null;
@@ -224,7 +236,12 @@ export class PostgresEconomyStore implements EconomyStore {
       const accounts = await tx
         .select()
         .from(economyAccount)
-        .where(and(eq(economyAccount.guildId, guildId), or(gt(economyAccount.wallet, 0), gt(economyAccount.bank, 0), gt(economyAccount.casinoShares, 0))))
+        .where(
+          and(
+            eq(economyAccount.guildId, guildId),
+            or(gt(economyAccount.wallet, 0), gt(economyAccount.bank, 0), gt(economyAccount.casinoShares, 0)),
+          ),
+        )
         .orderBy(economyAccount.memberId)
         .for("update");
       const lastActive =
@@ -236,7 +253,10 @@ export class PostgresEconomyStore implements EconomyStore {
               .where(
                 and(
                   eq(economyLedger.guildId, guildId),
-                  inArray(economyLedger.memberId, accounts.map((row) => row.memberId)),
+                  inArray(
+                    economyLedger.memberId,
+                    accounts.map((row) => row.memberId),
+                  ),
                   notInArray(economyLedger.reason, PASSIVE_REASONS),
                 ),
               )
@@ -264,7 +284,9 @@ export class PostgresEconomyStore implements EconomyStore {
         const next = { ...account, wallet: account.wallet - tax.fromWallet, bank: account.bank - tax.fromBank };
         byMember.set(tax.memberId, next);
         await writeAccount(tx, next, now);
-        await tx.insert(economyLedger).values(weeklyEntry(next, "spend", tax.fromWallet + tax.fromBank, "wealth_tax", `wealth:${week}:${tax.memberId}`, now));
+        await tx
+          .insert(economyLedger)
+          .values(weeklyEntry(next, "spend", tax.fromWallet + tax.fromBank, "wealth_tax", `wealth:${week}:${tax.memberId}`, now));
       }
 
       for (const dividend of result.dividends) {
@@ -272,7 +294,9 @@ export class PostgresEconomyStore implements EconomyStore {
         const next = { ...account, wallet: account.wallet + dividend.amount };
         byMember.set(dividend.memberId, next);
         await writeAccount(tx, next, now);
-        await tx.insert(economyLedger).values(weeklyEntry(next, "earn", dividend.amount, "dividend", `dividend:${week}:${dividend.memberId}`, now));
+        await tx
+          .insert(economyLedger)
+          .values(weeklyEntry(next, "earn", dividend.amount, "dividend", `dividend:${week}:${dividend.memberId}`, now));
       }
 
       const next: PoolState = {
@@ -335,7 +359,10 @@ export class PostgresEconomyStore implements EconomyStore {
         return false;
       }
 
-      await tx.update(guildTreasury).set({ balance: reserve.balance + amount, updatedAt: at }).where(eq(guildTreasury.guildId, guildId));
+      await tx
+        .update(guildTreasury)
+        .set({ balance: reserve.balance + amount, updatedAt: at })
+        .where(eq(guildTreasury.guildId, guildId));
       await tx.insert(treasuryEntry).values({ id: crypto.randomUUID(), guildId, amount, reason: "arrival", memberId, createdAt: at });
 
       return true;
@@ -352,14 +379,23 @@ export class PostgresEconomyStore implements EconomyStore {
       const [recent] = await tx
         .select({ total: sql<number>`coalesce(sum(${treasuryEntry.amount}), 0)::float8` })
         .from(treasuryEntry)
-        .where(and(eq(treasuryEntry.guildId, guildId), eq(treasuryEntry.reason, "community"), gt(treasuryEntry.createdAt, new Date(at.getTime() - 7 * 86_400_000))));
+        .where(
+          and(
+            eq(treasuryEntry.guildId, guildId),
+            eq(treasuryEntry.reason, "community"),
+            gt(treasuryEntry.createdAt, new Date(at.getTime() - 7 * 86_400_000)),
+          ),
+        );
       const amount = Math.floor(((supply?.total ?? 0) * Math.max(0, bp)) / 10_000) - (recent?.total ?? 0);
 
       if (amount <= 0) {
         return 0;
       }
 
-      await tx.update(guildTreasury).set({ balance: reserve.balance + amount, updatedAt: at }).where(eq(guildTreasury.guildId, guildId));
+      await tx
+        .update(guildTreasury)
+        .set({ balance: reserve.balance + amount, updatedAt: at })
+        .where(eq(guildTreasury.guildId, guildId));
       await tx.insert(treasuryEntry).values({ id: crypto.randomUUID(), guildId, amount, reason: "community", createdAt: at });
 
       return amount;
@@ -387,8 +423,14 @@ export class PostgresEconomyStore implements EconomyStore {
 
       await tx.delete(economyLedger).where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.memberId, memberId)));
       await tx.delete(economyAccount).where(and(eq(economyAccount.guildId, guildId), eq(economyAccount.memberId, memberId)));
-      await tx.update(treasuryEntry).set({ memberId: null }).where(and(eq(treasuryEntry.guildId, guildId), eq(treasuryEntry.memberId, memberId)));
-      await tx.update(casinoEntry).set({ memberId: null }).where(and(eq(casinoEntry.guildId, guildId), eq(casinoEntry.memberId, memberId)));
+      await tx
+        .update(treasuryEntry)
+        .set({ memberId: null })
+        .where(and(eq(treasuryEntry.guildId, guildId), eq(treasuryEntry.memberId, memberId)));
+      await tx
+        .update(casinoEntry)
+        .set({ memberId: null })
+        .where(and(eq(casinoEntry.guildId, guildId), eq(casinoEntry.memberId, memberId)));
 
       return { returned, shares };
     });
@@ -403,11 +445,7 @@ export class PostgresEconomyStore implements EconomyStore {
       .select({ close: marketCandle.close })
       .from(marketCandle)
       .where(
-        and(
-          eq(marketCandle.guildId, guildId),
-          eq(marketCandle.period, "15m"),
-          lte(marketCandle.bucket, new Date(at.getTime() - 900_000)),
-        ),
+        and(eq(marketCandle.guildId, guildId), eq(marketCandle.period, "15m"), lte(marketCandle.bucket, new Date(at.getTime() - 900_000))),
       )
       .orderBy(desc(marketCandle.bucket))
       .limit(1);

@@ -29,7 +29,9 @@ export type StressResult = Readonly<{
  * chacun revend, par ordres de `chunk` actions (`chunk` = 50 pour vendre d'un coup, 1 pour fractionner), jusqu'à ce que
  * la réserve refuse.
  */
-export async function simulateNasdaq(options: Readonly<{ members: number; wallet: number; buyCents: number; sellCents: number; chunk: number }>): Promise<StressResult> {
+export async function simulateNasdaq(
+  options: Readonly<{ members: number; wallet: number; buyCents: number; sellCents: number; chunk: number }>,
+): Promise<StressResult> {
   const store = new MemoryEconomyStore();
   const service = new EconomyService(store);
   const ids = Array.from({ length: options.members }, (_, index) => `m${index}`);

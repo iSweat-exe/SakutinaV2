@@ -23,34 +23,28 @@ export abstract class EconomyCore {
     protected readonly effects: EconomyEffects = noEffects,
   ) {}
 
-
   async getAccount(guildId: string, memberId: string): Promise<Account> {
     return (await this.store.find(guildId, memberId)) ?? emptyAccount(guildId, memberId);
   }
 
-
   history(guildId: string, memberId: string, limit = 10, offset = 0): Promise<readonly LedgerEntry[]> {
     return this.store.history(guildId, memberId, limit, offset);
   }
-
 
   /** Caisses du serveur : réserve, casino, jackpot, actions. */
   pools(guildId: string): Promise<Pools> {
     return this.store.pools(guildId, this.clock());
   }
 
-
   /** Comptes les plus riches du serveur. */
   leaderboard(guildId: string, limit = 10): Promise<readonly Account[]> {
     return this.store.leaderboard(guildId, limit);
   }
 
-
   /** `/me forget` : le solde retourne à la réserve, les actions au serveur, puis compte et grand livre sont effacés. */
   forget(guildId: string, memberId: string): Promise<Readonly<{ returned: number; shares: number }>> {
     return this.store.forget(guildId, memberId, this.clock());
   }
-
 
   /** `store.transact` à l'heure de l'horloge du service. */
   protected transact(
@@ -62,7 +56,6 @@ export abstract class EconomyCore {
   ): Promise<TransactionResult> {
     return this.store.transact(guildId, memberId, idempotencyKey, mutate, { at: this.clock(), ...options });
   }
-
 
   protected mutation(
     account: Account,
@@ -78,13 +71,11 @@ export abstract class EconomyCore {
   }
 }
 
-
 export function assertAmount(amount: number): void {
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_BALANCE) {
     throw new EconomyError("invalid_amount");
   }
 }
-
 
 /** Contrôle de cohérence réutilisé par les stockages : les caisses après ces déplacements, ou une erreur. */
 export function poolsAfter(pools: Pools, moves: readonly PoolMove[]): Readonly<Record<"reserve" | "casino" | "jackpot", number>> {

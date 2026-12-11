@@ -73,10 +73,13 @@ export const economyMessages = {
     sharesTitle: "Actions indisponibles",
     shares: (count: number) => `Seulement **${count}** action${count > 1 ? "s" : ""} disponible${count > 1 ? "s" : ""}.`,
     marketClosedTitle: "Bourse indisponible",
-    marketClosed: "Le cours du Nasdaq n'est pas disponible pour le moment (sources injoignables ou cours trop ancien). Réessayez dans quelques minutes : rien n'a été échangé.",
+    marketClosed:
+      "Le cours du Nasdaq n'est pas disponible pour le moment (sources injoignables ou cours trop ancien). Réessayez dans quelques minutes : rien n'a été échangé.",
     holdingLimitTitle: "Limite de détention",
     holdingLimit: (max: number) =>
-      max > 0 ? `Vous ne pouvez plus acheter que **${max}** action${max > 1 ? "s" : ""} Nasdaq.` : "Vous détenez déjà le maximum d'actions Nasdaq.",
+      max > 0
+        ? `Vous ne pouvez plus acheter que **${max}** action${max > 1 ? "s" : ""} Nasdaq.`
+        : "Vous détenez déjà le maximum d'actions Nasdaq.",
   },
   pay: {
     description: "Envoyer de l'argent de votre portefeuille à un membre",

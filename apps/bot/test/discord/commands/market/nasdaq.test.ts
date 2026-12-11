@@ -12,13 +12,21 @@ const member = { role: "member" } as const;
 const text = messages.market.nasdaq;
 
 test("les trois commandes Nasdaq sont des sous-commandes de /market, ouvertes à tous", () => {
-  for (const [name, command] of [["nasdaq", nasdaqCommand], ["nasdaq-buy", nasdaqBuyCommand], ["nasdaq-sell", nasdaqSellCommand]] as const) {
+  for (const [name, command] of [
+    ["nasdaq", nasdaqCommand],
+    ["nasdaq-buy", nasdaqBuyCommand],
+    ["nasdaq-sell", nasdaqSellCommand],
+  ] as const) {
     expect(findCommand("market", name)).toBe(command);
     expect(command.requiredRole).toBe("member");
     expect(command.definition.description.length).toBeLessThanOrEqual(100);
   }
 
-  const count = (nasdaqBuyCommand.definition.options ?? []).find((option) => option.name === "count") as { required?: boolean; min_value?: number; max_value?: number };
+  const count = (nasdaqBuyCommand.definition.options ?? []).find((option) => option.name === "count") as {
+    required?: boolean;
+    min_value?: number;
+    max_value?: number;
+  };
   expect(count).toMatchObject({ required: true, min_value: 1, max_value: NASDAQ_MAX_SHARES });
 });
 

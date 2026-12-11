@@ -15,7 +15,9 @@ export const guildCreate = defineEvent({
       const members = await guild.members.fetch();
       await memberService.seed(
         guild.id,
-        members.filter((member) => !member.user.bot).map((member) => ({ memberId: member.id, joinedAt: member.joinedAt, identity: identityOf(member) })),
+        members
+          .filter((member) => !member.user.bot)
+          .map((member) => ({ memberId: member.id, joinedAt: member.joinedAt, identity: identityOf(member) })),
       );
     } catch (error) {
       logger.warn("Could not fetch members of the new guild", {

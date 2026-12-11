@@ -22,7 +22,14 @@ const row = {
 test("parseMarket accepte la forme de la fonction SQL et range les bougies dans l'ordre", () => {
   const parsed = parseMarket(row);
 
-  expect(parsed).toMatchObject({ currencyName: "pièces", period: "1H", fund: 102_375, priceCents: 10_237, serverShares: 900, weekNet: 2375 });
+  expect(parsed).toMatchObject({
+    currencyName: "pièces",
+    period: "1H",
+    fund: 102_375,
+    priceCents: 10_237,
+    serverShares: 900,
+    weekNet: 2375,
+  });
   expect(parsed?.holders).toEqual([{ memberId: "100000000000000001", shares: 100, name: "Aiko", avatar: null }]);
   expect(parsed?.candles.map((candle) => candle.t)).toEqual([Date.parse("2026-11-05T08:00:00Z"), Date.parse("2026-11-05T09:00:00Z")]);
 });

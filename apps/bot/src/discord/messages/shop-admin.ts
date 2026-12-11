@@ -21,12 +21,14 @@ export const shopAdminMessages = {
   give: {
     description: "Donner un objet à un membre",
     title: "Objet donné",
-    text: (name: string, quantity: number, member: string, total: number) => `**${name}** ×${quantity} donné à ${member} (il en a maintenant ${total}).`,
+    text: (name: string, quantity: number, member: string, total: number) =>
+      `**${name}** ×${quantity} donné à ${member} (il en a maintenant ${total}).`,
   },
   take: {
     description: "Retirer un objet à un membre",
     title: "Objet retiré",
-    text: (name: string, quantity: number, member: string, total: number) => `**${name}** ×${quantity} retiré à ${member} (il lui en reste ${total}).`,
+    text: (name: string, quantity: number, member: string, total: number) =>
+      `**${name}** ×${quantity} retiré à ${member} (il lui en reste ${total}).`,
   },
   options: {
     stock: "Exemplaires en stock (sans valeur : illimité)",
@@ -61,11 +63,19 @@ export const shopAdminMessages = {
       limit: "Limite par membre",
       options: "Options",
     },
-    effects: { money: "Coffre d'argent", work_reset: "Remise à zéro de /work", tax_shield: "Bouclier d'impôt", role: "Rôle à donner", boost: "Boost de gains" },
+    effects: {
+      money: "Coffre d'argent",
+      work_reset: "Remise à zéro de /work",
+      tax_shield: "Bouclier d'impôt",
+      role: "Rôle à donner",
+      boost: "Boost de gains",
+    },
     targets: { all: "Tous les gains", work: "/economy work", daily: "Récompense quotidienne", interest: "Intérêts" },
     summary: {
-      role: (roleId: string | null, duration: string) => `Rôle ${roleId ? `<@&${roleId}>` : "à choisir"} · ${duration.trim() === "" ? "permanent" : duration}`,
-      boost: (target: string, percent: number | null, duration: string) => `${target} ×${percent === null ? "?" : percent / 100} · ${duration.trim() === "" ? "durée à renseigner" : duration}`,
+      role: (roleId: string | null, duration: string) =>
+        `Rôle ${roleId ? `<@&${roleId}>` : "à choisir"} · ${duration.trim() === "" ? "permanent" : duration}`,
+      boost: (target: string, percent: number | null, duration: string) =>
+        `${target} ×${percent === null ? "?" : percent / 100} · ${duration.trim() === "" ? "durée à renseigner" : duration}`,
       money: (min: number | null, max: number | null) => (min === null ? "somme à renseigner" : `entre ${min} et ${max ?? min}`),
       shield: (duration: string) => (duration.trim() === "" ? "durée à renseigner" : duration),
     },

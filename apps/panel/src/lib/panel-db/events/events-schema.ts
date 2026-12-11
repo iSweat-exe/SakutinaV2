@@ -3,7 +3,19 @@ import { parseChannels, type CommunityChannel } from "../community/community-sch
 /** Shape returned by `panel_random_events` (and `panel_set_random_events`), and its validation (no I/O). */
 
 /** The kinds of event the bot can run (the same list as the bot and the database: a value outside it is refused). */
-export const EVENT_KINDS = ["money_drop", "xp_drop", "math", "hangman", "unscramble", "riddle", "typing", "flag", "react", "quiz", "sequence"] as const;
+export const EVENT_KINDS = [
+  "money_drop",
+  "xp_drop",
+  "math",
+  "hangman",
+  "unscramble",
+  "riddle",
+  "typing",
+  "flag",
+  "react",
+  "quiz",
+  "sequence",
+] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 /** The limits the database enforces; the form uses the same ones. */
@@ -15,13 +27,32 @@ export const EVENT_INFO: Readonly<Record<EventKind, Readonly<{ label: string; de
   xp_drop: { label: "XP drop", description: "A button appears; the first member to click it earns the XP." },
   math: { label: "Math challenge", description: "A quick sum; the first correct answer in the channel wins the coins and half the XP." },
   hangman: { label: "Hangman", description: "Members type letters or the whole word; whoever completes it wins the coins and the XP." },
-  unscramble: { label: "Word scramble", description: "A word comes with its letters shuffled; the first member to type it right wins the coins and half the XP." },
+  unscramble: {
+    label: "Word scramble",
+    description: "A word comes with its letters shuffled; the first member to type it right wins the coins and half the XP.",
+  },
   riddle: { label: "Riddle", description: "A riddle is posted; the first correct answer in the channel wins the coins and the XP." },
-  flag: { label: "Guess the flag", description: "A country flag appears; the first member to type the country name wins the coins and half the XP. Accents and capitals don't matter." },
-  react: { label: "First to react", description: "The bot posts an emoji; the first member to react with it wins the coins and half the XP." },
-  quiz: { label: "Button quiz", description: "A question with four buttons, one try each; the first right answer wins the coins and the XP." },
-  sequence: { label: "Complete the sequence", description: "A number sequence; the first member to give the next number wins the coins and half the XP." },
-  typing: { label: "Typing race", description: "A short sentence to copy; the first member to type it exactly wins the coins and half the XP." },
+  flag: {
+    label: "Guess the flag",
+    description:
+      "A country flag appears; the first member to type the country name wins the coins and half the XP. Accents and capitals don't matter.",
+  },
+  react: {
+    label: "First to react",
+    description: "The bot posts an emoji; the first member to react with it wins the coins and half the XP.",
+  },
+  quiz: {
+    label: "Button quiz",
+    description: "A question with four buttons, one try each; the first right answer wins the coins and the XP.",
+  },
+  sequence: {
+    label: "Complete the sequence",
+    description: "A number sequence; the first member to give the next number wins the coins and half the XP.",
+  },
+  typing: {
+    label: "Typing race",
+    description: "A short sentence to copy; the first member to type it exactly wins the coins and half the XP.",
+  },
 };
 
 export type RandomEvents = Readonly<{

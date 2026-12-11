@@ -17,9 +17,7 @@ export const banCommand: Command = {
     .addStringOption((option) =>
       option.setName("reason").setDescription(text.reasonOption).setRequired(true).setMaxLength(MAX_REASON_LENGTH),
     )
-    .addIntegerOption((option) =>
-      option.setName("delete_days").setDescription(text.ban.deleteDaysOption).setMinValue(0).setMaxValue(7),
-    )
+    .addIntegerOption((option) => option.setName("delete_days").setDescription(text.ban.deleteDaysOption).setMinValue(0).setMaxValue(7))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context, invoker) {

@@ -46,11 +46,14 @@ export type LogEvent = (typeof LOG_EVENTS)[number];
 export type MessageLogSettings = Readonly<{ enabled: boolean; channelId: string | null; events: readonly LogEvent[] }>;
 
 /** The events as the page groups them, with the words shown next to each switch. */
-export const LOG_GROUPS: ReadonlyArray<Readonly<{ id: string; label: string; description: string; events: ReadonlyArray<Readonly<{ event: LogEvent; label: string }>> }>> = [
+export const LOG_GROUPS: ReadonlyArray<
+  Readonly<{ id: string; label: string; description: string; events: ReadonlyArray<Readonly<{ event: LogEvent; label: string }>> }>
+> = [
   {
     id: "messages",
     label: "Messages",
-    description: "Deleted messages are resent with their author and attachments; edits show the text before and after. Needs the bot's memory for 24 hours at most.",
+    description:
+      "Deleted messages are resent with their author and attachments; edits show the text before and after. Needs the bot's memory for 24 hours at most.",
     events: [
       { event: "message_delete", label: "Message deleted" },
       { event: "message_edit", label: "Message edited" },

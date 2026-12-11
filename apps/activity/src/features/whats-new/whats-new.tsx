@@ -56,10 +56,14 @@ export function WhatsNew({ news, onClose }: Props) {
       <div className="wn-modal" role="dialog" aria-label="Nouveautés de la version" style={{ zIndex: 71 }}>
         <div className="wn-banner">
           <div className="wn-bt dsp">QUOI DE NEUF ?</div>
-          <div className="wn-vers">Version {entry.version} · {dateOf(entry.date)}</div>
+          <div className="wn-vers">
+            Version {entry.version} · {dateOf(entry.date)}
+          </div>
         </div>
         <button className="btn btn-g sm wn-x" onClick={onClose} aria-label="Fermer">
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15M15 3 3 15" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" /></svg>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M3 3 15 15M15 3 3 15" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
+          </svg>
         </button>
 
         <div className={`wn-art wn-s${tick % 2}`} style={{ background: COVERS[page % COVERS.length] }}>
@@ -71,7 +75,10 @@ export function WhatsNew({ news, onClose }: Props) {
           {lead && <div className="wn-desc">{lead}</div>}
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
             {points.map((point) => (
-              <div key={point} className="wn-bl"><Check />{point}</div>
+              <div key={point} className="wn-bl">
+                <Check />
+                {point}
+              </div>
             ))}
           </div>
         </div>
@@ -79,12 +86,23 @@ export function WhatsNew({ news, onClose }: Props) {
         <div className="wn-foot">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }} role="group" aria-label="Pages">
             {news.map((item, index) => (
-              <button key={item.version} className={`wn-dt${index === page ? " on" : ""}`} onClick={() => go(index)} aria-label={`Version ${item.version}, ${index + 1} sur ${news.length}`} />
+              <button
+                key={item.version}
+                className={`wn-dt${index === page ? " on" : ""}`}
+                onClick={() => go(index)}
+                aria-label={`Version ${item.version}, ${index + 1} sur ${news.length}`}
+              />
             ))}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            {page > 0 && <button className="btn btn-g sm" onClick={() => go(page - 1)}>Précédent</button>}
-            <button className="btn btn-y lg" style={{ minWidth: 230 }} onClick={last ? finish : () => go(page + 1)}>{last ? "C'EST PARTI !" : "SUIVANT"}</button>
+            {page > 0 && (
+              <button className="btn btn-g sm" onClick={() => go(page - 1)}>
+                Précédent
+              </button>
+            )}
+            <button className="btn btn-y lg" style={{ minWidth: 230 }} onClick={last ? finish : () => go(page + 1)}>
+              {last ? "C'EST PARTI !" : "SUIVANT"}
+            </button>
           </div>
         </div>
       </div>

@@ -17,7 +17,9 @@ export const stockCommand: Command = {
     .setName("stock")
     .setDescription(text.description)
     .addStringOption((option) => option.setName("item").setDescription(messages.shop.itemOption).setAutocomplete(true).setRequired(true))
-    .addIntegerOption((option) => option.setName("count").setDescription(messages.shopAdmin.options.stock).setMinValue(0).setMaxValue(1_000_000))
+    .addIntegerOption((option) =>
+      option.setName("count").setDescription(messages.shopAdmin.options.stock).setMinValue(0).setMaxValue(1_000_000),
+    )
     .toJSON(),
   requiredRole: "admin",
   autocomplete: itemAutocomplete,
@@ -27,10 +29,16 @@ export const stockCommand: Command = {
     const { currencyName } = await guildService.settings(guildId);
 
     await replyOnShopError(interaction, currencyName, async () => {
-      const item = await shopService.setStock(guildId, interaction.options.getString("item", true), interaction.options.getInteger("count"));
+      const item = await shopService.setStock(
+        guildId,
+        interaction.options.getString("item", true),
+        interaction.options.getInteger("count"),
+      );
 
       await recordAudit(context, guildId, "shop.stock", interaction.user.id, null, { item: item.name, itemId: item.id, stock: item.stock });
-      await respond(interaction, successPanel({ category: "admin", title: text.title, description: text.text(item.name, item.stock) }), { ephemeral: true });
+      await respond(interaction, successPanel({ category: "admin", title: text.title, description: text.text(item.name, item.stock) }), {
+        ephemeral: true,
+      });
     });
   },
 };

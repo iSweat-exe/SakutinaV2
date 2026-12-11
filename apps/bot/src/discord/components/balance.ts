@@ -105,13 +105,7 @@ export const balanceComponents: ComponentHandler = {
       case "deposit-all":
       case "withdraw-all":
         if (interaction.isButton()) {
-          await run(
-            interaction,
-            context,
-            id.ownerId,
-            id.action === "deposit-all" ? "deposit" : "withdraw",
-            "all",
-          );
+          await run(interaction, context, id.ownerId, id.action === "deposit-all" ? "deposit" : "withdraw", "all");
         }
         return;
 

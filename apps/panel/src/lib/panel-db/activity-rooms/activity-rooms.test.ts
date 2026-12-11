@@ -4,7 +4,10 @@ import { parseActivityRooms } from "./activity-rooms-schema";
 const room = { channel_id: "c1", game: "poker", phase: "open", members: 4, players: 3, spectators: 1, opened_at: "2026-11-05T09:00:00Z" };
 
 test("parseActivityRooms accepte la forme de la fonction SQL", () => {
-  const parsed = parseActivityRooms({ generated_at: "2026-11-05T10:00:00Z", rooms: [room, { ...room, channel_id: "c2", game: null, phase: "voting" }] });
+  const parsed = parseActivityRooms({
+    generated_at: "2026-11-05T10:00:00Z",
+    rooms: [room, { ...room, channel_id: "c2", game: null, phase: "voting" }],
+  });
 
   expect(parsed?.generatedAt).toBe("2026-11-05T10:00:00Z");
   expect(parsed?.rooms).toHaveLength(2);

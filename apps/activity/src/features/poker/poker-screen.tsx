@@ -32,7 +32,17 @@ export function PokerScreen({ connection, onBack, spectator = false }: Props) {
 
 const CONFETTI_FROM = 300;
 
-function PokerBody({ view, connection, onBack, spectator }: { view: PokerView; connection: Connection; onBack: () => void; spectator: boolean }) {
+function PokerBody({
+  view,
+  connection,
+  onBack,
+  spectator,
+}: {
+  view: PokerView;
+  connection: Connection;
+  onBack: () => void;
+  spectator: boolean;
+}) {
   const { pokerAt, send, error, errorAt, online } = connection;
   const shownError = useErrorToast(error, errorAt);
 
@@ -77,12 +87,16 @@ function PokerBody({ view, connection, onBack, spectator }: { view: PokerView; c
             Rake {view.rake.percent} % (max {view.rake.cap}) · pas de rake sans flop
           </div>
         }
-        beforeWallet={mine && (
-          <>
-            <div className="dsp" style={{ fontSize: 16, color: "var(--muted)" }}>À la table</div>
-            <Pill value={mine.stack} />
-          </>
-        )}
+        beforeWallet={
+          mine && (
+            <>
+              <div className="dsp" style={{ fontSize: 16, color: "var(--muted)" }}>
+                À la table
+              </div>
+              <Pill value={mine.stack} />
+            </>
+          )
+        }
       />
       <ConnectionToast online={online} />
       <div className="pk-oval" />
@@ -109,12 +123,23 @@ function PokerBody({ view, connection, onBack, spectator }: { view: PokerView; c
       {winners.length > 0 && (
         <div key={view.hand} className="pk-msg">
           {winners.map((seat) => `${seat.memberId === view.you ? "Tu gagnes" : `${seat.name} gagne`} ${fmt(seat.won!)}`).join(" · ")}
-          <small>{[leadHand ? handName(leadHand) : "", view.rakeTaken ? `Rake ${view.rakeTaken}` : ""].filter(Boolean).join("  ·  ")}</small>
+          <small>
+            {[leadHand ? handName(leadHand) : "", view.rakeTaken ? `Rake ${view.rakeTaken}` : ""].filter(Boolean).join("  ·  ")}
+          </small>
         </div>
       )}
 
       {view.seats.map((seat, index) => (
-        <Seat key={seat.memberId} seat={seat} spot={spotFor(index, view.seats.length)} first={index === 0} mine={seat.memberId === view.you} hand={view.hand} inHand={inHand} acting={view.phase === "hand" && seat.acting} />
+        <Seat
+          key={seat.memberId}
+          seat={seat}
+          spot={spotFor(index, view.seats.length)}
+          first={index === 0}
+          mine={seat.memberId === view.you}
+          hand={view.hand}
+          inHand={inHand}
+          acting={view.phase === "hand" && seat.acting}
+        />
       ))}
 
       <ActionBar

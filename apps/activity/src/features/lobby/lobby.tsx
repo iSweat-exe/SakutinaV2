@@ -44,11 +44,26 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
       <div style={{ position: "absolute", right: 28, top: 18, zIndex: 10 }}>
         <Pill value={wallet} />
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 34, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 5 }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 34,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 6,
+          zIndex: 5,
+        }}
+      >
         <span className="tag" style={{ background: "var(--y)", color: "var(--ink)" }}>
-          Majorité : {voters} vote{voters > 1 ? "s" : ""} sur {hall.members.length} · {copy.room(hall.members.length, players.length, bench)}
+          Majorité : {voters} vote{voters > 1 ? "s" : ""} sur {hall.members.length} ·{" "}
+          {copy.room(hall.members.length, players.length, bench)}
         </span>
-        <div className="logo" style={{ fontSize: 52, marginTop: 6 }}>{copy.title}</div>
+        <div className="logo" style={{ fontSize: 52, marginTop: 6 }}>
+          {copy.title}
+        </div>
       </div>
       <div style={{ position: "absolute", left: 510, top: 140, zIndex: 6 }}>
         <div className="ringwrap">
@@ -71,23 +86,54 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
             )}
             {done && <circle cx="130" cy="130" r="110" fill="none" stroke="#3be07a" strokeWidth="16" />}
           </svg>
-          {!done && <div key={count} className={`num n${par}`} role="timer" aria-live="polite">{count}</div>}
-          {done && <div className="num go" style={{ fontSize: 54, textAlign: "center", lineHeight: 0.95 }}>C'EST<br />PARTI !</div>}
+          {!done && (
+            <div key={count} className={`num n${par}`} role="timer" aria-live="polite">
+              {count}
+            </div>
+          )}
+          {done && (
+            <div className="num go" style={{ fontSize: 54, textAlign: "center", lineHeight: 0.95 }}>
+              C'EST
+              <br />
+              PARTI !
+            </div>
+          )}
         </div>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 420, display: "flex", justifyContent: "center", zIndex: 7, height: 60 }}>
         {done ? (
-          <button className="btn btn-y" onClick={onJoin} style={{ animation: "popin .5s cubic-bezier(.3,1.7,.5,1) both" }}>{copy.join}</button>
+          <button className="btn btn-y" onClick={onJoin} style={{ animation: "popin .5s cubic-bezier(.3,1.7,.5,1) both" }}>
+            {copy.join}
+          </button>
         ) : (
           <div style={{ fontSize: 18, color: "var(--muted)", alignSelf: "center" }}>{copy.tip}</div>
         )}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 500, display: "flex", justifyContent: "center", gap: 22, zIndex: 6, padding: "0 20px" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 500,
+          display: "flex",
+          justifyContent: "center",
+          gap: 22,
+          zIndex: 6,
+          padding: "0 20px",
+        }}
+      >
         {players.map((member, index) => (
-          <div key={member.memberId} className={`slot${member.memberId === hall.you ? " me" : ""}`} style={{ animationDelay: `${(index * 0.12).toFixed(2)}s` }}>
+          <div
+            key={member.memberId}
+            className={`slot${member.memberId === hall.you ? " me" : ""}`}
+            style={{ animationDelay: `${(index * 0.12).toFixed(2)}s` }}
+          >
             <span className="seatno">PLACE {index + 1}</span>
             <Avatar id={member.memberId} name={member.name} size={84} font={42} />
-            <b className="dsp" style={{ fontSize: 24 }}>{member.name}{member.memberId === hall.you ? " (toi)" : ""}</b>
+            <b className="dsp" style={{ fontSize: 24 }}>
+              {member.name}
+              {member.memberId === hall.you ? " (toi)" : ""}
+            </b>
             <CoinAmount style={{ fontSize: 15, color: "var(--muted)" }}>{member.wallet === null ? "—" : fmt(member.wallet)}</CoinAmount>
             <div className="chk" style={{ animationDelay: `${(0.7 + index * 0.35).toFixed(2)}s` }}>
               <svg width="22" height="22" viewBox="0 0 22 22" aria-label="Prêt">

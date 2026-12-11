@@ -8,7 +8,10 @@ import { CHANGELOG, compareVersions, entriesUpTo, type ChangelogEntry } from "@/
 const entry = (version: string): ChangelogEntry => ({ version, date: "2026-12-10", title: `v${version}`, items: ["x"] });
 
 test("la version courante du bot a son entrée, les versions sont uniques et rangées de la plus récente à la plus ancienne", () => {
-  expect(CHANGELOG.some((item) => item.version === packageJson.version), `ajouter la version ${packageJson.version} à domain/changelog/entries.ts`).toBe(true);
+  expect(
+    CHANGELOG.some((item) => item.version === packageJson.version),
+    `ajouter la version ${packageJson.version} à domain/changelog/entries.ts`,
+  ).toBe(true);
   expect(CHANGELOG[0]!.version).toBe(packageJson.version);
   expect(new Set(CHANGELOG.map((item) => item.version)).size).toBe(CHANGELOG.length);
 
@@ -86,7 +89,9 @@ test("un envoi qui échoue rend la réservation : le passage suivant réessaie",
 
   expect(await service.publish(async () => false)).toBe(0);
   expect(await store.posted("g")).toEqual(new Set());
-  expect(await service.publish(async (guildId, channelId, item) => (sent.push({ guildId, channelId, version: item.version }), true))).toBe(1);
+  expect(await service.publish(async (guildId, channelId, item) => (sent.push({ guildId, channelId, version: item.version }), true))).toBe(
+    1,
+  );
   expect(sent.map((item) => item.version)).toEqual(["0.3.0"]);
 });
 
@@ -141,6 +146,10 @@ test("un envoi qui lève une exception rend la réservation comme un échec", as
 
   store.enabled.set("g", "c1");
 
-  expect(await service.publish(async () => { throw new Error("Missing Access"); })).toBe(0);
+  expect(
+    await service.publish(async () => {
+      throw new Error("Missing Access");
+    }),
+  ).toBe(0);
   expect((await store.posted("g")).size).toBe(0);
 });

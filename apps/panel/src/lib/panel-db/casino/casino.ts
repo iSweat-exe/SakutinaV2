@@ -12,10 +12,5 @@ export function getCasino(guildId: string): Promise<Casino> {
  * with "invalid …") and logs the change with its author. Returns the casino as it is now.
  */
 export function setCasinoGame(guildId: string, game: GameName, change: Readonly<{ enabled: boolean }>): Promise<Casino> {
-  return callGuildFunction(
-    "panel_set_casino_game",
-    guildId,
-    { p_game: game, p_enabled: change.enabled },
-    parseCasino,
-  );
+  return callGuildFunction("panel_set_casino_game", guildId, { p_game: game, p_enabled: change.enabled }, parseCasino);
 }

@@ -19,20 +19,35 @@ async function funded(funds = 1_000) {
   const setup = createContext();
   await setup.economyService.grantStartingBalance(GUILD, ME, funds);
 
-  return { ...setup, wallet: async () => (await setup.economyService.getAccount(GUILD, ME)).wallet, casino: async () => (await setup.economyService.pools(GUILD)).casino };
+  return {
+    ...setup,
+    wallet: async () => (await setup.economyService.getAccount(GUILD, ME)).wallet,
+    casino: async () => (await setup.economyService.pools(GUILD)).casino,
+  };
 }
 
 test("dés, roue et plinko sont des sous-commandes de /casino, ouvertes à tous, avec une mise bornée", () => {
-  for (const [name, command] of [["dice", diceCommand], ["wheel", wheelCommand], ["plinko", plinkoCommand]] as const) {
+  for (const [name, command] of [
+    ["dice", diceCommand],
+    ["wheel", wheelCommand],
+    ["plinko", plinkoCommand],
+  ] as const) {
     expect(findCommand("casino", name)).toBe(command);
     expect(command.requiredRole).toBe("member");
     expect(command.definition.description.length).toBeLessThanOrEqual(100);
 
-    const bet = (command.definition.options ?? []).find((option) => option.name === "bet") as { required?: boolean; min_value?: number; max_value?: number };
+    const bet = (command.definition.options ?? []).find((option) => option.name === "bet") as {
+      required?: boolean;
+      min_value?: number;
+      max_value?: number;
+    };
     expect(bet).toMatchObject({ required: true, min_value: MIN_BET, max_value: BET_CEILING });
   }
 
-  const chance = (diceCommand.definition.options ?? []).find((option) => option.name === "chance") as { min_value?: number; max_value?: number };
+  const chance = (diceCommand.definition.options ?? []).find((option) => option.name === "chance") as {
+    min_value?: number;
+    max_value?: number;
+  };
   expect(chance).toMatchObject({ min_value: MIN_CHANCE, max_value: MAX_CHANCE });
 });
 
@@ -73,7 +88,7 @@ test("/casino dice : un dé perdu va au casino ; « plus » compte à partir de 
 test("/casino dice : une chance hors de 10-90 est refusée avant tout tirage, rien n'est écrit", async () => {
   const { context, rng, wallet } = await funded();
   let drawn = 0;
-  rng.next = () => (drawn += 1, 0.5);
+  rng.next = () => ((drawn += 1), 0.5);
 
   for (const chance of [9, 91]) {
     const command = commandInteraction({ integers: { bet: 100, chance }, strings: { side: "under" } });

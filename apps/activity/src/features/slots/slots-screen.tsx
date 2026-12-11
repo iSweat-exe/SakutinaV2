@@ -72,7 +72,11 @@ function SlotsBody({ view, connection, onBack }: { view: SlotsView; connection: 
     <div className={machine.shake ? `shk${machine.shake}` : ""} style={{ position: "absolute", inset: 0 }}>
       <GameHeader title="MACHINE À SOUS" level={view.level} wallet={machine.wallet} onBack={onBack} />
       <ConnectionToast online={online} />
-      {shownError && <Toast tone="info" size={34}>{shownError}</Toast>}
+      {shownError && (
+        <Toast tone="info" size={34}>
+          {shownError}
+        </Toast>
+      )}
 
       <FeedPanel feed={view.feed} fresh={fresh} />
       <Cabinet

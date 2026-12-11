@@ -40,9 +40,7 @@ describe("contenu de la carte", () => {
 
     expect(input).not.toHaveProperty("subtitle");
     expect(input).not.toHaveProperty("avatar");
-    expect(buildProfileCardInput({ ...data, avatar: new Uint8Array([1]) })).toHaveProperty(
-      "avatar",
-    );
+    expect(buildProfileCardInput({ ...data, avatar: new Uint8Array([1]) })).toHaveProperty("avatar");
   });
 
   test("les nombres sont exacts jusqu'à 9 999 puis abrégés, avec des espaces ordinaires seulement", () => {
@@ -92,26 +90,20 @@ describe.skipIf(!native.ok)("addon natif Rust", () => {
   test("est déterministe et dépend du contenu", async () => {
     const first = await addon!.renderProfileCard(buildProfileCardInput(data));
     const second = await addon!.renderProfileCard(buildProfileCardInput(data));
-    const other = await addon!.renderProfileCard(
-      buildProfileCardInput({ ...data, displayName: "Zoé" }),
-    );
+    const other = await addon!.renderProfileCard(buildProfileCardInput({ ...data, displayName: "Zoé" }));
 
     expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
     expect(Buffer.from(first).equals(Buffer.from(other))).toBe(false);
   });
 
   test("accepte un avatar illisible sans échouer", async () => {
-    const png = await addon!.renderProfileCard(
-      buildProfileCardInput({ ...data, avatar: new TextEncoder().encode("pas une image") }),
-    );
+    const png = await addon!.renderProfileCard(buildProfileCardInput({ ...data, avatar: new TextEncoder().encode("pas une image") }));
 
     expect(size(png)).toEqual([840, 300]);
   });
 
   test("rejette une demande invalide avec un message clair", async () => {
-    await expect(addon!.renderProfileCard({ title: "x", stats: [] })).rejects.toThrow(
-      "between 1 and 6 stats",
-    );
+    await expect(addon!.renderProfileCard({ title: "x", stats: [] })).rejects.toThrow("between 1 and 6 stats");
     await expect(
       addon!.renderProfileCard({
         title: "x",

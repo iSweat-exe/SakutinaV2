@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, num, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs est déjà vérifié pour toute fonction panel_* par panel-functions.test.ts :
 // ici, le contenu, la validation en base et l'isolation entre serveurs.
@@ -12,8 +13,6 @@ const ADMIN = "11111111-1111-1111-1111-111111111111";
 const ROLE = "123456789012345678";
 let client: PGlite;
 let db: Database;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -64,12 +63,26 @@ test("un serveur sans boutique voit les réglages par défaut et un catalogue vi
 });
 
 test("créer un article : champs normalisés, journalisé avec son auteur", async () => {
-  const shop = await save("g", item({ description: "  Tranchante ", icon: "⚔️", stock: 5, max_per_member: 2, sellable: true, transferable: true }));
+  const shop = await save(
+    "g",
+    item({ description: "  Tranchante ", icon: "⚔️", stock: 5, max_per_member: 2, sellable: true, transferable: true }),
+  );
   const sword = find(shop, "Épée");
 
   expect(sword).toMatchObject({
-    kind: "object", price: 100, description: "Tranchante", icon: "⚔️", stock: 5, max_per_member: 2,
-    sellable: true, transferable: true, active: true, effect: { type: "none" }, units_sold: 0, revenue: 0, owners: 0,
+    kind: "object",
+    price: 100,
+    description: "Tranchante",
+    icon: "⚔️",
+    stock: 5,
+    max_per_member: 2,
+    sellable: true,
+    transferable: true,
+    active: true,
+    effect: { type: "none" },
+    units_sold: 0,
+    revenue: 0,
+    owners: 0,
   });
 
   const audit = (await client.query("SELECT * FROM audit_event WHERE guild_id = 'g' AND action = 'shop.item.created'")).rows as Json[];
@@ -93,19 +106,39 @@ test("les effets sont validés et cohérents avec le type d'article", async () =
   expect(await bad({ kind: "role" })).toContain("invalid item: effect");
   expect(await bad({ kind: "role", effect: { type: "role", roleId: "abc" } })).toContain("invalid item: role");
   expect(await bad({ kind: "role", effect: { type: "role", roleId: ROLE, durationSeconds: 5 } })).toContain("invalid item: duration");
-  expect(await bad({ kind: "boost", effect: { type: "boost", targets: [], percent: 150, durationSeconds: 3600 } })).toContain("invalid item: targets");
-  expect(await bad({ kind: "boost", effect: { type: "boost", targets: ["work"], percent: 100, durationSeconds: 3600 } })).toContain("invalid item: percent");
-  expect(await bad({ kind: "boost", effect: { type: "boost", targets: ["work"], percent: 1001, durationSeconds: 3600 } })).toContain("invalid item: percent");
+  expect(await bad({ kind: "boost", effect: { type: "boost", targets: [], percent: 150, durationSeconds: 3600 } })).toContain(
+    "invalid item: targets",
+  );
+  expect(await bad({ kind: "boost", effect: { type: "boost", targets: ["work"], percent: 100, durationSeconds: 3600 } })).toContain(
+    "invalid item: percent",
+  );
+  expect(await bad({ kind: "boost", effect: { type: "boost", targets: ["work"], percent: 1001, durationSeconds: 3600 } })).toContain(
+    "invalid item: percent",
+  );
   expect(await bad({ kind: "consumable", effect: { type: "none" } })).toContain("invalid item: effect");
   expect(await bad({ kind: "consumable", effect: { type: "money", min: 50, max: 10 } })).toContain("invalid item: money");
   expect(await bad({ kind: "object", effect: { type: "work_reset" } })).toContain("invalid item: effect");
 
-  const shop = await save("g", item({ name: "Turbo", kind: "boost", effect: { type: "boost", targets: ["interest", "work", "work"], percent: 150, durationSeconds: 3600, extra: 1 } }));
+  const shop = await save(
+    "g",
+    item({
+      name: "Turbo",
+      kind: "boost",
+      effect: { type: "boost", targets: ["interest", "work", "work"], percent: 150, durationSeconds: 3600, extra: 1 },
+    }),
+  );
   expect(find(shop, "Turbo").effect).toEqual({ type: "boost", targets: ["work", "interest"], percent: 150, durationSeconds: 3600 });
 
-  const role = await save("g", item({ name: "VIP", kind: "role", sellable: true, transferable: true, effect: { type: "role", roleId: ROLE, durationSeconds: null } }));
+  const role = await save(
+    "g",
+    item({ name: "VIP", kind: "role", sellable: true, transferable: true, effect: { type: "role", roleId: ROLE, durationSeconds: null } }),
+  );
   // Un rôle s'applique à l'achat : ni revendable ni transférable.
-  expect(find(role, "VIP")).toMatchObject({ sellable: false, transferable: false, effect: { type: "role", roleId: ROLE, durationSeconds: null } });
+  expect(find(role, "VIP")).toMatchObject({
+    sellable: false,
+    transferable: false,
+    effect: { type: "role", roleId: ROLE, durationSeconds: null },
+  });
 
   const chest = await save("g", item({ name: "Coffre", kind: "consumable", effect: { type: "money", min: 10, max: 20 } }));
   expect(find(chest, "Coffre").effect).toEqual({ type: "money", min: 10, max: 20 });
@@ -185,7 +218,7 @@ test("donner et retirer : quantités, verrous, journal, sans toucher au solde", 
   let member = await call("panel_set_shop_inventory", "g", "bao", sword.id, 3);
   expect(member).toMatchObject({ member_id: "bao", name: "Bao Li", stacks: [expect.objectContaining({ item_id: sword.id, quantity: 3 })] });
   member = await call("panel_set_shop_inventory", "g", "bao", sword.id, -1);
-  expect(member.stacks[0].quantity).toBe(2);
+  expect(list(member.stacks)[0]!.quantity).toBe(2);
 
   expect(await refused("panel_set_shop_inventory", "g", "bao", sword.id, -5)).toContain("not owned");
   expect(await refused("panel_set_shop_inventory", "g", "bao", sword.id, 0)).toContain("invalid quantity");
@@ -201,7 +234,11 @@ test("donner et retirer : quantités, verrous, journal, sans toucher au solde", 
   member = await call("panel_set_shop_inventory", "g", "bao", sword.id, -2);
   expect(member.stacks).toEqual([]);
 
-  const actions = (await client.query("SELECT action, target_id, actor_id FROM audit_event WHERE action IN ('shop.give','shop.take') AND target_id = 'bao' ORDER BY occurred_at, action")).rows as Json[];
+  const actions = (
+    await client.query(
+      "SELECT action, target_id, actor_id FROM audit_event WHERE action IN ('shop.give','shop.take') AND target_id = 'bao' ORDER BY occurred_at, action",
+    )
+  ).rows as Json[];
   expect(actions.map((row: Json) => row.action).sort()).toEqual(["shop.give", "shop.take", "shop.take"]);
   expect(actions.every((row: Json) => row.actor_id === "d-admin")).toBe(true);
 });
@@ -245,10 +282,10 @@ test("ventes : recettes sans les remboursements, jours, meilleurs articles, dern
 
   expect(sales).toMatchObject({ days: 30, revenue: 450, orders: 2, units: 3, refunds: 1 });
   expect(sales.daily).toHaveLength(30);
-  expect((sales.daily as Json[]).reduce((sum, day) => sum + day.revenue, 0)).toBe(450);
+  expect((sales.daily as Json[]).reduce((sum, day) => sum + num(day.revenue), 0)).toBe(450);
   expect(sales.top).toEqual([{ item_id: sword.id, name: "Épée", units: 3, revenue: 450 }]);
   expect((sales.recent as Json[]).map((row) => row.member_id)).toContain("aiko");
-  expect(sales.recent[0]).toHaveProperty("name");
+  expect(list(sales.recent)[0]).toHaveProperty("name");
   expect((await call("panel_shop_sales", "g", 90)).revenue).toBe(600);
   expect((await call("panel_shop_sales", "h", 30)).revenue).toBe(0);
   expect(await refused("panel_shop_sales", "g", 0)).toContain("invalid days");

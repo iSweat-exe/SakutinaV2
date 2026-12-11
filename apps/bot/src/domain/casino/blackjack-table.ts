@@ -228,7 +228,13 @@ export function doubleDown(table: Table, memberId: string): Table {
   const [card, deck] = drawFrom(table);
   const seat = table.seats[index]!;
   const hand = [...seat.hand, card];
-  const next = replaceSeat({ ...table, deck }, index, { ...seat, hand, bet: seat.bet * 2, doubled: true, status: isBust(hand) ? "bust" : "stood" });
+  const next = replaceSeat({ ...table, deck }, index, {
+    ...seat,
+    hand,
+    bet: seat.bet * 2,
+    doubled: true,
+    status: isBust(hand) ? "bust" : "stood",
+  });
 
   return advance(next, index);
 }

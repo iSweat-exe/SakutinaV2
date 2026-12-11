@@ -8,7 +8,9 @@ export function Pill({ value }: { value: number | string }) {
   return (
     <div className="pill">
       <Coin />
-      <span className="dsp" style={{ fontSize: 22 }}>{typeof value === "number" ? fmt(value) : value}</span>
+      <span className="dsp" style={{ fontSize: 22 }}>
+        {typeof value === "number" ? fmt(value) : value}
+      </span>
     </div>
   );
 }
@@ -43,7 +45,9 @@ export function WalletPill({ value }: { value: number }) {
   return (
     <div className={`pill wp${pulse % 2}`}>
       <Coin />
-      <span className="dsp" style={{ fontSize: 22 }}>{fmt(shown)}</span>
+      <span className="dsp" style={{ fontSize: 22 }}>
+        {fmt(shown)}
+      </span>
     </div>
   );
 }

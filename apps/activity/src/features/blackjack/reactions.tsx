@@ -4,9 +4,13 @@ import { REACTIONS, reactionOrigin } from "./layout.ts";
 
 export function ReactionButtons({ send }: { send: Connection["send"] }) {
   return (
-    <div style={{ position: "absolute", right: 22, bottom: 16, zIndex: 35, display: "grid", gridTemplateColumns: "repeat(3,46px)", gap: 8 }}>
+    <div
+      style={{ position: "absolute", right: 22, bottom: 16, zIndex: 35, display: "grid", gridTemplateColumns: "repeat(3,46px)", gap: 8 }}
+    >
       {REACTIONS.map(([emoji, label]) => (
-        <button key={emoji} className="rbtn" onClick={() => send({ type: "react", emoji })} aria-label={`Réaction ${label}`}>{emoji}</button>
+        <button key={emoji} className="rbtn" onClick={() => send({ type: "react", emoji })} aria-label={`Réaction ${label}`}>
+          {emoji}
+        </button>
       ))}
     </div>
   );

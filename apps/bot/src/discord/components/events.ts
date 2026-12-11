@@ -41,7 +41,10 @@ async function pick(interaction: ButtonInteraction, context: HandlerContext, arg
 
   const answer = event.choices[event.correct] ?? "";
 
-  await update(interaction, await settleWinner(context, event, interaction.user.id, (winner, gained) => text.wonAnswer(winner, answer, gained)));
+  await update(
+    interaction,
+    await settleWinner(context, event, interaction.user.id, (winner, gained) => text.wonAnswer(winner, answer, gained)),
+  );
 }
 
 /**

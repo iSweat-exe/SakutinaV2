@@ -21,9 +21,7 @@ function hydrateSessions(
 ): void {
   const inVoice = guilds.flatMap((guild) =>
     [...guild.voiceStates.cache.values()].flatMap((state) =>
-      state.channelId !== null && !state.member?.user.bot
-        ? [{ guildId: guild.id, memberId: state.id, channelId: state.channelId }]
-        : [],
+      state.channelId !== null && !state.member?.user.bot ? [{ guildId: guild.id, memberId: state.id, channelId: state.channelId }] : [],
     ),
   );
   voiceSessionTracker.hydrate(inVoice, startedAt);
@@ -49,7 +47,9 @@ async function prepareGuild({ inviteTracker, memberService, guildSync }: Handler
     const members = await guild.members.fetch();
     await memberService.seed(
       guild.id,
-      members.filter((member) => !member.user.bot).map((member) => ({ memberId: member.id, joinedAt: member.joinedAt, identity: identityOf(member) })),
+      members
+        .filter((member) => !member.user.bot)
+        .map((member) => ({ memberId: member.id, joinedAt: member.joinedAt, identity: identityOf(member) })),
     );
   } catch (error) {
     logger.warn("Could not seed member profiles", { guildId: guild.id, error: errorText(error) });

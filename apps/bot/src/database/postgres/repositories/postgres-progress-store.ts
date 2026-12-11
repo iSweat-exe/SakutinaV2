@@ -1,11 +1,38 @@
 import { and, count, eq, gt, isNull, lt, notInArray, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
-import { achievementUnlock, catalogEntry, communityContribution, communityQuest, memberJob, memberJobChoice, memberProfile, memberQuest, memberStat, memberXp, progressEvent, progressFeatures, progressSettings, rewardBudget, xpHourly } from "@/database/postgres/schema/index.ts";
+import {
+  achievementUnlock,
+  catalogEntry,
+  communityContribution,
+  communityQuest,
+  memberJob,
+  memberJobChoice,
+  memberProfile,
+  memberQuest,
+  memberStat,
+  memberXp,
+  progressEvent,
+  progressFeatures,
+  progressSettings,
+  rewardBudget,
+  xpHourly,
+} from "@/database/postgres/schema/index.ts";
 import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type JobProgress, type JobState, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
+import {
+  DEFAULT_PROGRESS_FEATURES,
+  DEFAULT_PROGRESS_SETTINGS,
+  type CommunityRow,
+  type JobProgress,
+  type JobState,
+  type ProgressEventInput,
+  type ProgressFeatures,
+  type ProgressSettings,
+  type QuestRow,
+  type XpSource,
+} from "@/domain/progress/progress-types.ts";
 
 const toSettings = (row: typeof progressSettings.$inferSelect): ProgressSettings => ({
   enabled: row.enabled,
@@ -68,7 +95,10 @@ export class PostgresProgressStore implements ProgressStore {
         return level;
       }
 
-      await tx.update(memberXp).set({ rewardedLevel: level }).where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
+      await tx
+        .update(memberXp)
+        .set({ rewardedLevel: level })
+        .where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
 
       return row.rewarded;
     });
@@ -109,7 +139,12 @@ export class PostgresProgressStore implements ProgressStore {
     });
   }
 
-  addStats(guildId: string, memberId: string, adds: Readonly<Record<string, number>>, bests: Readonly<Record<string, number>>): Promise<Readonly<Record<string, number>>> {
+  addStats(
+    guildId: string,
+    memberId: string,
+    adds: Readonly<Record<string, number>>,
+    bests: Readonly<Record<string, number>>,
+  ): Promise<Readonly<Record<string, number>>> {
     return this.db.transaction(async (tx) => {
       for (const [metric, delta] of Object.entries(adds)) {
         await tx
@@ -131,14 +166,20 @@ export class PostgresProgressStore implements ProgressStore {
           });
       }
 
-      const rows = await tx.select({ metric: memberStat.metric, value: memberStat.value }).from(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
+      const rows = await tx
+        .select({ metric: memberStat.metric, value: memberStat.value })
+        .from(memberStat)
+        .where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
 
       return Object.fromEntries(rows.map((row) => [row.metric, row.value]));
     });
   }
 
   async statsOf(guildId: string, memberId: string): Promise<Readonly<Record<string, number>>> {
-    const rows = await this.db.select({ metric: memberStat.metric, value: memberStat.value }).from(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
+    const rows = await this.db
+      .select({ metric: memberStat.metric, value: memberStat.value })
+      .from(memberStat)
+      .where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
 
     return Object.fromEntries(rows.map((row) => [row.metric, row.value]));
   }
@@ -193,7 +234,10 @@ export class PostgresProgressStore implements ProgressStore {
   }
 
   async announceChannel(guildId: string): Promise<string | null> {
-    const [row] = await this.db.select({ channelId: progressFeatures.announceChannelId }).from(progressFeatures).where(eq(progressFeatures.guildId, guildId));
+    const [row] = await this.db
+      .select({ channelId: progressFeatures.announceChannelId })
+      .from(progressFeatures)
+      .where(eq(progressFeatures.guildId, guildId));
 
     return row?.channelId ?? null;
   }
@@ -202,12 +246,22 @@ export class PostgresProgressStore implements ProgressStore {
     const [row] = await this.db.select().from(progressFeatures).where(eq(progressFeatures.guildId, guildId));
 
     return row
-      ? { announceChannelId: row.announceChannelId, questsEnabled: row.questsEnabled, timezone: row.timezone, communityMintBp: row.communityMintBp, jobsEnabled: row.jobsEnabled, jobSwitchHours: row.jobSwitchHours }
+      ? {
+          announceChannelId: row.announceChannelId,
+          questsEnabled: row.questsEnabled,
+          timezone: row.timezone,
+          communityMintBp: row.communityMintBp,
+          jobsEnabled: row.jobsEnabled,
+          jobSwitchHours: row.jobSwitchHours,
+        }
       : DEFAULT_PROGRESS_FEATURES;
   }
 
   async memberCount(guildId: string): Promise<number> {
-    const [row] = await this.db.select({ total: count() }).from(memberProfile).where(and(eq(memberProfile.guildId, guildId), isNull(memberProfile.leftAt)));
+    const [row] = await this.db
+      .select({ total: count() })
+      .from(memberProfile)
+      .where(and(eq(memberProfile.guildId, guildId), isNull(memberProfile.leftAt)));
 
     return row?.total ?? 0;
   }
@@ -216,10 +270,23 @@ export class PostgresProgressStore implements ProgressStore {
     return this.db
       .select({ questId: memberQuest.questId, goal: memberQuest.goal, progress: memberQuest.progress, doneAt: memberQuest.doneAt })
       .from(memberQuest)
-      .where(and(eq(memberQuest.guildId, guildId), eq(memberQuest.memberId, memberId), eq(memberQuest.period, period), eq(memberQuest.periodStart, start)));
+      .where(
+        and(
+          eq(memberQuest.guildId, guildId),
+          eq(memberQuest.memberId, memberId),
+          eq(memberQuest.period, period),
+          eq(memberQuest.periodStart, start),
+        ),
+      );
   }
 
-  async assignQuests(guildId: string, memberId: string, period: "daily" | "weekly", start: string, quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>): Promise<void> {
+  async assignQuests(
+    guildId: string,
+    memberId: string,
+    period: "daily" | "weekly",
+    start: string,
+    quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>,
+  ): Promise<void> {
     if (quests.length === 0) {
       return;
     }
@@ -230,7 +297,15 @@ export class PostgresProgressStore implements ProgressStore {
       .onConflictDoNothing();
   }
 
-  async advanceQuest(guildId: string, memberId: string, period: "daily" | "weekly", start: string, questId: string, delta: number, at: Date): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
+  async advanceQuest(
+    guildId: string,
+    memberId: string,
+    period: "daily" | "weekly",
+    start: string,
+    questId: string,
+    delta: number,
+    at: Date,
+  ): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
     const [row] = await this.db
       .update(memberQuest)
       .set({
@@ -253,13 +328,25 @@ export class PostgresProgressStore implements ProgressStore {
   }
 
   async communityQuest(guildId: string, week: string, create: Readonly<{ questId: string; goal: number }>): Promise<CommunityRow> {
-    await this.db.insert(communityQuest).values({ guildId, weekStart: week, questId: create.questId, goal: create.goal }).onConflictDoNothing();
-    const [row] = await this.db.select().from(communityQuest).where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
+    await this.db
+      .insert(communityQuest)
+      .values({ guildId, weekStart: week, questId: create.questId, goal: create.goal })
+      .onConflictDoNothing();
+    const [row] = await this.db
+      .select()
+      .from(communityQuest)
+      .where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
 
     return { questId: row!.questId, goal: row!.goal, progress: row!.progress, doneAt: row!.doneAt, minted: row!.minted };
   }
 
-  contribute(guildId: string, week: string, memberId: string, delta: number, at: Date): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
+  contribute(
+    guildId: string,
+    week: string,
+    memberId: string,
+    delta: number,
+    at: Date,
+  ): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
     return this.db.transaction(async (tx) => {
       await tx
         .insert(communityContribution)
@@ -277,11 +364,21 @@ export class PostgresProgressStore implements ProgressStore {
       const [done] = await tx
         .update(communityQuest)
         .set({ doneAt: at })
-        .where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week), isNull(communityQuest.doneAt), sql`${communityQuest.progress} >= ${communityQuest.goal}`))
+        .where(
+          and(
+            eq(communityQuest.guildId, guildId),
+            eq(communityQuest.weekStart, week),
+            isNull(communityQuest.doneAt),
+            sql`${communityQuest.progress} >= ${communityQuest.goal}`,
+          ),
+        )
         .returning();
       const row = done ?? before!;
 
-      return { row: { questId: row.questId, goal: row.goal, progress: row.progress, doneAt: row.doneAt, minted: row.minted }, completed: done !== undefined };
+      return {
+        row: { questId: row.questId, goal: row.goal, progress: row.progress, doneAt: row.doneAt, minted: row.minted },
+        completed: done !== undefined,
+      };
     });
   }
 
@@ -289,16 +386,27 @@ export class PostgresProgressStore implements ProgressStore {
     return this.db
       .select({ memberId: communityContribution.memberId, amount: communityContribution.amount })
       .from(communityContribution)
-      .where(and(eq(communityContribution.guildId, guildId), eq(communityContribution.weekStart, week), gt(communityContribution.amount, 0)));
+      .where(
+        and(eq(communityContribution.guildId, guildId), eq(communityContribution.weekStart, week), gt(communityContribution.amount, 0)),
+      );
   }
 
   async setCommunityMinted(guildId: string, week: string, minted: number): Promise<void> {
-    await this.db.update(communityQuest).set({ minted }).where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
+    await this.db
+      .update(communityQuest)
+      .set({ minted })
+      .where(and(eq(communityQuest.guildId, guildId), eq(communityQuest.weekStart, week)));
   }
 
   async jobsOf(guildId: string, memberId: string): Promise<JobState> {
-    const [choice] = await this.db.select().from(memberJobChoice).where(and(eq(memberJobChoice.guildId, guildId), eq(memberJobChoice.memberId, memberId)));
-    const rows = await this.db.select().from(memberJob).where(and(eq(memberJob.guildId, guildId), eq(memberJob.memberId, memberId)));
+    const [choice] = await this.db
+      .select()
+      .from(memberJobChoice)
+      .where(and(eq(memberJobChoice.guildId, guildId), eq(memberJobChoice.memberId, memberId)));
+    const rows = await this.db
+      .select()
+      .from(memberJob)
+      .where(and(eq(memberJob.guildId, guildId), eq(memberJob.memberId, memberId)));
 
     return {
       active: choice ? { jobId: choice.jobId, chosenAt: choice.chosenAt } : null,
@@ -313,13 +421,27 @@ export class PostgresProgressStore implements ProgressStore {
       .onConflictDoUpdate({ target: [memberJobChoice.guildId, memberJobChoice.memberId], set: { jobId, chosenAt: at } });
   }
 
-  async saveJob(guildId: string, memberId: string, jobId: string, expectedLevel: number, level: number, progress: number): Promise<boolean> {
+  async saveJob(
+    guildId: string,
+    memberId: string,
+    jobId: string,
+    expectedLevel: number,
+    level: number,
+    progress: number,
+  ): Promise<boolean> {
     // La ligne naît au niveau 0 ; la mise à jour ne passe que si le niveau est encore celui qu'on a lu.
     await this.db.insert(memberJob).values({ guildId, memberId, jobId }).onConflictDoNothing();
     const rows = await this.db
       .update(memberJob)
       .set({ level, progress, updatedAt: sql`now()` })
-      .where(and(eq(memberJob.guildId, guildId), eq(memberJob.memberId, memberId), eq(memberJob.jobId, jobId), eq(memberJob.level, expectedLevel)))
+      .where(
+        and(
+          eq(memberJob.guildId, guildId),
+          eq(memberJob.memberId, memberId),
+          eq(memberJob.jobId, jobId),
+          eq(memberJob.level, expectedLevel),
+        ),
+      )
       .returning({ level: memberJob.level });
 
     return rows.length > 0;
@@ -329,7 +451,9 @@ export class PostgresProgressStore implements ProgressStore {
     await this.db.delete(memberJob).where(and(eq(memberJob.guildId, guildId), eq(memberJob.memberId, memberId)));
     await this.db.delete(memberJobChoice).where(and(eq(memberJobChoice.guildId, guildId), eq(memberJobChoice.memberId, memberId)));
     await this.db.delete(memberQuest).where(and(eq(memberQuest.guildId, guildId), eq(memberQuest.memberId, memberId)));
-    await this.db.delete(communityContribution).where(and(eq(communityContribution.guildId, guildId), eq(communityContribution.memberId, memberId)));
+    await this.db
+      .delete(communityContribution)
+      .where(and(eq(communityContribution.guildId, guildId), eq(communityContribution.memberId, memberId)));
     await this.db.delete(memberStat).where(and(eq(memberStat.guildId, guildId), eq(memberStat.memberId, memberId)));
     await this.db.delete(achievementUnlock).where(and(eq(achievementUnlock.guildId, guildId), eq(achievementUnlock.memberId, memberId)));
     await this.db.delete(xpHourly).where(and(eq(xpHourly.guildId, guildId), eq(xpHourly.memberId, memberId)));
@@ -344,7 +468,10 @@ export class PostgresProgressStore implements ProgressStore {
     const weeks = new Date(before.getTime() - 54 * 86_400_000).toISOString().slice(0, 10);
     await this.db.delete(communityContribution).where(lt(communityContribution.weekStart, weeks));
     await this.db.delete(communityQuest).where(lt(communityQuest.weekStart, weeks));
-    const days = await this.db.delete(rewardBudget).where(lt(rewardBudget.day, before.toISOString().slice(0, 10))).returning({ guildId: rewardBudget.guildId });
+    const days = await this.db
+      .delete(rewardBudget)
+      .where(lt(rewardBudget.day, before.toISOString().slice(0, 10)))
+      .returning({ guildId: rewardBudget.guildId });
 
     return hours.length + days.length + old.length;
   }

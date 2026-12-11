@@ -14,12 +14,7 @@ export const inactiveCommand: Command = {
     .setName("inactive")
     .setDescription(messages.tracking.inactive.description)
     .addIntegerOption((option) =>
-      option
-        .setName("days")
-        .setDescription(messages.tracking.inactiveDaysOption)
-        .setMinValue(1)
-        .setMaxValue(365)
-        .setRequired(false),
+      option.setName("days").setDescription(messages.tracking.inactiveDaysOption).setMinValue(1).setMaxValue(365).setRequired(false),
     )
     .toJSON(),
   requiredRole: "admin",

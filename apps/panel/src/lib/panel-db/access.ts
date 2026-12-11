@@ -3,9 +3,7 @@ import { PanelDataError, PanelForbiddenError } from "./errors";
 import { callGuildFunction } from "./rpc";
 
 export type PanelAccess =
-  | Readonly<{ state: "granted"; role: "admin" | "owner" }>
-  | Readonly<{ state: "denied" }>
-  | Readonly<{ state: "unavailable" }>;
+  Readonly<{ state: "granted"; role: "admin" | "owner" }> | Readonly<{ state: "denied" }> | Readonly<{ state: "unavailable" }>;
 
 /**
  * What the signed-in user may do on a server, from the database's

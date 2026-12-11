@@ -14,11 +14,7 @@ import type { ActivityStore } from "@/domain/activity/activity-store.ts";
 import { countersWith } from "@/domain/activity/counters.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";
 import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
-import {
-  EMPTY_PHAETHON_BATCH,
-  type EdgeSnapshot,
-  type IdentityEvent,
-} from "@/domain/phaethon/phaethon-types.ts";
+import { EMPTY_PHAETHON_BATCH, type EdgeSnapshot, type IdentityEvent } from "@/domain/phaethon/phaethon-types.ts";
 
 const pglite = new PGlite();
 const database = drizzle(pglite) as unknown as Database;
@@ -40,13 +36,7 @@ const memberStores: [string, () => MemberStore][] = [
   ["PostgreSQL (PGlite)", () => new PostgresMemberStore(database)],
 ];
 
-const edge = (
-  guildId: string,
-  memberId: string,
-  targetId: string,
-  day: string,
-  values: Partial<EdgeSnapshot> = {},
-): EdgeSnapshot => ({
+const edge = (guildId: string, memberId: string, targetId: string, day: string, values: Partial<EdgeSnapshot> = {}): EdgeSnapshot => ({
   guildId,
   memberId,
   targetId,
@@ -145,9 +135,7 @@ for (const [label, create] of phaethonStores) {
         { memberId: "a", hour: 23, messages: 3 },
       ]);
       expect(await store.presenceForMember(g, "a", "2026-11-01")).toEqual({ online: 150, idle: 0, dnd: 10 });
-      expect(await store.gamesForMember(g, "a", "2026-11-01", 1)).toEqual([
-        { name: "Celeste", kind: "playing", seconds: 100 },
-      ]);
+      expect(await store.gamesForMember(g, "a", "2026-11-01", 1)).toEqual([{ name: "Celeste", kind: "playing", seconds: 100 }]);
       expect(await store.membersPlaying(g, "2026-11-01", "cele")).toEqual(["a"]);
       expect(await store.membersPlaying(g, "2026-11-01", "100%")).toEqual(["b"]);
       expect(await store.membersPlaying(g, "2026-11-01", "%")).toEqual(["b"]);
@@ -168,9 +156,7 @@ for (const [label, create] of phaethonStores) {
       expect(history.map((event) => event.kind)).toEqual(["roles", "avatar", "nickname"]);
       expect(history[2]?.at).toBeInstanceOf(Date);
       // Les rôles ne comptent pas comme un changement de nom.
-      expect(await store.identityChangeCounts(g, new Date("2026-11-05T00:00:00Z"))).toEqual([
-        { memberId: "a", count: 1 },
-      ]);
+      expect(await store.identityChangeCounts(g, new Date("2026-11-05T00:00:00Z"))).toEqual([{ memberId: "a", count: 1 }]);
     });
 
     test("claimAlert n'accorde une clé qu'une fois", async () => {
@@ -279,9 +265,7 @@ for (const [label, create] of activityStores) {
         { channelId: "c1", value: 3 },
         { channelId: "c2", value: 2 },
       ]);
-      expect(await store.channelsForMember(g, "a", "voiceSeconds", "2026-11-01", 5)).toEqual([
-        { channelId: "c1", value: 10 },
-      ]);
+      expect(await store.channelsForMember(g, "a", "voiceSeconds", "2026-11-01", 5)).toEqual([{ channelId: "c1", value: 10 }]);
     });
 
     test("la purge résume le détail par mois avant de le supprimer, sans jamais doubler un mois", async () => {
@@ -327,7 +311,15 @@ for (const [label, create] of memberStores) {
       const g = guild();
       const now = new Date("2026-11-05T00:00:00Z");
 
-      await store.seed(g, [{ memberId: "ici", joinedAt: null }, { memberId: "parti", joinedAt: null }, { memberId: "recent", joinedAt: null }], now);
+      await store.seed(
+        g,
+        [
+          { memberId: "ici", joinedAt: null },
+          { memberId: "parti", joinedAt: null },
+          { memberId: "recent", joinedAt: null },
+        ],
+        now,
+      );
       await store.markLeft(g, "parti", new Date("2026-09-01T00:00:00Z"));
       await store.markLeft(g, "recent", new Date("2026-11-04T00:00:00Z"));
 

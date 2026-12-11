@@ -17,9 +17,7 @@ export async function migrate(db: Database): Promise<readonly string[]> {
   );
 
   const applied = await readApplied(db);
-  const files = (await readdir(MIGRATIONS_DIR))
-    .filter((file) => /^\d{4}_.+\.sql$/.test(file))
-    .sort();
+  const files = (await readdir(MIGRATIONS_DIR)).filter((file) => /^\d{4}_.+\.sql$/.test(file)).sort();
   const executed: string[] = [];
 
   for (const file of files) {
@@ -49,9 +47,7 @@ export async function migrate(db: Database): Promise<readonly string[]> {
 async function readApplied(db: Database): Promise<Set<string>> {
   const result = await db.execute(sql`SELECT name FROM schema_migrations`);
   // postgres-js renvoie un tableau de lignes, PGlite un objet `{ rows }`.
-  const rows = (Array.isArray(result)
-    ? result
-    : (result as unknown as { rows: unknown[] }).rows) as { name: string }[];
+  const rows = (Array.isArray(result) ? result : (result as unknown as { rows: unknown[] }).rows) as { name: string }[];
 
   return new Set(rows.map((row) => row.name));
 }

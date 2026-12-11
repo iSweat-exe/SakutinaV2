@@ -1,6 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAX_SPOT_PAYOUT, MAX_TABLE_EXPOSURE, SPOTS, averageEdge, checkSlip, edgeOf, exposureOf, payoutOf, spotMax, totalOf, worstMultiple, type Throw } from "@/domain/casino/dice-table.ts";
+import {
+  MAX_SPOT_PAYOUT,
+  MAX_TABLE_EXPOSURE,
+  SPOTS,
+  averageEdge,
+  checkSlip,
+  edgeOf,
+  exposureOf,
+  payoutOf,
+  spotMax,
+  totalOf,
+  worstMultiple,
+  type Throw,
+} from "@/domain/casino/dice-table.ts";
 
 const THROWS: Throw[] = Array.from({ length: 36 }, (_, i) => [Math.floor(i / 6) + 1, (i % 6) + 1]);
 
@@ -30,7 +43,12 @@ describe("dés de table : l'économie", () => {
 
   test("un pari ne rapporte jamais plus de 2 000, mise comprise", () => {
     for (const spot of SPOTS) {
-      expect(payoutOf({ [spot.id]: spotMax(spot) }, THROWS.find((dice) => spot.wins(dice))!)).toBeLessThanOrEqual(MAX_SPOT_PAYOUT);
+      expect(
+        payoutOf(
+          { [spot.id]: spotMax(spot) },
+          THROWS.find((dice) => spot.wins(dice))!,
+        ),
+      ).toBeLessThanOrEqual(MAX_SPOT_PAYOUT);
     }
 
     expect(spotMax(SPOTS.find((spot) => spot.id === "t2")!)).toBe(55);

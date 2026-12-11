@@ -89,10 +89,7 @@ test("un message enregistre l'heure, la réponse et les mentions, jamais le cont
   const batch = phaethonTracker.drain();
 
   expect(batch.hours).toEqual([{ guildId: GUILD, memberId: "a", day: "2026-11-05", hour: 23, messages: 1 }]);
-  expect(batch.edges.map((edge) => `${edge.targetId}:${edge.replies}/${edge.mentions}`).sort()).toEqual([
-    "b:1/0",
-    "c:0/1",
-  ]);
+  expect(batch.edges.map((edge) => `${edge.targetId}:${edge.replies}/${edge.mentions}`).sort()).toEqual(["b:1/0", "c:0/1"]);
   expect(JSON.stringify(batch)).not.toContain("secret");
 });
 
@@ -110,13 +107,21 @@ test("une réaction relie le réacteur à l'auteur du message", async () => {
 
   await messageReactionAdd.execute(
     ctx,
-    { client: { user: { id: "bot" } }, emoji: { name: "x" }, message: { guildId: GUILD, partial: false, author: person("auteur") } } as never,
+    {
+      client: { user: { id: "bot" } },
+      emoji: { name: "x" },
+      message: { guildId: GUILD, partial: false, author: person("auteur") },
+    } as never,
     person("lecteur") as never,
     {} as never,
   );
   await messageReactionAdd.execute(
     ctx,
-    { client: { user: { id: "bot" } }, emoji: { name: "x" }, message: { guildId: GUILD, partial: false, author: person("lecteur") } } as never,
+    {
+      client: { user: { id: "bot" } },
+      emoji: { name: "x" },
+      message: { guildId: GUILD, partial: false, author: person("lecteur") },
+    } as never,
     person("lecteur") as never,
     {} as never,
   );
@@ -187,22 +192,43 @@ test("un changement de compte n'est suivi que pour les membres du serveur", () =
       username: "ancien",
       globalName: "Nom",
       avatar: "a1",
-      client: { guilds: { cache: new Map([[GUILD, { id: GUILD, members: { cache: new Map([["u", { displayName: "Nom", user: { avatar: null, username: "nouveau" }, roles: { cache: new Map() }, guild: { id: GUILD } }]]) } }]]) } },
+      client: {
+        guilds: {
+          cache: new Map([
+            [
+              GUILD,
+              {
+                id: GUILD,
+                members: {
+                  cache: new Map([
+                    [
+                      "u",
+                      {
+                        displayName: "Nom",
+                        user: { avatar: null, username: "nouveau" },
+                        roles: { cache: new Map() },
+                        guild: { id: GUILD },
+                      },
+                    ],
+                  ]),
+                },
+              },
+            ],
+          ]),
+        },
+      },
       ...overrides,
     }) as never;
 
   userUpdate.execute(ctx, userOf({}), userOf({ username: "nouveau", globalName: "Autre", avatar: "a2" }));
-  userUpdate.execute(
-    ctx,
-    userOf({ id: "inconnu" }),
-    userOf({ id: "inconnu", username: "nouveau" }),
-  );
+  userUpdate.execute(ctx, userOf({ id: "inconnu" }), userOf({ id: "inconnu", username: "nouveau" }));
 
-  expect(phaethonTracker.drain().identity.map((event) => event.kind).sort()).toEqual([
-    "avatar",
-    "display-name",
-    "username",
-  ]);
+  expect(
+    phaethonTracker
+      .drain()
+      .identity.map((event) => event.kind)
+      .sort(),
+  ).toEqual(["avatar", "display-name", "username"]);
 });
 
 test("la présence n'est suivie que si l'option est active", () => {

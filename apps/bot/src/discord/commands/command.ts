@@ -1,8 +1,4 @@
-import type {
-  APIApplicationCommandSubcommandOption,
-  AutocompleteInteraction,
-  ChatInputCommandInteraction,
-} from "discord.js";
+import type { APIApplicationCommandSubcommandOption, AutocompleteInteraction, ChatInputCommandInteraction } from "discord.js";
 
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import type { Role } from "@/domain/permissions/permissions.ts";
@@ -17,11 +13,7 @@ export type Invoker = Readonly<{ role: Role }>;
 export type Command = Readonly<{
   definition: APIApplicationCommandSubcommandOption;
   requiredRole: Role;
-  execute: (
-    interaction: ChatInputCommandInteraction,
-    context: HandlerContext,
-    invoker: Invoker,
-  ) => Promise<void>;
+  execute: (interaction: ChatInputCommandInteraction, context: HandlerContext, invoker: Invoker) => Promise<void>;
   /**
    * Propositions d'une option à complétion automatique (au plus 25). Le routeur a déjà contrôlé le serveur et le rôle ;
    * ce que la commande propose ne doit venir que du serveur de l'interaction.

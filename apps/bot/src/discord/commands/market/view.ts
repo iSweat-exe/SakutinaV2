@@ -10,10 +10,7 @@ import { respondPrivately } from "@/discord/ui/replies.ts";
 
 /** `/market view` : le cours de l'action Casino, sa variation sur 24 h et ce que le membre en détient. */
 export const viewCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("view")
-    .setDescription(messages.market.view.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("view").setDescription(messages.market.view.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {
     const guildId = guildIdOf(interaction);
@@ -29,7 +26,7 @@ export const viewCommand: Command = {
       dayAgoCents && dayAgoCents > 0
         ? text.change(
             priceCents >= dayAgoCents ? "+" : "−",
-            (Math.abs(priceCents - dayAgoCents) / dayAgoCents * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 }),
+            ((Math.abs(priceCents - dayAgoCents) / dayAgoCents) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 }),
           )
         : text.noChange;
     const value = Math.floor((account.shares * pools.casino) / pools.shares);

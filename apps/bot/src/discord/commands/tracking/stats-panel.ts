@@ -49,26 +49,16 @@ export function buildStatsPanel(data: StatsData) {
       },
       {
         name: text.sections.media,
-        value: statLine(
-          stat(n(totals.attachments), text.attachments),
-          stat(n(totals.mentions), text.mentions),
-        ),
+        value: statLine(stat(n(totals.attachments), text.attachments), stat(n(totals.mentions), text.mentions)),
       },
       {
         name: text.sections.reactions,
-        value: statLine(
-          stat(n(totals.reactionsGiven), text.given),
-          stat(n(totals.reactionsReceived), text.received),
-        ),
+        value: statLine(stat(n(totals.reactionsGiven), text.given), stat(n(totals.reactionsReceived), text.received)),
       },
       { name: text.sections.voice, value: `**${formatVoiceTime(totals.voiceSeconds)}**` },
       {
         name: text.sections.server,
-        value: statLine(
-          stat(totals.joins, text.joins),
-          stat(totals.leaves, text.leaves),
-          stat(totals.attributedInvites, text.invites),
-        ),
+        value: statLine(stat(totals.joins, text.joins), stat(totals.leaves, text.leaves), stat(totals.attributedInvites, text.invites)),
       },
       {
         name: text.sections.presence,
@@ -104,9 +94,7 @@ export function buildStatsPanel(data: StatsData) {
   });
 }
 
-export type StatsResult =
-  | Readonly<{ denied: true }>
-  | Readonly<{ denied: false; panel: Panel }>;
+export type StatsResult = Readonly<{ denied: true }> | Readonly<{ denied: false; panel: Panel }>;
 
 /**
  * Charge et présente les statistiques d'un membre. Chacun voit les siennes ;
@@ -136,9 +124,7 @@ export async function loadStats(
     denied: false,
     panel: buildStatsPanel({
       identity:
-        target.id === requesterId
-          ? undefined
-          : { displayName: target.displayName, avatarUrl: target.displayAvatarURL({ size: 64 }) },
+        target.id === requesterId ? undefined : { displayName: target.displayName, avatarUrl: target.displayAvatarURL({ size: 64 }) },
       days: Math.min(days, RETENTION_DAYS),
       totals,
       profile,

@@ -24,7 +24,12 @@ export const giftCommand: Command = {
   async autocomplete(interaction, { shopService }) {
     const { stacks } = await shopService.inventory(guildIdOf(interaction), interaction.user.id);
 
-    await interaction.respond(nameChoices(stacks.filter((stack) => stack.item.transferable).map((stack) => stack.item), interaction.options.getFocused()));
+    await interaction.respond(
+      nameChoices(
+        stacks.filter((stack) => stack.item.transferable).map((stack) => stack.item),
+        interaction.options.getFocused(),
+      ),
+    );
   },
   async execute(interaction, { shopService, guildService }) {
     const guildId = guildIdOf(interaction);
@@ -39,7 +44,13 @@ export const giftCommand: Command = {
 
     await replyOnShopError(interaction, currencyName, async () => {
       const quantity = interaction.options.getInteger("quantity") ?? 1;
-      const item = await shopService.gift(guildId, interaction.user.id, recipient.id, interaction.options.getString("item", true), quantity);
+      const item = await shopService.gift(
+        guildId,
+        interaction.user.id,
+        recipient.id,
+        interaction.options.getString("item", true),
+        quantity,
+      );
 
       await respond(
         interaction,

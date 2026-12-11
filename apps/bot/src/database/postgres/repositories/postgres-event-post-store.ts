@@ -11,7 +11,13 @@ export class PostgresEventPostStore implements EventPostStore {
   async save(post: EventPost): Promise<void> {
     const values = { guildId: post.guildId, channelId: post.channelId, messageId: post.messageId };
 
-    await this.db.insert(eventPost).values(values).onConflictDoUpdate({ target: eventPost.guildId, set: { channelId: post.channelId, messageId: post.messageId, createdAt: new Date() } });
+    await this.db
+      .insert(eventPost)
+      .values(values)
+      .onConflictDoUpdate({
+        target: eventPost.guildId,
+        set: { channelId: post.channelId, messageId: post.messageId, createdAt: new Date() },
+      });
   }
 
   async remove(guildId: string): Promise<void> {

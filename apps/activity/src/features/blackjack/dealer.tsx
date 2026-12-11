@@ -24,7 +24,19 @@ function DealerPhoto() {
 
 export function DealerFace({ acting }: { acting: boolean }) {
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 78, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, zIndex: 7 }}>
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: 78,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 6,
+        zIndex: 7,
+      }}
+    >
       <div className={`dav${acting ? " dact" : ""}`}>
         <DealerPhoto />
       </div>
@@ -34,20 +46,45 @@ export function DealerFace({ acting }: { acting: boolean }) {
 }
 
 /** The dealer's cards as the reveal has played them so far; the hole card stays face down until the flip. */
-export function DealerHand({ table, visible, flipped, back }: { table: TableView; visible: number; flipped: boolean; back: string | undefined }) {
-  const cards: readonly CardView[] = table.dealer.slice(0, visible).map((card, index) => (table.phase === "finished" && index === 1 && !flipped ? null : card));
+export function DealerHand({
+  table,
+  visible,
+  flipped,
+  back,
+}: {
+  table: TableView;
+  visible: number;
+  flipped: boolean;
+  back: string | undefined;
+}) {
+  const cards: readonly CardView[] = table.dealer
+    .slice(0, visible)
+    .map((card, index) => (table.phase === "finished" && index === 1 && !flipped ? null : card));
   const faceDown = cards.some((card) => card === null);
   const total = totalOf(cards);
 
   return (
-    <div style={{ position: "absolute", left: 520, top: 196, width: 240, height: 112, zIndex: 6, display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
+    <div
+      style={{
+        position: "absolute",
+        left: 520,
+        top: 196,
+        width: 240,
+        height: 112,
+        zIndex: 6,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "flex-end",
+      }}
+    >
       <div className="hand" style={{ width: 240 }}>
         {cards.map((card, index) => (
           <PlayingCard key={index} card={card} down={card === null} anim="cdD" ml={index === 0 ? 0 : -42} z={index + 1} large back={back} />
         ))}
         {cards.length > 0 && (
           <div className={`tot${total > 21 ? " bad" : ""} tp${cards.length % 2}`} style={{ right: -6 }}>
-            {total}{faceDown ? " +?" : ""}
+            {total}
+            {faceDown ? " +?" : ""}
           </div>
         )}
       </div>

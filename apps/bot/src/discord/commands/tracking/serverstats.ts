@@ -15,12 +15,7 @@ export const serverStatsCommand: Command = {
     .setName("stats")
     .setDescription(messages.tracking.serverStats.description)
     .addIntegerOption((option) =>
-      option
-        .setName("days")
-        .setDescription(messages.tracking.daysOption)
-        .setMinValue(1)
-        .setMaxValue(30)
-        .setRequired(false),
+      option.setName("days").setDescription(messages.tracking.daysOption).setMinValue(1).setMaxValue(30).setRequired(false),
     )
     .toJSON(),
   requiredRole: "admin",
@@ -39,8 +34,7 @@ export const serverStatsCommand: Command = {
       .sort((a, b) => b.count - a.count || a.hour - b.hour)
       .slice(0, BUSIEST_HOURS)
       .map(({ hour }) => `${String(hour).padStart(2, "0")} h`);
-    const hour = (count: number, index: number) =>
-      `${String(index).padStart(2, "0")} h ${formatBar(count, peak).padEnd(12)} ${count}`;
+    const hour = (count: number, index: number) => `${String(index).padStart(2, "0")} h ${formatBar(count, peak).padEnd(12)} ${count}`;
 
     await respondPrivately(
       interaction,

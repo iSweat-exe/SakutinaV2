@@ -43,7 +43,10 @@ export function planUse(args: {
       case "none":
         throw new ShopError("not_usable");
       case "role":
-        return { result: { ...base, effects: [], role: { roleId: effect.roleId, durationSeconds: effect.durationSeconds }, money: 0 }, writes };
+        return {
+          result: { ...base, effects: [], role: { roleId: effect.roleId, durationSeconds: effect.durationSeconds }, money: 0 },
+          writes,
+        };
       case "boost": {
         const effects = boostEffect(effect, state, guildId, memberId, now);
 
@@ -73,9 +76,18 @@ export function planUse(args: {
           throw new EconomyError("reserve_short", { available: pools.reserve });
         }
 
-        const mutation = ledgerMutation(account, "earn", paid, `shop:use:${itemId}`, key, now, { wallet: account.wallet + paid }, {
-          moves: [{ pool: "reserve", amount: -paid, reason: "shop:chest" }],
-        });
+        const mutation = ledgerMutation(
+          account,
+          "earn",
+          paid,
+          `shop:use:${itemId}`,
+          key,
+          now,
+          { wallet: account.wallet + paid },
+          {
+            moves: [{ pool: "reserve", amount: -paid, reason: "shop:chest" }],
+          },
+        );
 
         return { result: { ...base, effects: [], role: null, money: paid, walletAfter: mutation.account.wallet }, mutation, writes };
       }

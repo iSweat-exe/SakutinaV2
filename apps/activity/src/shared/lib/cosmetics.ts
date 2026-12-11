@@ -46,9 +46,28 @@ export const CATALOG: Readonly<Record<Slot, readonly Cosmetic[]>> = {
     { id: "none", name: "Aucun", bg: "transparent", sh: "none" },
     { id: "or", name: "Or", bg: "#ffcf3f", sh: "0 0 0 4px #170b38" },
     { id: "neonf", name: "Néon", bg: "#3fd8ff", sh: "0 0 0 4px #170b38,0 0 26px #3fd8ff", price: 700 },
-    { id: "flammes", name: "Flammes", bg: "conic-gradient(#ff4f8b,#ff9a3d,#ffcf3f,#ff4f8b)", sh: "0 0 0 4px #170b38", lvl: 10, anim: "spin 3s linear infinite" },
-    { id: "arcen", name: "Arc-en-ciel", bg: "conic-gradient(#ff4f8b,#ffcf3f,#3be07a,#3fd8ff,#8b4dff,#ff4f8b)", sh: "0 0 0 4px #170b38", price: 2500 },
-    { id: "couronne", name: "Royal", bg: "repeating-conic-gradient(#ffcf3f 0 15deg,#fff1a8 15deg 30deg)", sh: "0 0 0 4px #170b38", price: 6000 },
+    {
+      id: "flammes",
+      name: "Flammes",
+      bg: "conic-gradient(#ff4f8b,#ff9a3d,#ffcf3f,#ff4f8b)",
+      sh: "0 0 0 4px #170b38",
+      lvl: 10,
+      anim: "spin 3s linear infinite",
+    },
+    {
+      id: "arcen",
+      name: "Arc-en-ciel",
+      bg: "conic-gradient(#ff4f8b,#ffcf3f,#3be07a,#3fd8ff,#8b4dff,#ff4f8b)",
+      sh: "0 0 0 4px #170b38",
+      price: 2500,
+    },
+    {
+      id: "couronne",
+      name: "Royal",
+      bg: "repeating-conic-gradient(#ffcf3f 0 15deg,#fff1a8 15deg 30deg)",
+      sh: "0 0 0 4px #170b38",
+      price: 6000,
+    },
   ],
 };
 
@@ -60,7 +79,8 @@ const DEFAULTS: Equipped = { backs: "bonbon", chips: "rose", felt: "emeraude", f
 const STORAGE_KEY = "sakutina.cosmetics";
 
 /** Free items, and the ones the member's level has unlocked. Priced items need the shop, which does not exist yet. */
-export const isOwned = (item: Cosmetic, level: number): boolean => item.price === undefined && (item.lvl === undefined || level >= item.lvl);
+export const isOwned = (item: Cosmetic, level: number): boolean =>
+  item.price === undefined && (item.lvl === undefined || level >= item.lvl);
 
 export function find(slot: Slot, id: string): Cosmetic {
   return CATALOG[slot].find((item) => item.id === id) ?? CATALOG[slot][0]!;

@@ -17,19 +17,9 @@ export const statsCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("stats")
     .setDescription(messages.tracking.stats.description)
-    .addUserOption((option) =>
-      option
-        .setName("member")
-        .setDescription(messages.tracking.memberOption)
-        .setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.tracking.memberOption).setRequired(false))
     .addIntegerOption((option) =>
-      option
-        .setName("days")
-        .setDescription(messages.tracking.daysOption)
-        .setMinValue(1)
-        .setMaxValue(RETENTION_DAYS)
-        .setRequired(false),
+      option.setName("days").setDescription(messages.tracking.daysOption).setMinValue(1).setMaxValue(RETENTION_DAYS).setRequired(false),
     )
     .toJSON(),
   requiredRole: "member",

@@ -53,7 +53,8 @@ type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const inRange = (value: unknown, limit: Readonly<{ min: number; max: number }>): value is number => isCount(value) && value >= limit.min && value <= limit.max;
+const inRange = (value: unknown, limit: Readonly<{ min: number; max: number }>): value is number =>
+  isCount(value) && value >= limit.min && value <= limit.max;
 const textOrNull = (value: unknown): string | null | undefined => (value === null ? null : typeof value === "string" ? value : undefined);
 
 function parseTop(value: unknown): TopMember[] | null {
@@ -126,8 +127,15 @@ export function parseProgress(value: unknown): Progress | null {
 }
 
 /** What a level pays today for a reserve: the share, clamped to the minimum and maximum, never more than the reserve. */
-export function levelRewardFor(reserve: number, settings: Pick<ProgressSettings, "levelRewardBp" | "levelRewardMin" | "levelRewardMax">): number {
+export function levelRewardFor(
+  reserve: number,
+  settings: Pick<ProgressSettings, "levelRewardBp" | "levelRewardMin" | "levelRewardMax">,
+): number {
   if (reserve <= 0 || settings.levelRewardBp <= 0) return 0;
 
-  return Math.min(Math.max(Math.floor((reserve * settings.levelRewardBp) / 10_000), settings.levelRewardMin), settings.levelRewardMax, reserve);
+  return Math.min(
+    Math.max(Math.floor((reserve * settings.levelRewardBp) / 10_000), settings.levelRewardMin),
+    settings.levelRewardMax,
+    reserve,
+  );
 }

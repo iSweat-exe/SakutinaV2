@@ -149,7 +149,10 @@ export class PostgresCommunityStore implements CommunityStore {
   }
 
   async xpOf(guildId: string, memberId: string): Promise<Readonly<{ xp: number; rank: number }> | null> {
-    const [row] = await this.db.select({ xp: memberXp.xp }).from(memberXp).where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
+    const [row] = await this.db
+      .select({ xp: memberXp.xp })
+      .from(memberXp)
+      .where(and(eq(memberXp.guildId, guildId), eq(memberXp.memberId, memberId)));
 
     if (!row || row.xp <= 0) {
       return null;

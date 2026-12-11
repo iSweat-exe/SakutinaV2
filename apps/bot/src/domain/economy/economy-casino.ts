@@ -15,14 +15,12 @@ export type CasinoSettled = Readonly<{ account: Account; entry: LedgerEntry | nu
 
 /** Parties de casino : mise, règlement, remboursement. */
 export abstract class EconomyCasino extends EconomyCore {
-
   /** Mise maximale que le casino accepte maintenant pour un jeu dont le pire gain net vaut `maxNet` fois la mise. */
   async casinoBetCeiling(guildId: string, maxNet: number): Promise<Readonly<{ max: number; closedToday: boolean }>> {
     const pools = await this.store.pools(guildId, this.clock());
 
     return { max: betLimitOf(pools, maxNet), closedToday: casinoClosedToday(pools, CASINO_DAILY_LOSS_PERCENT) };
   }
-
 
   /**
    * Règle d'un coup un jeu à issue immédiate : le joueur met `bet`, récupère `payout` (mise comprise), et la
@@ -88,14 +86,22 @@ export abstract class EconomyCasino extends EconomyCore {
         moves.push({ pool: "jackpot", amount: -jackpot, reason: why });
       }
 
-      return this.mutation(account, gain > 0 ? "earn" : "spend", Math.abs(gain), why, idempotencyKey, now, {
-        wallet: account.wallet + gain,
-      }, { moves });
+      return this.mutation(
+        account,
+        gain > 0 ? "earn" : "spend",
+        Math.abs(gain),
+        why,
+        idempotencyKey,
+        now,
+        {
+          wallet: account.wallet + gain,
+        },
+        { moves },
+      );
     });
 
     return { account: result.account, entry: result.entry, replayed: result.replayed, jackpot };
   }
-
 
   /**
    * Met une mise en jeu (blackjack : la mise, puis le « double ») : elle quitte le portefeuille pour le compte du
@@ -121,19 +127,33 @@ export abstract class EconomyCasino extends EconomyCore {
         assertCasinoCovers(pools, amount, maxNet);
       }
 
-      return this.mutation(account, "spend", amount, reason, idempotencyKey, now, { wallet: account.wallet - amount }, {
-        moves: [{ pool: "casino", amount, reason }],
-      });
+      return this.mutation(
+        account,
+        "spend",
+        amount,
+        reason,
+        idempotencyKey,
+        now,
+        { wallet: account.wallet - amount },
+        {
+          moves: [{ pool: "casino", amount, reason }],
+        },
+      );
     });
   }
-
 
   /**
    * Fin d'une main en plusieurs temps (blackjack) : `payout` (mise comprise) revient au joueur depuis le casino, puis
    * la réserve s'il le fallait, jamais au-delà de ce qu'elles contiennent. Une main perdue n'écrit rien : la mise est
    * déjà au casino.
    */
-  async casinoReturn(guildId: string, memberId: string, payout: number, reason: string, idempotencyKey: string): Promise<TransactionResult> {
+  async casinoReturn(
+    guildId: string,
+    memberId: string,
+    payout: number,
+    reason: string,
+    idempotencyKey: string,
+  ): Promise<TransactionResult> {
     assertAmount(payout);
     const now = this.clock();
 
@@ -156,12 +176,10 @@ export abstract class EconomyCasino extends EconomyCore {
   }
 }
 
-
 /** Mise maximale que le casino couvre pour un jeu dont le pire gain net vaut `maxNet` fois la mise. */
 export function betLimitOf(pools: Pools, maxNet: number): number {
   return casinoBetLimit(pools.casino, maxNet, CASINO_MAX_BET_PERCENT, CASINO_WORST_CASE_PERCENT);
 }
-
 
 export function assertCasinoCovers(pools: Pools, bet: number, maxNet: number): void {
   if (casinoClosedToday(pools, CASINO_DAILY_LOSS_PERCENT) || bet > betLimitOf(pools, maxNet)) {

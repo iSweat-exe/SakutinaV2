@@ -20,6 +20,7 @@ export const DENOMINATIONS: readonly (readonly [number, string])[] = [
 ];
 
 /** Colour of a chip worth `amount`, by tier. */
-export const tierColor = (amount: number): string => (amount >= 100 ? "#ffcf3f" : amount >= 25 ? "#8b4dff" : amount >= 10 ? "#3fd8ff" : "#ff4f8b");
+export const tierColor = (amount: number): string =>
+  amount >= 100 ? "#ffcf3f" : amount >= 25 ? "#8b4dff" : amount >= 10 ? "#3fd8ff" : "#ff4f8b";
 
 export const chipRing = (color: string): string => `repeating-conic-gradient(#fff 0 15deg,${color} 15deg 30deg)`;

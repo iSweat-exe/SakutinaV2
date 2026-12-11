@@ -12,24 +12,12 @@ export const activityCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("activity")
     .setDescription(messages.admin.activity.description)
-    .addUserOption((option) =>
-      option
-        .setName("member")
-        .setDescription(messages.admin.activity.memberOption)
-        .setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.admin.activity.memberOption).setRequired(false))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context, invoker) {
     const target = interaction.options.getUser("member") ?? interaction.user;
-    const result = await loadStats(
-      context,
-      guildIdOf(interaction),
-      invoker.role,
-      interaction.user.id,
-      target,
-      RETENTION_DAYS,
-    );
+    const result = await loadStats(context, guildIdOf(interaction), invoker.role, interaction.user.id, target, RETENTION_DAYS);
 
     if (!result.denied) {
       await respond(interaction, result.panel, { ephemeral: true });

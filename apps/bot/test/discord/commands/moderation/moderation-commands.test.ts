@@ -11,16 +11,7 @@ import { unwarnCommand } from "@/discord/commands/moderation/unwarn.ts";
 import { warnCommand } from "@/discord/commands/moderation/warn.ts";
 import { warningsCommand } from "@/discord/commands/moderation/warnings.ts";
 import { messages } from "@/discord/messages.ts";
-import {
-  GUILD,
-  ME,
-  OTHER,
-  commandInteraction,
-  createContext,
-  isEphemeral,
-  user,
-  type FakeUser,
-} from "../../../support/fakes.ts";
+import { GUILD, ME, OTHER, commandInteraction, createContext, isEphemeral, user, type FakeUser } from "../../../support/fakes.ts";
 import { textOf } from "../../../support/panel-text.ts";
 
 const text = messages.moderation;
@@ -38,10 +29,12 @@ type MemberOptions = {
 /** Un membre factice : seuls les champs que le bot lit, et des actions qui s'enregistrent. */
 function member(id: string, options: MemberOptions = {}) {
   const calls: string[] = [];
-  const act = (name: string) => async (...args: unknown[]) => {
-    if (options.failing) throw new Error("Missing Permissions");
-    calls.push(`${name}:${args.map(String).join("|")}`);
-  };
+  const act =
+    (name: string) =>
+    async (...args: unknown[]) => {
+      if (options.failing) throw new Error("Missing Permissions");
+      calls.push(`${name}:${args.map(String).join("|")}`);
+    };
 
   return {
     id,
@@ -169,11 +162,7 @@ test("un modérateur ne peut pas sanctionner un administrateur ni un membre plus
 
   const events = await auditLog.listForGuild(GUILD, 10);
 
-  expect(events.map((event) => event.metadata.result).sort()).toEqual([
-    "refused:bot-position",
-    "refused:position",
-    "refused:role",
-  ]);
+  expect(events.map((event) => event.metadata.result).sort()).toEqual(["refused:bot-position", "refused:position", "refused:role"]);
   expect((await moderationService.warnings(GUILD, OTHER)).total).toBe(0);
 });
 

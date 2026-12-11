@@ -22,9 +22,7 @@ export function attributeInvite(
   current: ReadonlyMap<string, InviteState>,
   lastKnown: ReadonlyMap<string, InviteState> = new Map(),
 ): InviteAttribution | null {
-  const increased = [...current].filter(
-    ([code, state]) => state.uses > (previous.get(code) ?? 0),
-  );
+  const increased = [...current].filter(([code, state]) => state.uses > (previous.get(code) ?? 0));
 
   if (increased.length === 1) {
     const [code, state] = increased[0]!;

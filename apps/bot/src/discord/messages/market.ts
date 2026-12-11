@@ -10,7 +10,8 @@ export const marketMessages = {
       count > 0 ? `Vous détenez **${count}** action${count > 1 ? "s" : ""}, soit ${value}` : "Vous n'avez pas d'action Casino.",
     fund: (fund: string, jackpot: string) => `Compte du casino ${fund} · jackpot ${jackpot}`,
     float: (count: number, total: number) => `${count} action${count > 1 ? "s" : ""} sur ${total} encore à vendre par le serveur`,
-    footer: "Le cours est le compte du casino divisé par le nombre d'actions : il monte quand les joueurs perdent, baisse quand ils gagnent. Chaque dimanche, 20 % du bénéfice de la semaine est versé aux actionnaires. 1 % de frais à l'achat et à la vente.",
+    footer:
+      "Le cours est le compte du casino divisé par le nombre d'actions : il monte quand les joueurs perdent, baisse quand ils gagnent. Chaque dimanche, 20 % du bénéfice de la semaine est versé aux actionnaires. 1 % de frais à l'achat et à la vente.",
   },
   buy: {
     description: "Acheter des actions Casino au serveur",
@@ -36,7 +37,9 @@ export const marketMessages = {
       stale: "Ce cours est trop ancien pour échanger : la bourse est indisponible pour l'instant.",
       none: "Aucun cours n'a pu être lu pour l'instant. Réessayez dans quelques minutes.",
       holding: (count: number, max: number, value: string) =>
-        count > 0 ? `Vous détenez **${count}** action${count > 1 ? "s" : ""} sur ${max} au plus, soit ${value}` : `Vous n'avez pas d'action Nasdaq (${max} au plus).`,
+        count > 0
+          ? `Vous détenez **${count}** action${count > 1 ? "s" : ""} sur ${max} au plus, soit ${value}`
+          : `Vous n'avez pas d'action Nasdaq (${max} au plus).`,
       footer:
         "Le cours est celui du Nasdaq-100 (ETF QQQ) : 1 pièce vaut 1 dollar. Le serveur est la contrepartie et l'argent passe par la réserve, qui ne paie jamais plus de 2 % de son solde par vente. 1 % de frais à l'achat et à la vente. Un cours de plus de 15 minutes ferme les échanges.",
     },

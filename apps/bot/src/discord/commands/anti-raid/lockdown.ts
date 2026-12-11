@@ -7,10 +7,7 @@ import { respondPrivately } from "@/discord/ui/replies.ts";
 
 /** `/server lockdown` : déclare un raid à la main. Salons fermés à @everyone, arrivants traités selon les réglages. */
 export const lockdownCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("lockdown")
-    .setDescription(messages.antiRaid.lockdown.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("lockdown").setDescription(messages.antiRaid.lockdown.description).toJSON(),
   requiredRole: "admin",
   async execute(interaction, { raidGuard }) {
     const text = messages.antiRaid;
@@ -25,7 +22,10 @@ export const lockdownCommand: Command = {
     const result = await raidGuard.lockdown(guild, interaction.user.id);
 
     if (!result) {
-      await respondPrivately(interaction, warningPanel({ category: "admin", title: text.lockdown.title, description: text.lockdown.already }));
+      await respondPrivately(
+        interaction,
+        warningPanel({ category: "admin", title: text.lockdown.title, description: text.lockdown.already }),
+      );
       return;
     }
 

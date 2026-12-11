@@ -20,7 +20,14 @@ test("une dépendance ou la CI concerne tout le monde", () => {
 test("--changed ne lance que les étapes concernées, sans le build", () => {
   const ids = (changed: string[]) => selectSteps({ changed, full: false }).map((step) => step.id);
 
-  expect(ids(["apps/panel/src/lib/x.ts"])).toEqual(["panel:lint", "panel:types", "panel:test", "inventory:check"]);
+  expect(ids(["apps/panel/src/lib/x.ts"])).toEqual([
+    "panel:lint",
+    "panel:types",
+    "panel:test",
+    "lint:any",
+    "format:check",
+    "inventory:check",
+  ]);
   expect(ids(["README.md"])).toEqual([]);
   expect(ids(["apps/bot/src/main.ts"])).toContain("bot:test");
   expect(ids(["apps/bot/src/main.ts"])).not.toContain("panel:lint");

@@ -14,7 +14,6 @@ export const pathsFor = (root: string) =>
     migrations: join(root, "apps/bot/src/database/postgres/migrations"),
     activity: join(root, "apps/activity"),
     panel: join(root, "apps/panel"),
-    lab: join(root, "apps/panel-lab"),
     panelSrc: join(root, "apps/panel/src"),
     docs: join(root, "docs"),
   }) as const;

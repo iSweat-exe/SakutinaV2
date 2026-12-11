@@ -29,7 +29,9 @@ export const removeItemCommand: Command = {
       const item = await shopService.archiveItem(guildId, interaction.options.getString("item", true));
 
       await recordAudit(context, guildId, "shop.item.archived", interaction.user.id, null, { item: item.name, itemId: item.id });
-      await respond(interaction, successPanel({ category: "admin", title: text.title, description: text.text(item.name) }), { ephemeral: true });
+      await respond(interaction, successPanel({ category: "admin", title: text.title, description: text.text(item.name) }), {
+        ephemeral: true,
+      });
     });
   },
 };

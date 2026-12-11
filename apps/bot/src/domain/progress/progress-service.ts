@@ -1,12 +1,32 @@
 import { levelOf } from "@/domain/community/xp.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import { ACHIEVEMENTS, catalogEntries, type AchievementDef } from "@/domain/progress/catalog.ts";
-import { COMMUNITY_MIN_SHARE_PERMILLE, COMMUNITY_QUESTS, COMMUNITY_XP, communityGoal, drawCommunityQuest, drawQuests, periodStart, questCatalogEntries, type CommunityQuestDef, type QuestDef, type QuestPeriod } from "@/domain/progress/quests.ts";
+import {
+  COMMUNITY_MIN_SHARE_PERMILLE,
+  COMMUNITY_QUESTS,
+  COMMUNITY_XP,
+  communityGoal,
+  drawCommunityQuest,
+  drawQuests,
+  periodStart,
+  questCatalogEntries,
+  type CommunityQuestDef,
+  type QuestDef,
+  type QuestPeriod,
+} from "@/domain/progress/quests.ts";
 import { JOBS, JOB_LEVELS, jobCatalogEntries, jobDef, jobReward, jobTarget, type JobDef } from "@/domain/progress/jobs.ts";
 import { MetricBuffer } from "@/domain/progress/metric-buffer.ts";
 import { isBestMetric, metricsOfEntry, type Metric } from "@/domain/progress/metrics.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import type { AutoXpSource, CommunityRow, LevelUp, ProgressSettings, QuestRow, XpGain, XpSource } from "@/domain/progress/progress-types.ts";
+import type {
+  AutoXpSource,
+  CommunityRow,
+  LevelUp,
+  ProgressSettings,
+  QuestRow,
+  XpGain,
+  XpSource,
+} from "@/domain/progress/progress-types.ts";
 import { XpLimiter } from "@/domain/progress/xp-limiter.ts";
 import { levelReward } from "@/domain/progress/xp-rules.ts";
 import { logger } from "@/shared/logger.ts";
@@ -32,7 +52,8 @@ export type ProgressNotice =
 /** Un métier vu par un membre : son niveau, l'avancement vers le niveau suivant et ce que ce niveau demande. */
 export type JobView = Readonly<{ def: JobDef; level: number; progress: number; target: number | null; active: boolean }>;
 export type JobBoard = Readonly<{ enabled: boolean; switchHours: number; canSwitchAt: Date | null; jobs: readonly JobView[] }>;
-export type ChooseJobResult = Readonly<{ ok: true; jobId: string }> | Readonly<{ ok: false; reason: "disabled" | "unknown" | "same" | "wait"; canSwitchAt?: Date }>;
+export type ChooseJobResult =
+  Readonly<{ ok: true; jobId: string }> | Readonly<{ ok: false; reason: "disabled" | "unknown" | "same" | "wait"; canSwitchAt?: Date }>;
 
 /** Les quêtes d'un membre : du jour et de la semaine, avec leur avancement, et celle de la communauté. */
 export type QuestView = Readonly<{ def: QuestDef; progress: number; goal: number; doneAt: Date | null }>;
@@ -112,9 +133,25 @@ export class ProgressService {
       const settings = await this.settings(guildId);
 
       for (let next = rewarded + 1; next <= Math.min(level, rewarded + MAX_LEVELS_PER_GAIN); next += 1) {
-        const coins = settings.enabled ? await this.payCoins(guildId, memberId, await this.levelCoins(guildId, settings), `level:${next}`, `level:${guildId}:${memberId}:${next}`) : 0;
+        const coins = settings.enabled
+          ? await this.payCoins(
+              guildId,
+              memberId,
+              await this.levelCoins(guildId, settings),
+              `level:${next}`,
+              `level:${guildId}:${memberId}:${next}`,
+            )
+          : 0;
 
-        await this.store.record({ guildId, memberId, kind: "level_up", ref: String(next), coins, detail: { level: next, xp_total: total }, at });
+        await this.store.record({
+          guildId,
+          memberId,
+          kind: "level_up",
+          ref: String(next),
+          coins,
+          detail: { level: next, xp_total: total },
+          at,
+        });
         levelUps.push({ level: next, coins });
       }
     }
@@ -134,7 +171,12 @@ export class ProgressService {
     const settings = await this.settings(guildId);
     const reserve = await this.payer.reserve(guildId);
     const day = this.clock().toISOString().slice(0, 10);
-    const granted = await this.store.claimBudget(guildId, day, wanted, Math.floor((Math.max(reserve, 0) * settings.rewardBudgetPermille) / 1000));
+    const granted = await this.store.claimBudget(
+      guildId,
+      day,
+      wanted,
+      Math.floor((Math.max(reserve, 0) * settings.rewardBudgetPermille) / 1000),
+    );
 
     return granted > 0 ? this.payer.pay(guildId, memberId, granted, key, reason) : 0;
   }
@@ -194,7 +236,13 @@ export class ProgressService {
         continue;
       }
 
-      await this.store.assignQuests(guildId, memberId, period, start, drawn.map((def) => ({ questId: def.id, goal: def.goal })));
+      await this.store.assignQuests(
+        guildId,
+        memberId,
+        period,
+        start,
+        drawn.map((def) => ({ questId: def.id, goal: def.goal })),
+      );
 
       for (const def of touched) {
         const step = await this.store.advanceQuest(guildId, memberId, period, start, def.id, adds[def.metric]!, now);
@@ -210,7 +258,10 @@ export class ProgressService {
     const delta = adds[community.metric] ?? 0;
 
     if (delta > 0) {
-      const row = await this.store.communityQuest(guildId, week, { questId: community.id, goal: communityGoal(community, await this.store.memberCount(guildId)) });
+      const row = await this.store.communityQuest(guildId, week, {
+        questId: community.id,
+        goal: communityGoal(community, await this.store.memberCount(guildId)),
+      });
 
       // Une quête déjà faite ne compte plus : l'argent ne naît qu'une fois par semaine.
       if (!row.doneAt) {
@@ -268,9 +319,24 @@ export class ProgressService {
     for (const reachedLevel of reached) {
       const reward = jobReward(reachedLevel);
       const xp = reward.xp > 0 ? (await this.grantXp(guildId, memberId, reward.xp, "job")).xp : 0;
-      const coins = await this.payCoins(guildId, memberId, reward.coins, `job:${job.id}:${reachedLevel}`, `job:${guildId}:${memberId}:${job.id}:${reachedLevel}`);
+      const coins = await this.payCoins(
+        guildId,
+        memberId,
+        reward.coins,
+        `job:${job.id}:${reachedLevel}`,
+        `job:${guildId}:${memberId}:${job.id}:${reachedLevel}`,
+      );
 
-      await this.store.record({ guildId, memberId, kind: "job", ref: `${job.id}:${reachedLevel}`, xp, coins, detail: { job: job.id, level: reachedLevel, target: jobTarget(job, reachedLevel) }, at });
+      await this.store.record({
+        guildId,
+        memberId,
+        kind: "job",
+        ref: `${job.id}:${reachedLevel}`,
+        xp,
+        coins,
+        detail: { job: job.id, level: reachedLevel, target: jobTarget(job, reachedLevel) },
+        at,
+      });
 
       for (const listener of this.listeners) {
         listener({ kind: "job", guildId, memberId, id: job.id, level: reachedLevel, xp, coins });
@@ -291,7 +357,13 @@ export class ProgressService {
       jobs: JOBS.map((def) => {
         const mine = state.jobs.get(def.id) ?? { level: 0, progress: 0 };
 
-        return { def, level: mine.level, progress: mine.progress, target: mine.level >= JOB_LEVELS ? null : jobTarget(def, mine.level + 1), active: state.active?.jobId === def.id };
+        return {
+          def,
+          level: mine.level,
+          progress: mine.progress,
+          target: mine.level >= JOB_LEVELS ? null : jobTarget(def, mine.level + 1),
+          active: state.active?.jobId === def.id,
+        };
       }),
     };
   }
@@ -332,7 +404,16 @@ export class ProgressService {
     const xp = def.xp > 0 ? (await this.grantXp(guildId, memberId, def.xp, "quest")).xp : 0;
     const coins = await this.payCoins(guildId, memberId, def.coins, `quest:${def.id}`, `quest:${guildId}:${memberId}:${start}:${def.id}`);
 
-    await this.store.record({ guildId, memberId, kind: "quest", ref: def.id, xp, coins, detail: { period: def.period, start, goal: def.goal }, at });
+    await this.store.record({
+      guildId,
+      memberId,
+      kind: "quest",
+      ref: def.id,
+      xp,
+      coins,
+      detail: { period: def.period, start, goal: def.goal },
+      at,
+    });
 
     for (const listener of this.listeners) {
       listener({ kind: "quest", guildId, memberId, id: def.id, period: def.period, xp, coins });
@@ -373,12 +454,23 @@ export class ProgressService {
       const drawn = drawQuests(guildId, memberId, period, start);
 
       if (features.questsEnabled) {
-        await this.store.assignQuests(guildId, memberId, period, start, drawn.map((def) => ({ questId: def.id, goal: def.goal })));
+        await this.store.assignQuests(
+          guildId,
+          memberId,
+          period,
+          start,
+          drawn.map((def) => ({ questId: def.id, goal: def.goal })),
+        );
       }
 
       const rows = new Map((await this.store.questsOf(guildId, memberId, period, start)).map((row: QuestRow) => [row.questId, row]));
 
-      return drawn.map((def) => ({ def, progress: rows.get(def.id)?.progress ?? 0, goal: def.goal, doneAt: rows.get(def.id)?.doneAt ?? null }));
+      return drawn.map((def) => ({
+        def,
+        progress: rows.get(def.id)?.progress ?? 0,
+        goal: def.goal,
+        doneAt: rows.get(def.id)?.doneAt ?? null,
+      }));
     };
     const [daily, weekly] = await Promise.all([view("daily"), view("weekly")]);
     let community: QuestBoard["community"] = null;
@@ -386,7 +478,10 @@ export class ProgressService {
     if (features.questsEnabled) {
       const week = periodStart(now, features.timezone, "weekly");
       const def = drawCommunityQuest(guildId, week);
-      const row = await this.store.communityQuest(guildId, week, { questId: def.id, goal: communityGoal(def, await this.store.memberCount(guildId)) });
+      const row = await this.store.communityQuest(guildId, week, {
+        questId: def.id,
+        goal: communityGoal(def, await this.store.memberCount(guildId)),
+      });
       const mine = (await this.store.contributors(guildId, week)).find((entry) => entry.memberId === memberId)?.amount ?? 0;
 
       community = { def: COMMUNITY_QUESTS.find((item) => item.id === row.questId) ?? def, row, mine };
@@ -410,9 +505,24 @@ export class ProgressService {
       }
 
       const xp = def.xp > 0 ? (await this.grantXp(guildId, memberId, def.xp, "achievement")).xp : 0;
-      const coins = await this.payCoins(guildId, memberId, def.coins, `achievement:${def.id}`, `achievement:${guildId}:${memberId}:${def.id}`);
+      const coins = await this.payCoins(
+        guildId,
+        memberId,
+        def.coins,
+        `achievement:${def.id}`,
+        `achievement:${guildId}:${memberId}:${def.id}`,
+      );
 
-      await this.store.record({ guildId, memberId, kind: "achievement", ref: def.id, xp, coins, detail: { metric: def.metric, threshold: def.threshold }, at });
+      await this.store.record({
+        guildId,
+        memberId,
+        kind: "achievement",
+        ref: def.id,
+        xp,
+        coins,
+        detail: { metric: def.metric, threshold: def.threshold },
+        at,
+      });
 
       for (const listener of this.listeners) {
         listener({ kind: "achievement", guildId, memberId, id: def.id, xp, coins });
@@ -424,7 +534,11 @@ export class ProgressService {
   async achievementBoard(guildId: string, memberId: string): Promise<AchievementBoard> {
     // Ce qui est en attente d'écriture compte déjà : on écrit avant de lire.
     await this.flush();
-    const [stats, mine, { members, counts }] = await Promise.all([this.store.statsOf(guildId, memberId), this.store.unlocksOf(guildId, memberId), this.store.unlockCounts(guildId)]);
+    const [stats, mine, { members, counts }] = await Promise.all([
+      this.store.statsOf(guildId, memberId),
+      this.store.unlocksOf(guildId, memberId),
+      this.store.unlockCounts(guildId),
+    ]);
 
     return {
       members,

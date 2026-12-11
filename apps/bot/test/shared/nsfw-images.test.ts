@@ -37,14 +37,23 @@ afterAll(() => {
 });
 
 test("neko : nekobot ou nekos.moe selon le tirage", async () => {
-  expect(await randomNsfwImage("neko", { nekobot: base, nekosMoe: base, nekosia: dead, random: () => 0 })).toEqual({ url: "https://i0.nekobot.xyz/neko.jpg", source: "nekobot" });
-  expect(await randomNsfwImage("neko", { nekobot: base, nekosMoe: base, nekosia: dead, random: () => 0.4 })).toEqual({ url: `${base}/image/abc_123`, source: "nekos.moe" });
+  expect(await randomNsfwImage("neko", { nekobot: base, nekosMoe: base, nekosia: dead, random: () => 0 })).toEqual({
+    url: "https://i0.nekobot.xyz/neko.jpg",
+    source: "nekobot",
+  });
+  expect(await randomNsfwImage("neko", { nekobot: base, nekosMoe: base, nekosia: dead, random: () => 0.4 })).toEqual({
+    url: `${base}/image/abc_123`,
+    source: "nekos.moe",
+  });
 });
 
 test("neko : Nekosia fait partie du tirage et sert de secours", async () => {
   const sources = { nekobot: dead, nekosMoe: dead, nekosia: base };
 
-  expect(await randomNsfwImage("neko", { ...sources, random: () => 0.9 })).toEqual({ url: "https://cdn.nekosia.cat/a.png", source: "nekosia" });
+  expect(await randomNsfwImage("neko", { ...sources, random: () => 0.9 })).toEqual({
+    url: "https://cdn.nekosia.cat/a.png",
+    source: "nekosia",
+  });
   expect((await randomNsfwImage("neko", { ...sources, random: () => 0 }))?.source).toBe("nekosia");
   expect(await randomNsfwImage("neko", { ...sources, nekosia: `${base}/minor`, random: () => 0.9 })).toBeNull();
 });

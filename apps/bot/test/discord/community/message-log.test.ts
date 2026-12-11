@@ -10,7 +10,10 @@ import { textOf } from "../../support/panel-text.ts";
 
 const LOG = "journal";
 const OPEN: MessageLogSettings = { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: LOG };
-const without = (...removed: string[]): MessageLogSettings => ({ ...OPEN, events: OPEN.events.filter((event) => !removed.includes(event)) });
+const without = (...removed: string[]): MessageLogSettings => ({
+  ...OPEN,
+  events: OPEN.events.filter((event) => !removed.includes(event)),
+});
 
 /** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
 function world(settings: MessageLogSettings | null = OPEN) {
@@ -118,14 +121,22 @@ test("une modification est publiée avec l'avant et l'après ; un simple aperçu
 test("une modification d'un message antérieur au journal est publiée avec « contenu indisponible » si Discord ne donne pas l'ancien texte", async () => {
   const { context, posted, message } = world();
 
-  await logEdit(context, message("5", "", { partial: true, content: null }) as never, message("5", "nouveau texte", { editedTimestamp: Date.now() }) as never);
+  await logEdit(
+    context,
+    message("5", "", { partial: true, content: null }) as never,
+    message("5", "nouveau texte", { editedTimestamp: Date.now() }) as never,
+  );
 
   expect(posted).toHaveLength(1);
   expect(textOf(posted[0])).toContain(messages.messageLog.unknownContent);
   expect(textOf(posted[0])).toContain("> nouveau texte");
 
   // Sans date de modification et sans ancien texte, ce n'est qu'un aperçu : rien.
-  await logEdit(context, message("6", "", { partial: true, content: null }) as never, message("6", "autre", { editedTimestamp: null }) as never);
+  await logEdit(
+    context,
+    message("6", "", { partial: true, content: null }) as never,
+    message("6", "autre", { editedTimestamp: null }) as never,
+  );
   expect(posted).toHaveLength(1);
 });
 
@@ -168,7 +179,10 @@ test("fermer le journal vide la mémoire du serveur au message suivant", async (
 
   communityStore.configured.set(GUILD, { ...DEFAULT_COMMUNITY_SETTINGS, messageLog: { ...OPEN, enabled: false } });
   // Le cache des réglages dure quelques secondes : on le contourne avec un nouveau service sur le même stockage.
-  const fresh = { ...context, communityService: new (context.communityService.constructor as new (store: unknown) => typeof context.communityService)(communityStore) };
+  const fresh = {
+    ...context,
+    communityService: new (context.communityService.constructor as new (store: unknown) => typeof context.communityService)(communityStore),
+  };
   await remember(fresh as HandlerContext, message("2", "texte"));
 
   expect(context.messageCache.size).toBe(0);
@@ -196,7 +210,9 @@ const attachment = (name: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const withAttachments = (...list: ReturnType<typeof attachment>[]) => ({ attachments: new Map(list.map((entry, index) => [String(index), entry])) });
+const withAttachments = (...list: ReturnType<typeof attachment>[]) => ({
+  attachments: new Map(list.map((entry, index) => [String(index), entry])),
+});
 
 /** Fait répondre le « CDN » : `served` donne les octets par adresse ; les autres adresses répondent 404. */
 function serve(served: Record<string, Uint8Array>) {
@@ -211,7 +227,7 @@ function serve(served: Record<string, Uint8Array>) {
   return asked;
 }
 
-const sentFiles = (sent: Sent | undefined) => ((sent as { files?: { name?: string; attachment?: Buffer }[] }).files ?? []);
+const sentFiles = (sent: Sent | undefined) => (sent as { files?: { name?: string; attachment?: Buffer }[] }).files ?? [];
 
 test("un message supprimé avec une image est renvoyé avec l'image, qui s'affiche dans le panneau", async () => {
   const { context, posted, message } = world();

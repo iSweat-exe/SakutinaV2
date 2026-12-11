@@ -13,7 +13,10 @@ const GUILD = "g";
 /** Cards written as `As Kh` (rank, suit s h d c); drawn from the end of the deck in the given order. */
 function stacked(top: string): PokerCard[] {
   const ranks: Record<string, number> = { T: 10, J: 11, Q: 12, K: 13, A: 14 };
-  const wanted = top.split(" ").map((token) => ({ rank: ranks[token[0]!] ?? Number(token[0]), suit: ({ s: 0, h: 1, d: 2, c: 3 } as const)[token[1] as "s" | "h" | "d" | "c"] }));
+  const wanted = top.split(" ").map((token) => ({
+    rank: ranks[token[0]!] ?? Number(token[0]),
+    suit: ({ s: 0, h: 1, d: 2, c: 3 } as const)[token[1] as "s" | "h" | "d" | "c"],
+  }));
   const rest = pokerDeck(() => 0.5).filter((card) => !wanted.some((w) => w.rank === card.rank && w.suit === card.suit));
 
   return [...rest, ...wanted.reverse()];
@@ -24,7 +27,16 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function scene(deck: string, members = ["a", "b"], funds = 1_000) {
   let ids = 0;
   const poker = { actMs: 60, streetMs: 10, handEndMs: 60, dealMs: 10, deck: () => stacked(deck) };
-  const options: RoomOptions = { betWindowMs: 30, turnMs: 40, resultMs: 30, deck: () => [], newId: () => `k${++ids}`, reactionGapMs: 0, launchMs: 20, poker };
+  const options: RoomOptions = {
+    betWindowMs: 30,
+    turnMs: 40,
+    resultMs: 30,
+    deck: () => [],
+    newId: () => `k${++ids}`,
+    reactionGapMs: 0,
+    launchMs: 20,
+    poker,
+  };
   const economy = new EconomyService(new MemoryEconomyStore());
 
   for (const id of members) await economy.grantStartingBalance(GUILD, id, funds);
@@ -37,7 +49,8 @@ async function scene(deck: string, members = ["a", "b"], funds = 1_000) {
   await wait(50);
   for (const id of members) await room.handle(id, { type: "enter" });
 
-  const view = (id: string): PokerView => [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "poker" }> => m.type === "poker")!.poker;
+  const view = (id: string): PokerView =>
+    [...seen[id]!].reverse().find((m): m is Extract<ServerMessage, { type: "poker" }> => m.type === "poker")!.poker;
   const errors = (id: string) => seen[id]!.filter((m) => m.type === "error").map((m) => (m as { code: string }).code);
   const wallet = async (id: string) => (await economy.getAccount(GUILD, id)).wallet;
 
@@ -61,10 +74,16 @@ describe("poker à plusieurs", () => {
 
     expect(seen.phase).toBe("hand");
     expect(seen.seats.map((seat) => seat.memberId)).toEqual(["a", "b"]);
-    expect(seen.seats[0]!.cards).toEqual([{ rank: "A", suit: "♠" }, { rank: "A", suit: "♦" }]);
+    expect(seen.seats[0]!.cards).toEqual([
+      { rank: "A", suit: "♠" },
+      { rank: "A", suit: "♦" },
+    ]);
     expect(seen.seats[1]!.cards).toEqual([null, null]);
     expect(view("b").seats[0]!.memberId).toBe("b");
-    expect(view("b").seats[0]!.cards).toEqual([{ rank: "K", suit: "♥" }, { rank: "K", suit: "♦" }]);
+    expect(view("b").seats[0]!.cards).toEqual([
+      { rank: "K", suit: "♥" },
+      { rank: "K", suit: "♦" },
+    ]);
     expect(seen.pot).toBe(15);
     expect(seen.turn).toBe("a");
     await room.abort();
@@ -103,7 +122,14 @@ describe("poker à plusieurs", () => {
 
     expect(end.phase).toBe("handend");
     expect(end.board).toHaveLength(5);
-    expect(end.seats.find((seat) => seat.memberId === "a")).toMatchObject({ won: 190, cards: [{ rank: "A", suit: "♠" }, { rank: "A", suit: "♦" }], hand: { category: 1, high: 14 } });
+    expect(end.seats.find((seat) => seat.memberId === "a")).toMatchObject({
+      won: 190,
+      cards: [
+        { rank: "A", suit: "♠" },
+        { rank: "A", suit: "♦" },
+      ],
+      hand: { category: 1, high: 14 },
+    });
     expect(end.rakeTaken).toBe(10);
 
     // Cash out between hands: the 200 in the pot minus 10 of rake went to a; together they leave with what they brought minus the rake.

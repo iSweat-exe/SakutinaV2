@@ -6,10 +6,7 @@ import type { AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 
-async function appendAuditEvent(
-  auditLog: AuditLog,
-  event: AuditEvent,
-): Promise<void> {
+async function appendAuditEvent(auditLog: AuditLog, event: AuditEvent): Promise<void> {
   try {
     await auditLog.append(event);
   } catch (error) {
@@ -23,7 +20,8 @@ async function appendAuditEvent(
 export const guildMemberAdd = defineEvent({
   name: Events.GuildMemberAdd,
   async execute(context, member) {
-    const { activityTracker, auditLog, inviteTracker, memberService, phaethonService, alerts, economyService, guildService, raidGuard } = context;
+    const { activityTracker, auditLog, inviteTracker, memberService, phaethonService, alerts, economyService, guildService, raidGuard } =
+      context;
 
     // Le journal du serveur (s'il est ouvert) : sans attendre, l'anti-raid ne perd pas une seconde.
     void logMemberJoin(context, member);
@@ -89,11 +87,7 @@ export const guildMemberAdd = defineEvent({
         return;
       }
 
-      activityTracker.recordInviteAttribution(
-        member.guild.id,
-        member.id,
-        occurredAt,
-      );
+      activityTracker.recordInviteAttribution(member.guild.id, member.id, occurredAt);
       await appendAuditEvent(auditLog, {
         id: crypto.randomUUID(),
         action: "invite.attributed",

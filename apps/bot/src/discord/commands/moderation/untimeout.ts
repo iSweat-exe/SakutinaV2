@@ -12,9 +12,7 @@ export const untimeoutCommand: Command = {
     .setName("untimeout")
     .setDescription(text.untimeout.description)
     .addUserOption((option) => option.setName("member").setDescription(text.memberOption).setRequired(true))
-    .addStringOption((option) =>
-      option.setName("reason").setDescription(text.reasonOption).setMaxLength(MAX_REASON_LENGTH),
-    )
+    .addStringOption((option) => option.setName("reason").setDescription(text.reasonOption).setMaxLength(MAX_REASON_LENGTH))
     .toJSON(),
   requiredRole: "moderator",
   async execute(interaction, context, invoker) {

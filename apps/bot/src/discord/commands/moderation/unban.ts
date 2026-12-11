@@ -16,12 +16,8 @@ export const unbanCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("unban")
     .setDescription(text.unban.description)
-    .addStringOption((option) =>
-      option.setName("user_id").setDescription(text.unban.userIdOption).setRequired(true).setMaxLength(20),
-    )
-    .addStringOption((option) =>
-      option.setName("reason").setDescription(text.reasonOption).setMaxLength(MAX_REASON_LENGTH),
-    )
+    .addStringOption((option) => option.setName("user_id").setDescription(text.unban.userIdOption).setRequired(true).setMaxLength(20))
+    .addStringOption((option) => option.setName("reason").setDescription(text.reasonOption).setMaxLength(MAX_REASON_LENGTH))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context) {
@@ -41,10 +37,7 @@ export const unbanCommand: Command = {
     } catch (error) {
       logger.warn("Unban failed", { error: error instanceof Error ? error.message : String(error) });
       await recordAudit(context, guildIdOf(interaction), "moderation.unban", interaction.user.id, userId, { reason, result: "failed" });
-      await respondPrivately(
-        interaction,
-        errorPanel({ category: "admin", title: text.failedTitle, description: text.failed }),
-      );
+      await respondPrivately(interaction, errorPanel({ category: "admin", title: text.failedTitle, description: text.failed }));
       return;
     }
 

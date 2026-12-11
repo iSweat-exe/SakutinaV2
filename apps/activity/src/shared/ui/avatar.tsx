@@ -22,7 +22,21 @@ export function Photo({ id, className = "avimg", onFail }: { id: string; classNa
   );
 }
 
-export function Avatar({ id, name, size, font, style, className = "" }: { id: string; name: string; size: number; font: number; style?: CSSProperties; className?: string }) {
+export function Avatar({
+  id,
+  name,
+  size,
+  font,
+  style,
+  className = "",
+}: {
+  id: string;
+  name: string;
+  size: number;
+  font: number;
+  style?: CSSProperties;
+  className?: string;
+}) {
   return (
     <div className={`av ${className}`} style={{ width: size, height: size, fontSize: font, background: colorOf(id), ...style }}>
       {initialOf(name)}
@@ -32,7 +46,21 @@ export function Avatar({ id, name, size, font, style, className = "" }: { id: st
 }
 
 /** An avatar inside a cosmetic frame (`ringav`); without a frame it is the plain avatar. */
-export function FramedAvatar({ id, name, size, font, frame, ring }: { id: string; name: string; size: number; font: number; frame: Readonly<{ bg?: string; sh?: string }> | null; ring: number }) {
+export function FramedAvatar({
+  id,
+  name,
+  size,
+  font,
+  frame,
+  ring,
+}: {
+  id: string;
+  name: string;
+  size: number;
+  font: number;
+  frame: Readonly<{ bg?: string; sh?: string }> | null;
+  ring: number;
+}) {
   if (!frame) return <Avatar id={id} name={name} size={size} font={font} />;
 
   return (

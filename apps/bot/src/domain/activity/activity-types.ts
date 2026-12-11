@@ -52,12 +52,7 @@ export const EMPTY_BATCH: ActivityBatch = {
 };
 
 export function isEmptyBatch(batch: ActivityBatch): boolean {
-  return (
-    batch.daily.length === 0 &&
-    batch.channels.length === 0 &&
-    batch.hourly.length === 0 &&
-    batch.presences.length === 0
-  );
+  return batch.daily.length === 0 && batch.channels.length === 0 && batch.hourly.length === 0 && batch.presences.length === 0;
 }
 
 export type LeaderboardRow = Readonly<{ memberId: string; value: number }>;

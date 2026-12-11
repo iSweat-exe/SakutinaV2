@@ -7,12 +7,22 @@ export class EditError extends Error {
 }
 
 /** Remplace `pattern` en exigeant exactement une occurrence : jamais de modification silencieuse ou double. */
-export function replaceOnce(source: string, pattern: RegExp | string, replacement: string | ((match: string, ...groups: string[]) => string), label: string): string {
-  const regex = typeof pattern === "string" ? new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : new RegExp(pattern.source, pattern.flags.replace("g", ""));
+export function replaceOnce(
+  source: string,
+  pattern: RegExp | string,
+  replacement: string | ((match: string, ...groups: string[]) => string),
+  label: string,
+): string {
+  const regex =
+    typeof pattern === "string"
+      ? new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      : new RegExp(pattern.source, pattern.flags.replace("g", ""));
   const matches = [...source.matchAll(new RegExp(regex.source, `${regex.flags}g`))];
 
   if (matches.length !== 1) {
-    throw new EditError(`${label} : ${matches.length === 0 ? "motif introuvable" : `${matches.length} occurrences (une seule attendue)`} (${regex.source.slice(0, 80)})`);
+    throw new EditError(
+      `${label} : ${matches.length === 0 ? "motif introuvable" : `${matches.length} occurrences (une seule attendue)`} (${regex.source.slice(0, 80)})`,
+    );
   }
 
   return source.replace(regex, replacement as string);

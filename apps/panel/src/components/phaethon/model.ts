@@ -191,7 +191,14 @@ function evidence(entry: WatchEntry, now: number): Evidence[] {
 
     if (event.kind.startsWith("automod.")) {
       const rule = RULE_LABEL[event.rule ?? ""] ?? "auto-moderation";
-      return [[time, "AUTO", event.kind === "automod.timeout" ? "high" : "med", event.kind === "automod.timeout" ? `Muted by the ${rule}` : `Message removed by the ${rule}`]];
+      return [
+        [
+          time,
+          "AUTO",
+          event.kind === "automod.timeout" ? "high" : "med",
+          event.kind === "automod.timeout" ? `Muted by the ${rule}` : `Message removed by the ${rule}`,
+        ],
+      ];
     }
 
     const moderation = MODERATION[event.kind];
@@ -245,7 +252,9 @@ export function verdictOf(entry: WatchEntry, now: number): string {
     sentences.push("Has been warned or sanctioned before.");
   }
 
-  return sentences.length > 0 ? sentences.slice(0, 3).join(" ") : "No strong signal right now. It stays on the list because you are watching it.";
+  return sentences.length > 0
+    ? sentences.slice(0, 3).join(" ")
+    : "No strong signal right now. It stays on the list because you are watching it.";
 }
 
 /** The page's view of one watchlist entry. `now` is the snapshot time, so server and browser agree. */
@@ -263,8 +272,14 @@ export function toEntity(entry: WatchEntry, now: number): Entity {
     avatarUrl: memberAvatarUrl(entry.memberId, entry.avatar),
     uid: entry.memberId.replace(/(\d{4})(?=\d)/g, "$1 "),
     created: ago(entry.createdAt, now),
-    joined: entry.joinedAt ? when(entry.joinedAt, now).replace(/^Today/, "today,").replace(/^Yesterday/, "yesterday,") : "unknown",
-    status: entry.lastActiveAt ? `Last active ${when(entry.lastActiveAt, now).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase())}` : "Never active",
+    joined: entry.joinedAt
+      ? when(entry.joinedAt, now)
+          .replace(/^Today/, "today,")
+          .replace(/^Yesterday/, "yesterday,")
+      : "unknown",
+    status: entry.lastActiveAt
+      ? `Last active ${when(entry.lastActiveAt, now).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase())}`
+      : "Never active",
     tags: tags.slice(0, 3),
     cats,
     pts: entry.points,
@@ -305,7 +320,17 @@ export type RateSeries = Readonly<{
 }>;
 
 export type GraphNode = Readonly<{
-  id: string; name: string; score: string; relation: string; x: string; y: string; ty: string; ly: string; ry: string; color: string; width: string;
+  id: string;
+  name: string;
+  score: string;
+  relation: string;
+  x: string;
+  y: string;
+  ty: string;
+  ly: string;
+  ry: string;
+  color: string;
+  width: string;
 }>;
 
 export type Dossier = Readonly<{
@@ -364,7 +389,11 @@ export function drawDossier(entity: Entity, serverMedian: number): Dossier {
       name: memberName(link.memberId, link.name),
       relation: RELATION_LABEL[link.relations[0] ?? "join"],
       score: link.banned ? "BAN" : link.score === null ? "–" : String(link.score),
-      x: x.toFixed(1), y: y.toFixed(1), ty: (y + 4.5).toFixed(1), ly: (y + 34).toFixed(1), ry: (y + 46).toFixed(1),
+      x: x.toFixed(1),
+      y: y.toFixed(1),
+      ty: (y + 4.5).toFixed(1),
+      ly: (y + 34).toFixed(1),
+      ry: (y + 46).toFixed(1),
       color: band(strength).color,
       width: (1.2 + (Math.min(strength, 100) / 100) * 2.4).toFixed(1),
     };

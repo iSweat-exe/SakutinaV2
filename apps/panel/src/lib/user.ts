@@ -19,9 +19,7 @@ function text(value: unknown): string | null {
 export function toPanelUser(metadata: Record<string, unknown> | undefined): PanelUser {
   const meta = metadata ?? {};
   const claims =
-    typeof meta.custom_claims === "object" && meta.custom_claims !== null
-      ? (meta.custom_claims as Record<string, unknown>)
-      : {};
+    typeof meta.custom_claims === "object" && meta.custom_claims !== null ? (meta.custom_claims as Record<string, unknown>) : {};
 
   const username = text(meta.user_name) ?? text(meta.preferred_username) ?? text(meta.name) ?? text(meta.full_name);
   const name = text(claims.global_name) ?? text(meta.global_name) ?? text(meta.full_name) ?? username ?? "User";

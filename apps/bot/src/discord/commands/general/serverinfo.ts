@@ -7,10 +7,7 @@ import { errorPanel, createPanel } from "@/discord/ui/panels.ts";
 import { respond, respondPrivately } from "@/discord/ui/replies.ts";
 
 export const serverInfoCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("info")
-    .setDescription(messages.general.serverInfo.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("info").setDescription(messages.general.serverInfo.description).toJSON(),
   requiredRole: "member",
   async execute(interaction) {
     const guild = interaction.guild;

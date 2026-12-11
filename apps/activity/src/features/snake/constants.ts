@@ -23,10 +23,25 @@ export const LEGEND: readonly Readonly<{ kind: SnakeItemKind; title: string; sub
 
 const isMalus = (kind: SnakeItemKind): boolean => kind === "slow" || kind === "inv";
 
-export const itemClass = (kind: SnakeItemKind): string => `sn-it sn-${kind}${kind === "food" ? "" : isMalus(kind) ? " sn-mal" : " sn-bonus"}`;
+export const itemClass = (kind: SnakeItemKind): string =>
+  `sn-it sn-${kind}${kind === "food" ? "" : isMalus(kind) ? " sn-mal" : " sn-bonus"}`;
 
 /** Arrow keys, ZQSD (French keyboards), WASD and QAD: 0 up, 1 right, 2 down, 3 left. */
 export const KEYS: Readonly<Record<string, 0 | 1 | 2 | 3>> = {
-  ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3,
-  z: 0, Z: 0, w: 0, W: 0, d: 1, D: 1, s: 2, S: 2, q: 3, Q: 3, a: 3, A: 3,
+  ArrowUp: 0,
+  ArrowRight: 1,
+  ArrowDown: 2,
+  ArrowLeft: 3,
+  z: 0,
+  Z: 0,
+  w: 0,
+  W: 0,
+  d: 1,
+  D: 1,
+  s: 2,
+  S: 2,
+  q: 3,
+  Q: 3,
+  a: 3,
+  A: 3,
 };

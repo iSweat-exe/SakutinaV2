@@ -1,6 +1,13 @@
 import "server-only";
 import { callGuildFunction } from "../rpc";
-import { parseSocial, parseSocialMembers, type Social, type SocialActionName, type SocialMemberHit, type SocialSettings } from "./social-schema";
+import {
+  parseSocial,
+  parseSocialMembers,
+  type Social,
+  type SocialActionName,
+  type SocialMemberHit,
+  type SocialSettings,
+} from "./social-schema";
 
 /**
  * The social module of one server (interactions, GIF, counters), with the signed-in user's session. Throws

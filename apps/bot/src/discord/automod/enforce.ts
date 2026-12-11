@@ -53,7 +53,11 @@ export async function enforceAutomod(context: HandlerContext, message: Message<t
   const deleted = await message.delete().then(
     () => true,
     (error: unknown) => {
-      logger.warn("Automod could not delete a message", { guildId: message.guildId, rule, error: error instanceof Error ? error.message : String(error) });
+      logger.warn("Automod could not delete a message", {
+        guildId: message.guildId,
+        rule,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return false;
     },
   );
@@ -70,7 +74,11 @@ export async function enforceAutomod(context: HandlerContext, message: Message<t
   try {
     await member.timeout(durationMs, `Sakutina : ${reason}`);
   } catch (error) {
-    logger.warn("Automod could not mute a member", { guildId: message.guildId, rule, error: error instanceof Error ? error.message : String(error) });
+    logger.warn("Automod could not mute a member", {
+      guildId: message.guildId,
+      rule,
+      error: error instanceof Error ? error.message : String(error),
+    });
     await recordAudit(context, message.guildId, "automod.timeout", null, message.author.id, { rule, result: "failed" });
     return;
   }

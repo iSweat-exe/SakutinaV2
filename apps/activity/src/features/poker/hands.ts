@@ -7,15 +7,24 @@ const rankName = (rank: number, plural: boolean): string => (plural ? PLURAL : S
 /** « Paire de Rois », « Quinte flush »…: the hand the server rated, in French. */
 export function handName({ category, high }: PokerHandRank): string {
   switch (category) {
-    case 0: return `Carte haute ${rankName(high, false)}`;
-    case 1: return `Paire de ${rankName(high, true)}`;
-    case 2: return "Double paire";
-    case 3: return `Brelan de ${rankName(high, true)}`;
-    case 4: return "Quinte";
-    case 5: return "Couleur";
-    case 6: return "Full";
-    case 7: return `Carré de ${rankName(high, true)}`;
-    default: return "Quinte flush";
+    case 0:
+      return `Carte haute ${rankName(high, false)}`;
+    case 1:
+      return `Paire de ${rankName(high, true)}`;
+    case 2:
+      return "Double paire";
+    case 3:
+      return `Brelan de ${rankName(high, true)}`;
+    case 4:
+      return "Quinte";
+    case 5:
+      return "Couleur";
+    case 6:
+      return "Full";
+    case 7:
+      return `Carré de ${rankName(high, true)}`;
+    default:
+      return "Quinte flush";
   }
 }
 
@@ -39,13 +48,21 @@ export function actionTag(last: PokerLast | null): string {
   if (!last) return "";
 
   switch (last.action) {
-    case "fold": return "Couché";
-    case "check": return "Check";
-    case "call": return `Suit ${last.amount}`;
-    case "bet": return `Mise ${last.amount}`;
-    case "raise": return `Relance ${last.amount}`;
-    case "allin": return "All-in";
-    case "sb": return "SB";
-    default: return "BB";
+    case "fold":
+      return "Couché";
+    case "check":
+      return "Check";
+    case "call":
+      return `Suit ${last.amount}`;
+    case "bet":
+      return `Mise ${last.amount}`;
+    case "raise":
+      return `Relance ${last.amount}`;
+    case "allin":
+      return "All-in";
+    case "sb":
+      return "SB";
+    default:
+      return "BB";
   }
 }

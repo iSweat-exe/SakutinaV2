@@ -25,10 +25,7 @@ export function describeCriteria(criteria: SearchCriteria): string {
 export function buildSearchPanel(hits: readonly SearchHit[] | null, criteria: SearchCriteria, rows: PanelOptions["rows"] = []): Panel {
   const text = messages.phaethon.search;
   const lines = (hits ?? []).map((hit) => {
-    const parts = [
-      `**${formatNumber(hit.totals.messages)}** msg`,
-      `**${formatVoiceTime(hit.totals.voiceSeconds)}** vocal`,
-    ];
+    const parts = [`**${formatNumber(hit.totals.messages)}** msg`, `**${formatVoiceTime(hit.totals.voiceSeconds)}** vocal`];
 
     if (hit.nightShare > 0) {
       parts.push(text.night(Math.round(hit.nightShare * 100)));

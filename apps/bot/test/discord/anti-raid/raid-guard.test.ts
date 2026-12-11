@@ -160,7 +160,16 @@ test("demandes du panneau : verrouiller, refusé s'il y a déjà un raid, puis l
 test("un raid resté ouvert avant un redémarrage reprend", async () => {
   const guild = fakeGuild([]);
   const { guard, store, antiRaid } = setup(guild);
-  await store.start({ id: "r1", guildId: guild.id, startedAt: new Date(), trigger: "manual", startedBy: "a", joins: 2, windowSeconds: 30, action: "kick" });
+  await store.start({
+    id: "r1",
+    guildId: guild.id,
+    startedAt: new Date(),
+    trigger: "manual",
+    startedBy: "a",
+    joins: 2,
+    windowSeconds: 30,
+    action: "kick",
+  });
 
   await guard.resume();
   expect(antiRaid.active(guild.id)).toMatchObject({ raidId: "r1", manual: true });

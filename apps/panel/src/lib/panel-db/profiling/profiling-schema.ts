@@ -47,7 +47,13 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 
 function parseDay(value: unknown): ProfileDay | null {
-  if (!isObject(value) || typeof value.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.day) || !isCount(value.messages) || !isCount(value.voice_minutes)) {
+  if (
+    !isObject(value) ||
+    typeof value.day !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value.day) ||
+    !isCount(value.messages) ||
+    !isCount(value.voice_minutes)
+  ) {
     return null;
   }
 

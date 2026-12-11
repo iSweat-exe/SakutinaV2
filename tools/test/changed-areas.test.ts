@@ -6,7 +6,10 @@ import { dirname, join, resolve } from "node:path";
 const SCRIPT = resolve(import.meta.dir, "../../.github/scripts/changed-areas.sh");
 
 const run = (cwd: string, ...command: string[]) => {
-  const result = Bun.spawnSync(command, { cwd, env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+  const result = Bun.spawnSync(command, {
+    cwd,
+    env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+  });
 
   if (result.exitCode !== 0) {
     throw new Error(`${command.join(" ")} : ${result.stderr.toString()}`);
@@ -37,7 +40,8 @@ function areasOfChange(files: readonly string[]): Record<string, boolean> {
   return Object.fromEntries(lines.map((line) => [line.split("=")[0]!, line.endsWith("=true")]));
 }
 
-const only = (...zones: string[]) => Object.fromEntries(["native", "bot", "docker", "panel", "activity", "tools"].map((zone) => [zone, zones.includes(zone)]));
+const only = (...zones: string[]) =>
+  Object.fromEntries(["native", "bot", "docker", "panel", "activity", "tools"].map((zone) => [zone, zones.includes(zone)]));
 
 test("un changement du bot ne lance ni le natif ni le panneau", () => {
   expect(areasOfChange(["apps/bot/src/x.ts"])).toEqual(only("bot", "docker", "tools"));
@@ -53,10 +57,6 @@ test("l'interface de l'Activity ne lance ni le bot ni le panneau, mais l'image D
 
 test("le protocole de l'Activity concerne les deux côtés du contrat", () => {
   expect(areasOfChange(["packages/activity-protocol/src/index.ts"])).toEqual(only("bot", "activity", "docker"));
-});
-
-test("le lab n'est vérifié que par l'inventaire", () => {
-  expect(areasOfChange(["apps/panel-lab/src/x.tsx"])).toEqual(only("tools"));
 });
 
 test("le code natif lance le natif, le bot (qui le charge) et l'image Docker, pas l'inventaire", () => {

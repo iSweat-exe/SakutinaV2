@@ -11,8 +11,7 @@ let client: PGlite;
 let store: PostgresGuildStore;
 
 const guild = (guildId: string, name = guildId) => ({ guildId, name, icon: "i", banner: null, ownerId: "owner", memberCount: 5 });
-const count = async (table: string) =>
-  Number((await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]?.n);
+const count = async (table: string) => Number((await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]?.n);
 
 beforeAll(async () => {
   client = new PGlite();

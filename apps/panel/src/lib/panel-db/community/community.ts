@@ -1,6 +1,12 @@
 import "server-only";
 import { callGuildFunction } from "../rpc";
-import { parseCommunity, type Community, type MessageLogSettings, type SuggestionsSettings, type TempVoiceSettings } from "./community-schema";
+import {
+  parseCommunity,
+  type Community,
+  type MessageLogSettings,
+  type SuggestionsSettings,
+  type TempVoiceSettings,
+} from "./community-schema";
 
 /**
  * Suggestions, temporary voice channels and the server log (the former message log) of one server, with the signed-in user's session. Throws
@@ -18,7 +24,10 @@ export const setSuggestions = (guildId: string, change: Pick<SuggestionsSettings
     parseCommunity,
   );
 
-export const setTempVoice = (guildId: string, change: Pick<TempVoiceSettings, "enabled" | "hubChannelId" | "nameTemplate" | "userLimit">): Promise<Community> =>
+export const setTempVoice = (
+  guildId: string,
+  change: Pick<TempVoiceSettings, "enabled" | "hubChannelId" | "nameTemplate" | "userLimit">,
+): Promise<Community> =>
   callGuildFunction(
     "panel_set_temp_voice",
     guildId,

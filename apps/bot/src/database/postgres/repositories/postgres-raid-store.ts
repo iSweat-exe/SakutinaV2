@@ -30,11 +30,7 @@ export class PostgresRaidStore implements RaidStore {
 
   async start(raid: NewRaid): Promise<Raid | null> {
     // L'index unique partiel garantit un seul raid ouvert par serveur, même entre deux instances du bot.
-    const [row] = await this.db
-      .insert(raidEvent)
-      .values(raid)
-      .onConflictDoNothing()
-      .returning();
+    const [row] = await this.db.insert(raidEvent).values(raid).onConflictDoNothing().returning();
 
     return row ? toRaid(row) : null;
   }
@@ -60,7 +56,12 @@ export class PostgresRaidStore implements RaidStore {
       .where(eq(raidEvent.id, raidId));
   }
 
-  async saveLockdown(raidId: string, guildId: string, channels: readonly ChannelSnapshot[], verificationBefore: number | null): Promise<void> {
+  async saveLockdown(
+    raidId: string,
+    guildId: string,
+    channels: readonly ChannelSnapshot[],
+    verificationBefore: number | null,
+  ): Promise<void> {
     await this.db.transaction(async (tx) => {
       if (verificationBefore !== null) {
         await tx.update(raidEvent).set({ verificationBefore }).where(eq(raidEvent.id, raidId));
@@ -86,7 +87,10 @@ export class PostgresRaidStore implements RaidStore {
   }
 
   async lockdown(raidId: string) {
-    const [raid] = await this.db.select({ verificationBefore: raidEvent.verificationBefore }).from(raidEvent).where(eq(raidEvent.id, raidId));
+    const [raid] = await this.db
+      .select({ verificationBefore: raidEvent.verificationBefore })
+      .from(raidEvent)
+      .where(eq(raidEvent.id, raidId));
     const rows = await this.db.select().from(raidLockdownChannel).where(eq(raidLockdownChannel.raidId, raidId));
 
     return {

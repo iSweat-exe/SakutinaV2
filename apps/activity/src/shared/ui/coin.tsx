@@ -8,7 +8,17 @@ export function Coin({ size = 26, stroke = 3, inner = 6.5 }: { size?: number; st
 }
 
 /** A small coin followed by an amount: wallets in lists and seats read this way. */
-export function CoinAmount({ children, gap = 6, className, style }: { children: React.ReactNode; gap?: number; className?: string; style?: React.CSSProperties }) {
+export function CoinAmount({
+  children,
+  gap = 6,
+  className,
+  style,
+}: {
+  children: React.ReactNode;
+  gap?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <span className={className} style={{ display: "flex", alignItems: "center", gap, ...style }}>
       <Coin size={18} stroke={3.5} inner={6} />

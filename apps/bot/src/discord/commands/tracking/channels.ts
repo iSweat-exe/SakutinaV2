@@ -22,12 +22,7 @@ export const channelsCommand: Command = {
     .setName("channels")
     .setDescription(messages.tracking.channels.description)
     .addIntegerOption((option) =>
-      option
-        .setName("days")
-        .setDescription(messages.tracking.daysOption)
-        .setMinValue(1)
-        .setMaxValue(30)
-        .setRequired(false),
+      option.setName("days").setDescription(messages.tracking.daysOption).setMinValue(1).setMaxValue(30).setRequired(false),
     )
     .toJSON(),
   requiredRole: "admin",

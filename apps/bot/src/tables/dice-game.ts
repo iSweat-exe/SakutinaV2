@@ -1,4 +1,17 @@
-import { MAX_SPOT_PAYOUT, MAX_TABLE_EXPOSURE, SPOTS, averageEdge, checkSlip, exposureOf, payoutOf, spotMax, totalOf, worstMultiple, type Slip, type Throw } from "@/domain/casino/dice-table.ts";
+import {
+  MAX_SPOT_PAYOUT,
+  MAX_TABLE_EXPOSURE,
+  SPOTS,
+  averageEdge,
+  checkSlip,
+  exposureOf,
+  payoutOf,
+  spotMax,
+  totalOf,
+  worstMultiple,
+  type Slip,
+  type Throw,
+} from "@/domain/casino/dice-table.ts";
 import { logger } from "@/shared/logger.ts";
 import type { Deadline, DiceView, ErrorCode, LevelView } from "@sakutina/activity-protocol";
 
@@ -111,7 +124,9 @@ export class DiceGame {
 
   /** Participants still expected to bet: someone who cannot cover the minimum is not holding the dice up. */
   private waitingFor(): string[] {
-    return this.host.participants().filter((id) => !this.slips.has(id) && (this.host.walletOf(id) ?? Number.POSITIVE_INFINITY) >= this.limits.min);
+    return this.host
+      .participants()
+      .filter((id) => !this.slips.has(id) && (this.host.walletOf(id) ?? Number.POSITIVE_INFINITY) >= this.limits.min);
   }
 
   async unready(memberId: string): Promise<void> {
@@ -155,7 +170,11 @@ export class DiceGame {
 
   private async refund(memberId: string, total: number): Promise<void> {
     await this.bank.refund(this.host.guildId, memberId, total, this.key(memberId, "refund")).catch((error: unknown) => {
-      logger.error("Dice refund failed", { guildId: this.host.guildId, memberId, error: error instanceof Error ? error.message : String(error) });
+      logger.error("Dice refund failed", {
+        guildId: this.host.guildId,
+        memberId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     });
   }
 
@@ -196,7 +215,11 @@ export class DiceGame {
 
       this.nets.set(memberId, payout - totalOf(slip));
       await this.bank.pay(this.host.guildId, memberId, payout, this.key(memberId, "out")).catch((error: unknown) => {
-        logger.error("Dice payout failed", { guildId: this.host.guildId, memberId, error: error instanceof Error ? error.message : String(error) });
+        logger.error("Dice payout failed", {
+          guildId: this.host.guildId,
+          memberId,
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     }
 
@@ -229,7 +252,11 @@ export class DiceGame {
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.deadline = null;
-      this.host.enqueue(task).catch((error: unknown) => logger.error("Dice timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }));
+      this.host
+        .enqueue(task)
+        .catch((error: unknown) =>
+          logger.error("Dice timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }),
+        );
     }, delayMs);
     this.timer.unref?.();
   }
@@ -248,7 +275,11 @@ export class DiceGame {
       round: this.round,
       history: this.history,
       dice: this.dice,
-      deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
+      deadline: this.deadline && {
+        kind: this.deadline.kind,
+        remainingMs: Math.max(0, this.deadline.endsAt - Date.now()),
+        durationMs: this.deadline.durationMs,
+      },
       players: ids.map((id) => {
         const slip = this.slips.get(id);
 

@@ -25,8 +25,7 @@ export const capitalize = (value: string) => value.charAt(0).toUpperCase() + val
 export const number = (value: number) => value.toLocaleString("en-US");
 
 /** "1.2M", "12.5K", "950". */
-export const compact = (value: number) =>
-  new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+export const compact = (value: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 /** From this value on, a figure is abbreviated: below, it is written in full (a balance of 1,250 stays 1,250). */
 export const SHORT_FROM = 10_000;
@@ -61,8 +60,7 @@ const UTC_DAY = { weekday: "short", month: "short", day: "numeric", timeZone: "U
 export const dayTitle = (date: string) => new Date(date.length === 10 ? `${date}T00:00:00Z` : date).toLocaleDateString("en-US", UTC_DAY);
 
 /** "Thu" for a `YYYY-MM-DD` date, read in UTC. */
-export const dayShort = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+export const dayShort = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
 
 /** "Thu, Nov 5 · 17:00–18:00 UTC" for the hour starting at this ISO time. */
 export function hourRangeTitle(iso: string): string {
