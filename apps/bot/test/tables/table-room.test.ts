@@ -614,4 +614,34 @@ describe("synchronisation du portefeuille", () => {
     expect(hall.members.find((member) => member.memberId === "a")!.wallet).toBe(340);
     await room.abort();
   });
+
+  test("un changement signalé par la banque est poussé tout de suite, sans relecture, et seulement aux membres connectés", async () => {
+    const { bank, wallets } = fakeBank({ a: 100 });
+    let reads = 0;
+    const counting = {
+      ...bank,
+      wallet: async (guildId: string, memberId: string) => {
+        reads++;
+
+        return bank.wallet(guildId, memberId);
+      },
+    };
+    const registry = new TableRegistry(counting, { ...options, walletSyncMs: undefined });
+    const room = registry.room("g", "c");
+    const seen: ServerMessage[] = [];
+
+    await room.join("a", "A", { send: (message) => seen.push(message) });
+    const readsAfterJoin = reads;
+    wallets.a = 340;
+    registry.walletChanged("g", "a", 340);
+    registry.walletChanged("g", "inconnu", 5);
+    registry.walletChanged("autre", "a", 1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const hall = [...seen].reverse().find((m): m is Extract<ServerMessage, { type: "hall" }> => m.type === "hall")!.hall;
+
+    expect(hall.members.find((member) => member.memberId === "a")!.wallet).toBe(340);
+    expect(reads).toBe(readsAfterJoin);
+    await registry.abortAll();
+  });
 });

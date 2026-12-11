@@ -33,11 +33,15 @@ export function lockPools(tx: Tx, guildId: string, at: Date, salaryDay?: string)
 }
 
 export async function readPools(tx: Tx, guildId: string, at: Date, lock: boolean, salaryDay?: string): Promise<PoolState> {
-  await tx.insert(guildTreasury).values({ guildId }).onConflictDoNothing();
+  // One round trip: the statements go out together and run in this order on the transaction's connection, so the
+  // locks are still taken reserve first, then casino.
   const reserveQuery = tx.select().from(guildTreasury).where(eq(guildTreasury.guildId, guildId));
-  const [reserve] = lock ? await reserveQuery.for("update") : await reserveQuery;
   const fundQuery = tx.select().from(casinoFund).where(eq(casinoFund.guildId, guildId));
-  const [fund] = lock ? await fundQuery.for("update") : await fundQuery;
+  const [, [reserve], [fund]] = await Promise.all([
+    tx.insert(guildTreasury).values({ guildId }).onConflictDoNothing(),
+    lock ? reserveQuery.for("update") : reserveQuery,
+    lock ? fundQuery.for("update") : fundQuery,
+  ]);
 
   if (!reserve || !fund) {
     throw new Error("guild pools missing");
@@ -103,80 +107,94 @@ export async function writePools(
   memberId: string | null,
   at: Date,
 ): Promise<void> {
-  await tx
-    .update(guildTreasury)
-    .set({
-      balance: after.reserve,
-      salaryDay: after.salary.day === "" ? null : after.salary.day,
-      salaryBudget: after.salary.budget,
-      salaryPaid: after.salary.paid,
-      salaryActive: after.salary.active,
-      updatedAt: at,
-    })
-    .where(eq(guildTreasury.guildId, guildId));
-  await tx
-    .update(casinoFund)
-    .set({
-      balance: after.casino,
-      jackpot: after.jackpot,
-      serverShares: after.float,
-      day: after.casinoDay === "" ? null : after.casinoDay,
-      dayStart: after.casinoDayStart,
-      dayNet: after.casinoDayNet,
-      weekNet: after.casinoWeekNet,
-      carriedLoss: after.carriedLoss,
-      updatedAt: at,
-    })
-    .where(eq(casinoFund.guildId, guildId));
+  const volume = change?.volume ?? 0;
+  const writes: Array<PromiseLike<unknown>> = [
+    tx
+      .update(guildTreasury)
+      .set({
+        balance: after.reserve,
+        salaryDay: after.salary.day === "" ? null : after.salary.day,
+        salaryBudget: after.salary.budget,
+        salaryPaid: after.salary.paid,
+        salaryActive: after.salary.active,
+        updatedAt: at,
+      })
+      .where(eq(guildTreasury.guildId, guildId)),
+    tx
+      .update(casinoFund)
+      .set({
+        balance: after.casino,
+        jackpot: after.jackpot,
+        serverShares: after.float,
+        day: after.casinoDay === "" ? null : after.casinoDay,
+        dayStart: after.casinoDayStart,
+        dayNet: after.casinoDayNet,
+        weekNet: after.casinoWeekNet,
+        carriedLoss: after.carriedLoss,
+        updatedAt: at,
+      })
+      .where(eq(casinoFund.guildId, guildId)),
+  ];
 
   for (const move of change?.moves ?? []) {
     if (move.amount === 0) {
       continue;
     }
 
-    if (move.pool === "reserve") {
-      await tx
-        .insert(treasuryEntry)
-        .values({ id: crypto.randomUUID(), guildId, amount: move.amount, reason: move.reason, memberId, createdAt: at });
-    } else {
-      await tx
-        .insert(casinoEntry)
-        .values({ id: crypto.randomUUID(), guildId, pool: move.pool, amount: move.amount, reason: move.reason, memberId, createdAt: at });
-    }
+    writes.push(
+      move.pool === "reserve"
+        ? tx
+            .insert(treasuryEntry)
+            .values({ id: crypto.randomUUID(), guildId, amount: move.amount, reason: move.reason, memberId, createdAt: at })
+        : tx.insert(casinoEntry).values({
+            id: crypto.randomUUID(),
+            guildId,
+            pool: move.pool,
+            amount: move.amount,
+            reason: move.reason,
+            memberId,
+            createdAt: at,
+          }),
+    );
   }
-
-  const volume = change?.volume ?? 0;
 
   if (after.casino !== before.casino || volume > 0) {
-    await recordPrice(tx, guildId, sharePriceCents(after.casino, after.shares), volume, at);
+    writes.push(recordPrice(tx, guildId, sharePriceCents(after.casino, after.shares), volume, at));
   }
+
+  // The writes do not depend on each other: they leave together instead of one round trip each.
+  await Promise.all(writes);
 }
 
 /** Met à jour les bougies de 15 min et du jour : la première d'une période s'ouvre au cours de clôture précédent. */
 async function recordPrice(tx: Tx, guildId: string, price: number, volume: number, at: Date): Promise<void> {
   const { quarter, day } = candleBuckets(at);
 
-  for (const [period, bucket] of [
+  const periods = [
     ["15m", quarter],
     ["1d", day],
-  ] as const) {
-    const [last] = await tx
-      .select()
-      .from(marketCandle)
-      .where(and(eq(marketCandle.guildId, guildId), eq(marketCandle.period, period), lte(marketCandle.bucket, bucket)))
-      .orderBy(desc(marketCandle.bucket))
-      .limit(1);
+  ] as const;
 
-    if (last && last.bucket.getTime() === bucket.getTime()) {
-      await tx
-        .update(marketCandle)
-        .set({ high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, volume: last.volume + volume })
-        .where(and(eq(marketCandle.guildId, guildId), eq(marketCandle.period, period), eq(marketCandle.bucket, bucket)));
-    } else {
-      const open = last?.close ?? price;
-      await tx
-        .insert(marketCandle)
-        .values({ guildId, period, bucket, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume });
-    }
+  await Promise.all(periods.map(([period, bucket]) => recordCandle(tx, guildId, period, bucket, price, volume)));
+}
+
+async function recordCandle(tx: Tx, guildId: string, period: "15m" | "1d", bucket: Date, price: number, volume: number): Promise<void> {
+  const [last] = await tx
+    .select()
+    .from(marketCandle)
+    .where(and(eq(marketCandle.guildId, guildId), eq(marketCandle.period, period), lte(marketCandle.bucket, bucket)))
+    .orderBy(desc(marketCandle.bucket))
+    .limit(1);
+
+  if (last && last.bucket.getTime() === bucket.getTime()) {
+    await tx
+      .update(marketCandle)
+      .set({ high: Math.max(last.high, price), low: Math.min(last.low, price), close: price, volume: last.volume + volume })
+      .where(and(eq(marketCandle.guildId, guildId), eq(marketCandle.period, period), eq(marketCandle.bucket, bucket)));
+  } else {
+    const open = last?.close ?? price;
+    await tx
+      .insert(marketCandle)
+      .values({ guildId, period, bucket, open, high: Math.max(open, price), low: Math.min(open, price), close: price, volume });
   }
 }

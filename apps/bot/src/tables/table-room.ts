@@ -68,7 +68,7 @@ export type RoomOptions = Readonly<{
   reactionGapMs: number;
   /** Lobby countdown once the majority has chosen a game. */
   launchMs: number;
-  /** How often connected members' wallets are re-read, so a `/work` done elsewhere shows up. Off when absent. */
+  /** Safety-net re-read of connected members' wallets (changes are normally pushed). Off when absent. */
   walletSyncMs?: number;
   roulette?: Partial<RouletteOptions>;
   slots?: Partial<SlotsOptions>;
@@ -85,7 +85,8 @@ export const defaultRoomOptions = (random: Random): RoomOptions => ({
   newId: () => crypto.randomUUID(),
   reactionGapMs: 400,
   launchMs: LAUNCH_MS,
-  walletSyncMs: 3_000,
+  // Wallet changes are pushed (`TableRegistry.walletChanged`); this slow re-read is only a safety net.
+  walletSyncMs: 60_000,
 });
 
 /** A refusal that belongs to the room itself rather than to one game. */
@@ -304,6 +305,22 @@ export class TableRoom {
 
   get isEmpty(): boolean {
     return this.clients.size === 0 && this.table.seats.length === 0;
+  }
+
+  /**
+   * The member's wallet moved elsewhere (a `/work`, a payment): shows it at once. Queued behind the current action so
+   * it never lands in the middle of a debit; no database read.
+   */
+  walletChanged(memberId: string, wallet: number): void {
+    if (!this.clients.has(memberId)) return;
+
+    void this.run(async () => {
+      if (!this.clients.has(memberId) || this.balances.get(memberId) === wallet) return;
+
+      this.balances.set(memberId, wallet);
+
+      if (!this.isEmpty) this.broadcast();
+    });
   }
 
   /** A failing task must not block the ones queued behind it. */
@@ -926,6 +943,13 @@ export class TableRegistry {
     }
 
     return room;
+  }
+
+  /** Forwards a wallet change to the open rooms of that server, so connected players see it without a re-read. */
+  walletChanged(guildId: string, memberId: string, wallet: number): void {
+    for (const [key, room] of this.rooms) {
+      if (key.startsWith(`${guildId}:`)) room.walletChanged(memberId, wallet);
+    }
   }
 
   get size(): number {
