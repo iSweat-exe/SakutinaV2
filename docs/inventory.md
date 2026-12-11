@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (103)
+## Commandes Discord (105)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -23,6 +23,8 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/casino dice` | member | bet*: entier, side*: texte, chance*: entier | `apps/bot/src/discord/commands/casino/dice.ts` |
 | `/casino wheel` | member | bet*: entier | `apps/bot/src/discord/commands/casino/wheel.ts` |
 | `/casino plinko` | member | bet*: entier, risk*: texte | `apps/bot/src/discord/commands/casino/plinko.ts` |
+| `/casino des` | member | bet*: entier, spot*: texte | `apps/bot/src/discord/commands/casino/des.ts` |
+| `/casino poker` | member | bet*: entier | `apps/bot/src/discord/commands/casino/poker.ts` |
 | `/market view` | member | — | `apps/bot/src/discord/commands/market/view.ts` |
 | `/market buy` | member | count*: entier | `apps/bot/src/discord/commands/market/buy.ts` |
 | `/market sell` | member | count*: entier | `apps/bot/src/discord/commands/market/sell.ts` |
@@ -147,7 +149,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (44)
+## Migrations (46)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -197,8 +199,10 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0042_event_post.sql` | Le message de l'événement aléatoire en cours sur un serveur (au plus un). L'événement lui-même vit en mémoire : si le |
 | `0043_nsfw_module.sql` | Module « images NSFW » (/nsfw) : interrupteur par serveur, fermé par défaut. |
 | `0044_backfill_event_kinds.sql` | Les mini-jeux d'événements ajoutés après coup (0033, 0034) n'ont changé que la valeur par défaut de `kinds` : les |
+| `0045_activity_room.sql` | Instantané des salons ouverts de l'Activity, écrit par le bot toutes les quelques secondes (l'état des tables |
+| `0046_panel_activity_rooms.sql` | Panneau : salons de l'Activity ouverts en ce moment (jeu, phase, présents). Lecture seule, réservée aux administrateurs du serveur. |
 
-## Tables (75)
+## Tables (76)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -260,6 +264,18 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - joins : integer
 - leaves : integer
 - attributed_invites : integer
+
+### `activity_room`
+
+- **guild_id** : text
+- **channel_id** : text
+- game : text, nullable
+- phase : text
+- members : integer
+- players : integer
+- spectators : integer
+- opened_at : timestamp with time zone
+- updated_at : timestamp with time zone
 
 ### `audit_event`
 
@@ -967,13 +983,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (69)
+## Fonctions du panneau (70)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
 | Fonction | Arguments | SECURITY DEFINER |
 | --- | --- | --- |
 | `panel_achievements` | `p_guild_id text` | oui |
+| `panel_activity_rooms` | `p_guild_id text` | oui |
 | `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |

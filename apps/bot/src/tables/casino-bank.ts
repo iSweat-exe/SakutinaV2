@@ -35,6 +35,16 @@ export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, membe
       pay: (guildId, memberId, payout, key) => casino.paySnake(guildId, memberId, payout, key),
       refund: (guildId, memberId, bet, key) => casino.refundSnake(guildId, memberId, bet, key),
     },
+    dice: {
+      limits: (guildId) => casino.diceTableLimits(guildId),
+      stake: (guildId, memberId, total, worstMultiple, key) => casino.stakeDiceTable(guildId, memberId, total, worstMultiple, key),
+      pay: (guildId, memberId, payout, key) => casino.payDiceTable(guildId, memberId, payout, key),
+      refund: (guildId, memberId, total, key) => casino.refundDiceTable(guildId, memberId, total, key),
+    },
+    poker: {
+      buyIn: (guildId, memberId, amount, key) => casino.buyInPoker(guildId, memberId, amount, key),
+      cashOut: (guildId, memberId, amount, key) => casino.cashOutPoker(guildId, memberId, amount, key),
+    },
     progress: xpOf && (async (guildId, memberId) => {
       const { level, into, needed } = progressOf(await xpOf(guildId, memberId));
 

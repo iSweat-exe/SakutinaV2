@@ -13,7 +13,7 @@ export type SeatStatus = "betting" | "ready" | "playing" | "stood" | "bust" | "b
 export type Phase = "betting" | "playing" | "finished";
 export type Outcome = "blackjack" | "win" | "push" | "lose";
 
-export type GameId = "blackjack" | "roulette" | "slots" | "snake";
+export type GameId = "blackjack" | "roulette" | "slots" | "snake" | "poker" | "dice";
 export type Reaction = "🔥" | "😂" | "😭" | "👏" | "💀" | "🤑";
 
 /** Progress towards the next level (the bot's XP, `/me xp`). */
@@ -76,6 +76,9 @@ export type HallMember = Readonly<{
   spectating: boolean;
 }>;
 
+/** One released version of the bot, as announced to players (French text, newest first in `HallView.news`). */
+export type NewsEntry = Readonly<{ version: string; date: string; title: string; items: readonly string[] }>;
+
 /** The lounge of a voice channel: players vote for a game, the majority starts it. */
 export type HallView = Readonly<{
   phase: "voting" | "launching" | "open";
@@ -89,6 +92,8 @@ export type HallView = Readonly<{
   level: LevelView | null;
   /** Set while you watch instead of playing; `target` is the player whose game you follow (`null`: the game in general). */
   watching: Readonly<{ target: string | null }> | null;
+  /** The latest releases, for the « Quoi de neuf ? » window. */
+  news: readonly NewsEntry[];
 }>;
 
 export type ClientMessage =
@@ -120,7 +125,19 @@ export type ClientMessage =
   /** Spends the bonus held in the slot. */
   | Readonly<{ type: "snake_use" }>
   /** Starts a new match once the final result is shown. */
-  | Readonly<{ type: "snake_again" }>;
+  | Readonly<{ type: "snake_again" }>
+  /** Dice: commits a whole slip (amount per spot, see `DiceView`) and stakes it. */
+  | Readonly<{ type: "dice_ready"; bets: Readonly<Record<string, number>> }>
+  | Readonly<{ type: "dice_unready" }>
+  /** Poker: sits at the table with `amount` chips taken from the wallet (also a rebuy once the stack is empty). */
+  | Readonly<{ type: "poker_sit"; amount: number }>
+  /** Cashes out: at once between hands, after the current hand otherwise (sent again, it cancels). */
+  | Readonly<{ type: "poker_leave" }>
+  | Readonly<{ type: "poker_fold" }>
+  /** Checks when there is nothing to call. */
+  | Readonly<{ type: "poker_call" }>
+  /** Bets or raises so that the total bet of the round becomes `to`. */
+  | Readonly<{ type: "poker_raise"; to: number }>;
 
 export type ErrorCode =
   | "full"
@@ -139,6 +156,7 @@ export type ErrorCode =
   | "spectating"
   | "no_game"
   | "need_players"
+  | "table_full"
   | "unauthorized"
   | "internal";
 
@@ -148,6 +166,8 @@ export type ServerMessage =
   | Readonly<{ type: "roulette"; roulette: RouletteView }>
   | Readonly<{ type: "slots"; slots: SlotsView }>
   | Readonly<{ type: "snake"; snake: SnakeView }>
+  | Readonly<{ type: "dice"; dice: DiceView }>
+  | Readonly<{ type: "poker"; poker: PokerView }>
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
 
@@ -286,5 +306,115 @@ export type SnakeView = Readonly<{
   /** Time left before the match starts without the members who are not ready yet. */
   deadline: Deadline | null;
   limits: Readonly<{ min: number; max: number }>;
+  level: LevelView | null;
+}>;
+
+export type DicePhase = "bet" | "roll" | "result";
+
+export type DicePlayer = Readonly<{
+  memberId: string;
+  name: string;
+  wallet: number | null;
+  /** The slip is committed and staked. */
+  ready: boolean;
+  /** Only once ready: what the others may see of the slip. */
+  total: number;
+  /** Net result of the throw; only in the result phase. */
+  net: number | null;
+}>;
+
+/** One spot of the layout. Ids: `under`, `seven`, `over`, `double`, `t2`…`t12` (without `t7`). */
+export type DiceSpotView = Readonly<{
+  id: string;
+  /** Total return of a win, stake included (x2.3 is 2.3). */
+  mult: number;
+  /** Most that can be staked on this spot. */
+  max: number;
+}>;
+
+/** The dice as one player sees it. One throw per round for the whole table; everyone bets against the casino. */
+export type DiceView = Readonly<{
+  phase: DicePhase;
+  round: number;
+  /** Totals of the last throws, most recent first. */
+  history: readonly number[];
+  /** Known from the start of the roll (the 3D dice need it to land), shown by the interface once they stop. */
+  dice: readonly [number, number] | null;
+  deadline: Deadline | null;
+  players: readonly DicePlayer[];
+  /** Your own committed slip, to restore the layout after a reconnect. */
+  mine: Readonly<Record<string, number>> | null;
+  you: string;
+  balance: number | null;
+  limits: Readonly<{ min: number; max: number }>;
+  spots: readonly DiceSpotView[];
+  /** Most a single spot can pay back, stake included. */
+  maxWin: number;
+  /** Mean house edge over the layout, in percent. */
+  edgePct: number;
+  level: LevelView | null;
+}>;
+
+/** What a player did last in the current round of betting. */
+export type PokerLast = Readonly<{ action: "fold" | "check" | "call" | "bet" | "raise" | "allin" | "sb" | "bb"; amount: number }>;
+
+/** The best hand a player holds: category 0 (high card) to 8 (straight flush), `high` the rank (2-14) that names it. */
+export type PokerHandRank = Readonly<{ category: number; high: number }>;
+
+export type PokerSeatView = Readonly<{
+  memberId: string;
+  name: string;
+  /** Chips behind. */
+  stack: number;
+  /** Chips put in during the current round of betting. */
+  bet: number;
+  /** Hole cards: yours face up, the others face down (`null`) until a showdown. Empty when not dealt in. */
+  cards: readonly CardView[];
+  folded: boolean;
+  allIn: boolean;
+  dealer: boolean;
+  /** Must act now. */
+  acting: boolean;
+  /** Sat down while a hand is on: plays from the next one. */
+  waiting: boolean;
+  /** Will cash out after this hand. */
+  leaving: boolean;
+  last: PokerLast | null;
+  /** Chips taken from the pot; only once the hand is settled. */
+  won: number | null;
+  /** Hand shown at the showdown. */
+  hand: PokerHandRank | null;
+}>;
+
+export type PokerPhase = "wait" | "hand" | "handend";
+
+/** Texas Hold'em as one member sees it: the other players' cards and the deck never reach the client. */
+export type PokerView = Readonly<{
+  phase: PokerPhase;
+  /** Hands dealt since the table opened. */
+  hand: number;
+  /** Seated players, you first when you sit, then clockwise. */
+  seats: readonly PokerSeatView[];
+  /** Community cards dealt so far. */
+  board: readonly CardView[];
+  pot: number;
+  blinds: Readonly<{ small: number; big: number }>;
+  rake: Readonly<{ percent: number; cap: number }>;
+  /** Range of chips one can bring to the table. */
+  buyIn: Readonly<{ min: number; max: number }>;
+  you: string;
+  /** Wallet, not the chips on the table. */
+  balance: number | null;
+  seated: boolean;
+  /** Chips to put in to stay in the hand; only on your turn. */
+  toCall: number;
+  /** Smallest and largest total bet of a raise; `canRaise` is false when only calling is possible. */
+  raise: Readonly<{ min: number; max: number }> | null;
+  turn: string | null;
+  deadline: Deadline | null;
+  /** Your best hand once the flop is out. */
+  mine: PokerHandRank | null;
+  /** Rake taken from the hand just played; only once settled. */
+  rakeTaken: number | null;
   level: LevelView | null;
 }>;

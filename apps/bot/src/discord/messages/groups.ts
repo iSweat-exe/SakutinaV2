@@ -1,6 +1,6 @@
 export const groupsMessages = {
   economy: "Argent : solde, travail, récompense quotidienne, dépôts, paiements",
-  casino: "Jeux d'argent : machine à sous, blackjack, roulette, pile ou face, dés, roue, plinko",
+  casino: "Jeux d'argent : machine à sous, blackjack, roulette, pile ou face, dés, roue, plinko, poker",
   market: "Bourse : le cours de l'action Casino, acheter et vendre des actions",
   shop: "Boutique : rôles, objets, boosts et consommables à acheter avec vos pièces",
   shopAdmin: "Gérer la boutique : articles, stock, cadeaux (administrateurs)",

@@ -1,4 +1,4 @@
-import { coinflipPanel, dicePanel, plinkoPanel, roulettePanel, slotsPanel, wheelPanel } from "@/discord/casino/panels.ts";
+import { coinflipPanel, desPanel, dicePanel, pokerPanel, plinkoPanel, roulettePanel, slotsPanel, wheelPanel } from "@/discord/casino/panels.ts";
 import { encodeId } from "@/discord/components/custom-id.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
@@ -7,6 +7,7 @@ import type { Panel } from "@/discord/ui/panels.ts";
 import { BET_CEILING, MIN_BET } from "@/domain/casino/casino-rules.ts";
 import { SIDES, type Side } from "@/domain/casino/coinflip.ts";
 import { DICE_SIDES, MAX_CHANCE, MIN_CHANCE, type DiceSide } from "@/domain/casino/dice.ts";
+import { SPOT_BY_ID } from "@/domain/casino/dice-table.ts";
 import { RISKS, type Risk } from "@/domain/casino/plinko.ts";
 import type { RouletteBet } from "@/domain/casino/roulette.ts";
 
@@ -16,7 +17,9 @@ export type Round =
   | Readonly<{ game: "coinflip"; bet: number; side: Side }>
   | Readonly<{ game: "roulette"; bet: number; on: RouletteBet }>
   | Readonly<{ game: "dice"; bet: number; side: DiceSide; chance: number }>
-  | Readonly<{ game: "plinko"; bet: number; risk: Risk }>;
+  | Readonly<{ game: "plinko"; bet: number; risk: Risk }>
+  | Readonly<{ game: "des"; bet: number; spot: string }>
+  | Readonly<{ game: "poker"; bet: number }>;
 
 const ROULETTE_KINDS = ["red", "black", "even", "odd", "low", "high", "number"] as const;
 
@@ -25,7 +28,10 @@ function encodeRound(round: Round): (string | number)[] {
   switch (round.game) {
     case "slots":
     case "wheel":
+    case "poker":
       return [round.game, round.bet];
+    case "des":
+      return [round.game, round.bet, round.spot];
     case "coinflip":
       return [round.game, round.bet, round.side];
     case "roulette":
@@ -47,7 +53,10 @@ export function decodeRound(args: readonly string[]): Round | null {
   switch (game) {
     case "slots":
     case "wheel":
+    case "poker":
       return { game, bet };
+    case "des":
+      return SPOT_BY_ID.has(a ?? "") ? { game, bet, spot: a as string } : null;
     case "coinflip":
       return (SIDES as readonly string[]).includes(a ?? "") ? { game, bet, side: a as Side } : null;
     case "roulette": {
@@ -121,6 +130,18 @@ export async function playRound(
       const result = await casinoService.plinko(guildId, memberId, round.bet, round.risk, key);
       played = result;
       panel = plinkoPanel(result, currency);
+      break;
+    }
+    case "des": {
+      const result = await casinoService.diceSpot(guildId, memberId, round.bet, round.spot, key);
+      played = result;
+      panel = desPanel(result, currency);
+      break;
+    }
+    case "poker": {
+      const result = await casinoService.pokerVersus(guildId, memberId, round.bet, key);
+      played = result;
+      panel = pokerPanel(result, currency);
       break;
     }
   }

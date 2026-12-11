@@ -206,8 +206,8 @@ test("casino-game : crée le jeu, le branche partout (règles, service, commande
   expect(read("apps/panel/src/lib/panel-db/casino/casino-schema.ts")).toContain('"plinko", "crash"] as const;');
   expect(read("apps/panel/src/lib/panel-db/treasury/treasury-schema.ts")).toContain('crash: "Crash" };');
   expect(read("apps/panel/src/components/casino/casino-view.tsx")).toContain('crash: { title: "Crash", command: "/casino crash"');
-  expect(read("apps/bot/src/discord/commands/index.ts")).toContain("plinkoCommand, crashCommand]");
-  expect(read("apps/bot/test/discord/commands/registry.test.ts")).toContain('"plinko", "crash"]');
+  expect(read("apps/bot/src/discord/commands/index.ts")).toContain("pokerCommand, crashCommand]");
+  expect(read("apps/bot/test/discord/commands/registry.test.ts")).toContain('"plinko", "des", "poker", "crash"]');
 
   const migration = read(`apps/bot/src/database/postgres/migrations/${NEXT}_casino_crash.sql`);
   expect(migration).toContain("ADD COLUMN IF NOT EXISTS casino_crash_enabled boolean NOT NULL DEFAULT true");

@@ -7,8 +7,8 @@ export const GAMES: readonly GameCard[] = [
   { id: "roulette", title: "Roulette", sub: "Rouge, noir ou numéro plein", bg: "#ff4f8b", rot: 0, mt: 0, art: "roul" },
   { id: "slots", title: "Machine à sous", sub: "Trois 7 et c'est le jackpot", bg: "#8b4dff", rot: 3, mt: 12, art: "slot" },
   { id: "snake", title: "Snake Battle", sub: "Le dernier serpent en vie gagne", bg: "#ffcf3f", rot: -3, mt: 12, art: "snake", fresh: true, hint: "2 à 8 joueurs" },
-  { id: null, title: "Poker", sub: "Texas Hold'em entre amis", bg: "#3fd8ff", rot: -3, mt: 12, art: "poker" },
-  { id: null, title: "Dés", sub: "Pariez sur le prochain lancer", bg: "#ffb36b", rot: 0, mt: 0, art: "dice" },
+  { id: "poker", title: "Poker", sub: "Texas Hold'em entre amis", bg: "#3fd8ff", rot: -3, mt: 12, art: "poker", fresh: true, hint: "2 à 6 joueurs" },
+  { id: "dice", title: "Dés", sub: "Pariez sur le prochain lancer", bg: "#ffb36b", rot: 0, mt: 0, art: "dice", fresh: true, hint: "Contre le casino" },
 ];
 
 export const PER_PAGE = 3;

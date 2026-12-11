@@ -17,6 +17,7 @@ type HomeProps = Readonly<{
   onLobby: () => void;
   onProfile: () => void;
   onSettings: () => void;
+  onNews: () => void;
   /** Opens a game for this player alone, without the vote. */
   onSolo: (game: GameId) => void;
   /** Follows the game read-only; `memberId` picks the player to follow. */
@@ -36,7 +37,7 @@ function Logo() {
   );
 }
 
-export function Home({ connection, onLobby, onProfile, onSettings, onSolo, onWatch }: HomeProps) {
+export function Home({ connection, onLobby, onProfile, onSettings, onNews, onSolo, onWatch }: HomeProps) {
   const { hall, send } = connection;
   const [page, setPage] = useState(0);
   const [dir, setDir] = useState(1);
@@ -81,6 +82,7 @@ export function Home({ connection, onLobby, onProfile, onSettings, onSolo, onWat
           {hall.level && <LevelBadge level={hall.level.level} into={hall.level.into} needed={hall.level.needed} />}
           <Pill value={me?.wallet == null ? "—" : fmt(me.wallet)} />
           <button className="btn btn-v sm" onClick={onProfile} aria-label="Ma tenue et mes cosmétiques">Ma tenue</button>
+          <button className="btn btn-g sm" onClick={onNews} aria-label="Quoi de neuf ?">Nouveautés</button>
           <button className="btn btn-g sm" onClick={onSettings} aria-label="Réglages">Réglages</button>
         </div>
       </div>

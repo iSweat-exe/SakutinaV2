@@ -16,10 +16,14 @@ import {
   startRoundWithDeck,
   type Table,
 } from "@/domain/casino/blackjack-table.ts";
+import { throwDice } from "@/domain/casino/dice-table.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { logger } from "@/shared/logger.ts";
-import type { ClientMessage, Deadline, ErrorCode, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
+import { CHANGELOG } from "@/domain/changelog/entries.ts";
+import type { ClientMessage, Deadline, ErrorCode, GameId, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
+import { DiceError, DiceGame, type DiceBank, type DiceOptions } from "./dice-game.ts";
 import { Hall, LAUNCH_MS } from "./hall.ts";
+import { PokerGame, PokerGameError, defaultPokerOptions, type PokerBank, type PokerOptions } from "./poker-game.ts";
 import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
 import { randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { SlotsError, SlotsGame, type SlotsBank, type SlotsOptions } from "./slots-game.ts";
@@ -42,6 +46,10 @@ export interface TableBank {
   slots?: SlotsBank;
   /** Without it Snake Battle is closed. */
   snake?: SnakeBank;
+  /** Without it the dice are closed. */
+  dice?: DiceBank;
+  /** Without it the poker is closed. */
+  poker?: PokerBank;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -65,6 +73,8 @@ export type RoomOptions = Readonly<{
   roulette?: Partial<RouletteOptions>;
   slots?: Partial<SlotsOptions>;
   snake?: Partial<SnakeOptions>;
+  dice?: Partial<DiceOptions>;
+  poker?: Partial<PokerOptions>;
 }>;
 
 export const defaultRoomOptions = (random: Random): RoomOptions => ({
@@ -86,14 +96,14 @@ class RoomError extends Error {
 }
 
 /** Intents that play a game: a spectator never sends them (the interface hides them, the server refuses them). */
-const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin", "snake_ready", "snake_unready", "snake_dir", "snake_use", "snake_again"]);
+const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin", "snake_ready", "snake_unready", "snake_dir", "snake_use", "snake_again", "dice_ready", "dice_unready", "poker_sit", "poker_leave", "poker_fold", "poker_call", "poker_raise"]);
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof SnakeError || error instanceof RoomError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof SnakeError || error instanceof DiceError || error instanceof PokerGameError || error instanceof RoomError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -106,6 +116,10 @@ function errorCodeOf(error: unknown): ErrorCode {
  * never interleave around a debit. The server is the only judge: clients send intents and only ever receive
  * `tableViewFor` (never the remaining deck or the dealer's hole card).
  */
+/** How many releases the « Quoi de neuf ? » window pages through. */
+const NEWS_PAGES = 4;
+const NEWS = CHANGELOG.slice(0, NEWS_PAGES).map(({ version, date, title, items }) => ({ version, date, title, items }));
+
 export class TableRoom {
   private table: Table = emptyTable();
   private roundId: string;
@@ -123,9 +137,12 @@ export class TableRoom {
   private readonly sessionNames = new Map<string, string>();
   private readonly lastReaction = new Map<string, number>();
   private round = 1;
+  private readonly openedAt = new Date();
   private readonly roulette: RouletteGame | null;
   private readonly slots: SlotsGame | null;
   private readonly snake: SnakeGame | null;
+  private readonly dice: DiceGame | null;
+  private readonly poker: PokerGame | null;
   private deadline: { kind: Deadline["kind"]; endsAt: number; durationMs: number } | null = null;
   private walletSync: ReturnType<typeof setInterval> | undefined;
   private launchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -191,10 +208,44 @@ export class TableRoom {
           { betMs: 20_000, countMs: 900, goMs: 600, roundEndMs: 2_800, tickMs: 33, random: secureRandom, newId: options.newId, ...options.snake },
         )
       : null;
+    this.dice = bank.dice
+      ? new DiceGame(this.hostOf(), bank.dice, { betMs: 15_000, rollMs: 3_300, resultMs: 4_500, roll: () => throwDice(secureRandom), newId: options.newId, ...options.dice })
+      : null;
+    this.poker = bank.poker
+      ? new PokerGame(this.hostOf(), bank.poker, { ...defaultPokerOptions(secureRandom), newId: options.newId, ...options.poker })
+      : null;
+  }
+
+  /** Who is at the table and how to reach them: what the dice and the poker need from their room. */
+  private hostOf() {
+    return {
+      guildId: this.guildId,
+      participants: () => [...this.atTable].filter((id) => this.clients.has(id)),
+      nameOf: (id: string) => this.names.get(id) ?? "Joueur",
+      walletOf: (id: string) => this.balances.get(id) ?? null,
+      levelOf: (id: string) => this.levels.get(id) ?? null,
+      refreshWallet: (id: string) => this.refreshWallet(id),
+      enqueue: (task: () => Promise<void>) => this.run(task),
+      broadcast: () => this.broadcast(),
+    };
   }
 
   get state(): Table {
     return this.table;
+  }
+
+  /** Counters only (no member): what the panel shows of this room. */
+  snapshot(): RoomSnapshot {
+    return {
+      guildId: this.guildId,
+      channelId: this.channelId,
+      game: this.hall.game,
+      phase: this.hall.phase,
+      members: this.clients.size,
+      players: this.atTable.size,
+      spectators: this.spectators.size,
+      openedAt: this.openedAt,
+    };
   }
 
   get isEmpty(): boolean {
@@ -269,6 +320,8 @@ export class TableRoom {
       this.rehearseHall();
       await this.roulette?.leave(memberId);
       await this.snake?.leave(memberId);
+      await this.dice?.leave(memberId);
+      await this.poker?.depart(memberId);
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -302,6 +355,8 @@ export class TableRoom {
       clearTimeout(this.launchTimer);
       await this.roulette?.abort();
       await this.snake?.abort();
+      await this.dice?.abort();
+      await this.poker?.abort();
 
       if (this.table.phase !== "finished") {
         await Promise.all(this.table.seats.filter((seat) => seat.bet > 0).map((seat) => this.refund(seat.memberId, seat.bet)));
@@ -401,7 +456,34 @@ export class TableRoom {
         if (this.hall.game === "roulette") await this.roulette?.enter();
         if (this.hall.game === "slots") await this.slots?.enter();
         if (this.hall.game === "snake") await this.snake?.enter();
+        if (this.hall.game === "dice") await this.dice?.enter();
+        if (this.hall.game === "poker") this.poker?.enter(memberId);
 
+        break;
+      case "dice_ready":
+        if (!this.dice) throw new DiceError("game_closed");
+
+        await this.dice.ready(memberId, message.bets);
+        break;
+      case "dice_unready":
+        await this.dice?.unready(memberId);
+        break;
+      case "poker_sit":
+        if (!this.poker?.active || !this.atTable.has(memberId)) throw new PokerGameError("game_closed");
+
+        await this.poker.sit(memberId, message.amount);
+        break;
+      case "poker_leave":
+        await this.poker?.leave(memberId);
+        break;
+      case "poker_fold":
+        await this.pokerGame().act(memberId, { type: "fold" });
+        break;
+      case "poker_call":
+        await this.pokerGame().act(memberId, { type: "call" });
+        break;
+      case "poker_raise":
+        await this.pokerGame().act(memberId, { type: "raise", to: message.to });
         break;
       case "roulette_ready":
         if (!this.roulette) throw new RouletteError("game_closed");
@@ -442,6 +524,8 @@ export class TableRoom {
         this.spectators.delete(memberId);
         await this.roulette?.leave(memberId);
         await this.snake?.leave(memberId);
+        await this.dice?.leave(memberId);
+        await this.poker?.depart(memberId);
         await this.endIfDeserted();
 
         break;
@@ -507,6 +591,12 @@ export class TableRoom {
     }
 
     this.broadcast();
+  }
+
+  private pokerGame(): PokerGame {
+    if (!this.poker?.active) throw new PokerGameError("game_closed");
+
+    return this.poker;
   }
 
   /** Idempotency key of one ledger write: a retried action can never debit or pay twice. */
@@ -689,6 +779,7 @@ export class TableRoom {
       you: memberId,
       level: this.levels.get(memberId) ?? null,
       watching: this.spectators.has(memberId) ? { target: this.spectators.get(memberId) ?? null } : null,
+      news: NEWS,
     };
   }
 
@@ -715,6 +806,9 @@ export class TableRoom {
       if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(viewer) });
       if (this.slots?.active) client.send({ type: "slots", slots: this.slots.viewFor(viewer) });
       if (this.snake?.active) client.send({ type: "snake", snake: this.snake.viewFor(memberId) });
+      if (this.dice?.active) client.send({ type: "dice", dice: this.dice.viewFor(viewer) });
+      // Never `viewer`: a spectator who follows a player must not receive that player's hole cards.
+      if (this.poker?.active) client.send({ type: "poker", poker: this.poker.viewFor(memberId) });
     }
   }
 
@@ -726,6 +820,17 @@ export class TableRoom {
     }
   }
 }
+
+export type RoomSnapshot = Readonly<{
+  guildId: string;
+  channelId: string;
+  game: GameId | null;
+  phase: "voting" | "launching" | "open";
+  members: number;
+  players: number;
+  spectators: number;
+  openedAt: Date;
+}>;
 
 export class TableRegistry {
   private readonly rooms = new Map<string, TableRoom>();
@@ -749,6 +854,10 @@ export class TableRegistry {
 
   get size(): number {
     return this.rooms.size;
+  }
+
+  snapshots(): RoomSnapshot[] {
+    return [...this.rooms.values()].map((room) => room.snapshot());
   }
 
   async abortAll(): Promise<void> {

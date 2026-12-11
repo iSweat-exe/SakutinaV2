@@ -1,3 +1,5 @@
+import { MemoryActivityRoomStore } from "@/database/in-memory/memory-activity-room-store.ts";
+import { startRoomSnapshots } from "@/tables/room-snapshots.ts";
 import { describe, expect, test } from "bun:test";
 
 import type { Card } from "@/domain/casino/blackjack.ts";
@@ -244,6 +246,27 @@ describe("une table partagée", () => {
     await registry.room("g", "ch2").disconnect("nobody");
 
     expect(registry.size).toBe(0);
+  });
+
+  test("l'instantané des salons ne contient que des compteurs, et se vide à l'arrêt", async () => {
+    const { bank } = fakeBank({ a: 1000, b: 1000 });
+    const registry = new TableRegistry(bank, options);
+    const store = new MemoryActivityRoomStore();
+    const room = registry.room("g", "ch1");
+    const a = player(room, "a");
+    const b = player(room, "b");
+
+    await Promise.all([a.connected, b.connected]);
+
+    const snapshots = startRoomSnapshots(registry, store, 60_000);
+
+    await snapshots.publishNow();
+    expect(store.rooms).toEqual([expect.objectContaining({ guildId: "g", channelId: "ch1", game: null, phase: "voting", members: 2, players: 0, spectators: 0 })]);
+    expect(JSON.stringify(store.rooms)).not.toContain('"a"');
+
+    await snapshots.stop();
+    expect(store.rooms).toEqual([]);
+    await room.abort();
   });
 
   describe("salon", () => {

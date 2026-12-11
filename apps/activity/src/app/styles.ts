@@ -8,5 +8,8 @@ import "@/features/profile/profile.css";
 import "@/features/roulette/roulette.css";
 import "@/features/slots/slots.css";
 import "@/features/snake/snake.css";
+import "@/features/dice/dice.css";
+import "@/features/poker/poker.css";
+import "@/features/whats-new/whats-new.css";
 import "@/styles/overrides.css";
 import "@/features/settings/settings.css";

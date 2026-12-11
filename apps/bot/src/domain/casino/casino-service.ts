@@ -5,7 +5,10 @@ import { dealerPlay, deal, decidedAtDeal, doubleDown, isBust, outcomeOf, payoutO
 import { BET_CEILING, MIN_BET, WORST_NET, defaultCasinoSettings, secureRandom, type CasinoSettings, type Game, type Random } from "./casino-rules.ts";
 import { flipCoin, type CoinflipResult, type Side } from "./coinflip.ts";
 import { isValidChance, rollDice, type DiceResult, type DiceSide } from "./dice.ts";
+import { SPOT_BY_ID, payoutOf, spotMax, throwDice, type Throw } from "./dice-table.ts";
 import { dropBall, type PlinkoResult, type Risk } from "./plinko.ts";
+import { playVersus, type VersusResult } from "./poker-versus.ts";
+import { BUY_IN_MAX, BUY_IN_MIN } from "./poker-table.ts";
 import { isValidBet, spinRoulette, type RouletteBet, type RouletteResult } from "./roulette.ts";
 import { playSlots, type SlotsResult } from "./slots.ts";
 import { spinWheel, type WheelResult } from "./wheel.ts";
@@ -105,6 +108,43 @@ export class CasinoService {
     const result = rollDice(this.random, side, chance, bet);
 
     return this.finish(guildId, memberId, "dice", bet, result.payout, key, result);
+  }
+
+  /** `/casino des`: one spot of the shared-dice layout, played alone on a fresh throw (same payouts as the table). */
+  async diceSpot(guildId: string, memberId: string, bet: number, spotId: string, key: string): Promise<Played<Readonly<{ dice: Throw; spot: string }>>> {
+    const spot = SPOT_BY_ID.get(spotId);
+
+    if (!spot) throw new EconomyError("invalid_amount");
+
+    const { enabled, min, max } = await this.diceTableLimits(guildId);
+    const ceiling = Math.min(max, spotMax(spot));
+
+    if (!enabled) throw new EconomyError("game_closed", { game: "dice" });
+    if (!Number.isSafeInteger(bet) || bet < min || bet > ceiling) throw new EconomyError("bet_limits", { min, max: ceiling });
+
+    const worst = Math.max(1, Math.ceil(spot.mult10 / 10) - 1);
+    const covered = await this.economy.casinoBetCeiling(guildId, worst);
+
+    if (covered.closedToday || bet > covered.max) throw new EconomyError("casino_limit", { max: covered.closedToday ? 0 : covered.max });
+
+    const dice = throwDice(this.random);
+    const payout = payoutOf({ [spot.id]: bet }, dice);
+    const settled = await this.economy.settle(guildId, memberId, bet, payout, "casino:dice-spot", key, { maxNet: worst });
+
+    return { result: { dice, spot: spot.id }, bet, net: payout - bet, account: settled.account, jackpot: 0, replayed: settled.replayed };
+  }
+
+  /**
+   * `/casino poker`: hold'em against the bank. It has no switch of its own (poker is not a `Game` of the panel), so it
+   * follows the blackjack setting, the closest card game: closed there means closed here, same maximum stake.
+   */
+  async pokerVersus(guildId: string, memberId: string, bet: number, key: string): Promise<Played<VersusResult>> {
+    await this.assertPlayable(guildId, "blackjack", bet);
+
+    const result = playVersus(this.random, bet);
+    const settled = await this.economy.settle(guildId, memberId, bet, result.payout, "casino:poker-versus", key, { maxNet: 1 });
+
+    return { result, bet, net: result.payout - bet, account: settled.account, jackpot: 0, replayed: settled.replayed };
   }
 
   /** Roue : vingt cases de 0 à 5 fois la mise, 95 % de rendement. */
@@ -233,6 +273,58 @@ export class CasinoService {
 
   async refundRoulette(guildId: string, memberId: string, total: number, key: string): Promise<void> {
     await this.economy.casinoReturn(guildId, memberId, total, "casino:roulette:refund", key);
+  }
+
+  /** Open or closed, plus the effective total-stake range of a throw of the shared dice (the setting of the `dice` game). */
+  async diceTableLimits(guildId: string): Promise<Readonly<{ enabled: boolean; min: number; max: number }>> {
+    const rules = (await this.settingsOf(guildId)).dice;
+
+    return { enabled: rules.enabled, min: MIN_BET, max: Math.min(rules.maxBet, BET_CEILING) };
+  }
+
+  /**
+   * One stake for a whole slip. The casino is checked against this very slip (`worstMultiple`: its worst net gain as a
+   * multiple of the stake), not against the biggest payout of the layout, so a prudent slip is not refused for a bold one.
+   */
+  async stakeDiceTable(guildId: string, memberId: string, total: number, worstMultiple: number, key: string): Promise<void> {
+    const { enabled, min, max } = await this.diceTableLimits(guildId);
+
+    if (!enabled) throw new EconomyError("game_closed", { game: "dice" });
+
+    if (!Number.isSafeInteger(total) || total < min || total > max) {
+      throw new EconomyError("bet_limits", { min, max });
+    }
+
+    await this.economy.casinoStake(guildId, memberId, total, "casino:dice-table:bet", key, worstMultiple);
+  }
+
+  async payDiceTable(guildId: string, memberId: string, payout: number, key: string): Promise<void> {
+    if (payout > 0) {
+      await this.economy.casinoReturn(guildId, memberId, payout, "casino:dice-table:win", key);
+    }
+  }
+
+  async refundDiceTable(guildId: string, memberId: string, total: number, key: string): Promise<void> {
+    await this.economy.casinoReturn(guildId, memberId, total, "casino:dice-table:refund", key);
+  }
+
+  /**
+   * Poker sets players against each other: chips taken to the table are paid back when the player leaves, minus
+   * what they lost to the others and the rake. The casino account only ever keeps the rake, so there is no worst case.
+   */
+  async buyInPoker(guildId: string, memberId: string, amount: number, key: string): Promise<void> {
+    if (!Number.isSafeInteger(amount) || amount < BUY_IN_MIN || amount > BUY_IN_MAX) {
+      throw new EconomyError("bet_limits", { min: BUY_IN_MIN, max: BUY_IN_MAX });
+    }
+
+    await this.economy.casinoStake(guildId, memberId, amount, "casino:poker:buyin", key, null);
+  }
+
+  /** Chips leaving the table (cash-out, or the table closing). A player with no chips left writes nothing. */
+  async cashOutPoker(guildId: string, memberId: string, amount: number, key: string): Promise<void> {
+    if (amount > 0) {
+      await this.economy.casinoReturn(guildId, memberId, amount, "casino:poker:cashout", key);
+    }
   }
 
   /** Snake Battle sets players against each other: a fixed range, no house edge, and the pot is only ever what players put in. */

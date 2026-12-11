@@ -7,6 +7,9 @@ import { canDouble, totalOf, type Card, type Hand, type Outcome, type Round } fr
 import type { Played } from "@/domain/casino/casino-service.ts";
 import type { CoinflipResult, Side } from "@/domain/casino/coinflip.ts";
 import type { DiceResult } from "@/domain/casino/dice.ts";
+import { SPOT_BY_ID } from "@/domain/casino/dice-table.ts";
+import { HAND_CATEGORIES, POKER_SUITS, type PokerCard } from "@/domain/casino/poker.ts";
+import type { VersusResult } from "@/domain/casino/poker-versus.ts";
 import { multiples, type PlinkoResult } from "@/domain/casino/plinko.ts";
 import { colorOf, type RouletteBet, type RouletteResult } from "@/domain/casino/roulette.ts";
 import { TRIPLE, type SlotsResult } from "@/domain/casino/slots.ts";
@@ -88,6 +91,53 @@ export function dicePanel(played: Played<DiceResult>, currency: string): Panel {
     description: [
       text.dice.rolled(roll, text.dice.sides[side].toLowerCase(), threshold),
       `-# ${text.dice.odds(chance, times(Math.round(multiple * 100) / 100))}`,
+      settled(played.bet, played.net, played.account.wallet, currency),
+    ].join("\n"),
+  });
+}
+
+export function desPanel(played: Played<Readonly<{ dice: readonly [number, number]; spot: string }>>, currency: string): Panel {
+  const { dice, spot } = played.result;
+  const label = text.des.spots[spot as keyof typeof text.des.spots];
+  const multiple = (SPOT_BY_ID.get(spot)?.mult10 ?? 10) / 10;
+
+  return createPanel({
+    category: "casino",
+    tone: toneOf(played.net),
+    title: text.des.title,
+    description: [
+      text.des.rolled(dice[0], dice[1], dice[0] + dice[1]),
+      `-# ${text.des.bet(label, times(multiple))}`,
+      settled(played.bet, played.net, played.account.wallet, currency),
+    ].join("\n"),
+  });
+}
+
+const RANK_LABELS: Readonly<Record<number, string>> = { 11: "V", 12: "D", 13: "R", 14: "A" };
+const RANK_NAMES: Readonly<Record<number, string>> = { 11: "Valets", 12: "Dames", 13: "Rois", 14: "As" };
+
+const cardText = (card: PokerCard): string => `${RANK_LABELS[card.rank] ?? card.rank}${POKER_SUITS[card.suit]}`;
+const cardsText = (cards: readonly PokerCard[]): string => cards.map((card) => `\`${cardText(card)}\``).join(" ");
+
+function handName(score: readonly number[]): string {
+  const category = HAND_CATEGORIES[score[0]!]!;
+  const high = RANK_NAMES[score[1]!] ?? String(score[1]);
+
+  return text.poker.handNames[category](high);
+}
+
+export function pokerPanel(played: Played<VersusResult>, currency: string): Panel {
+  const { player, bank, board, playerScore, bankScore, outcome } = played.result;
+
+  return createPanel({
+    category: "casino",
+    tone: toneOf(played.net),
+    title: `${text.poker.title} · ${text.poker.outcomes[outcome]}`,
+    description: [
+      `**${text.poker.board}** ${cardsText(board)}`,
+      `**${text.poker.you}** ${text.poker.hand(cardsText(player), handName(playerScore))}`,
+      `**${text.poker.bank}** ${text.poker.hand(cardsText(bank), handName(bankScore))}`,
+      `-# ${text.poker.note}`,
       settled(played.bet, played.net, played.account.wallet, currency),
     ].join("\n"),
   });

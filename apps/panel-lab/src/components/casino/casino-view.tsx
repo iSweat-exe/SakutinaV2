@@ -134,6 +134,15 @@ export function CasinoView({ guildId, casino: initial, modules: initialModules }
           <GameCard key={game.game} guildId={guildId} game={game} casino={casino} casinoOn={on} onSaved={setCasino} />
         ))}
       </div>
+      <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <span className="flex items-center gap-2 font-semibold">
+          Activity table games <Pill tint="violet">Activity</Pill>
+        </span>
+        <p className="text-sm text-muted-foreground">
+          Poker (2 to 6 players, buy-in 200 to 1,000, 5% rake from the flop) and Dice (shared 3D throw) are played at a shared table in the Discord Activity, with no switch of their own.
+          Their Discord versions follow the games above: <code>/casino des</code> uses Dice, <code>/casino poker</code> (×1.9 against the bank) uses Blackjack.
+        </p>
+      </div>
       <p className="text-xs text-muted-foreground">
         Min bet {number(casino.minBet)} {unit} · Lost bets feed the casino account (5% to the jackpot).
       </p>

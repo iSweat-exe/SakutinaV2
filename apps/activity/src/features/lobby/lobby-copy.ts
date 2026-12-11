@@ -30,6 +30,18 @@ export const LOBBY_COPY: Readonly<Record<GameId, Copy>> = {
     tip: "Astuce : trois 7 paient 120 fois la mise et remportent la cagnotte.",
     room: (members) => `${count(members, "joueur")} à la machine`,
   },
+  poker: {
+    title: "POKER",
+    join: "REJOINDRE LA TABLE",
+    tip: "Astuce : pas de rake tant que le flop n'est pas distribué.",
+    room: (members) => `${count(members, "joueur")} autour de la table (2 à 6)`,
+  },
+  dice: {
+    title: "DÉS",
+    join: "REJOINDRE LA TABLE",
+    tip: "Astuce : le lancer est commun, chacun joue contre le casino.",
+    room: (members) => `${count(members, "joueur")} à la table`,
+  },
   snake: {
     title: "SNAKE BATTLE",
     join: "REJOINDRE L'ARÈNE",
