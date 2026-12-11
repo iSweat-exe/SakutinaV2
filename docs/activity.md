@@ -52,6 +52,8 @@ ligne du milieu paie ; les deux autres lignes affichées sont du décor que l'in
 Le tableau des gains vient du serveur (`SlotsView.pays`). Le fil « Gains du salon » n'est publié qu'après `revealMs`, une fois les rouleaux
 arrêtés sur l'écran du joueur, et l'interface retient le portefeuille et la cagnotte jusque-là.
 
+Jouer seul et regarder : `solo {game}` ouvre un jeu sans vote (seulement quand le salon vote encore) ; les autres rejoignent par la bannière « Une partie est en cours ». `watch {memberId?}` met le membre en **spectateur** (`TableRoom.spectators`) : il reçoit les vues du joueur suivi (`viewerOf`, pour la machine à sous : n'importe quel joueur à la machine), toute intention de jeu est refusée (`spectating`), `enter` le fait jouer, `back` le fait sortir. Quand le dernier joueur part, la partie se ferme et les spectateurs retournent au vote (`endIfDeserted`). Un joueur qui ne peut pas couvrir la mise minimale n'est pas attendu : la manche part dès que les autres ont misé (blackjack `readyToDeal`, roulette `waitingFor`). Les réglages du joueur (volume, langue) sont déclarés dans `apps/activity/src/settings.ts` et gardés dans le navigateur ; aucun son n'est encore branché.
+
 Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
 acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les sons, et le
 gain d'XP en jouant (le niveau affiché est celui de `/me xp`).

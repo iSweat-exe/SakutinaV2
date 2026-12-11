@@ -19,6 +19,8 @@ export const errors: Record<ErrorCode, string> = {
   game_closed: "Ce jeu est fermé sur ce serveur.",
   no_slip: "Place au moins un jeton.",
   casino_limit: "Le casino ne peut pas couvrir cette mise pour l'instant.",
+  spectating: "Tu regardes la partie : rejoins-la pour jouer.",
+  no_game: "Personne ne joue à cet endroit pour l'instant.",
   unauthorized: "Session expirée : relance l'Activity.",
   internal: "Une erreur est survenue.",
 };

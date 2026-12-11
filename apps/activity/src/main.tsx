@@ -3,6 +3,7 @@ import "@fontsource-variable/nunito";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import type { GameId } from "@sakutina/activity-protocol";
 import { useCosmetics } from "./cosmetics.ts";
 import { connect, type Session } from "./discord.ts";
 import { Home } from "./Home.tsx";
@@ -10,6 +11,8 @@ import { Lobby } from "./Lobby.tsx";
 import { text } from "./messages.ts";
 import { Profile } from "./Profile.tsx";
 import { Results, type RoundResult } from "./Results.tsx";
+import { Settings } from "./Settings.tsx";
+import { useSettings } from "./settings.ts";
 import { RouletteScreen } from "./Roulette.tsx";
 import { SlotsScreen } from "./Slots.tsx";
 import { Stage } from "./Stage.tsx";
@@ -23,7 +26,10 @@ import "./extra.css";
 // The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 
-type Screen = "home" | "lobby" | "table" | "roulette" | "slots" | "results" | "profile";
+type Screen = "home" | "lobby" | "table" | "roulette" | "slots" | "results" | "profile" | "settings";
+type GameScreen = "table" | "roulette" | "slots";
+
+const screenOf = (game: GameId | null): GameScreen => (game === "roulette" ? "roulette" : game === "slots" ? "slots" : "table");
 
 function Game({ session }: { session: Session }) {
   const connection = useGame(session.token);
@@ -31,6 +37,12 @@ function Game({ session }: { session: Session }) {
   const [screen, setScreen] = useState<Screen>("home");
   const [last, setLast] = useState<RoundResult | null>(null);
   const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0);
+  const settings = useSettings();
+  // Watching a game read-only. `confirmed` waits for the server's answer so a refused `watch` never leaves a dead screen.
+  const [spectating, setSpectating] = useState(false);
+  const confirmed = useRef(false);
+  const watchSentAt = useRef(0);
+  const serverWatching = hall !== null && hall.watching !== null;
 
   // The last settled round, kept for the results screen once the table has moved on to the next one.
   const seen = useRef(-1);
@@ -48,8 +60,49 @@ function Game({ session }: { session: Session }) {
 
   const goHome = () => {
     send({ type: "back" });
+    setSpectating(false);
     setScreen("home");
   };
+
+  // The game closed under a spectator (the last player left): back to the lounge.
+  useEffect(() => {
+    if (!spectating) {
+      confirmed.current = false;
+    } else if (serverWatching) {
+      confirmed.current = true;
+    } else if (confirmed.current) {
+      confirmed.current = false;
+      setSpectating(false);
+      setScreen("home");
+    }
+  }, [spectating, serverWatching]);
+
+  // A refused `watch` (nobody plays there any more) shows the toast of the lounge, not an empty game screen.
+  useEffect(() => {
+    if (spectating && connection.error === "no_game" && connection.errorAt >= watchSentAt.current) {
+      setSpectating(false);
+      setScreen("home");
+    }
+  }, [spectating, connection.error, connection.errorAt]);
+
+  const watch = (memberId?: string) => {
+    watchSentAt.current = Date.now();
+    send(memberId ? { type: "watch", memberId } : { type: "watch" });
+    setSpectating(true);
+    setScreen(screenOf(hall?.game ?? null));
+  };
+
+  const solo = (game: GameId) => {
+    send({ type: "solo", game });
+    setScreen(screenOf(game));
+  };
+
+  const join = () => {
+    setSpectating(false);
+    setScreen(screenOf(hall?.game ?? null));
+  };
+
+  const watched = hall?.watching?.target ? hall.members.find((member) => member.memberId === hall.watching?.target) : undefined;
 
   if (!hall || !table) {
     return <Stage><div className="g"><p className="dsp" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: 32 }}>{text.connecting}</p></div></Stage>;
@@ -57,8 +110,8 @@ function Game({ session }: { session: Session }) {
 
   return (
     <Stage>
-      <div className="g">
-        {screen === "home" && <Home connection={connection} onLobby={() => setScreen("lobby")} onProfile={() => setScreen("profile")} />}
+      <div className={`g${spectating ? " spectate" : ""}`}>
+        {screen === "home" && <Home connection={connection} onLobby={() => setScreen("lobby")} onProfile={() => setScreen("profile")} onSettings={() => setScreen("settings")} onSolo={solo} onWatch={watch} />}
         {screen === "lobby" && (
           <Lobby
             connection={connection}
@@ -66,13 +119,20 @@ function Game({ session }: { session: Session }) {
               send({ type: "unvote" });
               setScreen("home");
             }}
-            onJoin={() => setScreen(hall.game === "roulette" ? "roulette" : hall.game === "slots" ? "slots" : "table")}
+            onJoin={join}
           />
         )}
-        {screen === "table" && <TableScreen connection={connection} equipped={equipped} onBack={goHome} onResults={() => setScreen("results")} />}
-        {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} />}
-        {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} />}
+        {screen === "table" && <TableScreen connection={connection} equipped={equipped} onBack={goHome} onResults={() => setScreen("results")} spectator={spectating} />}
+        {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
+        {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
+        {spectating && screen !== "home" && (
+          <div className="spectator-bar panel keep" role="status">
+            <span className="dsp" style={{ fontSize: 18 }}>{watched ? `Tu regardes ${watched.name}` : "Tu regardes la partie"}</span>
+            <button className="btn btn-y sm keep" onClick={join}>REJOINDRE LA PARTIE</button>
+          </div>
+        )}
         {screen === "results" && <Results result={last} ranking={table.ranking} you={table.you} wallet={table.balance ?? 0} onLounge={goHome} onNext={() => setScreen("table")} />}
+        {screen === "settings" && <Settings values={settings.values} set={settings.set} onBack={() => setScreen("home")} />}
         {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={() => setScreen("home")} />}
       </div>
     </Stage>

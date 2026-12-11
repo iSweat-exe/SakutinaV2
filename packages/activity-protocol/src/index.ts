@@ -65,7 +65,16 @@ export type TableView = Readonly<{
   ranking: readonly RankingEntry[];
 }>;
 
-export type HallMember = Readonly<{ memberId: string; name: string; wallet: number | null; vote: GameId | null }>;
+export type HallMember = Readonly<{
+  memberId: string;
+  name: string;
+  wallet: number | null;
+  vote: GameId | null;
+  /** On a game screen right now: someone others can watch. */
+  playing: boolean;
+  /** Watching a game without playing. */
+  spectating: boolean;
+}>;
 
 /** The lounge of a voice channel: players vote for a game, the majority starts it. */
 export type HallView = Readonly<{
@@ -78,6 +87,8 @@ export type HallView = Readonly<{
   game: GameId | null;
   you: string;
   level: LevelView | null;
+  /** Set while you watch instead of playing; `target` is the player whose game you follow (`null`: the game in general). */
+  watching: Readonly<{ target: string | null }> | null;
 }>;
 
 export type ClientMessage =
@@ -90,6 +101,10 @@ export type ClientMessage =
   | Readonly<{ type: "vote"; game: GameId }>
   | Readonly<{ type: "unvote" }>
   | Readonly<{ type: "enter" }>
+  /** Opens a game right away for the sender, without waiting for the vote (only while the lounge is voting). */
+  | Readonly<{ type: "solo"; game: GameId }>
+  /** Follows a game read-only; `memberId` picks the player to follow. `enter` turns a spectator into a player, `back` leaves. */
+  | Readonly<{ type: "watch"; memberId?: string }>
   | Readonly<{ type: "back" }>
   | Readonly<{ type: "react"; emoji: Reaction }>
   /** Commits a whole slip (amount per cell, see `RouletteView`) and stakes it. */
@@ -112,6 +127,8 @@ export type ErrorCode =
   | "game_closed"
   | "no_slip"
   | "casino_limit"
+  | "spectating"
+  | "no_game"
   | "unauthorized"
   | "internal";
 

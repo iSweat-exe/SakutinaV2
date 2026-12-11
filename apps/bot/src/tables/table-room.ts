@@ -5,7 +5,6 @@ import {
   canDoubleSeat,
   doubleDown,
   emptyTable,
-  everyoneReady,
   hit,
   leave,
   nextRound,
@@ -75,12 +74,22 @@ export const defaultRoomOptions = (random: Random): RoomOptions => ({
   walletSyncMs: 3_000,
 });
 
+/** A refusal that belongs to the room itself rather than to one game. */
+class RoomError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code);
+  }
+}
+
+/** Intents that play a game: a spectator never sends them (the interface hides them, the server refuses them). */
+const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin"]);
+
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError) return error.code;
+  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof RoomError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -103,6 +112,8 @@ export class TableRoom {
   private readonly hall = new Hall();
   /** Members whose screen is the table (seated or on the bench). */
   private readonly atTable = new Set<string>();
+  /** Members watching a game read-only, with the player they follow (`null`: the game in general). */
+  private readonly spectators = new Map<string, string | null>();
   /** Cumulative net of the night, kept for everyone who played here (names too: they may have left). */
   private readonly sessionNet = new Map<string, number>();
   private readonly sessionNames = new Map<string, string>();
@@ -231,8 +242,10 @@ export class TableRoom {
       this.clients.delete(memberId);
       this.hall.forget(memberId);
       this.atTable.delete(memberId);
+      this.spectators.delete(memberId);
       this.rehearseHall();
       await this.roulette?.leave(memberId);
+      this.endIfDeserted();
 
       if (this.table.phase === "betting") {
         await this.release(memberId);
@@ -272,11 +285,42 @@ export class TableRoom {
     });
   }
 
+  /** The game closes once nobody plays it; whoever was still watching goes back to the vote with everyone else. */
+  private endIfDeserted(): void {
+    if (this.hall.phase !== "open" || this.atTable.size > 0 || this.table.seats.length > 0) return;
+
+    this.hall.reset();
+    this.slots?.stop();
+    this.spectators.clear();
+  }
+
+  /** A player who cannot cover the minimum bet cannot play: the others must not wait for them. */
+  private canAfford(memberId: string): boolean {
+    return (this.balances.get(memberId) ?? Number.POSITIVE_INFINITY) >= this.limits.min;
+  }
+
+  /** Everyone who can play has bet (and at least one has): no reason to keep the betting window open. */
+  private readyToDeal(): boolean {
+    return this.table.seats.some((seat) => seat.status === "ready") && this.table.seats.every((seat) => seat.status === "ready" || !this.canAfford(seat.memberId));
+  }
+
+  /** Whose game this member's screen shows: their own, or the player they watch (for the slots, any player at the machine). */
+  private viewerOf(memberId: string): string {
+    const watched = this.spectators.get(memberId);
+
+    if (watched === undefined) return memberId;
+    if (watched !== null && this.atTable.has(watched) && this.clients.has(watched)) return watched;
+
+    return (this.hall.game === "slots" ? [...this.atTable].find((id) => this.clients.has(id)) : undefined) ?? memberId;
+  }
+
   private currentMember(): string | null {
     return this.table.turn === null ? null : (this.table.seats[this.table.turn]?.memberId ?? null);
   }
 
   private async dispatch(memberId: string, message: ClientMessage): Promise<void> {
+    if (this.spectators.has(memberId) && PLAYER_INTENTS.has(message.type)) throw new RoomError("spectating");
+
     switch (message.type) {
       case "vote":
         this.hall.vote(memberId, message.game);
@@ -286,7 +330,28 @@ export class TableRoom {
         this.hall.unvote(memberId);
         this.rehearseHall();
         break;
+      case "solo": {
+        // The majority rule exists to agree on a game, not to forbid playing alone: anyone may open a game nobody started.
+        if (this.hall.phase !== "voting") throw new TableError("wrong_phase");
+
+        clearTimeout(this.launchTimer);
+        this.hall.launch(message.game, Date.now());
+        this.hall.open();
+        break;
+      }
+      case "watch": {
+        if (this.hall.phase !== "open" || this.hall.game === null || this.atTable.has(memberId)) throw new TableError("wrong_phase");
+
+        const target = message.memberId ?? null;
+
+        if (target !== null && (target === memberId || !this.atTable.has(target) || !this.clients.has(target))) throw new RoomError("no_game");
+        if (target === null && ![...this.atTable].some((id) => this.clients.has(id))) throw new RoomError("no_game");
+
+        this.spectators.set(memberId, target);
+        break;
+      }
       case "enter":
+        this.spectators.delete(memberId);
         this.atTable.add(memberId);
 
         if (this.hall.game === "roulette") await this.roulette?.enter();
@@ -309,12 +374,9 @@ export class TableRoom {
       case "back":
         await this.release(memberId, { onlyIfIdle: true });
         this.atTable.delete(memberId);
+        this.spectators.delete(memberId);
         await this.roulette?.leave(memberId);
-
-        if (this.hall.phase === "open" && this.atTable.size === 0 && this.table.seats.length === 0) {
-          this.hall.reset();
-          this.slots?.stop();
-        }
+        this.endIfDeserted();
 
         break;
       case "react": {
@@ -349,7 +411,7 @@ export class TableRoom {
         this.table = next;
         await this.refreshWallet(memberId);
 
-        if (everyoneReady(this.table)) {
+        if (this.readyToDeal()) {
           await this.begin();
         } else {
           this.armBetWindow();
@@ -401,6 +463,9 @@ export class TableRoom {
 
     this.table = leave(this.table, memberId);
     await this.refreshWallet(memberId);
+
+    // The one who held the table up has left: the others bet already.
+    if (this.table.phase === "betting" && this.readyToDeal()) await this.begin();
   }
 
   private async refund(memberId: string, bet: number): Promise<void> {
@@ -544,26 +609,36 @@ export class TableRoom {
   private hallFor(memberId: string): HallView {
     return {
       phase: this.hall.phase,
-      members: [...this.clients.keys()].map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur", wallet: this.balances.get(id) ?? null, vote: this.hall.voteOf(id) })),
+      members: [...this.clients.keys()].map((id) => ({
+        memberId: id,
+        name: this.names.get(id) ?? "Joueur",
+        wallet: this.balances.get(id) ?? null,
+        vote: this.hall.voteOf(id),
+        playing: this.atTable.has(id),
+        spectating: this.spectators.has(id),
+      })),
       need: this.hall.need(this.clients.size),
       launchInMs: this.hall.launchAt === null ? null : Math.max(0, this.hall.launchAt - Date.now()),
       game: this.hall.game,
       you: memberId,
       level: this.levels.get(memberId) ?? null,
+      watching: this.spectators.has(memberId) ? { target: this.spectators.get(memberId) ?? null } : null,
     };
   }
 
   private broadcast(): void {
     for (const [memberId, client] of this.clients) {
-      const table = tableViewFor(this.table, memberId, {
+      // A spectator receives the views of the player they follow, so their screen shows that player's game.
+      const viewer = this.viewerOf(memberId);
+      const table = tableViewFor(this.table, viewer, {
         names: this.names,
         balances: this.balances,
-        balance: this.balances.get(memberId) ?? null,
+        balance: this.balances.get(viewer) ?? null,
         limits: this.limits,
         round: this.round,
         deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
         bench: [...this.atTable].filter((id) => this.clients.has(id) && !this.table.seats.some((seat) => seat.memberId === id)).map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur" })),
-        level: this.levels.get(memberId) ?? null,
+        level: this.levels.get(viewer) ?? null,
         ranking: [...this.sessionNet].map(([id, net]) => ({ memberId: id, name: this.sessionNames.get(id) ?? "Joueur", net })).sort((a, b) => b.net - a.net),
       });
 
@@ -571,8 +646,8 @@ export class TableRoom {
       client.send({ type: "hall", hall: this.hallFor(memberId) });
       client.send({ type: "table", table });
 
-      if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(memberId) });
-      if (this.slots?.active) client.send({ type: "slots", slots: this.slots.viewFor(memberId) });
+      if (this.roulette?.active) client.send({ type: "roulette", roulette: this.roulette.viewFor(viewer) });
+      if (this.slots?.active) client.send({ type: "slots", slots: this.slots.viewFor(viewer) });
     }
   }
 

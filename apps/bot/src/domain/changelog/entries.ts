@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.19.0",
+    date: "2026-12-11",
+    title: "Activity : jouer seul, regarder, réglages",
+    items: [
+      "Dans l'Activity, le bouton « Seul » ouvre un jeu sans attendre la majorité du salon ; les autres peuvent ensuite le rejoindre.",
+      "On peut regarder un joueur (bouton « Regarder » dans la liste du salon) ou la partie en cours : on voit son jeu en direct, sans pouvoir jouer, et on peut la rejoindre à tout moment.",
+      "Un joueur qui n'a pas de quoi miser ne fait plus attendre la table de blackjack ni la roulette : la manche démarre dès que les autres ont misé.",
+      "Nouvel écran « Réglages » : volume sonore et langue y sont préparés (les sons et l'anglais arriveront plus tard).",
+    ],
+  },
+  {
     version: "0.18.0",
     date: "2026-12-10",
     title: "Images NSFW (module optionnel)",

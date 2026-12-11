@@ -102,9 +102,14 @@ export class RouletteGame {
     this.slips.set(memberId, { ...slip });
     await this.host.refreshWallet(memberId);
 
-    if (this.host.participants().every((id) => this.slips.has(id))) {
+    if (this.waitingFor().length === 0) {
       await this.spin();
     }
+  }
+
+  /** Participants still expected to bet: someone who cannot cover the minimum is not holding the wheel up. */
+  private waitingFor(): string[] {
+    return this.host.participants().filter((id) => !this.slips.has(id) && (this.host.walletOf(id) ?? Number.POSITIVE_INFINITY) >= this.limits.min);
   }
 
   async unready(memberId: string): Promise<void> {
@@ -119,7 +124,7 @@ export class RouletteGame {
 
     if (this.host.participants().length === 0) {
       this.stop();
-    } else if (this.phase === "bet" && this.slips.size > 0 && this.host.participants().every((id) => this.slips.has(id))) {
+    } else if (this.phase === "bet" && this.slips.size > 0 && this.waitingFor().length === 0) {
       await this.spin();
     }
   }

@@ -15,6 +15,8 @@ export type Connection = Readonly<{
   slots: SlotsView | null;
   slotsAt: number;
   error: ErrorCode | null;
+  /** When `error` was received, to tell a fresh refusal from one the screen already showed. */
+  errorAt: number;
   online: boolean;
   reactions: readonly FloatingReaction[];
   send: (message: ClientMessage) => void;
@@ -36,6 +38,7 @@ export function useGame(token: string): Connection {
   const [slots, setSlots] = useState<SlotsView | null>(null);
   const [slotsAt, setSlotsAt] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
+  const [errorAt, setErrorAt] = useState(0);
   const [online, setOnline] = useState(false);
   const [reactions, setReactions] = useState<readonly FloatingReaction[]>([]);
   const socket = useRef<WebSocket | null>(null);
@@ -78,6 +81,7 @@ export function useGame(token: string): Connection {
           setTimeout(() => setReactions((current) => current.filter((reaction) => reaction.id !== id)), REACTION_MS);
         } else {
           setError(message.code);
+          setErrorAt(Date.now());
         }
       };
       ws.onclose = () => {
@@ -104,5 +108,5 @@ export function useGame(token: string): Connection {
     }
   }, []);
 
-  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, error, online, reactions, send };
+  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, error, errorAt, online, reactions, send };
 }
