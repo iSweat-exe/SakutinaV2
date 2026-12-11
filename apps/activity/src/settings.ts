@@ -1,61 +1,70 @@
 import { useCallback, useState } from "react";
 
 /**
- * The player's settings. Each one is declared once here (`SETTINGS`): the Réglages screen draws whatever is listed, so a
- * new setting is one entry plus the code that reads it. They live in this browser only, like the cosmetics.
+ * The player's settings, kept in this browser only (the server stores none), like the cosmetics. A new setting is a
+ * field here, its default, and the control on the Réglages screen. The sound levels are saved ahead of the sounds
+ * themselves: nothing plays yet, but the values will be there the day it does.
  */
-export type SettingDef =
-  | Readonly<{ id: "volume"; kind: "range"; label: string; hint: string; min: number; max: number; step: number; fallback: number; unit: string; soon?: boolean }>
-  | Readonly<{ id: "language"; kind: "choice"; label: string; hint: string; fallback: string; options: readonly Readonly<{ value: string; label: string; soon?: boolean }>[]; soon?: boolean }>;
+export type SettingValues = Readonly<{
+  /** Levels go from 0 to 10 (the ten segments of the screen). */
+  master: number;
+  music: number;
+  fx: number;
+  mutedMaster: boolean;
+  mutedMusic: boolean;
+  mutedFx: boolean;
+  shake: boolean;
+  confetti: boolean;
+  reduceMotion: boolean;
+}>;
 
-export const SETTINGS: readonly SettingDef[] = [
-  { id: "volume", kind: "range", label: "Volume sonore", hint: "Réglé d'avance : les sons de l'Activity arrivent bientôt.", min: 0, max: 100, step: 5, fallback: 70, unit: "%", soon: true },
-  {
-    id: "language",
-    kind: "choice",
-    label: "Langue",
-    hint: "L'Activity est en français pour l'instant.",
-    fallback: "fr",
-    options: [
-      { value: "fr", label: "Français" },
-      { value: "en", label: "English", soon: true },
-    ],
-  },
-];
+export const DEFAULT_SETTINGS: SettingValues = { master: 8, music: 6, fx: 9, mutedMaster: false, mutedMusic: false, mutedFx: false, shake: true, confetti: true, reduceMotion: false };
 
-export type SettingValues = Readonly<{ volume: number; language: string }>;
-
-const DEFAULTS: SettingValues = { volume: 70, language: "fr" };
 const STORAGE_KEY = "sakutina.settings";
 
 function load(): SettingValues {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<SettingValues>;
-    const volume = typeof stored.volume === "number" && stored.volume >= 0 && stored.volume <= 100 ? Math.round(stored.volume) : DEFAULTS.volume;
-    const language = SETTINGS.flatMap((setting) => (setting.id === "language" ? setting.options : [])).some((option) => option.value === stored.language && !option.soon) ? stored.language! : DEFAULTS.language;
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<string, unknown>;
+    const values: Record<string, unknown> = { ...DEFAULT_SETTINGS };
 
-    return { volume, language };
+    for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS)) {
+      const value = stored[key];
+
+      // A level outside 0..10 or a wrong type (storage edited by hand, an older layout) falls back to the default.
+      if (typeof fallback === "number" ? typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10 : typeof value === typeof fallback) values[key] = value;
+    }
+
+    return values as SettingValues;
   } catch {
-    return DEFAULTS;
+    return DEFAULT_SETTINGS;
   }
 }
 
-export function useSettings(): Readonly<{ values: SettingValues; set: <K extends keyof SettingValues>(id: K, value: SettingValues[K]) => void }> {
+/** The volume the sounds will use: master × category, 0 when either is muted. */
+export const effectiveVolume = (values: SettingValues, category: "music" | "fx"): number => {
+  const master = values.mutedMaster ? 0 : values.master;
+  const level = category === "music" ? (values.mutedMusic ? 0 : values.music) : values.mutedFx ? 0 : values.fx;
+
+  return (master / 10) * (level / 10);
+};
+
+export type Settings = Readonly<{ values: SettingValues; update: (patch: Partial<SettingValues>) => void; reset: () => void }>;
+
+export function useSettings(): Settings {
   const [values, setValues] = useState<SettingValues>(load);
 
-  const set = useCallback(<K extends keyof SettingValues>(id: K, value: SettingValues[K]) => {
-    setValues((current) => {
-      const next = { ...current, [id]: value };
+  const store = (next: SettingValues) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Storage can be blocked inside the iframe: the choice then only lasts for this session.
+    }
 
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Storage can be blocked inside the iframe: the choice then only lasts for this session.
-      }
+    return next;
+  };
 
-      return next;
-    });
-  }, []);
+  const update = useCallback((patch: Partial<SettingValues>) => setValues((current) => store({ ...current, ...patch })), []);
+  const reset = useCallback(() => setValues(store(DEFAULT_SETTINGS)), []);
 
-  return { values, set };
+  return { values, update, reset };
 }

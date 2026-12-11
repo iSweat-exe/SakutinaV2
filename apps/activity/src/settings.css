@@ -1,0 +1,48 @@
+/* Réglages screen of the design (10 · Réglages), classes prefixed `st-` so they never meet the other screens' rules. */
+.st-row{flex:none;display:flex;align-items:center;gap:16px;height:52px}
+.st-lab{width:158px;font:400 21px/1 'Lilita One',sans-serif;flex:none}
+.st-bar{display:flex;gap:6px;flex:1}
+.st-sg{flex:1;height:30px;border-radius:9px;border:3px solid var(--ink);background:#0f0630;padding:0;cursor:pointer;position:relative;transition:transform .14s cubic-bezier(.3,1.7,.5,1),background .15s}
+.st-sg:hover{transform:translateY(-3px)}
+.st-sg:active{transform:translateY(2px) scale(.96)}
+.st-sg:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.st-sg.on{background:var(--y);box-shadow:inset 0 4px 0 rgba(255,255,255,.55)}
+.st-sg.mute{background:#3a2a6e;box-shadow:none}
+.st-sg.pop0{animation:st-sp0 .3s cubic-bezier(.3,1.8,.5,1)}.st-sg.pop1{animation:st-sp1 .3s cubic-bezier(.3,1.8,.5,1)}
+@keyframes st-sp0{0%{transform:scaleY(.4)}100%{transform:none}}@keyframes st-sp1{0%{transform:scaleY(.4)}100%{transform:none}}
+.st-val{width:64px;text-align:right;font:400 24px/1 'Lilita One',sans-serif;color:var(--y);flex:none}
+.st-val.m{color:#9b8bd6}
+.st-mb{width:92px;flex:none;padding:0;font-size:17px;height:40px;border-radius:12px}
+.st-mb.on{background:var(--p);color:var(--ink)}
+.st-sec{font:400 28px/1 'Lilita One',sans-serif;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.st-divl{flex:none;height:3px;background:rgba(255,255,255,.1);border-radius:3px}
+.st-lang{height:60px;padding:0 30px;font-size:24px}
+.st-lang.sel{background:var(--y);color:var(--ink)}
+.st-tgl{width:84px;height:44px;border-radius:14px;border:3px solid var(--ink);background:#0f0630;position:relative;cursor:pointer;padding:0;flex:none;box-shadow:0 4px 0 var(--ink);transition:background .18s}
+.st-tgl i{position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:9px;border:3px solid var(--ink);background:#9b8bd6;transition:transform .24s cubic-bezier(.3,1.8,.5,1),background .18s}
+.st-tgl.on{background:var(--c)}
+.st-tgl.on i{transform:translateX(40px);background:#fff}
+.st-tgl:hover{filter:brightness(1.12)}
+.st-tgl:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.st-tgl:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.st-sub{font-size:14px;color:var(--muted);font-weight:700}
+.st-stage{position:relative;height:250px;border-radius:20px;border:3px solid var(--ink);background:#0f0630;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:9px;padding:0 22px 22px}
+.st-eqb{width:20px;border-radius:8px 8px 4px 4px;border:3px solid var(--ink);background:var(--y);box-shadow:inset 0 4px 0 rgba(255,255,255,.55);transform-origin:50% 100%}
+.st-eqb:nth-child(3n){background:var(--p)}.st-eqb:nth-child(3n+1){background:var(--c)}
+.st-eqb.on{animation:st-eqa .42s ease-in-out infinite alternate}
+.st-eqb.on.k1{animation-duration:.31s}.st-eqb.on.k2{animation-duration:.53s;animation-delay:-.2s}.st-eqb.on.k3{animation-duration:.37s;animation-delay:-.1s}
+@keyframes st-eqa{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+.st-eqb.off{transform:scaleY(.18)}
+.st-tst0{animation:st-ts0 .5s}.st-tst1{animation:st-ts1 .5s}
+@keyframes st-ts0{0%,100%{transform:translate(0)}15%{transform:translate(-9px,4px)}30%{transform:translate(8px,-5px)}45%{transform:translate(-6px,3px)}60%{transform:translate(5px,-2px)}}
+@keyframes st-ts1{0%,100%{transform:translate(0)}15%{transform:translate(-9px,4px)}30%{transform:translate(8px,-5px)}45%{transform:translate(-6px,3px)}60%{transform:translate(5px,-2px)}}
+.st-pc{position:absolute;top:-14px;border-radius:3px;animation:st-fl linear both;pointer-events:none}
+@keyframes st-fl{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(290px) rotate(540deg)}}
+.st-hint{position:absolute;left:0;right:0;top:16px;text-align:center}
+.st-saved{position:absolute;right:28px;top:18px;z-index:10;display:flex;align-items:center;gap:10px}
+.st-saved span{font:400 18px/1 'Lilita One',sans-serif;color:#3be07a;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);animation:popin .35s cubic-bezier(.3,1.7,.5,1)}
+
+/* What the Affichage switches do on the real screens. */
+.no-shake .shk1,.no-shake .shk2{animation:none!important}
+.no-confetti .cf{display:none!important}
+.reduce-motion *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}

@@ -22,6 +22,7 @@ import "./game.css";
 import "./roulette.css";
 import "./slots.css";
 import "./extra.css";
+import "./settings.css";
 
 // The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
@@ -110,7 +111,7 @@ function Game({ session }: { session: Session }) {
 
   return (
     <Stage>
-      <div className={`g${spectating ? " spectate" : ""}`}>
+      <div className={`g${spectating ? " spectate" : ""}${settings.values.reduceMotion ? " reduce-motion" : ""}${settings.values.shake ? "" : " no-shake"}${settings.values.confetti ? "" : " no-confetti"}`}>
         {screen === "home" && <Home connection={connection} onLobby={() => setScreen("lobby")} onProfile={() => setScreen("profile")} onSettings={() => setScreen("settings")} onSolo={solo} onWatch={watch} />}
         {screen === "lobby" && (
           <Lobby
@@ -132,7 +133,7 @@ function Game({ session }: { session: Session }) {
           </div>
         )}
         {screen === "results" && <Results result={last} ranking={table.ranking} you={table.you} wallet={table.balance ?? 0} onLounge={goHome} onNext={() => setScreen("table")} />}
-        {screen === "settings" && <Settings values={settings.values} set={settings.set} onBack={() => setScreen("home")} />}
+        {screen === "settings" && <Settings settings={settings} onBack={() => setScreen("home")} />}
         {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={() => setScreen("home")} />}
       </div>
     </Stage>
