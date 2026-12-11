@@ -96,10 +96,10 @@ export function RouletteScreen({ connection, onBack, spectator = false }: { conn
 
   if (!roulette) return null;
 
-  return <RouletteBody view={roulette} viewAt={rouletteAt} send={send} error={error} online={online} onBack={onBack} />;
+  return <RouletteBody view={roulette} viewAt={rouletteAt} send={send} error={error} online={online} onBack={onBack} spectator={spectator} />;
 }
 
-function RouletteBody({ view, viewAt, send, error, online, onBack }: Pick<Connection, "send" | "error" | "online"> & { view: RouletteView; viewAt: number; onBack: () => void }) {
+function RouletteBody({ view, viewAt, send, error, online, onBack, spectator }: Pick<Connection, "send" | "error" | "online"> & { view: RouletteView; viewAt: number; onBack: () => void; spectator: boolean }) {
   const [chip, setChip] = useState<number>(10);
   const [draft, setDraft] = useState<Record<string, number>>({});
   const [order, setOrder] = useState<readonly Readonly<{ key: string; amount: number }>[]>([]);
@@ -342,7 +342,7 @@ function RouletteBody({ view, viewAt, send, error, online, onBack }: Pick<Connec
 
       <div style={{ position: "absolute", left: 479, top: 558, width: 752, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 16px" }}>
         {[...view.players.filter((player) => player.memberId === view.you), ...everyoneElse].slice(0, 4).map((player) => {
-          const mine = player.memberId === view.you;
+          const mine = !spectator && player.memberId === view.you;
           const total = mine ? slipTotal : player.total;
           const cells = mine ? Object.keys(slip).length : player.cells;
           const first = mine ? Object.keys(slip)[0] : player.firstKey;
