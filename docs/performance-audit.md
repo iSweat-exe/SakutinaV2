@@ -122,6 +122,32 @@ Seules ~30 des 113 commandes appellent `deferReply` (les 24 `/interact`, les 2 `
 
 Ordre conseillé : **2 → 1 → 4 → 3 → 8 → 7 → 5 → 6**. Les trois premiers suppriment les stalls de plusieurs minutes et multiplient la marge par ~4 sans toucher aux règles économiques ; le 5 est le seul à changer la sémantique des transactions et demande les tests de non-régression du grand livre.
 
+## Corrections appliquées (version 0.25.1) et nouvelles mesures
+
+| # | Correction | État |
+| --- | --- | --- |
+| 1 | `DATABASE_POOL_MAX` (10 par défaut, 1 à 50), `connect_timeout` de 10 s, renouvellement des connexions toutes les 30 min | Fait. `statement_timeout` et `lock_timeout` ne sont pas posés : le pooler Supabase en mode transaction n'accepte pas forcément ces paramètres au démarrage de la connexion |
+| 2 | Les commandes `/me quests`, `/me job`, `/me achievements` n'écrivent que les compteurs de leur membre (`flushMember`) | Fait |
+| 3 | Vidage de la progression par serveur, en quelques requêtes pour tout le lot (`addStatsMany`, `unlocksOfMany`, `assignQuestsMany`, `advanceQuestsMany`, `contributeMany`, `jobsOfMany`) | Fait, comparé aux écritures une à une sur PGlite |
+| 4 | XP d'un message en une seule requête (CTE) ; la réservation de niveau n'a lieu que si un niveau est franchi | Fait |
+| 5 | Économie : verrouillage du compte, clé d'idempotence et caisses dans un seul aller-retour ; écritures du compte, du grand livre, des caisses et des bougies envoyées ensemble | Fait (ordre des verrous inchangé : compte, réserve, casino). Une fonction SQL complète n'est pas possible tant que les règles `mutate` sont en TypeScript |
+| 6 | Accusé automatique (`deferReply` privé) d'une commande qui n'a pas répondu après 2 s | Fait pour les commandes ; pas pour les boutons, dont la réponse dépend du type d'accusé |
+| 7 | Au plus 3 commandes simultanées par membre (refus avec un message), XP des messages abandonnée au-delà de 40 traitements simultanés | Fait |
+| 8 | Une seule lecture partagée par clé quand plusieurs demandes arrivent en même temps sur un réglage expiré (`TtlCache`) | Fait ; l'invalidation depuis le relevé du panneau reste à faire |
+| 9 | Tables : le portefeuille est poussé par `observeEconomy` ; la relecture périodique passe de 3 s à 60 s (filet de sécurité) | Fait |
+| 10 | `/server health` et `/api/v1/health` : p95 du temps de traitement des 200 dernières commandes et nombre de refus « trop de commandes » | Fait ; latence `SELECT 1` et attente du pool restent à faire |
+
+Mesures après correction (même banc, PostgreSQL local, latence 10 ms, 30 serveurs, pool de 10) :
+
+| Scénario | Avant (pool de 5) | Après |
+| --- | --- | --- |
+| Commandes + discussion, 96 événements/s | 100 % de réponses au-delà de 3 s | p95 de 398 ms, 0 % au-delà de 3 s, 0 échec |
+| Discussion seule, 160 messages/s | 150 requêtes/s de base saturées | 180 requêtes/s, aucun message en retard |
+| Un serveur chaud, 10 commandes économie/casino par seconde | 71 % au-delà de 3 s | p95 de 2,1 s, 0 % au-delà de 3 s |
+| Un serveur chaud, 20 commandes/s | saturé | toujours saturé : un serveur ne dépasse pas ≈ 8 transactions économiques/s (la réserve est verrouillée par chacune) |
+
+Reste à faire pour aller plus loin sur un serveur très actif : réduire encore le nombre d'allers-retours de la section verrouillée (fonction SQL), et mesurer sur le vrai pooler Supabase, dont la limite de connexions borne la taille utile du pool.
+
 ## Rejouer les mesures
 
 Prérequis : un PostgreSQL local (ici 16, port 55432, base `sakutina`) avec le schéma `auth` factice de `test/support/fake-supabase.ts` (les migrations en dépendent), puis, depuis `apps/bot` :

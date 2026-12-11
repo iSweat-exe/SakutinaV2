@@ -30,5 +30,8 @@ export const adminMessages = {
     uptime: "Disponibilité",
     environment: "Environnement",
     unavailable: "indisponible",
+    commands: "Temps de traitement des commandes (p95)",
+    commandsValue: (p95Ms: number, samples: number) => `${p95Ms} ms sur les ${samples} dernières commandes`,
+    refusedBusy: "Commandes refusées (trop en cours)",
   },
 } as const;

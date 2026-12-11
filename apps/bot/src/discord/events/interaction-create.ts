@@ -84,9 +84,12 @@ async function handleCommand(context: HandlerContext, interaction: ChatInputComm
   const release = commandGate.enter(interaction.user.id);
 
   if (!release) {
+    context.healthService.recordBusyRefusal();
     await refuse(interaction, messages.errors.busyTitle, messages.errors.busy);
     return;
   }
+
+  const startedAt = Date.now();
 
   try {
     await withSlowWatchdog(
@@ -96,6 +99,7 @@ async function handleCommand(context: HandlerContext, interaction: ChatInputComm
     );
   } finally {
     release();
+    context.healthService.recordCommand(Date.now() - startedAt);
   }
 }
 
