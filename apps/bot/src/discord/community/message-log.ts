@@ -1,4 +1,12 @@
-import { AttachmentBuilder, type Attachment, type Collection, type Message, type PartialMessage, type ReadonlyCollection, type Snowflake } from "discord.js";
+import {
+  AttachmentBuilder,
+  type Attachment,
+  type Collection,
+  type Message,
+  type PartialMessage,
+  type ReadonlyCollection,
+  type Snowflake,
+} from "discord.js";
 
 import { openServerLog, publish, type OpenLog } from "@/discord/community/log-channel.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -24,7 +32,12 @@ type AnyMessage = Message | PartialMessage;
 export function excerpt(body: string): string {
   const trimmed = body.trim();
 
-  return trimmed ? clamp(trimmed, EXCERPT_LENGTH).split("\n").map((line) => `> ${line}`).join("\n") : `-# ${text.noText}`;
+  return trimmed
+    ? clamp(trimmed, EXCERPT_LENGTH)
+        .split("\n")
+        .map((line) => `> ${line}`)
+        .join("\n")
+    : `-# ${text.noText}`;
 }
 
 const fileOf = (attachment: Attachment): CachedFile => ({
@@ -67,10 +80,7 @@ async function openLog(context: HandlerContext, guildId: string): Promise<OpenLo
 const link = (guildId: string, channelId: string, messageId: string) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 
 function whereFields(authorId: string | null, channelId: string): PanelField[] {
-  return [
-    ...(authorId ? [{ name: text.author, value: `<@${authorId}>` }] : []),
-    { name: text.channel, value: `<#${channelId}>` },
-  ];
+  return [...(authorId ? [{ name: text.author, value: `<@${authorId}>` }] : []), { name: text.channel, value: `<#${channelId}>` }];
 }
 
 /**
@@ -192,8 +202,18 @@ const safeName = (name: string, index: number) => `${index + 1}-${name.replace(/
 const isImage = (file: CachedFile) => /^image\/(png|jpe?g|gif|webp)$/.test(file.contentType ?? "");
 
 /** Les pièces jointes renvoyées (celles dont on a les octets) et, pour les autres, leur nom avec leur lien. */
-function attachmentsOf(known: Known): { uploads: AttachmentBuilder[]; images: { url: string; description: string }[]; files: string[]; links: string[] } {
-  const result = { uploads: [] as AttachmentBuilder[], images: [] as { url: string; description: string }[], files: [] as string[], links: [] as string[] };
+function attachmentsOf(known: Known): {
+  uploads: AttachmentBuilder[];
+  images: { url: string; description: string }[];
+  files: string[];
+  links: string[];
+} {
+  const result = {
+    uploads: [] as AttachmentBuilder[],
+    images: [] as { url: string; description: string }[],
+    files: [] as string[],
+    links: [] as string[],
+  };
 
   known.files.forEach((file, index) => {
     const bytes = known.data[index];
@@ -233,7 +253,10 @@ export async function logDelete(context: HandlerContext, message: AnyMessage): P
 
   // Le message est supprimé : la copie en mémoire n'a plus de raison d'exister, qu'on la journalise ou non.
   const cached = context.messageCache.take(guildId, message.id, Date.now());
-  const known = knownContent(cached ? { authorId: cached.authorId, body: cached.text, files: cached.files, data: cached.data } : null, message);
+  const known = knownContent(
+    cached ? { authorId: cached.authorId, body: cached.text, files: cached.files, data: cached.data } : null,
+    message,
+  );
 
   if (!logs(settings, "message_delete") || !known || (!message.partial && message.author.bot)) {
     return;
@@ -305,7 +328,10 @@ export async function logBulkDelete(
       title: text.bulkTitle(deleted.size),
       fields: [
         { name: text.channel, value: `<#${first.channelId}>` },
-        ...shown.map((known) => ({ name: known.authorId ? `<@${known.authorId}>` : text.author, value: [excerpt(known.body), ...(known.files.length > 0 ? [`-# ${text.attachments(known.files.length)}`] : [])].join("\n") })),
+        ...shown.map((known) => ({
+          name: known.authorId ? `<@${known.authorId}>` : text.author,
+          value: [excerpt(known.body), ...(known.files.length > 0 ? [`-# ${text.attachments(known.files.length)}`] : [])].join("\n"),
+        })),
         ...(details.length > shown.length ? [{ name: "…", value: text.more(details.length - shown.length) }] : []),
       ],
       footer: text.footer,

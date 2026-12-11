@@ -31,7 +31,11 @@ afterAll(async () => {
   await client.close();
 });
 
-type Trend = { days: number; buckets: { messages: number; voice_minutes: number }[]; previous: { messages: number; voice_minutes: number } };
+type Trend = {
+  days: number;
+  buckets: { messages: number; voice_minutes: number }[];
+  previous: { messages: number; voice_minutes: number };
+};
 
 async function trend(days: number): Promise<Trend> {
   await actAs(client, ADMIN);

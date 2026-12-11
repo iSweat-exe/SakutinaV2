@@ -10,14 +10,7 @@ export type ObservedPresence = Readonly<{
 
 export type PresenceSink = Readonly<{
   status: (guildId: string, memberId: string, status: PresenceStatus, seconds: number, at: Date) => void;
-  game: (
-    guildId: string,
-    memberId: string,
-    name: string,
-    kind: GameKind,
-    seconds: number,
-    at: Date,
-  ) => void;
+  game: (guildId: string, memberId: string, name: string, kind: GameKind, seconds: number, at: Date) => void;
 }>;
 
 type Session = {
@@ -78,10 +71,7 @@ export class PresenceSessions {
   }
 
   /** Remplace les sessions par l'état réel (démarrage / reconnexion). */
-  hydrate(
-    members: readonly { guildId: string; memberId: string; observed: ObservedPresence }[],
-    at: Date,
-  ): void {
+  hydrate(members: readonly { guildId: string; memberId: string; observed: ObservedPresence }[], at: Date): void {
     this.sessions.clear();
 
     for (const { guildId, memberId, observed } of members) {

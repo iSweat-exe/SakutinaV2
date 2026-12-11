@@ -24,17 +24,10 @@ export function readReason(interaction: ChatInputCommandInteraction): string {
 export const auditReason = (interaction: ChatInputCommandInteraction, reason: string) =>
   `${interaction.user.username} : ${reason}`.slice(0, 500);
 
-export const refusalPanel = (description: string) =>
-  errorPanel({ category: "admin", title: text.refusals.title, description });
+export const refusalPanel = (description: string) => errorPanel({ category: "admin", title: text.refusals.title, description });
 
 /** Informe un membre de la sanction. Au mieux : des messages privés fermés ne bloquent jamais la modération. */
-export async function notifyMember(
-  user: User,
-  title: string,
-  guildName: string,
-  reason: string,
-  extra?: string,
-): Promise<void> {
+export async function notifyMember(user: User, title: string, guildName: string, reason: string, extra?: string): Promise<void> {
   try {
     await post(
       await user.createDM(),
@@ -126,9 +119,7 @@ export async function sanction(
   }
 
   const notify = () =>
-    spec.notify
-      ? notifyMember(spec.user, spec.notify.title, guild.name, spec.reason, spec.notify.extra)
-      : Promise.resolve();
+    spec.notify ? notifyMember(spec.user, spec.notify.title, guild.name, spec.reason, spec.notify.extra) : Promise.resolve();
 
   try {
     // Un membre expulsé ou banni ne partage plus de serveur avec le bot : on le prévient avant.
@@ -159,7 +150,13 @@ async function trackSanction(context: HandlerContext, guildId: string, moderator
   try {
     switch (spec.action) {
       case "moderation.timeout":
-        await sanctionService.recordMute(guildId, spec.user.id, moderatorId, spec.reason, Number(spec.metadata?.durationMinutes ?? 0) * 60_000);
+        await sanctionService.recordMute(
+          guildId,
+          spec.user.id,
+          moderatorId,
+          spec.reason,
+          Number(spec.metadata?.durationMinutes ?? 0) * 60_000,
+        );
         break;
       case "moderation.ban":
         await sanctionService.recordBan(guildId, spec.user.id, moderatorId, spec.reason);
@@ -174,5 +171,4 @@ async function trackSanction(context: HandlerContext, guildId: string, moderator
   }
 }
 
-export const done = (title: string, description: string): Panel =>
-  successPanel({ category: "admin", title, description });
+export const done = (title: string, description: string): Panel => successPanel({ category: "admin", title, description });

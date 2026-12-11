@@ -18,14 +18,24 @@ export const useCommand: Command = {
   async autocomplete(interaction, { shopService }) {
     const { stacks } = await shopService.inventory(guildIdOf(interaction), interaction.user.id);
 
-    await interaction.respond(nameChoices(usableStacks(stacks).map((stack) => stack.item), interaction.options.getFocused()));
+    await interaction.respond(
+      nameChoices(
+        usableStacks(stacks).map((stack) => stack.item),
+        interaction.options.getFocused(),
+      ),
+    );
   },
   async execute(interaction, { shopService, guildService }) {
     const guildId = guildIdOf(interaction);
     const { currencyName } = await guildService.settings(guildId);
 
     await replyOnShopError(interaction, currencyName, async () => {
-      const result = await shopService.use(guildId, interaction.user.id, interaction.options.getString("item", true), `shop:use:${interaction.id}`);
+      const result = await shopService.use(
+        guildId,
+        interaction.user.id,
+        interaction.options.getString("item", true),
+        `shop:use:${interaction.id}`,
+      );
 
       await respond(interaction, usePanel(result, currencyName, interaction.user.id), { ephemeral: true });
     });

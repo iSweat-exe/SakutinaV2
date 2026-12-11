@@ -19,7 +19,10 @@ describe("fiches des membres", () => {
     const { service } = setup();
 
     await service.seed("g", [{ memberId: "a", joinedAt: daysAgo(10), identity }]);
-    await service.seed("g", [{ memberId: "a", joinedAt: daysAgo(1) }, { memberId: "b", joinedAt: null }]);
+    await service.seed("g", [
+      { memberId: "a", joinedAt: daysAgo(1) },
+      { memberId: "b", joinedAt: null },
+    ]);
 
     expect((await service.find("g", "a"))?.joinedAt).toEqual(daysAgo(10));
     expect((await service.find("g", "a"))?.displayName).toBe("Ana");
@@ -69,7 +72,10 @@ describe("fiches des membres", () => {
 
     await service.seed("g", [{ memberId: "older", joinedAt: null }]);
     now = daysAgo(20);
-    await service.seed("g", [{ memberId: "old", joinedAt: null }, { memberId: "gone", joinedAt: null }]);
+    await service.seed("g", [
+      { memberId: "old", joinedAt: null },
+      { memberId: "gone", joinedAt: null },
+    ]);
     await service.markLeft("g", "gone");
     now = daysAgo(1);
     await service.seed("g", [{ memberId: "fresh", joinedAt: null }]);

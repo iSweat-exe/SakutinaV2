@@ -19,7 +19,21 @@ let withoutActivity: ReturnType<typeof startHealthServer>;
 beforeAll(() => {
   const dist = mkdtempSync(join(tmpdir(), "health-dist-"));
   writeFileSync(join(dist, "index.html"), "<html>interface</html>");
-  const activity = createActivityHandler({ clientId: "app", clientSecret: "s", registry: new TableRegistry(bank, { betWindowMs: 1, turnMs: 1, resultMs: 1, deck: () => [], newId: () => "r", reactionGapMs: 0, launchMs: 10 }), knowsGuild: () => true, distDirectory: dist });
+  const activity = createActivityHandler({
+    clientId: "app",
+    clientSecret: "s",
+    registry: new TableRegistry(bank, {
+      betWindowMs: 1,
+      turnMs: 1,
+      resultMs: 1,
+      deck: () => [],
+      newId: () => "r",
+      reactionGapMs: 0,
+      launchMs: 10,
+    }),
+    knowsGuild: () => true,
+    distDirectory: dist,
+  });
 
   withActivity = startHealthServer({ port: 0 } as AppConfig, health, activity);
   withoutActivity = startHealthServer({ port: 0 } as AppConfig, health);

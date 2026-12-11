@@ -1,5 +1,12 @@
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
-import type { EconomyStore, InterestRun, LooseResult, TransactOptions, TransactionResult, TransferResult } from "@/domain/economy/economy-store.ts";
+import type {
+  EconomyStore,
+  InterestRun,
+  LooseResult,
+  TransactOptions,
+  TransactionResult,
+  TransferResult,
+} from "@/domain/economy/economy-store.ts";
 import type { InterestCandidate, InterestPlan } from "@/domain/economy/interest.ts";
 import type { Mutation } from "@/domain/economy/economy-store.ts";
 import type { Pools } from "@/domain/economy/pools.ts";
@@ -39,7 +46,13 @@ export class ObservedEconomyStore implements EconomyStore {
     return this.inner.find(guildId, memberId);
   }
 
-  async transact(guildId: string, memberId: string, key: string, mutate: (account: Account, pools: Pools) => Mutation, options?: TransactOptions): Promise<TransactionResult> {
+  async transact(
+    guildId: string,
+    memberId: string,
+    key: string,
+    mutate: (account: Account, pools: Pools) => Mutation,
+    options?: TransactOptions,
+  ): Promise<TransactionResult> {
     const result = await this.inner.transact(guildId, memberId, key, mutate, options);
     this.emit(result);
 
@@ -62,7 +75,13 @@ export class ObservedEconomyStore implements EconomyStore {
     return result;
   }
 
-  accrueInterest(guildId: string, day: string, since: Date, now: Date, plan: (candidates: readonly InterestCandidate[], reserve: number) => InterestPlan): Promise<InterestRun | null> {
+  accrueInterest(
+    guildId: string,
+    day: string,
+    since: Date,
+    now: Date,
+    plan: (candidates: readonly InterestCandidate[], reserve: number) => InterestPlan,
+  ): Promise<InterestRun | null> {
     return this.inner.accrueInterest(guildId, day, since, now, plan);
   }
 

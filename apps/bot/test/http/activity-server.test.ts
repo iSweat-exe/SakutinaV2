@@ -24,7 +24,10 @@ const bank: TableBank = {
 
 const options = { betWindowMs: 5_000, turnMs: 5_000, resultMs: 5_000, deck: () => [], newId: () => "r", reactionGapMs: 0, launchMs: 10 };
 const request = (path: string, init: RequestInit & { host?: string } = {}) =>
-  new Request(`http://localhost${path}`, { ...init, headers: { host: init.host ?? "activity.example.pro", ...(init.headers as Record<string, string> | undefined) } });
+  new Request(`http://localhost${path}`, {
+    ...init,
+    headers: { host: init.host ?? "activity.example.pro", ...(init.headers as Record<string, string> | undefined) },
+  });
 const post = (body: unknown) => request("/api/activity/token", { method: "POST", body: JSON.stringify(body) });
 async function until(condition: () => boolean, timeoutMs = 3_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -63,7 +66,15 @@ function discord(overrides: { exchange?: Response; member?: Response } = {}) {
 }
 
 function handler(fake: ReturnType<typeof discord>, knowsGuild = true) {
-  return createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => knowsGuild, distDirectory: dist, fetch: fake.fetchLike, now: () => 1_000 });
+  return createActivityHandler({
+    clientId: "app",
+    clientSecret: SECRET,
+    registry: new TableRegistry(bank, options),
+    knowsGuild: () => knowsGuild,
+    distDirectory: dist,
+    fetch: fake.fetchLike,
+    now: () => 1_000,
+  });
 }
 
 describe("routage par chemin", () => {
@@ -82,7 +93,13 @@ describe("routage par chemin", () => {
   });
 
   test("interface non construite : la page de statut du bot reste en place", async () => {
-    const h = createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => true, distDirectory: join(dist, "absent") });
+    const h = createActivityHandler({
+      clientId: "app",
+      clientSecret: SECRET,
+      registry: new TableRegistry(bank, options),
+      knowsGuild: () => true,
+      distDirectory: join(dist, "absent"),
+    });
 
     expect(await h.handle(request("/?frame_id=1"), server)).toBeUndefined();
   });
@@ -110,7 +127,13 @@ describe("échange du code Discord", () => {
   test("requête mal formée : 400 sans appeler Discord", async () => {
     const fake = discord();
 
-    for (const body of [null, {}, { code: "x", guildId: "pas-un-id", channelId: CHANNEL }, { code: 5, guildId: GUILD, channelId: CHANNEL }, { code: "x".repeat(300), guildId: GUILD, channelId: CHANNEL }]) {
+    for (const body of [
+      null,
+      {},
+      { code: "x", guildId: "pas-un-id", channelId: CHANNEL },
+      { code: 5, guildId: GUILD, channelId: CHANNEL },
+      { code: "x".repeat(300), guildId: GUILD, channelId: CHANNEL },
+    ]) {
       expect((await handler(fake).handle(post(body), server))!.status).toBe(400);
     }
 
@@ -118,13 +141,19 @@ describe("échange du code Discord", () => {
   });
 
   test("code refusé par Discord : 401", async () => {
-    const response = await handler(discord({ exchange: new Response("no", { status: 400 }) })).handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server);
+    const response = await handler(discord({ exchange: new Response("no", { status: 400 }) })).handle(
+      post({ code: "x", guildId: GUILD, channelId: CHANNEL }),
+      server,
+    );
 
     expect(response!.status).toBe(401);
   });
 
   test("le joueur n'est pas membre du serveur annoncé : 403", async () => {
-    const response = await handler(discord({ member: new Response("no", { status: 404 }) })).handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server);
+    const response = await handler(discord({ member: new Response("no", { status: 404 }) })).handle(
+      post({ code: "x", guildId: GUILD, channelId: CHANNEL }),
+      server,
+    );
 
     expect(response!.status).toBe(403);
   });
@@ -154,7 +183,16 @@ describe("photos de profil", () => {
 
     return {
       fetched,
-      handler: createActivityHandler({ clientId: "app", clientSecret: SECRET, registry: new TableRegistry(bank, options), knowsGuild: () => true, distDirectory: dist, botAvatarUrl: () => "https://cdn.example/bot.png", fetch: fetchLike, now: () => 1_000 }),
+      handler: createActivityHandler({
+        clientId: "app",
+        clientSecret: SECRET,
+        registry: new TableRegistry(bank, options),
+        knowsGuild: () => true,
+        distDirectory: dist,
+        botAvatarUrl: () => "https://cdn.example/bot.png",
+        fetch: fetchLike,
+        now: () => 1_000,
+      }),
     };
   }
 
@@ -228,14 +266,21 @@ describe("WebSocket", () => {
 
     beforeAll(async () => {
       const h = handler(discord());
-      token = ((await (await h.handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server))!.json()) as { token: string }).token;
-      listener = Bun.serve<SocketData>({ port: 0, websocket: h.websocket, fetch: (req, srv) => h.handle(req, srv) as Promise<Response | undefined> });
+      token = ((await (await h.handle(post({ code: "x", guildId: GUILD, channelId: CHANNEL }), server))!.json()) as { token: string })
+        .token;
+      listener = Bun.serve<SocketData>({
+        port: 0,
+        websocket: h.websocket,
+        fetch: (req, srv) => h.handle(req, srv) as Promise<Response | undefined>,
+      });
     });
 
     afterAll(() => void listener.stop(true));
 
     test("on s'assoit, on mise, et on ne reçoit que sa vue de la table", async () => {
-      const socket = new WebSocket(`ws://localhost:${listener.port}/ws?token=${token}`, { headers: { host: "activity.example.pro" } } as never);
+      const socket = new WebSocket(`ws://localhost:${listener.port}/ws?token=${token}`, {
+        headers: { host: "activity.example.pro" },
+      } as never);
       const messages: ServerMessage[] = [];
       socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)) as ServerMessage);
       await new Promise((resolve) => (socket.onopen = resolve));

@@ -13,9 +13,7 @@ function repliedAuthor(message: Message): User | null {
     return null;
   }
 
-  const cached = message.reference?.messageId
-    ? message.channel.messages.cache.get(message.reference.messageId)?.author
-    : undefined;
+  const cached = message.reference?.messageId ? message.channel.messages.cache.get(message.reference.messageId)?.author : undefined;
 
   return message.mentions.repliedUser ?? cached ?? null;
 }
@@ -31,18 +29,12 @@ export const messageCreate = defineEvent({
     }
 
     // Seuls des nombres sont retenus : le contenu du message n'est jamais conservé.
-    activityTracker.recordMessage(
-      message.guildId,
-      message.author.id,
-      message.channelId,
-      message.createdAt,
-      {
-        characters: message.content.length,
-        isReply: message.type === MessageType.Reply,
-        attachments: message.attachments.size,
-        mentions: message.mentions.users.size,
-      },
-    );
+    activityTracker.recordMessage(message.guildId, message.author.id, message.channelId, message.createdAt, {
+      characters: message.content.length,
+      isReply: message.type === MessageType.Reply,
+      attachments: message.attachments.size,
+      mentions: message.mentions.users.size,
+    });
 
     // Phaéthon : à quelle heure le membre écrit, et à qui il s'adresse (des identifiants, pas des mots).
     phaethonTracker.recordMessageHour(message.guildId, message.author.id, message.createdAt);

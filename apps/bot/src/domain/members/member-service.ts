@@ -38,9 +38,7 @@ export class MemberService {
 
   /** Membres partis depuis assez longtemps pour que leurs données soient purgées. */
   departedDue(): Promise<readonly { guildId: string; memberId: string }[]> {
-    return this.store.listLeftBefore(
-      new Date(this.clock().getTime() - DEPARTED_PROFILE_RETENTION_DAYS * DAY_MS),
-    );
+    return this.store.listLeftBefore(new Date(this.clock().getTime() - DEPARTED_PROFILE_RETENTION_DAYS * DAY_MS));
   }
 
   /** Membres sans activité depuis au moins `days` jours. */
@@ -55,9 +53,7 @@ export class MemberService {
   }
 
   purgeDeparted(): Promise<number> {
-    const before = new Date(
-      this.clock().getTime() - DEPARTED_PROFILE_RETENTION_DAYS * DAY_MS,
-    );
+    const before = new Date(this.clock().getTime() - DEPARTED_PROFILE_RETENTION_DAYS * DAY_MS);
 
     return this.store.purgeLeftBefore(before);
   }

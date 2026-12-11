@@ -11,12 +11,7 @@ export const userInfoCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("user")
     .setDescription(messages.general.userInfo.description)
-    .addUserOption((option) =>
-      option
-        .setName("member")
-        .setDescription(messages.general.memberOption)
-        .setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.general.memberOption).setRequired(false))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction) {
@@ -42,9 +37,7 @@ export const userInfoCommand: Command = {
         fields: [
           { name: text.id, value: `\`${user.id}\`` },
           { name: text.created, value: discordTime(user.createdAt) },
-          ...(member?.joinedAt
-            ? [{ name: text.joined, value: discordTime(member.joinedAt) }]
-            : []),
+          ...(member?.joinedAt ? [{ name: text.joined, value: discordTime(member.joinedAt) }] : []),
           { name: text.roles, value: roles.length ? roles.join(" ") : text.noRoles },
         ],
       }),

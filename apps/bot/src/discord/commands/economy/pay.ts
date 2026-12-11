@@ -13,12 +13,8 @@ export const payCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("pay")
     .setDescription(messages.economy.pay.description)
-    .addUserOption((option) =>
-      option.setName("member").setDescription(messages.economy.pay.memberOption).setRequired(true),
-    )
-    .addIntegerOption((option) =>
-      option.setName("amount").setDescription(messages.economy.amountOption).setMinValue(1).setRequired(true),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.economy.pay.memberOption).setRequired(true))
+    .addIntegerOption((option) => option.setName("amount").setDescription(messages.economy.amountOption).setMinValue(1).setRequired(true))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {
@@ -29,22 +25,12 @@ export const payCommand: Command = {
     const text = messages.economy.pay;
 
     if (recipient.bot) {
-      await respondPrivately(
-        interaction,
-        errorPanel({ category: "economy", title: text.botTitle, description: text.bot }),
-      );
+      await respondPrivately(interaction, errorPanel({ category: "economy", title: text.botTitle, description: text.bot }));
       return;
     }
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const result = await economyService.pay(
-        guildId,
-        interaction.user.id,
-        recipient.id,
-        amount,
-        transferTaxPercent,
-        interaction.id,
-      );
+      const result = await economyService.pay(guildId, interaction.user.id, recipient.id, amount, transferTaxPercent, interaction.id);
 
       if (result.from.replayed) {
         await respond(interaction, replayedPanel(), { ephemeral: true });

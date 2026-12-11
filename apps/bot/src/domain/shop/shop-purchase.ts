@@ -102,9 +102,18 @@ export function planPurchase(request: PurchaseRequest): ShopPlanner<PurchaseOutc
       purchase,
       ...(applied.effects.length ? { effects: applied.effects } : {}),
     };
-    const mutation = ledgerMutation(account, "spend", total, `shop:buy:${itemId}`, key, now, { wallet: account.wallet - total }, {
-      moves: [{ pool: "reserve", amount: total, reason: "shop:buy" }],
-    });
+    const mutation = ledgerMutation(
+      account,
+      "spend",
+      total,
+      `shop:buy:${itemId}`,
+      key,
+      now,
+      { wallet: account.wallet - total },
+      {
+        moves: [{ pool: "reserve", amount: total, reason: "shop:buy" }],
+      },
+    );
 
     return {
       result: { purchase, item, total, role: applied.role, effects: applied.effects, walletAfter: mutation.account.wallet },
@@ -131,13 +140,7 @@ export function applyAtPurchase(item: ShopItem, state: ShopState, guildId: strin
 export type SellOutcome = Readonly<{ item: ShopItem; quantity: number; payout: number; walletAfter: number }>;
 
 /** Revente au serveur : `resalePercent` % du prix, payés par la réserve (jamais au-delà de son solde). */
-export function planSell(args: {
-  guildId: string;
-  itemId: string;
-  quantity: number;
-  key: string;
-  now: Date;
-}): ShopPlanner<SellOutcome> {
+export function planSell(args: { guildId: string; itemId: string; quantity: number; key: string; now: Date }): ShopPlanner<SellOutcome> {
   const { guildId, itemId, quantity, key, now } = args;
 
   return (state, account, pools) => {
@@ -167,9 +170,18 @@ export function planSell(args: {
       throw new EconomyError("reserve_short", { available: pools.reserve });
     }
 
-    const mutation = ledgerMutation(account, "earn", payout, `shop:sell:${itemId}`, key, now, { wallet: account.wallet + payout }, {
-      moves: [{ pool: "reserve", amount: -payout, reason: "shop:sell" }],
-    });
+    const mutation = ledgerMutation(
+      account,
+      "earn",
+      payout,
+      `shop:sell:${itemId}`,
+      key,
+      now,
+      { wallet: account.wallet + payout },
+      {
+        moves: [{ pool: "reserve", amount: -payout, reason: "shop:sell" }],
+      },
+    );
 
     return {
       result: { item, quantity, payout, walletAfter: mutation.account.wallet },
@@ -196,9 +208,18 @@ export function planRefund(args: { guildId: string; now: Date }): ShopPlanner<{ 
 
     const item = state.items.get(purchase.itemId);
     const key = `shop:refund:${purchase.id}`;
-    const mutation = ledgerMutation(account, "earn", purchase.total, `shop:refund:${purchase.itemId}`, key, now, {
-      wallet: account.wallet + purchase.total,
-    }, { moves: [{ pool: "reserve", amount: -purchase.total, reason: "shop:refund" }] });
+    const mutation = ledgerMutation(
+      account,
+      "earn",
+      purchase.total,
+      `shop:refund:${purchase.itemId}`,
+      key,
+      now,
+      {
+        wallet: account.wallet + purchase.total,
+      },
+      { moves: [{ pool: "reserve", amount: -purchase.total, reason: "shop:refund" }] },
+    );
 
     return {
       result: { refunded: purchase.total },

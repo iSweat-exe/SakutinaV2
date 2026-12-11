@@ -7,7 +7,16 @@ import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import type { AuditEvent } from "@/domain/audit/audit-event.ts";
 import { DEFAULT_COMMUNITY_SETTINGS } from "@/domain/community/community-types.ts";
 
-function setup(options: { removed?: boolean; startingBalance?: number; welcomeFails?: boolean; alert?: unknown; attribution?: unknown; auditFails?: boolean } = {}) {
+function setup(
+  options: {
+    removed?: boolean;
+    startingBalance?: number;
+    welcomeFails?: boolean;
+    alert?: unknown;
+    attribution?: unknown;
+    auditFails?: boolean;
+  } = {},
+) {
   const calls: string[] = [];
   const audit: AuditEvent[] = [];
   const welcomes: unknown[][] = [];

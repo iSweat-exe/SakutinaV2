@@ -45,7 +45,10 @@ describe("messages du client", () => {
   });
 
   test("la grille de roulette : un objet de nombres, rien d'autre", () => {
-    expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":20,"n5":10}}')).toEqual({ type: "roulette_ready", bets: { red: 20, n5: 10 } });
+    expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":20,"n5":10}}')).toEqual({
+      type: "roulette_ready",
+      bets: { red: 20, n5: 10 },
+    });
     expect(parseClientMessage('{"type":"roulette_ready","bets":{"red":"20"}}')).toBeNull();
     expect(parseClientMessage('{"type":"roulette_ready","bets":[1]}')).toBeNull();
     expect(parseClientMessage('{"type":"roulette_ready"}')).toBeNull();
@@ -53,7 +56,10 @@ describe("messages du client", () => {
   });
 
   test("les dés et le poker : un bulletin, un montant ou une relance entière, rien d'autre", () => {
-    expect(parseClientMessage('{"type":"dice_ready","bets":{"under":20,"t2":10}}')).toEqual({ type: "dice_ready", bets: { under: 20, t2: 10 } });
+    expect(parseClientMessage('{"type":"dice_ready","bets":{"under":20,"t2":10}}')).toEqual({
+      type: "dice_ready",
+      bets: { under: 20, t2: 10 },
+    });
     expect(parseClientMessage('{"type":"dice_ready","bets":{"under":"20"}}')).toBeNull();
     expect(parseClientMessage('{"type":"dice_ready","bets":[1]}')).toBeNull();
     expect(parseClientMessage('{"type":"dice_unready"}')).toEqual({ type: "dice_unready" });
@@ -63,7 +69,8 @@ describe("messages du client", () => {
     expect(parseClientMessage('{"type":"poker_raise","to":40}')).toEqual({ type: "poker_raise", to: 40 });
     expect(parseClientMessage('{"type":"poker_raise","to":null}')).toBeNull();
     expect(parseClientMessage('{"type":"poker_raise"}')).toBeNull();
-    for (const type of ["poker_fold", "poker_call", "poker_leave"] as const) expect(parseClientMessage(`{"type":"${type}","to":9}`)).toEqual({ type });
+    for (const type of ["poker_fold", "poker_call", "poker_leave"] as const)
+      expect(parseClientMessage(`{"type":"${type}","to":9}`)).toEqual({ type });
   });
 
   test("un champ en trop ne passe pas dans le message", () => {

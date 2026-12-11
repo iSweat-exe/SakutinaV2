@@ -117,7 +117,8 @@ for (const [label, createStore] of stores) {
       let sequence = 0;
       const key = () => `${member}:${sequence++}`;
       /** Verse `amount` de la réserve au portefeuille de `memberId` (sans passer par les salaires). */
-      const fund = (memberId: string, amount: number) => raw(store, guild, memberId, amount, [{ pool: "reserve", amount: -amount, reason: "test" }]);
+      const fund = (memberId: string, amount: number) =>
+        raw(store, guild, memberId, amount, [{ pool: "reserve", amount: -amount, reason: "test" }]);
       /** Toutes les pièces du serveur : comptes, réserve, casino, jackpot. */
       const held = async (members: readonly string[]) => {
         const pools = await service.pools(guild);
@@ -187,7 +188,7 @@ for (const [label, createStore] of stores) {
         const firstAmount = await expected(1);
         const first = await service.daily(guild, member, key(), BUDGET);
         expect(first.entry).toMatchObject({ kind: "earn", reason: "daily", amount: firstAmount });
-        expect(firstAmount).toBe(Math.floor((FRESH_RESERVE * BUDGET) / 1000 * 0.4));
+        expect(firstAmount).toBe(Math.floor(((FRESH_RESERVE * BUDGET) / 1000) * 0.4));
         expect(first.account.dailyStreak).toBe(1);
 
         const refused = await rejection(service.daily(guild, member, key(), BUDGET));
@@ -215,7 +216,9 @@ for (const [label, createStore] of stores) {
           advance(DAY);
           const { reserve } = await service.pools(guild);
           last = await service.daily(guild, member, key(), BUDGET);
-          expect(last.entry.amount).toBe(dailyShare(Math.floor((reserve * BUDGET) / 1000), 1, Math.min(last.account.dailyStreak, DAILY_STREAK_CAP)));
+          expect(last.entry.amount).toBe(
+            dailyShare(Math.floor((reserve * BUDGET) / 1000), 1, Math.min(last.account.dailyStreak, DAILY_STREAK_CAP)),
+          );
         }
 
         expect(last.account.dailyStreak).toBe(DAILY_STREAK_CAP + 4);
@@ -326,7 +329,9 @@ for (const [label, createStore] of stores) {
       const other = crypto.randomUUID();
       await fund(other, 50);
       // 50 en portefeuille : 10 dépôts simultanés de 10 → au plus 5 réussissent.
-      const deposits = await Promise.allSettled(Array.from({ length: 10 }, () => service.deposit(guild, other, 10, `${other}:${crypto.randomUUID()}`)));
+      const deposits = await Promise.allSettled(
+        Array.from({ length: 10 }, () => service.deposit(guild, other, 10, `${other}:${crypto.randomUUID()}`)),
+      );
       expect(deposits.filter((deposit) => deposit.status === "fulfilled")).toHaveLength(5);
       expect(await service.getAccount(guild, other)).toMatchObject({ wallet: 0, bank: 50 });
     });
@@ -638,7 +643,11 @@ for (const [label, createStore] of stores) {
         // Trois semaines sans opération : la baleine paie maintenant au taux des inactifs (2 %).
         advance(21 * DAY);
         const idleRun = await service.weekly(guild, 5, 20);
-        expect(idleRun?.taxes.find((tax) => tax.memberId === "whale")).toEqual({ memberId: "whale", fromWallet: Math.floor((598_500 - 300_000) * 0.02), fromBank: 0 });
+        expect(idleRun?.taxes.find((tax) => tax.memberId === "whale")).toEqual({
+          memberId: "whale",
+          fromWallet: Math.floor((598_500 - 300_000) * 0.02),
+          fromBank: 0,
+        });
         expect(await held([small, active, idle, "whale"])).toBe(before);
       });
 
@@ -782,7 +791,10 @@ describe("PostgreSQL — garde-fous du schéma", () => {
     await pglite.query("INSERT INTO guild_treasury (guild_id) VALUES ($1)", [guild]);
 
     const reserve = await pglite.query<{ balance: number }>("SELECT balance FROM guild_treasury WHERE guild_id = $1", [guild]);
-    const fund = await pglite.query<{ balance: number; server_shares: number }>("SELECT balance, server_shares FROM casino_fund WHERE guild_id = $1", [guild]);
+    const fund = await pglite.query<{ balance: number; server_shares: number }>(
+      "SELECT balance, server_shares FROM casino_fund WHERE guild_id = $1",
+      [guild],
+    );
     const entries = await pglite.query<{ amount: number; reason: string }>(
       "SELECT amount, reason FROM treasury_entry WHERE guild_id = $1 ORDER BY seq",
       [guild],

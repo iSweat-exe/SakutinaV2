@@ -14,7 +14,15 @@ export type CommunityQuest = Readonly<{
   contributors: number;
 }>;
 
-export type PastCommunityQuest = Readonly<{ weekStart: string; questId: string; name: string | null; goal: number; progress: number; doneAt: string | null; minted: number }>;
+export type PastCommunityQuest = Readonly<{
+  weekStart: string;
+  questId: string;
+  name: string | null;
+  goal: number;
+  progress: number;
+  doneAt: string | null;
+  minted: number;
+}>;
 
 export type Quests = Readonly<{
   weekStart: string;
@@ -41,18 +49,35 @@ export type MyQuest = Readonly<{
 export type MyQuests = Readonly<{
   enabled: boolean;
   items: readonly MyQuest[];
-  community: Readonly<{ questId: string; name: string | null; description: string | null; goal: number; progress: number; doneAt: string | null; mine: number }> | null;
+  community: Readonly<{
+    questId: string;
+    name: string | null;
+    description: string | null;
+    goal: number;
+    progress: number;
+    doneAt: string | null;
+    mine: number;
+  }> | null;
 }>;
 
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const textOrNull = (value: unknown): string | null | undefined => (value === null || value === undefined ? null : typeof value === "string" ? value : undefined);
+const textOrNull = (value: unknown): string | null | undefined =>
+  value === null || value === undefined ? null : typeof value === "string" ? value : undefined;
 
 function parseCurrent(value: unknown): CommunityQuest | null | undefined {
   if (value === null) return null;
-  if (!isObject(value) || typeof value.quest_id !== "string" || !isCount(value.goal) || !isCount(value.progress) || !isCount(value.minted) || !isCount(value.contributors)) return undefined;
+  if (
+    !isObject(value) ||
+    typeof value.quest_id !== "string" ||
+    !isCount(value.goal) ||
+    !isCount(value.progress) ||
+    !isCount(value.minted) ||
+    !isCount(value.contributors)
+  )
+    return undefined;
 
   const name = textOrNull(value.name);
   const description = textOrNull(value.description);
@@ -61,12 +86,30 @@ function parseCurrent(value: unknown): CommunityQuest | null | undefined {
 
   if (name === undefined || description === undefined || metric === undefined || doneAt === undefined) return undefined;
 
-  return { questId: value.quest_id, name, description, metric, goal: value.goal, progress: value.progress, doneAt, minted: value.minted, contributors: value.contributors };
+  return {
+    questId: value.quest_id,
+    name,
+    description,
+    metric,
+    goal: value.goal,
+    progress: value.progress,
+    doneAt,
+    minted: value.minted,
+    contributors: value.contributors,
+  };
 }
 
 /** Validates the JSON of `panel_quests`; `null` for any other shape. */
 export function parseQuests(value: unknown): Quests | null {
-  if (!isObject(value) || typeof value.week_start !== "string" || !isCount(value.money_supply) || !isCount(value.weekly_cap) || !isCount(value.minted_7d) || !Array.isArray(value.history)) return null;
+  if (
+    !isObject(value) ||
+    typeof value.week_start !== "string" ||
+    !isCount(value.money_supply) ||
+    !isCount(value.weekly_cap) ||
+    !isCount(value.minted_7d) ||
+    !Array.isArray(value.history)
+  )
+    return null;
 
   const current = parseCurrent(value.current);
 
@@ -75,17 +118,40 @@ export function parseQuests(value: unknown): Quests | null {
   const history: PastCommunityQuest[] = [];
 
   for (const row of value.history) {
-    if (!isObject(row) || typeof row.week_start !== "string" || typeof row.quest_id !== "string" || !isCount(row.goal) || !isCount(row.progress) || !isCount(row.minted)) return null;
+    if (
+      !isObject(row) ||
+      typeof row.week_start !== "string" ||
+      typeof row.quest_id !== "string" ||
+      !isCount(row.goal) ||
+      !isCount(row.progress) ||
+      !isCount(row.minted)
+    )
+      return null;
 
     const name = textOrNull(row.name);
     const doneAt = textOrNull(row.done_at);
 
     if (name === undefined || doneAt === undefined) return null;
 
-    history.push({ weekStart: row.week_start, questId: row.quest_id, name, goal: row.goal, progress: row.progress, doneAt, minted: row.minted });
+    history.push({
+      weekStart: row.week_start,
+      questId: row.quest_id,
+      name,
+      goal: row.goal,
+      progress: row.progress,
+      doneAt,
+      minted: row.minted,
+    });
   }
 
-  return { weekStart: value.week_start, moneySupply: value.money_supply, weeklyCap: value.weekly_cap, minted7d: value.minted_7d, current, history };
+  return {
+    weekStart: value.week_start,
+    moneySupply: value.money_supply,
+    weeklyCap: value.weekly_cap,
+    minted7d: value.minted_7d,
+    current,
+    history,
+  };
 }
 
 /** Validates the JSON of `panel_my_quests`; `null` for any other shape. */
@@ -95,7 +161,16 @@ export function parseMyQuests(value: unknown): MyQuests | null {
   const items: MyQuest[] = [];
 
   for (const row of value.items) {
-    if (!isObject(row) || typeof row.quest_id !== "string" || (row.period !== "daily" && row.period !== "weekly") || !isCount(row.goal) || !isCount(row.progress) || !isCount(row.xp) || !isCount(row.coins)) return null;
+    if (
+      !isObject(row) ||
+      typeof row.quest_id !== "string" ||
+      (row.period !== "daily" && row.period !== "weekly") ||
+      !isCount(row.goal) ||
+      !isCount(row.progress) ||
+      !isCount(row.xp) ||
+      !isCount(row.coins)
+    )
+      return null;
 
     const name = textOrNull(row.name);
     const description = textOrNull(row.description);
@@ -103,7 +178,17 @@ export function parseMyQuests(value: unknown): MyQuests | null {
 
     if (name === undefined || description === undefined || doneAt === undefined) return null;
 
-    items.push({ questId: row.quest_id, period: row.period, name, description, goal: row.goal, progress: row.progress, doneAt, xp: row.xp, coins: row.coins });
+    items.push({
+      questId: row.quest_id,
+      period: row.period,
+      name,
+      description,
+      goal: row.goal,
+      progress: row.progress,
+      doneAt,
+      xp: row.xp,
+      coins: row.coins,
+    });
   }
 
   let community: MyQuests["community"] = null;

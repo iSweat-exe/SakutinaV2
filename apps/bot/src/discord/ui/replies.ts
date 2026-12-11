@@ -12,10 +12,7 @@ import {
 import type { Panel } from "@/discord/ui/panels.ts";
 
 /** Toute interaction à laquelle le bot peut répondre : commande, composant ou modale. */
-export type Repliable =
-  | ChatInputCommandInteraction
-  | MessageComponentInteraction
-  | ModalSubmitInteraction;
+export type Repliable = ChatInputCommandInteraction | MessageComponentInteraction | ModalSubmitInteraction;
 
 type RespondOptions = Readonly<{
   /** Visible uniquement par l'auteur de la commande. */
@@ -64,10 +61,7 @@ export async function editOriginal(interaction: ChatInputCommandInteraction, pan
 }
 
 /** Une erreur n'est jamais publique : elle ne concerne que celui qui l'a provoquée. */
-export function respondPrivately(
-  interaction: Repliable,
-  panel: Panel,
-): Promise<void> {
+export function respondPrivately(interaction: Repliable, panel: Panel): Promise<void> {
   return respond(interaction, panel, { ephemeral: true });
 }
 

@@ -15,9 +15,7 @@ export const profileCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("profile")
     .setDescription(messages.phaethon.profile.description)
-    .addUserOption((option) =>
-      option.setName("member").setDescription(messages.phaethon.memberOption).setRequired(true),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.phaethon.memberOption).setRequired(true))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context) {

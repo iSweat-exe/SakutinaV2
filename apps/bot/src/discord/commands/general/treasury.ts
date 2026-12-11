@@ -9,10 +9,7 @@ import { respond } from "@/discord/ui/replies.ts";
 
 /** Les caisses du serveur en circuit fermé : la réserve, le compte du casino et la cagnotte du jackpot. */
 export const treasuryCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("treasury")
-    .setDescription(messages.general.treasury.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("treasury").setDescription(messages.general.treasury.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, { economyService, guildService }) {
     const guildId = guildIdOf(interaction);

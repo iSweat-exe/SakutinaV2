@@ -1,8 +1,4 @@
-import type {
-  ChatInputCommandInteraction,
-  MessageComponentInteraction,
-  ModalSubmitInteraction,
-} from "discord.js";
+import type { ChatInputCommandInteraction, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
 import { MemoryWarningStore } from "@/database/in-memory/memory-warning-store.ts";
@@ -101,7 +97,12 @@ export function createContext() {
   };
   /** `random` fixe : 0 → les GIF du serveur d'abord, premier de la liste. */
   const socialService = new SocialService(socialStore, gifProvider, () => 0);
-  const economyService = new EconomyService(economyStore, () => new Date(), Math.random, combineEffects(shopService, new MarriageEffects(socialStore)));
+  const economyService = new EconomyService(
+    economyStore,
+    () => new Date(),
+    Math.random,
+    combineEffects(shopService, new MarriageEffects(socialStore)),
+  );
   const progressStore = new MemoryProgressStore(communityStore.xp);
   const progressService = new ProgressService(progressStore, {
     reserve: async (guildId) => (await economyService.pools(guildId)).reserve,
@@ -111,26 +112,22 @@ export function createContext() {
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
   const memberService = new MemberService(members);
   const phaethonTracker = new PhaethonTracker();
-  const phaethonService = new PhaethonService(
-    phaethonTracker,
-    new MemoryPhaethonStore(),
-    activityService,
-    memberService,
-  );
+  const phaethonService = new PhaethonService(phaethonTracker, new MemoryPhaethonStore(), activityService, memberService);
   const auditLog = new MemoryAuditLog();
   const moderationService = new ModerationService(new MemoryWarningStore());
   const guildStore = new MemoryGuildStore();
   /** Le tirage des jeux : les tests fixent `rng.next` pour choisir l'issue. */
   const rng = { next: () => 0.5 };
   const guildService = new GuildService(guildStore);
-  const casinoService = new CasinoService(economyService, () => rng.next(), async (guildId) => (await guildService.settings(guildId)).casino);
+  const casinoService = new CasinoService(
+    economyService,
+    () => rng.next(),
+    async (guildId) => (await guildService.settings(guildId)).casino,
+  );
   const sanctionStore = new MemorySanctionStore();
   /** La bourse : les tests fixent `quotes.next` (`null` = toutes les sources en panne) ; 441,90 $ par défaut. */
   const quotes = { next: { priceCents: 44_190, previousCloseCents: 43_750, source: "test" } as SourceQuote | null, reads: 0 };
-  const quoteService = new QuoteService(
-    [{ name: "test", fetch: async () => (quotes.reads++, quotes.next) }],
-    new MemoryQuoteStore(),
-  );
+  const quoteService = new QuoteService([{ name: "test", fetch: async () => (quotes.reads++, quotes.next) }], new MemoryQuoteStore());
   const eventBoard = new EventBoard(() => 0.5);
   /** Les images de `/nsfw` : les tests fixent `nsfw.next` (`null` = aucune source ne répond) et lisent `nsfw.asked`. */
   const nsfw = { next: { url: "https://img.example/nsfw.png", source: "nekobot" } as NsfwImage | null, asked: [] as string[] };
@@ -169,7 +166,31 @@ export function createContext() {
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
   tracker.recordMessage(GUILD, OTHER, "c", new Date(), facts);
 
-  return { context, rng, guildStore, sanctionStore, tracker, economyService, shopService, socialService, socialStore, communityService, communityStore, progressService, progressStore, eventBoard, nsfw, quotes, quoteService, gifs, roles, phaethonTracker, phaethonService, moderationService, auditLog };
+  return {
+    context,
+    rng,
+    guildStore,
+    sanctionStore,
+    tracker,
+    economyService,
+    shopService,
+    socialService,
+    socialStore,
+    communityService,
+    communityStore,
+    progressService,
+    progressStore,
+    eventBoard,
+    nsfw,
+    quotes,
+    quoteService,
+    gifs,
+    roles,
+    phaethonTracker,
+    phaethonService,
+    moderationService,
+    auditLog,
+  };
 }
 
 export type Sent = { components?: unknown[]; flags?: number; files?: unknown[] };
@@ -273,7 +294,13 @@ export function commandInteraction(options: {
   return { fake, ...calls, calls };
 }
 
-export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemeralMessage?: boolean; guildId?: string | null; channelId?: string }) {
+export function buttonInteraction(options: {
+  id?: string;
+  as?: FakeUser;
+  ephemeralMessage?: boolean;
+  guildId?: string | null;
+  channelId?: string;
+}) {
   const { calls, common } = base(options);
   const fake = {
     ...common,
@@ -288,12 +315,7 @@ export function buttonInteraction(options: { id?: string; as?: FakeUser; ephemer
   return { fake, calls };
 }
 
-export function selectInteraction(options: {
-  values: string[];
-  id?: string;
-  as?: FakeUser;
-  ephemeralMessage?: boolean;
-}) {
+export function selectInteraction(options: { values: string[]; id?: string; as?: FakeUser; ephemeralMessage?: boolean }) {
   const { calls, common } = base(options);
   const fake = {
     ...common,

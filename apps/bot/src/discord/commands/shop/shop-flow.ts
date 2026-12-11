@@ -22,8 +22,18 @@ export async function purchase(
   itemId: string,
   quantity: number,
 ): Promise<{ result: BuyResult; item: ShopItem | null; currency: string }> {
-  const [{ currencyName: currency }, item] = await Promise.all([context.guildService.settings(guildId), context.shopService.item(guildId, itemId)]);
-  const result = await context.shopService.buy(guildId, interaction.user.id, itemId, quantity, memberContextOf(interaction), `shop:buy:${interaction.id}`);
+  const [{ currencyName: currency }, item] = await Promise.all([
+    context.guildService.settings(guildId),
+    context.shopService.item(guildId, itemId),
+  ]);
+  const result = await context.shopService.buy(
+    guildId,
+    interaction.user.id,
+    itemId,
+    quantity,
+    memberContextOf(interaction),
+    `shop:buy:${interaction.id}`,
+  );
 
   if (!result.replayed) {
     context.progressService.note(guildId, interaction.user.id, "shop_buys", quantity);
@@ -42,14 +52,26 @@ export function purchasePanel(result: BuyResult, currency: string, ownerId: stri
   const { item, purchase: record } = result;
   const notes = [
     result.role ? text.role(roleMention(result.role.roleId), result.roleExpiresAt ? untilText(result.roleExpiresAt) : null) : null,
-    result.effects.length > 0 ? text.boost(untilText(result.effects.reduce((latest, effect) => (effect.expiresAt > latest ? effect.expiresAt : latest), result.effects[0]!.expiresAt))) : null,
+    result.effects.length > 0
+      ? text.boost(
+          untilText(
+            result.effects.reduce(
+              (latest, effect) => (effect.expiresAt > latest ? effect.expiresAt : latest),
+              result.effects[0]!.expiresAt,
+            ),
+          ),
+        )
+      : null,
     item.kind === "object" || item.kind === "consumable" ? text.stored : null,
   ].filter((line): line is string => line !== null);
 
   return successPanel({
     category: "economy",
     title: text.title,
-    description: [text.text(itemLabel(item), record.quantity, formatCoins(result.total, currency), formatCoins(result.walletAfter, currency)), ...notes].join("\n"),
+    description: [
+      text.text(itemLabel(item), record.quantity, formatCoins(result.total, currency), formatCoins(result.walletAfter, currency)),
+      ...notes,
+    ].join("\n"),
     rows: [buttonRow(backButton(ownerId))],
   });
 }
@@ -64,6 +86,11 @@ export function sellPanel(result: SellResult, currency: string): Panel {
   return successPanel({
     category: "economy",
     title: text.title,
-    description: text.text(itemLabel(result.item), result.quantity, formatCoins(result.payout, currency), formatCoins(result.walletAfter, currency)),
+    description: text.text(
+      itemLabel(result.item),
+      result.quantity,
+      formatCoins(result.payout, currency),
+      formatCoins(result.walletAfter, currency),
+    ),
   });
 }

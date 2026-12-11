@@ -1,14 +1,4 @@
-import {
-  date,
-  index,
-  integer,
-  pgTable,
-  primaryKey,
-  smallint,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { date, index, integer, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** Doit rester identique à `migrations/0005_phaethon.sql` (les migrations font foi). */
 
@@ -64,9 +54,7 @@ export const presenceGameDaily = pgTable(
     name: text("name").notNull(),
     seconds: integer("seconds").notNull().default(0),
   },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.memberId, table.day, table.kind, table.name] }),
-  ],
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.day, table.kind, table.name] })],
 );
 
 export const identityEvent = pgTable(

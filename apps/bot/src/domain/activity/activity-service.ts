@@ -64,27 +64,16 @@ export class ActivityService {
   }
 
   /** Totaux d'un membre sur les `days` derniers jours (30 par défaut, le maximum conservé). */
-  async totalsForMember(
-    guildId: string,
-    memberId: string,
-    days = RETENTION_DAYS,
-  ): Promise<Counters> {
+  async totalsForMember(guildId: string, memberId: string, days = RETENTION_DAYS): Promise<Counters> {
     await this.flush();
     const since = windowStart(this.clock(), days);
     const stored = await this.store.listForMember(guildId, memberId);
     const pending = this.tracker.pendingForMember(guildId, memberId);
 
-    return sumCounters(
-      [...stored, ...pending].filter((snapshot) => snapshot.day >= since),
-    );
+    return sumCounters([...stored, ...pending].filter((snapshot) => snapshot.day >= since));
   }
 
-  async leaderboard(
-    guildId: string,
-    counter: CounterName,
-    days: number,
-    limit: number,
-  ): Promise<readonly LeaderboardRow[]> {
+  async leaderboard(guildId: string, counter: CounterName, days: number, limit: number): Promise<readonly LeaderboardRow[]> {
     await this.flush();
 
     return this.store.leaderboard(guildId, counter, windowStart(this.clock(), days), limit);
@@ -96,12 +85,7 @@ export class ActivityService {
     return this.store.guildTotals(guildId, windowStart(this.clock(), days));
   }
 
-  async topChannels(
-    guildId: string,
-    metric: ChannelMetric,
-    days: number,
-    limit: number,
-  ): Promise<readonly ChannelTotal[]> {
+  async topChannels(guildId: string, metric: ChannelMetric, days: number, limit: number): Promise<readonly ChannelTotal[]> {
     await this.flush();
 
     return this.store.topChannels(guildId, metric, windowStart(this.clock(), days), limit);

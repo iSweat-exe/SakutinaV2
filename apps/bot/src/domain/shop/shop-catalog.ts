@@ -1,12 +1,5 @@
 import { ShopError } from "@/domain/shop/shop-error.ts";
-import {
-  BOOST_TARGETS,
-  ITEM_KINDS,
-  type BoostTarget,
-  type ItemEffect,
-  type ItemKind,
-  type ShopItem,
-} from "@/domain/shop/shop-types.ts";
+import { BOOST_TARGETS, ITEM_KINDS, type BoostTarget, type ItemEffect, type ItemKind, type ShopItem } from "@/domain/shop/shop-types.ts";
 
 /** Limites du catalogue. Les mêmes que celles de la base (migration 0023) et des fonctions du panneau. */
 export const LIMITS = {
@@ -89,7 +82,12 @@ export function validateEffect(effect: ItemEffect): ItemEffect {
         throw invalid("duration");
       }
 
-      return { type: "boost", targets: targets as readonly BoostTarget[], percent: effect.percent, durationSeconds: effect.durationSeconds };
+      return {
+        type: "boost",
+        targets: targets as readonly BoostTarget[],
+        percent: effect.percent,
+        durationSeconds: effect.durationSeconds,
+      };
     }
     case "money":
       if (!inRange(effect.min, 1, LIMITS.priceMax) || !inRange(effect.max, effect.min, LIMITS.priceMax)) {

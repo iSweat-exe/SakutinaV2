@@ -20,7 +20,10 @@ export function startHealthServer(
       const handled = await activity?.handle(request, server);
 
       // Either answered already, or a WebSocket handed over to the handler (Bun expects no response then).
-      if (handled || (activity && request.headers.get("upgrade")?.toLowerCase() === "websocket" && new URL(request.url).pathname === "/ws")) {
+      if (
+        handled ||
+        (activity && request.headers.get("upgrade")?.toLowerCase() === "websocket" && new URL(request.url).pathname === "/ws")
+      ) {
         return handled as Response;
       }
 

@@ -7,7 +7,7 @@ import { mask, maskUrl, readDotenv } from "../lib/dotenv.ts";
 
 test("readDotenv lit les variables, ignore les commentaires et retire les guillemets", async () => {
   const dir = mkdtempSync(join(tmpdir(), "dotenv-"));
-  writeFileSync(join(dir, ".env"), '# commentaire\nA=1\nexport B="deux mots"\nC=\n  D = \'x\'  \nmauvais ligne\n');
+  writeFileSync(join(dir, ".env"), "# commentaire\nA=1\nexport B=\"deux mots\"\nC=\n  D = 'x'  \nmauvais ligne\n");
 
   expect(await readDotenv(join(dir, ".env"))).toEqual({ A: "1", B: "deux mots", C: "", D: "x" });
   expect(await readDotenv(join(dir, "absent"))).toBeNull();

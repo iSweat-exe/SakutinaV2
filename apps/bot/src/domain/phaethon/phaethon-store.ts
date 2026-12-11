@@ -17,12 +17,7 @@ export interface PhaethonStore {
   edgesForMember(guildId: string, memberId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]>;
 
   /** Les interactions entre deux membres, dans les deux sens. */
-  edgesBetween(
-    guildId: string,
-    leftId: string,
-    rightId: string,
-    sinceDay: string,
-  ): Promise<readonly EdgeSnapshot[]>;
+  edgesBetween(guildId: string, leftId: string, rightId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]>;
 
   /** Membres ayant une interaction avec `memberId` (dans un sens ou l'autre). */
   contactIds(guildId: string, memberId: string, sinceDay: string): Promise<readonly string[]>;
@@ -35,12 +30,7 @@ export interface PhaethonStore {
 
   presenceForMember(guildId: string, memberId: string, sinceDay: string): Promise<PresenceTotals>;
 
-  gamesForMember(
-    guildId: string,
-    memberId: string,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly GameTotal[]>;
+  gamesForMember(guildId: string, memberId: string, sinceDay: string, limit: number): Promise<readonly GameTotal[]>;
 
   /** Membres ayant passé du temps sur un jeu dont le nom contient `query` (sans tenir compte de la casse). */
   membersPlaying(guildId: string, sinceDay: string, query: string): Promise<readonly string[]>;

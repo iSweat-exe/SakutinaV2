@@ -17,7 +17,13 @@ describe("roulette à plusieurs", () => {
   });
 
   test("les trois colonnes et les trois douzaines couvrent chacune les 36 numéros, une fois", () => {
-    for (const group of [["c1", "c2", "c3"], ["d1", "d2", "d3"], ["red", "black"], ["odd", "even"], ["low", "high"]]) {
+    for (const group of [
+      ["c1", "c2", "c3"],
+      ["d1", "d2", "d3"],
+      ["red", "black"],
+      ["odd", "even"],
+      ["low", "high"],
+    ]) {
       for (let pocket = 1; pocket <= 36; pocket++) {
         expect(group.filter((key) => wins(key, pocket)).length, `${group} ${pocket}`).toBe(1);
       }

@@ -42,7 +42,14 @@ test("messages : un seul gain par délai ; réactions : un par 30 s", () => {
 
 test("le plafond du jour coupe le gain, et repart le lendemain", () => {
   const limiter = new XpLimiter();
-  const settings = { ...DEFAULT_PROGRESS_SETTINGS, enabled: true, messageXp: 50, decayPercent: 0, dailyXpCap: 120, messageCooldownSeconds: 10 };
+  const settings = {
+    ...DEFAULT_PROGRESS_SETTINGS,
+    enabled: true,
+    messageXp: 50,
+    decayPercent: 0,
+    dailyXpCap: 120,
+    messageCooldownSeconds: 10,
+  };
 
   expect(limiter.take("g", "a", "message", settings, at(0))).toBe(50);
   expect(limiter.take("g", "a", "message", settings, at(1))).toBe(50);

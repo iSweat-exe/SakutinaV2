@@ -1,10 +1,4 @@
-import {
-  AUTOMOD_ACTOR,
-  type Sanction,
-  type SanctionCommand,
-  type SanctionKind,
-  type SanctionStore,
-} from "./sanction-store.ts";
+import { AUTOMOD_ACTOR, type Sanction, type SanctionCommand, type SanctionKind, type SanctionStore } from "./sanction-store.ts";
 
 const DAY_MS = 86_400_000;
 

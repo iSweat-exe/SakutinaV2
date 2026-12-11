@@ -54,7 +54,9 @@ export const shopComponents: ComponentHandler = {
             .addLabelComponents(
               new LabelBuilder()
                 .setLabel(messages.shop.detail.quantityLabel)
-                .setTextInputComponent(new TextInputBuilder().setCustomId("quantity").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(3)),
+                .setTextInputComponent(
+                  new TextInputBuilder().setCustomId("quantity").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(3),
+                ),
             ),
         );
       }

@@ -16,9 +16,7 @@ export const statusCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("status")
     .setDescription(messages.social.marry.status.description)
-    .addUserOption((option) =>
-      option.setName("member").setDescription(messages.social.marry.status.userOption).setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.social.marry.status.userOption).setRequired(false))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction, { socialService }) {

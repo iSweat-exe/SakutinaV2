@@ -13,8 +13,7 @@ export async function installFakeSupabaseAuth(client: PGlite): Promise<void> {
   `);
 }
 
-export const actAs = (client: PGlite, userId: string | null) =>
-  client.query("SELECT set_config('test.uid', $1, false)", [userId ?? ""]);
+export const actAs = (client: PGlite, userId: string | null) => client.query("SELECT set_config('test.uid', $1, false)", [userId ?? ""]);
 
 /** Vrai si l'appel échoue avec le refus `forbidden` des fonctions `panel_*`. */
 export async function isForbidden(client: PGlite, query: string, params: unknown[] = []): Promise<boolean> {

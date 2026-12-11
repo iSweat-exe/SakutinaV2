@@ -32,7 +32,14 @@ export const plinkoCommand: Command = {
     const risk = interaction.options.getString("risk", true) as Risk;
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const panel = await playRound({ game: "plinko", bet: interaction.options.getInteger("bet", true), risk }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
+      const panel = await playRound(
+        { game: "plinko", bet: interaction.options.getInteger("bet", true), risk },
+        { casinoService },
+        guildId,
+        interaction.user.id,
+        currencyName,
+        interaction.id,
+      );
 
       await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });

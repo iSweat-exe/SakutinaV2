@@ -8,11 +8,15 @@ import { Plan } from "../lib/plan.ts";
 
 /** Prochain numéro de migration : `0008` après `0007_…`. */
 export function nextMigrationNumber(files: readonly string[]): string {
-  const numbers = files.map((file) => /^(\d{4})_/.exec(file)?.[1]).filter((n): n is string => n !== undefined).map(Number);
+  const numbers = files
+    .map((file) => /^(\d{4})_/.exec(file)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map(Number);
   return String(Math.max(0, ...numbers) + 1).padStart(4, "0");
 }
 
-export const migrationFiles = (directory: string = path.migrations) => readdirSync(directory).filter((file) => /^\d{4}_.+\.sql$/.test(file));
+export const migrationFiles = (directory: string = path.migrations) =>
+  readdirSync(directory).filter((file) => /^\d{4}_.+\.sql$/.test(file));
 
 export function tableMigrationSql(table: string, summary: string): string {
   return `-- ${summary}

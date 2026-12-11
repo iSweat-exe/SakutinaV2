@@ -6,12 +6,7 @@ import {
   type HourlySnapshot,
   type PresenceDelta,
 } from "./activity-types.ts";
-import {
-  EMPTY_COUNTERS,
-  addCounters,
-  countersWith,
-  type Counters,
-} from "./counters.ts";
+import { EMPTY_COUNTERS, addCounters, countersWith, type Counters } from "./counters.ts";
 
 /** Faits d'un message, sans son contenu : seules des tailles et des nombres passent ici. */
 export type MessageFacts = Readonly<{
@@ -32,13 +27,7 @@ export class ActivityTracker {
   private hourly = new Map<string, HourlySnapshot>();
   private presences = new Map<string, PresenceDelta>();
 
-  recordMessage(
-    guildId: string,
-    memberId: string,
-    channelId: string,
-    at: Date,
-    facts: MessageFacts,
-  ): void {
+  recordMessage(guildId: string, memberId: string, channelId: string, at: Date, facts: MessageFacts): void {
     this.add(
       guildId,
       memberId,
@@ -67,13 +56,7 @@ export class ActivityTracker {
     this.add(guildId, authorId, at, countersWith({ reactionsReceived: 1 }));
   }
 
-  recordVoiceSeconds(
-    guildId: string,
-    memberId: string,
-    channelId: string,
-    seconds: number,
-    at: Date,
-  ): void {
+  recordVoiceSeconds(guildId: string, memberId: string, channelId: string, seconds: number, at: Date): void {
     if (!Number.isFinite(seconds) || seconds <= 0) {
       return;
     }
@@ -101,20 +84,13 @@ export class ActivityTracker {
   }
 
   /** Deltas non encore écrits pour un membre. */
-  pendingForMember(
-    guildId: string,
-    memberId: string,
-  ): readonly ActivitySnapshot[] {
-    return [...this.daily.values()].filter(
-      (snapshot) =>
-        snapshot.guildId === guildId && snapshot.memberId === memberId,
-    );
+  pendingForMember(guildId: string, memberId: string): readonly ActivitySnapshot[] {
+    return [...this.daily.values()].filter((snapshot) => snapshot.guildId === guildId && snapshot.memberId === memberId);
   }
 
   /** Oublie tout ce qui est en attente pour un membre (droit à l'effacement). */
   forget(guildId: string, memberId: string): void {
-    const concerned = (item: { guildId: string; memberId: string }) =>
-      item.guildId === guildId && item.memberId === memberId;
+    const concerned = (item: { guildId: string; memberId: string }) => item.guildId === guildId && item.memberId === memberId;
 
     for (const [key, item] of this.daily) if (concerned(item)) this.daily.delete(key);
     for (const [key, item] of this.channels) if (concerned(item)) this.channels.delete(key);
@@ -265,4 +241,3 @@ function channelKey(snapshot: ChannelSnapshot): string {
 function hourlyKey(guildId: string, day: string, hour: number): string {
   return `${guildId}:${day}:${hour}`;
 }
-

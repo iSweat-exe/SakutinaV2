@@ -11,12 +11,7 @@ import type {
   MemberTotals,
   MonthlySummary,
 } from "@/domain/activity/activity-types.ts";
-import {
-  EMPTY_COUNTERS,
-  addCounters,
-  sumCounters,
-  type CounterName,
-} from "@/domain/activity/counters.ts";
+import { EMPTY_COUNTERS, addCounters, sumCounters, type CounterName } from "@/domain/activity/counters.ts";
 
 /** Stockage de développement et de test : perdu au redémarrage. */
 export class MemoryActivityStore implements ActivityStore {
@@ -63,21 +58,11 @@ export class MemoryActivityStore implements ActivityStore {
     }
   }
 
-  async listForMember(
-    guildId: string,
-    memberId: string,
-  ): Promise<readonly ActivitySnapshot[]> {
-    return [...this.daily.values()].filter(
-      (row) => row.guildId === guildId && row.memberId === memberId,
-    );
+  async listForMember(guildId: string, memberId: string): Promise<readonly ActivitySnapshot[]> {
+    return [...this.daily.values()].filter((row) => row.guildId === guildId && row.memberId === memberId);
   }
 
-  async leaderboard(
-    guildId: string,
-    counter: CounterName,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly LeaderboardRow[]> {
+  async leaderboard(guildId: string, counter: CounterName, sinceDay: string, limit: number): Promise<readonly LeaderboardRow[]> {
     const byMember = new Map<string, number>();
 
     for (const row of this.daily.values()) {
@@ -94,12 +79,8 @@ export class MemoryActivityStore implements ActivityStore {
   }
 
   async guildTotals(guildId: string, sinceDay: string): Promise<GuildTotals> {
-    const rows = [...this.daily.values()].filter(
-      (row) => row.guildId === guildId && row.day >= sinceDay,
-    );
-    const active = new Set(
-      rows.filter((row) => row.messages > 0 || row.voiceSeconds > 0).map((row) => row.memberId),
-    );
+    const rows = [...this.daily.values()].filter((row) => row.guildId === guildId && row.day >= sinceDay);
+    const active = new Set(rows.filter((row) => row.messages > 0 || row.voiceSeconds > 0).map((row) => row.memberId));
 
     return {
       totals: rows.length ? sumCounters(rows) : EMPTY_COUNTERS,
@@ -107,12 +88,7 @@ export class MemoryActivityStore implements ActivityStore {
     };
   }
 
-  async topChannels(
-    guildId: string,
-    metric: ChannelMetric,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly ChannelTotal[]> {
+  async topChannels(guildId: string, metric: ChannelMetric, sinceDay: string, limit: number): Promise<readonly ChannelTotal[]> {
     const byChannel = new Map<string, number>();
 
     for (const row of this.channels.values()) {
@@ -162,11 +138,7 @@ export class MemoryActivityStore implements ActivityStore {
       .map(([channelId, value]) => ({ channelId, value }));
   }
 
-  async monthlyForMember(
-    guildId: string,
-    memberId: string,
-    limit: number,
-  ): Promise<readonly MonthlySummary[]> {
+  async monthlyForMember(guildId: string, memberId: string, limit: number): Promise<readonly MonthlySummary[]> {
     return [...this.monthly.values()]
       .filter((row) => row.guildId === guildId && row.memberId === memberId)
       .sort((a, b) => b.month.localeCompare(a.month))

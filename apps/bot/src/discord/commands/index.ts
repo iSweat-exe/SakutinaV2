@@ -1,8 +1,4 @@
-import {
-  ApplicationIntegrationType,
-  InteractionContextType,
-  type RESTPostAPIChatInputApplicationCommandsJSONBody,
-} from "discord.js";
+import { ApplicationIntegrationType, InteractionContextType, type RESTPostAPIChatInputApplicationCommandsJSONBody } from "discord.js";
 
 import { activityCommand } from "@/discord/commands/administration/activity.ts";
 import { healthCommand } from "@/discord/commands/administration/health.ts";
@@ -101,7 +97,17 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "casino",
     description: messages.groups.casino,
-    commands: [slotsCommand, blackjackCommand, rouletteCommand, coinflipCommand, diceCommand, wheelCommand, plinkoCommand, desCommand, pokerCommand],
+    commands: [
+      slotsCommand,
+      blackjackCommand,
+      rouletteCommand,
+      coinflipCommand,
+      diceCommand,
+      wheelCommand,
+      plinkoCommand,
+      desCommand,
+      pokerCommand,
+    ],
   },
   {
     name: "market",
@@ -233,9 +239,7 @@ function parts(list: readonly CommandGroup[]): Part[] {
 const allParts = parts(groups);
 
 /** Les commandes de premier niveau d'une liste de groupes, scindées à 25 sous-commandes. */
-export function buildApplicationCommands(
-  list: readonly CommandGroup[],
-): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+export function buildApplicationCommands(list: readonly CommandGroup[]): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
   return parts(list).map((part) => ({
     name: part.name,
     description: part.description,
@@ -265,9 +269,7 @@ export const commands: readonly Command[] = groups.flatMap((group) => group.comm
 
 /** Retrouve la commande de `/section sous-commande`. */
 export function findCommand(section: string, subcommand: string | null): Command | undefined {
-  return allParts
-    .find((part) => part.name === section)
-    ?.commands.find((command) => command.definition.name === subcommand);
+  return allParts.find((part) => part.name === section)?.commands.find((command) => command.definition.name === subcommand);
 }
 
 /** Le chemin lisible d'une commande (« economy balance »), pour les journaux. */

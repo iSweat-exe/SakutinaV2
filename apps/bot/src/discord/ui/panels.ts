@@ -14,13 +14,7 @@ import {
 } from "discord.js";
 
 import { label } from "@/discord/ui/blocks.ts";
-import {
-  BOT_NAME,
-  categories,
-  palette,
-  type Category,
-  type Tone,
-} from "@/discord/ui/theme.ts";
+import { BOT_NAME, categories, palette, type Category, type Tone } from "@/discord/ui/theme.ts";
 
 /**
  * Panneaux Components V2 : un `Container` à couleur d'accent qui regroupe texte,
@@ -34,8 +28,7 @@ export type PanelImage = Readonly<{ url: string; description?: string }>;
 
 export type PanelBlock =
   /** Texte libre, en Markdown. */
-  | Readonly<{ kind: "text"; text: string }>
-  | Readonly<{ kind: "separator"; divider?: boolean; large?: boolean }>;
+  Readonly<{ kind: "text"; text: string }> | Readonly<{ kind: "separator"; divider?: boolean; large?: boolean }>;
 
 export type PanelOptions = Readonly<{
   category: Category;
@@ -87,11 +80,7 @@ export function clamp(text: string, max: number): string {
 export function renderFields(fields: readonly PanelField[]): string[] {
   if (!fields.length) return [];
 
-  return [
-    fields
-      .map((field) => `${label(field.name)}\n${field.value || "—"}`)
-      .join("\n\n"),
-  ];
+  return [fields.map((field) => `${label(field.name)}\n${field.value || "—"}`).join("\n\n")];
 }
 
 /**
@@ -114,9 +103,7 @@ function withinBudget(texts: readonly string[], budget: number): string[] {
 const text = (content: string) => new TextDisplayBuilder().setContent(content);
 
 const separator = (divider: boolean, large = false) =>
-  new SeparatorBuilder()
-    .setDivider(divider)
-    .setSpacing(large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small);
+  new SeparatorBuilder().setDivider(divider).setSpacing(large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small);
 
 /**
  * Seul constructeur de messages du bot : couleur d'accent, en-tête, pied de page,
@@ -124,9 +111,7 @@ const separator = (divider: boolean, large = false) =>
  */
 export function createPanel(options: PanelOptions): Panel {
   const category = categories[options.category];
-  const container = new ContainerBuilder().setAccentColor(
-    options.tone ? toneColors[options.tone] : category.color,
-  );
+  const container = new ContainerBuilder().setAccentColor(options.tone ? toneColors[options.tone] : category.color);
 
   // 1. En-tête : sur-titre, titre, description, vignette.
   const heading = [
@@ -149,19 +134,14 @@ export function createPanel(options: PanelOptions): Panel {
   ].filter(Boolean);
   // Le pied de page est réservé en premier : il ne doit jamais disparaître.
   const footerText = clamp(`-# ${footerParts.join(" · ")}`, FOOTER_BUDGET);
-  const [headingText = "", ...rest] = withinBudget(
-    [heading, ...fieldBlocks, ...blockTexts],
-    TEXT_BUDGET - footerText.length,
-  );
+  const [headingText = "", ...rest] = withinBudget([heading, ...fieldBlocks, ...blockTexts], TEXT_BUDGET - footerText.length);
   const bodyTexts = rest.slice(0, fieldBlocks.length).filter((body) => body !== "");
   const blockQueue = rest.slice(fieldBlocks.length);
 
   if (headingText) {
     if (thumbnail) {
       container.addSectionComponents(
-        new SectionBuilder()
-          .addTextDisplayComponents(text(headingText))
-          .setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail)),
+        new SectionBuilder().addTextDisplayComponents(text(headingText)).setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail)),
       );
     } else {
       container.addTextDisplayComponents(text(headingText));
@@ -216,14 +196,10 @@ export function createPanel(options: PanelOptions): Panel {
 
 type Semantic = Omit<PanelOptions, "tone"> & { title: string };
 
-export const successPanel = (options: Semantic) =>
-  createPanel({ ...options, tone: "success" });
+export const successPanel = (options: Semantic) => createPanel({ ...options, tone: "success" });
 
-export const warningPanel = (options: Semantic) =>
-  createPanel({ ...options, tone: "warning" });
+export const warningPanel = (options: Semantic) => createPanel({ ...options, tone: "warning" });
 
-export const errorPanel = (options: Semantic) =>
-  createPanel({ ...options, tone: "danger" });
+export const errorPanel = (options: Semantic) => createPanel({ ...options, tone: "danger" });
 
-export const infoPanel = (options: Semantic) =>
-  createPanel({ ...options, tone: "info" });
+export const infoPanel = (options: Semantic) => createPanel({ ...options, tone: "info" });

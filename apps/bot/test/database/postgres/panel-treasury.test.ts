@@ -15,7 +15,14 @@ type Treasury = {
   balance: number;
   in_24h: number;
   out_24h: number;
-  recent: { amount: number; reason: string; note: string | null; member_id: string | null; member_name: string | null; actor_name: string | null }[];
+  recent: {
+    amount: number;
+    reason: string;
+    note: string | null;
+    member_id: string | null;
+    member_name: string | null;
+    actor_name: string | null;
+  }[];
 };
 
 beforeAll(async () => {
@@ -72,7 +79,8 @@ test("un serveur sans trésor affiche zéro", async () => {
 test("chercher un membre : par nom (sans casse), par identifiant, jamais ceux d'un autre serveur", async () => {
   await actAs(client, ADMIN);
   const find = async (query: string | null) =>
-    (await client.query<{ result: { member_id: string; name: string }[] }>("SELECT panel_find_members('g', $1) AS result", [query])).rows[0]!.result;
+    (await client.query<{ result: { member_id: string; name: string }[] }>("SELECT panel_find_members('g', $1) AS result", [query]))
+      .rows[0]!.result;
 
   expect((await find("AI")).map((member) => member.member_id)).toEqual(["aiko", "aimee"]);
   expect((await find("aiko")).map((member) => member.member_id)).toEqual(["aiko"]);
@@ -88,17 +96,27 @@ test("verser : le trésor baisse, le membre reçoit, le grand livre, le journal 
   );
 
   expect(result.rows[0]!.result).toEqual({ balance: 750, amount: 250 });
-  expect((await client.query<{ wallet: number }>("SELECT wallet FROM economy_account WHERE guild_id = 'g' AND member_id = 'aiko'")).rows[0]!.wallet).toBe(250);
-  expect((await client.query("SELECT kind, amount, reason, wallet_after FROM economy_ledger WHERE guild_id = 'g' AND member_id = 'aiko'")).rows).toEqual([
-    { kind: "earn", amount: 250, reason: "treasury:payout", wallet_after: 250 },
-  ]);
+  expect(
+    (await client.query<{ wallet: number }>("SELECT wallet FROM economy_account WHERE guild_id = 'g' AND member_id = 'aiko'")).rows[0]!
+      .wallet,
+  ).toBe(250);
+  expect(
+    (await client.query("SELECT kind, amount, reason, wallet_after FROM economy_ledger WHERE guild_id = 'g' AND member_id = 'aiko'")).rows,
+  ).toEqual([{ kind: "earn", amount: 250, reason: "treasury:payout", wallet_after: 250 }]);
 
   const latest = (await treasury()).recent[0]!;
   expect(latest).toMatchObject({ amount: -250, reason: "payout", note: "Concours de dessin", member_id: "aiko" });
 
-  const audit = await client.query("SELECT action, actor_id, target_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'treasury.payout'");
+  const audit = await client.query(
+    "SELECT action, actor_id, target_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'treasury.payout'",
+  );
   expect(audit.rows).toEqual([
-    { action: "treasury.payout", actor_id: "d-admin", target_id: "aiko", metadata: { amount: 250, note: "Concours de dessin", source: "panel" } },
+    {
+      action: "treasury.payout",
+      actor_id: "d-admin",
+      target_id: "aiko",
+      metadata: { amount: 250, note: "Concours de dessin", source: "panel" },
+    },
   ]);
 });
 

@@ -63,7 +63,11 @@ export class QuoteService {
       }
 
       if (!plausibleAgainst(read.priceCents, previous, this.now())) {
-        logger.warn("Stock quote source gave an implausible price", { source: source.name, symbol: this.symbol, priceCents: read.priceCents });
+        logger.warn("Stock quote source gave an implausible price", {
+          source: source.name,
+          symbol: this.symbol,
+          priceCents: read.priceCents,
+        });
         continue;
       }
 

@@ -14,7 +14,17 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
   if (typeof value !== "object" || value === null) return null;
 
-  const { type, amount, game, emoji, bets, bet, memberId, dir, to } = value as { dir?: unknown; to?: unknown; type?: unknown; bet?: unknown; amount?: unknown; game?: unknown; emoji?: unknown; bets?: unknown; memberId?: unknown };
+  const { type, amount, game, emoji, bets, bet, memberId, dir, to } = value as {
+    dir?: unknown;
+    to?: unknown;
+    type?: unknown;
+    bet?: unknown;
+    amount?: unknown;
+    game?: unknown;
+    emoji?: unknown;
+    bets?: unknown;
+    memberId?: unknown;
+  };
 
   switch (type) {
     case "sit":
@@ -37,7 +47,9 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return typeof memberId === "string" && memberId.length > 0 && memberId.length <= 32 ? { type, memberId } : null;
     case "solo":
     case "vote":
-      return game === "blackjack" || game === "roulette" || game === "slots" || game === "snake" || game === "poker" || game === "dice" ? { type, game } : null;
+      return game === "blackjack" || game === "roulette" || game === "slots" || game === "snake" || game === "poker" || game === "dice"
+        ? { type, game }
+        : null;
     case "snake_unready":
     case "snake_use":
     case "snake_again":

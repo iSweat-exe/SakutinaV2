@@ -20,9 +20,7 @@ export const leaderboardComponents: ComponentHandler = {
       return;
     }
 
-    const category = interaction.isStringSelectMenu()
-      ? interaction.values[0]
-      : id.args[0];
+    const category = interaction.isStringSelectMenu() ? interaction.values[0] : id.args[0];
     const days = interaction.isButton() ? Number(id.args[1]) : DEFAULT_PERIOD;
 
     if (!category || !isLeaderboardCategory(category) || !Number.isInteger(days)) {

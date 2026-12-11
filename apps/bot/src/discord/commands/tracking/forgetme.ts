@@ -11,10 +11,7 @@ import { respondPrivately } from "@/discord/ui/replies.ts";
  * (sécurité, purgé à 30 jours) sont conservés.
  */
 export const forgetMeCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("forget")
-    .setDescription(messages.tracking.forget.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("forget").setDescription(messages.tracking.forget.description).toJSON(),
   requiredRole: "member",
   async execute(interaction) {
     await respondPrivately(interaction, buildForgetDialog(interaction.user.id));

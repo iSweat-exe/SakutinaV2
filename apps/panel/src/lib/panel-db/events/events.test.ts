@@ -9,7 +9,10 @@ const events = (extra: Record<string, unknown> = {}) => ({
   money_reward: 250,
   xp_reward: 80,
   xp_members: 7,
-  text_channels: [{ id: "t1", name: "general", category: "Text" }, { id: "t2", name: "games", category: null }],
+  text_channels: [
+    { id: "t1", name: "general", category: "Text" },
+    { id: "t2", name: "games", category: null },
+  ],
   ...extra,
 });
 
@@ -22,9 +25,15 @@ test("parseRandomEvents accepte la forme de la fonction SQL et remet les genres 
     moneyReward: 250,
     xpReward: 80,
     xpMembers: 7,
-    textChannels: [{ id: "t1", name: "general", category: "Text" }, { id: "t2", name: "games", category: null }],
+    textChannels: [
+      { id: "t1", name: "general", category: "Text" },
+      { id: "t2", name: "games", category: null },
+    ],
   });
-  expect(parseRandomEvents(events({ kinds: ["hangman", "money_drop"], channel_id: null }))).toMatchObject({ channelId: null, kinds: ["money_drop", "hangman"] });
+  expect(parseRandomEvents(events({ kinds: ["hangman", "money_drop"], channel_id: null }))).toMatchObject({
+    channelId: null,
+    kinds: ["money_drop", "hangman"],
+  });
 });
 
 test("parseRandomEvents refuse ce qui n'a pas la forme attendue ou sort des bornes", () => {
@@ -44,7 +53,19 @@ test("parseRandomEvents refuse ce qui n'a pas la forme attendue ou sort des born
 });
 
 test("les genres sont les quatre du bot, dans l'ordre de la page, sans doublon", () => {
-  expect(EVENT_KINDS).toEqual(["money_drop", "xp_drop", "math", "hangman", "unscramble", "riddle", "typing", "flag", "react", "quiz", "sequence"]);
+  expect(EVENT_KINDS).toEqual([
+    "money_drop",
+    "xp_drop",
+    "math",
+    "hangman",
+    "unscramble",
+    "riddle",
+    "typing",
+    "flag",
+    "react",
+    "quiz",
+    "sequence",
+  ]);
   expect(orderedKinds(["hangman", "money_drop", "hangman"])).toEqual(["money_drop", "hangman"]);
 });
 

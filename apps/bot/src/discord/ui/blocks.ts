@@ -31,9 +31,7 @@ export function bullets(items: readonly string[]): string {
 
 /** Liste classée : médailles pour le podium, numéros ensuite. */
 export function ranking(rows: readonly string[]): string {
-  return rows
-    .map((row, index) => `${medals[index] ?? `**${index + 1}.**`} ${row}`)
-    .join("\n");
+  return rows.map((row, index) => `${medals[index] ?? `**${index + 1}.**`} ${row}`).join("\n");
 }
 
 export function codeBlock(rows: readonly string[]): string {

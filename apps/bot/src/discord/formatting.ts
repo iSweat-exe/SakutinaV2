@@ -56,9 +56,7 @@ export function formatVoiceTime(seconds: number): string {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
 
-  return hours > 0
-    ? `${hours} h ${String(minutes).padStart(2, "0")} min`
-    : `${minutes} min`;
+  return hours > 0 ? `${hours} h ${String(minutes).padStart(2, "0")} min` : `${minutes} min`;
 }
 
 /** Horodatage Discord affiché dans le fuseau de chaque lecteur : `<t:…:D>` (date) ou `<t:…:R>` (relatif). */

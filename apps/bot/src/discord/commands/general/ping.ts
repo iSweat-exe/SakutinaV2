@@ -6,10 +6,7 @@ import { createPanel } from "@/discord/ui/panels.ts";
 import { respondPrivately } from "@/discord/ui/replies.ts";
 
 export const pingCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("ping")
-    .setDescription(messages.general.ping.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("ping").setDescription(messages.general.ping.description).toJSON(),
   requiredRole: "member",
   async execute(interaction) {
     const text = messages.general.ping;

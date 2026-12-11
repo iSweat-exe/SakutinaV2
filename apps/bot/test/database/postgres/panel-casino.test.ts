@@ -146,7 +146,9 @@ test("chaque changement est journalisé avec son auteur ; un appel sans changeme
 
   expect(after).toBe(before);
 
-  const audit = await client.query("SELECT actor_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino' ORDER BY occurred_at, id");
+  const audit = await client.query(
+    "SELECT actor_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'settings.casino' ORDER BY occurred_at, id",
+  );
 
   // Trois changements de ce fichier, plus la fermeture et la réouverture du plinko du test précédent.
   expect(audit.rows).toHaveLength(5);
@@ -167,7 +169,9 @@ test("refus : jeu inconnu, et rien n'est écrit", async () => {
 });
 
 test("la mise maximale n'est plus un réglage : colonnes et ancienne signature ont disparu", async () => {
-  const columns = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'guild_settings' AND column_name LIKE 'casino%max_bet'");
+  const columns = await client.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_name = 'guild_settings' AND column_name LIKE 'casino%max_bet'",
+  );
 
   expect(columns.rows).toEqual([]);
   await expect(client.query("SELECT panel_set_casino_game('g', 'slots', NULL, 100)")).rejects.toThrow();

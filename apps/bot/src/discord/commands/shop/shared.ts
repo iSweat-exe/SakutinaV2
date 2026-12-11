@@ -1,4 +1,10 @@
-import type { AutocompleteInteraction, ChatInputCommandInteraction, GuildMember, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
+import type {
+  AutocompleteInteraction,
+  ChatInputCommandInteraction,
+  GuildMember,
+  MessageComponentInteraction,
+  ModalSubmitInteraction,
+} from "discord.js";
 
 import { replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { discordTime, formatCoins } from "@/discord/formatting.ts";
@@ -43,7 +49,11 @@ export function describeEffect(effect: ItemEffect, currency: string): string {
     case "role":
       return text.role(roleMention(effect.roleId), effect.durationSeconds ? formatDuration(effect.durationSeconds) : null);
     case "boost":
-      return text.boost(targetsText(effect.targets), String(effect.percent / 100).replace(".", ","), formatDuration(effect.durationSeconds));
+      return text.boost(
+        targetsText(effect.targets),
+        String(effect.percent / 100).replace(".", ","),
+        formatDuration(effect.durationSeconds),
+      );
     case "money":
       return text.money(formatCoins(effect.min, currency), formatCoins(effect.max, currency));
     case "work_reset":
@@ -59,7 +69,8 @@ export const untilText = (date: Date): string => discordTime(date, "R");
 export const onSale = (items: readonly ShopItem[], now: Date): ShopItem[] => items.filter((item) => isAvailable(item, now));
 
 /** Les objets de l'inventaire qui ont un effet à utiliser. */
-export const usableStacks = (stacks: readonly InventoryStack[]): InventoryStack[] => stacks.filter((stack) => stack.item.effect.type !== "none");
+export const usableStacks = (stacks: readonly InventoryStack[]): InventoryStack[] =>
+  stacks.filter((stack) => stack.item.effect.type !== "none");
 
 /** Le refus métier d'une opération de boutique, en panneau clair et privé. */
 export function shopRefusal(error: ShopError) {
@@ -76,7 +87,11 @@ export function shopRefusal(error: ShopError) {
     case "sold_out":
       return warningPanel({ category: "economy", title: text.soldOutTitle, description: text.soldOut(details.available ?? 0) });
     case "limit_reached":
-      return warningPanel({ category: "economy", title: text.limitTitle, description: text.limit(details.max ?? 0, details.available ?? 0) });
+      return warningPanel({
+        category: "economy",
+        title: text.limitTitle,
+        description: text.limit(details.max ?? 0, details.available ?? 0),
+      });
     case "requirement_unmet":
       return warningPanel({
         category: "economy",

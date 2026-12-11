@@ -19,7 +19,11 @@ function Swatch({ slot, item, you, name }: { slot: Slot; item: Cosmetic; you: st
     case "backs":
       return <div className="mini" style={{ background: item.bg, boxShadow: "inset 0 0 0 4px #fffdf5,0 4px 0 rgba(0,0,0,.35)" }} />;
     case "chips":
-      return <div className="pvchip" style={{ background: chipRing(item.c ?? "#fff"), width: 76, height: 76 }}><i style={{ background: item.c }} /></div>;
+      return (
+        <div className="pvchip" style={{ background: chipRing(item.c ?? "#fff"), width: 76, height: 76 }}>
+          <i style={{ background: item.c }} />
+        </div>
+      );
     case "frames":
       return (
         <div className="ringav" style={{ width: 84, height: 84, background: item.bg, boxShadow: item.sh }}>
@@ -40,7 +44,16 @@ function LockIcon() {
   );
 }
 
-type Props = Readonly<{ slot: Slot; item: Cosmetic; index: number; equipped: boolean; level: number; you: string; name: string; onEquip: () => void }>;
+type Props = Readonly<{
+  slot: Slot;
+  item: Cosmetic;
+  index: number;
+  equipped: boolean;
+  level: number;
+  you: string;
+  name: string;
+  onEquip: () => void;
+}>;
 
 /** One cosmetic of the shop grid: a swatch, its name, and the equip / locked button. */
 export function CosmeticCard({ slot, item, index, equipped, level, you, name, onEquip }: Props) {
@@ -53,7 +66,9 @@ export function CosmeticCard({ slot, item, index, equipped, level, you, name, on
         <Swatch slot={slot} item={item} you={you} name={name} />
         {locked && <LockIcon />}
       </div>
-      <b className="dsp" style={{ fontSize: 22, lineHeight: 1 }}>{item.name}</b>
+      <b className="dsp" style={{ fontSize: 22, lineHeight: 1 }}>
+        {item.name}
+      </b>
       <button className={`btn sm ${action.cls}`} style={{ width: "100%", height: 44 }} disabled={action.off} onClick={onEquip}>
         {action.text}
       </button>

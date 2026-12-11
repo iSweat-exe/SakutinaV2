@@ -10,8 +10,23 @@ import type { ActivityRoomRow } from "@/domain/casino/activity-room-store.ts";
 let client: PGlite;
 let store: PostgresActivityRoomStore;
 
-const row = (channelId: string, extra: Partial<ActivityRoomRow> = {}): ActivityRoomRow => ({ guildId: "g", channelId, game: null, phase: "voting", members: 1, players: 0, spectators: 0, openedAt: new Date("2026-01-01T10:00:00Z"), ...extra });
-const read = async () => (await client.query<{ channel_id: string; game: string | null; players: number; opened_at: Date }>("SELECT channel_id, game, players, opened_at FROM activity_room ORDER BY channel_id")).rows;
+const row = (channelId: string, extra: Partial<ActivityRoomRow> = {}): ActivityRoomRow => ({
+  guildId: "g",
+  channelId,
+  game: null,
+  phase: "voting",
+  members: 1,
+  players: 0,
+  spectators: 0,
+  openedAt: new Date("2026-01-01T10:00:00Z"),
+  ...extra,
+});
+const read = async () =>
+  (
+    await client.query<{ channel_id: string; game: string | null; players: number; opened_at: Date }>(
+      "SELECT channel_id, game, players, opened_at FROM activity_room ORDER BY channel_id",
+    )
+  ).rows;
 
 beforeAll(async () => {
   client = new PGlite();

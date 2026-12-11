@@ -156,7 +156,9 @@ export class MemoryShopStore implements ShopStore {
   }
 
   async saveRoleGrant(grant: RoleGrant): Promise<RoleGrant> {
-    const index = this.grants.findIndex((entry) => entry.guildId === grant.guildId && entry.memberId === grant.memberId && entry.roleId === grant.roleId);
+    const index = this.grants.findIndex(
+      (entry) => entry.guildId === grant.guildId && entry.memberId === grant.memberId && entry.roleId === grant.roleId,
+    );
 
     if (index >= 0) {
       const merged = { ...this.grants[index]!, expiresAt: grant.expiresAt };
@@ -194,7 +196,9 @@ export class MemoryShopStore implements ShopStore {
   }
 
   async sales(guildId: string, since: Date): Promise<ShopSales> {
-    const live = this.purchases.filter((purchase) => purchase.guildId === guildId && purchase.refundedAt === null && purchase.createdAt >= since);
+    const live = this.purchases.filter(
+      (purchase) => purchase.guildId === guildId && purchase.refundedAt === null && purchase.createdAt >= since,
+    );
     const byItem = new Map<string, { itemId: string; name: string; units: number; revenue: number }>();
 
     for (const purchase of live) {
@@ -265,7 +269,9 @@ export class MemoryShopStore implements ShopStore {
 
   async shielded(guildId: string, at: Date): Promise<ReadonlySet<string>> {
     return new Set(
-      [...this.effectRows.values()].filter((effect) => effect.guildId === guildId && effect.kind === "tax_shield" && effect.expiresAt > at).map((effect) => effect.memberId),
+      [...this.effectRows.values()]
+        .filter((effect) => effect.guildId === guildId && effect.kind === "tax_shield" && effect.expiresAt > at)
+        .map((effect) => effect.memberId),
     );
   }
 
@@ -304,10 +310,14 @@ export class MemoryShopStore implements ShopStore {
     return {
       settings: this.settingsByGuild.get(guildId) ?? DEFAULT_SHOP_SETTINGS,
       items,
-      inventory: new Map([...this.inventoryRows].filter(([key]) => key.startsWith(prefix)).map(([key, quantity]) => [key.slice(prefix.length), quantity])),
+      inventory: new Map(
+        [...this.inventoryRows].filter(([key]) => key.startsWith(prefix)).map(([key, quantity]) => [key.slice(prefix.length), quantity]),
+      ),
       purchased,
       effects: this.effectsOf(guildId, memberId),
-      purchase: options.purchaseId ? (this.purchases.find((entry) => entry.guildId === guildId && entry.id === options.purchaseId) ?? null) : null,
+      purchase: options.purchaseId
+        ? (this.purchases.find((entry) => entry.guildId === guildId && entry.id === options.purchaseId) ?? null)
+        : null,
     };
   }
 

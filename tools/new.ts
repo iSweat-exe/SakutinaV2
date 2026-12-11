@@ -113,7 +113,9 @@ async function main() {
     }
   }
 
-  console.log(`\n${healthy ? ok("Généré et vérifié.") : fail("Généré, mais une vérification a échoué (voir ci-dessus).")}\n\nÀ faire à la main :`);
+  console.log(
+    `\n${healthy ? ok("Généré et vérifié.") : fail("Généré, mais une vérification a échoué (voir ci-dessus).")}\n\nÀ faire à la main :`,
+  );
   for (const step of generated.next) console.log(`  - ${step}`);
 
   process.exitCode = healthy ? 0 : 1;

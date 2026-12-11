@@ -8,7 +8,12 @@ import { identityOf } from "@/discord/members/identity.ts";
 import type { IdentityKind } from "@/domain/phaethon/phaethon-types.ts";
 
 /** Un mute vient d'être posé ou levé : laisse au bot le temps de noter ses propres sanctions, puis aligne la base. */
-async function syncMute(sanctions: HandlerContext["sanctionService"], guildId: string, memberId: string, until: number | null): Promise<void> {
+async function syncMute(
+  sanctions: HandlerContext["sanctionService"],
+  guildId: string,
+  memberId: string,
+  until: number | null,
+): Promise<void> {
   try {
     if (until === null || until <= Date.now()) {
       await sanctions.clear("mute", guildId, memberId, null);
@@ -22,8 +27,7 @@ async function syncMute(sanctions: HandlerContext["sanctionService"], guildId: s
   }
 }
 
-const iso = (timestamp: number | null | undefined): string | null =>
-  timestamp ? new Date(timestamp).toISOString() : null;
+const iso = (timestamp: number | null | undefined): string | null => (timestamp ? new Date(timestamp).toISOString() : null);
 
 /** Pseudo, avatar du serveur, rôles, boost et timeout : chaque changement est daté. */
 export const guildMemberUpdate = defineEvent({
@@ -83,11 +87,7 @@ export const guildMemberUpdate = defineEvent({
     const removed = oldMember.roles.cache.filter((role) => !newMember.roles.cache.has(role.id));
 
     if (added.size > 0 || removed.size > 0) {
-      emit(
-        "roles",
-        null,
-        [...added.map((role) => `+${role.id}`), ...removed.map((role) => `-${role.id}`)].join(","),
-      );
+      emit("roles", null, [...added.map((role) => `+${role.id}`), ...removed.map((role) => `-${role.id}`)].join(","));
     }
 
     const boostBefore = iso(oldMember.premiumSinceTimestamp);

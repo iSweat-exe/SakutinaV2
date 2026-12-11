@@ -3,16 +3,7 @@ import { MessageFlags } from "discord.js";
 
 import { bullets, codeBlock, keyValue, label, ranking, stat, statLine } from "@/discord/ui/blocks.ts";
 import { button, buttonRow, selectRow } from "@/discord/ui/controls.ts";
-import {
-  TEXT_BUDGET,
-  clamp,
-  createPanel,
-  errorPanel,
-  infoPanel,
-  renderFields,
-  successPanel,
-  warningPanel,
-} from "@/discord/ui/panels.ts";
+import { TEXT_BUDGET, clamp, createPanel, errorPanel, infoPanel, renderFields, successPanel, warningPanel } from "@/discord/ui/panels.ts";
 import { BOT_NAME, categories, palette } from "@/discord/ui/theme.ts";
 import { ComponentTypes, nodesOf, textOf } from "../../support/panel-text.ts";
 
@@ -90,9 +81,7 @@ test("les champs s'empilent : libellé en petites capitales, puis valeur, dans u
 test("l'horodatage est ajouté au pied de page seulement à la demande", () => {
   expect(textOf(createPanel({ category: "general", title: "t" }))).not.toMatch(/<t:\d+:R>/);
   expect(textOf(createPanel({ category: "general", title: "t", timestamp: true }))).toMatch(/<t:\d+:R>/);
-  expect(textOf(createPanel({ category: "general", title: "t", footer: "7 jours" }))).toContain(
-    "Sakutina · Général · 7 jours",
-  );
+  expect(textOf(createPanel({ category: "general", title: "t", footer: "7 jours" }))).toContain("Sakutina · Général · 7 jours");
 });
 
 test("l'ensemble du texte respecte le budget, même avec des entrées démesurées, et le pied de page survit", () => {
@@ -119,16 +108,16 @@ test("galerie d'images et rangées de contrôles, toujours sous le panneau et ja
     category: "economy",
     title: "Solde",
     images: [{ url: "attachment://card.png", description: "Carte" }, { url: "https://cdn.test/x.png" }],
-    blocks: [
-      { kind: "separator" },
-      { kind: "text", text: "Total **10**" },
-    ],
+    blocks: [{ kind: "separator" }, { kind: "text", text: "Total **10**" }],
     rows: [
       buttonRow(button({ id: "a:b:1", label: "Un" }), button({ id: "a:c:1", label: "Deux", intent: "danger" })),
       selectRow({
         id: "x:y:1",
         placeholder: "Choisir",
-        options: [{ label: "Option A", value: "a", selected: true }, { label: "Option B", value: "b" }],
+        options: [
+          { label: "Option A", value: "a", selected: true },
+          { label: "Option B", value: "b" },
+        ],
       }),
     ],
   });

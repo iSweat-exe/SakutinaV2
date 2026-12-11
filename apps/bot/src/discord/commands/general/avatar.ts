@@ -12,21 +12,14 @@ export const avatarCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("avatar")
     .setDescription(messages.general.avatar.description)
-    .addUserOption((option) =>
-      option
-        .setName("member")
-        .setDescription(messages.general.memberOption)
-        .setRequired(false),
-    )
+    .addUserOption((option) => option.setName("member").setDescription(messages.general.memberOption).setRequired(false))
     .toJSON(),
   requiredRole: "member",
   async execute(interaction) {
     const user = interaction.options.getUser("member") ?? interaction.user;
     const member = await interaction.guild?.members.fetch(user.id).catch(() => null);
     const text = messages.general.avatar;
-    const images: PanelImage[] = [
-      { url: user.displayAvatarURL({ size: SIZE }), description: text.account },
-    ];
+    const images: PanelImage[] = [{ url: user.displayAvatarURL({ size: SIZE }), description: text.account }];
 
     // `member.avatar` n'existe que si le membre a un avatar propre à ce serveur.
     if (member?.avatar) {

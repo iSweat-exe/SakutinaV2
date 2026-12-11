@@ -67,7 +67,11 @@ describe("réglages du serveur", () => {
     const economy = new EconomyService(new MemoryEconomyStore());
     await economy.grantStartingBalance(GUILD, ME, 5_000);
 
-    return new CasinoService(economy, () => 0.5, async (guildId) => (guildId === GUILD ? casino : defaultCasinoSettings()));
+    return new CasinoService(
+      economy,
+      () => 0.5,
+      async (guildId) => (guildId === GUILD ? casino : defaultCasinoSettings()),
+    );
   }
 
   test("un jeu fermé refuse toute partie, y compris le blackjack, sans toucher aux autres jeux", async () => {

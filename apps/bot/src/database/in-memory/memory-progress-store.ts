@@ -1,7 +1,17 @@
 import { MAX_XP } from "@/domain/community/xp.ts";
 import type { CatalogEntry } from "@/domain/progress/catalog.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
-import { DEFAULT_PROGRESS_FEATURES, DEFAULT_PROGRESS_SETTINGS, type CommunityRow, type JobState, type ProgressEventInput, type ProgressFeatures, type ProgressSettings, type QuestRow, type XpSource } from "@/domain/progress/progress-types.ts";
+import {
+  DEFAULT_PROGRESS_FEATURES,
+  DEFAULT_PROGRESS_SETTINGS,
+  type CommunityRow,
+  type JobState,
+  type ProgressEventInput,
+  type ProgressFeatures,
+  type ProgressSettings,
+  type QuestRow,
+  type XpSource,
+} from "@/domain/progress/progress-types.ts";
 
 /** Stockage de développement et de test : perdu au redémarrage. Les réglages s'y posent directement (le panneau n'y est pas). */
 export class MemoryProgressStore implements ProgressStore {
@@ -64,7 +74,12 @@ export class MemoryProgressStore implements ProgressStore {
     this.events.push(event);
   }
 
-  async addStats(guildId: string, memberId: string, adds: Readonly<Record<string, number>>, bests: Readonly<Record<string, number>>): Promise<Readonly<Record<string, number>>> {
+  async addStats(
+    guildId: string,
+    memberId: string,
+    adds: Readonly<Record<string, number>>,
+    bests: Readonly<Record<string, number>>,
+  ): Promise<Readonly<Record<string, number>>> {
     const key = `${guildId}:${memberId}`;
     const stats = { ...(this.stats.get(key) ?? {}) };
 
@@ -137,7 +152,13 @@ export class MemoryProgressStore implements ProgressStore {
     return this.quests.get(`${guildId}:${memberId}:${period}:${start}`) ?? [];
   }
 
-  async assignQuests(guildId: string, memberId: string, period: "daily" | "weekly", start: string, quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>): Promise<void> {
+  async assignQuests(
+    guildId: string,
+    memberId: string,
+    period: "daily" | "weekly",
+    start: string,
+    quests: ReadonlyArray<Readonly<{ questId: string; goal: number }>>,
+  ): Promise<void> {
     const key = `${guildId}:${memberId}:${period}:${start}`;
     const rows = this.quests.get(key) ?? [];
 
@@ -150,7 +171,15 @@ export class MemoryProgressStore implements ProgressStore {
     this.quests.set(key, rows);
   }
 
-  async advanceQuest(guildId: string, memberId: string, period: "daily" | "weekly", start: string, questId: string, delta: number, at: Date): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
+  async advanceQuest(
+    guildId: string,
+    memberId: string,
+    period: "daily" | "weekly",
+    start: string,
+    questId: string,
+    delta: number,
+    at: Date,
+  ): Promise<Readonly<{ progress: number; goal: number; completed: boolean }> | null> {
     const rows = this.quests.get(`${guildId}:${memberId}:${period}:${start}`) ?? [];
     const index = rows.findIndex((row) => row.questId === questId);
     const row = rows[index];
@@ -180,7 +209,13 @@ export class MemoryProgressStore implements ProgressStore {
     return row;
   }
 
-  async contribute(guildId: string, week: string, memberId: string, delta: number, at: Date): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
+  async contribute(
+    guildId: string,
+    week: string,
+    memberId: string,
+    delta: number,
+    at: Date,
+  ): Promise<Readonly<{ row: CommunityRow; completed: boolean }>> {
     const key = `${guildId}:${week}`;
     const current = this.community.get(key)!;
     const mine = this.contributions.get(key) ?? new Map<string, number>();
@@ -196,7 +231,10 @@ export class MemoryProgressStore implements ProgressStore {
   }
 
   async contributors(guildId: string, week: string): Promise<ReadonlyArray<Readonly<{ memberId: string; amount: number }>>> {
-    return [...(this.contributions.get(`${guildId}:${week}`) ?? new Map<string, number>())].map(([memberId, amount]) => ({ memberId, amount }));
+    return [...(this.contributions.get(`${guildId}:${week}`) ?? new Map<string, number>())].map(([memberId, amount]) => ({
+      memberId,
+      amount,
+    }));
   }
 
   async setCommunityMinted(guildId: string, week: string, minted: number): Promise<void> {
@@ -208,14 +246,24 @@ export class MemoryProgressStore implements ProgressStore {
   }
 
   async jobsOf(guildId: string, memberId: string): Promise<JobState> {
-    return { active: this.jobChoices.get(`${guildId}:${memberId}`) ?? null, jobs: new Map(this.jobLevels.get(`${guildId}:${memberId}`) ?? []) };
+    return {
+      active: this.jobChoices.get(`${guildId}:${memberId}`) ?? null,
+      jobs: new Map(this.jobLevels.get(`${guildId}:${memberId}`) ?? []),
+    };
   }
 
   async chooseJob(guildId: string, memberId: string, jobId: string, at: Date): Promise<void> {
     this.jobChoices.set(`${guildId}:${memberId}`, { jobId, chosenAt: at });
   }
 
-  async saveJob(guildId: string, memberId: string, jobId: string, expectedLevel: number, level: number, progress: number): Promise<boolean> {
+  async saveJob(
+    guildId: string,
+    memberId: string,
+    jobId: string,
+    expectedLevel: number,
+    level: number,
+    progress: number,
+  ): Promise<boolean> {
     const key = `${guildId}:${memberId}`;
     const jobs = this.jobLevels.get(key) ?? new Map<string, { level: number; progress: number }>();
 
@@ -248,7 +296,11 @@ export class MemoryProgressStore implements ProgressStore {
     this.xp.delete(`${guildId}:${memberId}`);
     this.rewarded.delete(`${guildId}:${memberId}`);
     this.hourly.splice(0, this.hourly.length, ...this.hourly.filter((row) => !(row.guildId === guildId && row.memberId === memberId)));
-    this.events.splice(0, this.events.length, ...this.events.filter((event) => !(event.guildId === guildId && event.memberId === memberId)));
+    this.events.splice(
+      0,
+      this.events.length,
+      ...this.events.filter((event) => !(event.guildId === guildId && event.memberId === memberId)),
+    );
   }
 
   async purgeExpired(before: Date): Promise<number> {

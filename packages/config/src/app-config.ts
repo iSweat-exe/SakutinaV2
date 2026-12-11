@@ -64,17 +64,11 @@ function readPort(environment: NodeJS.ProcessEnv): number {
   return port;
 }
 
-function optionalValue(
-  environment: NodeJS.ProcessEnv,
-  name: string,
-): string | null {
+function optionalValue(environment: NodeJS.ProcessEnv, name: string): string | null {
   return environment[name]?.trim() || null;
 }
 
-function readIdList(
-  environment: NodeJS.ProcessEnv,
-  name: string,
-): readonly string[] {
+function readIdList(environment: NodeJS.ProcessEnv, name: string): readonly string[] {
   const ids = (environment[name] ?? "")
     .split(",")
     .map((id) => id.trim())
@@ -107,16 +101,12 @@ function readFlag(environment: NodeJS.ProcessEnv, name: string): boolean {
   return ["1", "true", "yes", "on"].includes(environment[name]?.trim().toLowerCase() ?? "");
 }
 
-export function readAppConfig(
-  environment: NodeJS.ProcessEnv = process.env,
-): AppConfig {
+export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): AppConfig {
   const nodeEnvironment = environment.NODE_ENV?.trim() || "development";
   const databaseUrl = optionalValue(environment, "DATABASE_URL");
 
   if (nodeEnvironment === "production" && !databaseUrl) {
-    throw new Error(
-      "DATABASE_URL is required in production: the in-memory store loses all data on restart.",
-    );
+    throw new Error("DATABASE_URL is required in production: the in-memory store loses all data on restart.");
   }
 
   return {

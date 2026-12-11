@@ -72,7 +72,9 @@ export function SettingsScreen({ settings, onBack }: { settings: SettingsApi; on
     <>
       <div style={{ position: "absolute", left: 28, right: 28, top: 18, display: "flex", alignItems: "center", gap: 18, zIndex: 10 }}>
         <BackButton onClick={onBack} keep={false} />
-        <div className="logo" style={{ fontSize: 38 }}>RÉGLAGES</div>
+        <div className="logo" style={{ fontSize: 38 }}>
+          RÉGLAGES
+        </div>
       </div>
       {saved && (
         <div className="st-saved" aria-live="polite">
@@ -80,7 +82,20 @@ export function SettingsScreen({ settings, onBack }: { settings: SettingsApi; on
         </div>
       )}
 
-      <div className="panel" style={{ position: "absolute", left: 28, top: 86, width: 760, height: 610, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div
+        className="panel"
+        style={{
+          position: "absolute",
+          left: 28,
+          top: 86,
+          width: 760,
+          height: 610,
+          padding: 24,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
         <div className="st-sec">Son</div>
         {LEVELS.map((level) => {
           const muted = values[level.mute];
@@ -105,16 +120,27 @@ export function SettingsScreen({ settings, onBack }: { settings: SettingsApi; on
                 })}
               </div>
               <div className={`st-val${muted ? " m" : ""}`}>{muted ? "Muet" : `${current * 10}%`}</div>
-              <button className={`btn btn-g sm st-mb${muted ? " on" : ""}`} onClick={() => change({ [level.mute]: !muted })} aria-pressed={muted}>Muet</button>
+              <button
+                className={`btn btn-g sm st-mb${muted ? " on" : ""}`}
+                onClick={() => change({ [level.mute]: !muted })}
+                aria-pressed={muted}
+              >
+                Muet
+              </button>
             </div>
           );
         })}
         <div className="st-divl" />
         <div className="st-sec">Langue</div>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-          <button className="btn btn-g st-lang sel" aria-pressed="true">Français</button>
+          <button className="btn btn-g st-lang sel" aria-pressed="true">
+            Français
+          </button>
           <button className="btn btn-g st-lang" disabled>
-            English<span className="st-sub" style={{ marginLeft: 6 }}>bientôt</span>
+            English
+            <span className="st-sub" style={{ marginLeft: 6 }}>
+              bientôt
+            </span>
           </button>
         </div>
         <div className="st-divl" />
@@ -122,30 +148,62 @@ export function SettingsScreen({ settings, onBack }: { settings: SettingsApi; on
         {TOGGLES.map((toggle) => (
           <div key={toggle.key} className="st-row" style={{ height: 46 }}>
             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
-              <div className="st-lab" style={{ width: "auto" }}>{toggle.label}</div>
+              <div className="st-lab" style={{ width: "auto" }}>
+                {toggle.label}
+              </div>
               <div className="st-sub">{toggle.sub}</div>
             </div>
-            <button className={`st-tgl${values[toggle.key] ? " on" : ""}`} onClick={() => change({ [toggle.key]: !values[toggle.key] })} role="switch" aria-checked={values[toggle.key]} aria-label={toggle.label}>
+            <button
+              className={`st-tgl${values[toggle.key] ? " on" : ""}`}
+              onClick={() => change({ [toggle.key]: !values[toggle.key] })}
+              role="switch"
+              aria-checked={values[toggle.key]}
+              aria-label={toggle.label}
+            >
               <i />
             </button>
           </div>
         ))}
       </div>
 
-      <div className="panel" style={{ position: "absolute", left: 812, top: 86, width: 440, height: 610, padding: 24, display: "flex", flexDirection: "column", gap: 18 }}>
+      <div
+        className="panel"
+        style={{
+          position: "absolute",
+          left: 812,
+          top: 86,
+          width: 440,
+          height: 610,
+          padding: 24,
+          display: "flex",
+          flexDirection: "column",
+          gap: 18,
+        }}
+      >
         <div className="st-sec">Aperçu</div>
         <div className={`st-stage${shake ? ` st-tst${shake === 1 ? 0 : 1}` : ""}`}>
           <div className="st-hint st-sub">{effective === 0 ? "Tout est coupé" : testing ? "Ça sonne !" : "Appuie sur Tester"}</div>
           {HEIGHTS.map((height, index) => (
-            <i key={index} className={`st-eqb ${testing && effective > 0 ? `on k${index % 4}` : "off"}`} style={{ height: Math.max(14, Math.round(MAX_BAR * height * Math.max(effective, 0.08))) }} />
+            <i
+              key={index}
+              className={`st-eqb ${testing && effective > 0 ? `on k${index % 4}` : "off"}`}
+              style={{ height: Math.max(14, Math.round(MAX_BAR * height * Math.max(effective, 0.08))) }}
+            />
           ))}
           {confetti && <Confetti pieces={BURST_CONFETTI} variant="st-pc" zIndex={0} />}
         </div>
-        <button className="btn btn-y lg" style={{ width: "100%" }} onClick={test} disabled={testing}>{testing ? "ÇA JOUE…" : "TESTER"}</button>
-        <div className="st-sub" style={{ lineHeight: 1.5 }}>La musique de fond joue déjà et suit ces volumes ; les effets sonores arrivent bientôt. L'aperçu montre ce que les effets donneront.</div>
+        <button className="btn btn-y lg" style={{ width: "100%" }} onClick={test} disabled={testing}>
+          {testing ? "ÇA JOUE…" : "TESTER"}
+        </button>
+        <div className="st-sub" style={{ lineHeight: 1.5 }}>
+          La musique de fond joue déjà et suit ces volumes ; les effets sonores arrivent bientôt. L'aperçu montre ce que les effets
+          donneront.
+        </div>
         <div className="st-divl" style={{ marginTop: "auto" }} />
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div className="st-sub" style={{ maxWidth: 230, lineHeight: 1.4 }}>Tes réglages restent dans ce navigateur : personne d'autre ne les voit.</div>
+          <div className="st-sub" style={{ maxWidth: 230, lineHeight: 1.4 }}>
+            Tes réglages restent dans ce navigateur : personne d'autre ne les voit.
+          </div>
           <button
             className="btn btn-g sm"
             onClick={() => {

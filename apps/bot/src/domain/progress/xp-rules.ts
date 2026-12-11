@@ -22,7 +22,10 @@ export function baseXp(settings: ProgressSettings, source: AutoXpSource): number
 }
 
 /** Ce que rapporte un niveau : `bp` points de base de la réserve, entre le minimum et le maximum, jamais plus que la réserve. */
-export function levelReward(reserve: number, settings: Pick<ProgressSettings, "levelRewardBp" | "levelRewardMin" | "levelRewardMax">): number {
+export function levelReward(
+  reserve: number,
+  settings: Pick<ProgressSettings, "levelRewardBp" | "levelRewardMin" | "levelRewardMax">,
+): number {
   if (reserve <= 0 || settings.levelRewardBp <= 0) {
     return 0;
   }

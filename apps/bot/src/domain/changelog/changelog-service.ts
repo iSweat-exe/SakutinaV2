@@ -31,14 +31,19 @@ export class ChangelogService {
       return released.slice(-1);
     }
 
-    return released.filter((entry) => !posted.has(entry.version) && compareVersions(entry.version, [...posted].sort(compareVersions).at(-1)!) > 0).slice(-MAX_CATCH_UP);
+    return released
+      .filter((entry) => !posted.has(entry.version) && compareVersions(entry.version, [...posted].sort(compareVersions).at(-1)!) > 0)
+      .slice(-MAX_CATCH_UP);
   }
 
   /**
    * Passe sur tous les serveurs qui ont ouvert l'annonce. `send` publie une entrée dans le salon et renvoie `false` si
    * elle n'a pas pu l'être (salon supprimé, permission manquante).
    */
-  async publish(send: (guildId: string, channelId: string, entry: ChangelogEntry) => Promise<boolean>, now: Date = new Date()): Promise<number> {
+  async publish(
+    send: (guildId: string, channelId: string, entry: ChangelogEntry) => Promise<boolean>,
+    now: Date = new Date(),
+  ): Promise<number> {
     let sent = 0;
 
     for (const { guildId, channelId } of await this.store.enabledGuilds()) {

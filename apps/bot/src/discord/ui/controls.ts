@@ -17,13 +17,7 @@ const styles: Readonly<Record<Intent, ButtonStyle>> = {
   danger: ButtonStyle.Danger,
 };
 
-export function button(options: {
-  id: string;
-  label: string;
-  intent?: Intent;
-  emoji?: string;
-  disabled?: boolean;
-}): ButtonBuilder {
+export function button(options: { id: string; label: string; intent?: Intent; emoji?: string; disabled?: boolean }): ButtonBuilder {
   const builder = new ButtonBuilder()
     .setCustomId(options.id)
     .setLabel(options.label)
@@ -36,9 +30,7 @@ export function button(options: {
 }
 
 /** Une rangée de boutons (5 au plus). */
-export function buttonRow(
-  ...buttons: readonly ButtonBuilder[]
-): ActionRowBuilder<MessageActionRowComponentBuilder> {
+export function buttonRow(...buttons: readonly ButtonBuilder[]): ActionRowBuilder<MessageActionRowComponentBuilder> {
   return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(...buttons);
 }
 

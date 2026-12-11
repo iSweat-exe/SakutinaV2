@@ -19,10 +19,7 @@ export function isLeaderboardCategory(value: string): value is LeaderboardCatego
   return (LEADERBOARD_CATEGORIES as readonly string[]).includes(value);
 }
 
-const activity: Record<
-  Exclude<LeaderboardCategory, "economy">,
-  { counter: CounterName; format: (value: number) => string }
-> = {
+const activity: Record<Exclude<LeaderboardCategory, "economy">, { counter: CounterName; format: (value: number) => string }> = {
   messages: { counter: "messages", format: formatNumber },
   voice: { counter: "voiceSeconds", format: formatVoiceTime },
   reactions: { counter: "reactionsGiven", format: formatNumber },
@@ -35,9 +32,7 @@ const activity: Record<
  */
 export const isPrivateCategory = (category: LeaderboardCategory) => category !== "economy";
 
-export type LeaderboardResult =
-  | Readonly<{ denied: true }>
-  | Readonly<{ denied: false; panel: Panel; private: boolean }>;
+export type LeaderboardResult = Readonly<{ denied: true }> | Readonly<{ denied: false; panel: Panel; private: boolean }>;
 
 export async function buildLeaderboard(
   context: HandlerContext,
@@ -54,9 +49,7 @@ export async function buildLeaderboard(
   if (category === "economy") {
     const { currencyName: currency } = await context.guildService.settings(guildId);
     const accounts = await context.economyService.leaderboard(guildId, LEADERBOARD_LIMIT);
-    rows = accounts.map(
-      (account) => `<@${account.memberId}> — **${formatCoins(account.wallet + account.bank, currency)}**`,
-    );
+    rows = accounts.map((account) => `<@${account.memberId}> — **${formatCoins(account.wallet + account.bank, currency)}**`);
     scope = text.scopeEconomy;
   } else {
     if (!hasRole(role, "admin")) {
@@ -64,12 +57,7 @@ export async function buildLeaderboard(
     }
 
     const selected = activity[category];
-    const leaders = await context.activityService.leaderboard(
-      guildId,
-      selected.counter,
-      days,
-      LEADERBOARD_LIMIT,
-    );
+    const leaders = await context.activityService.leaderboard(guildId, selected.counter, days, LEADERBOARD_LIMIT);
     rows = leaders.map((row) => `<@${row.memberId}> — **${selected.format(row.value)}**`);
     scope = text.scopeDays(days);
   }
@@ -84,9 +72,7 @@ export async function buildLeaderboard(
       selectRow({
         id: encodeId("lb", "category", ownerId),
         placeholder: messages.controls.categoryPlaceholder,
-        options: LEADERBOARD_CATEGORIES.filter(
-          (option) => option === "economy" || hasRole(role, "admin"),
-        ).map((option) => ({
+        options: LEADERBOARD_CATEGORIES.filter((option) => option === "economy" || hasRole(role, "admin")).map((option) => ({
           label: text.categories[option],
           value: option,
           selected: option === category,

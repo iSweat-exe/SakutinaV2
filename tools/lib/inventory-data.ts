@@ -14,7 +14,6 @@ export type TableRow = Readonly<{ name: string; rls: boolean; columns: readonly 
 export type FunctionRow = Readonly<{ name: string; args: string; securityDefiner: boolean }>;
 export type MigrationRow = Readonly<{ name: string; summary: string }>;
 export type RouteRow = Readonly<{ route: string; file: string }>;
-export type FeatureRow = Readonly<{ key: string; wired: boolean; needs: string }>;
 export type EnvRow = Readonly<{ name: string; example: string; description: string }>;
 export type ScriptRow = Readonly<{ name: string; command: string }>;
 
@@ -25,13 +24,20 @@ export type Inventory = Readonly<{
   tables: readonly TableRow[];
   functions: readonly FunctionRow[];
   routes: readonly RouteRow[];
-  features: readonly FeatureRow[];
   env: Readonly<Record<string, readonly EnvRow[]>>;
   scripts: readonly ScriptRow[];
 }>;
 
 const OPTION_TYPES: Record<number, string> = {
-  3: "texte", 4: "entier", 5: "booléen", 6: "membre", 7: "salon", 8: "rôle", 9: "mention", 10: "nombre", 11: "fichier",
+  3: "texte",
+  4: "entier",
+  5: "booléen",
+  6: "membre",
+  7: "salon",
+  8: "rôle",
+  9: "mention",
+  10: "nombre",
+  11: "fichier",
 };
 
 const rel = (absolute: string) => relative(ROOT, absolute).split(sep).join("/");
@@ -43,7 +49,10 @@ async function importMap(indexFile: string, prefix: string): Promise<Map<string,
 
   for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*"@\/([^"]+)"/g)) {
     if (!match[2]!.startsWith(prefix)) continue;
-    for (const identifier of match[1]!.split(",").map((part) => part.trim().replace(/^type\s+/, "")).filter(Boolean)) {
+    for (const identifier of match[1]!
+      .split(",")
+      .map((part) => part.trim().replace(/^type\s+/, ""))
+      .filter(Boolean)) {
       map.set(identifier, join(path.botSrc, match[2]!));
     }
   }
@@ -159,26 +168,26 @@ async function collectDatabase(): Promise<Pick<Inventory, "migrations" | "tables
 
 async function walk(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(entries.map((entry) => (entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)])));
+  const nested = await Promise.all(
+    entries.map((entry) => (entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)])),
+  );
   return nested.flat();
 }
 
-async function collectPanel(): Promise<Pick<Inventory, "routes" | "features">> {
+async function collectPanel(): Promise<Pick<Inventory, "routes">> {
   const appDir = join(path.panelSrc, "app");
   const pages = (await walk(appDir)).filter((file) => /\/(page|route)\.tsx?$/.test(file.split(sep).join("/"))).sort();
   const routes = pages.map((file) => {
-    const segments = rel(file).replace(/^apps\/panel\/src\/app\//, "").split("/").slice(0, -1).filter((segment) => !/^\(.*\)$/.test(segment));
+    const segments = rel(file)
+      .replace(/^apps\/panel\/src\/app\//, "")
+      .split("/")
+      .slice(0, -1)
+      .filter((segment) => !/^\(.*\)$/.test(segment));
     return { route: `/${segments.join("/")}`, file: rel(file) };
   });
 
-  // Dynamique : `features.ts` est du TypeScript pur, mais son alias `@/` est celui du panneau.
-  const { FEATURES } = (await import(join(path.panelSrc, "lib/features.ts"))) as {
-    FEATURES: Record<string, { wired: boolean; needs: string }>;
-  };
-
   return {
     routes,
-    features: Object.entries(FEATURES).map(([key, value]) => ({ key, wired: value.wired, needs: value.needs })),
   };
 }
 
@@ -219,7 +228,12 @@ async function collectScripts(): Promise<ScriptRow[]> {
 
 export async function collectInventory(): Promise<Inventory> {
   const [commands, eventRows, database, panel, env, scripts] = await Promise.all([
-    collectCommands(), collectEvents(), collectDatabase(), collectPanel(), collectEnv(), collectScripts(),
+    collectCommands(),
+    collectEvents(),
+    collectDatabase(),
+    collectPanel(),
+    collectEnv(),
+    collectScripts(),
   ]);
 
   return { commands, events: eventRows, ...database, ...panel, env, scripts };

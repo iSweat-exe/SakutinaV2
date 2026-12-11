@@ -1,7 +1,4 @@
-import {
-  retentionCutoff,
-  type ActivityService,
-} from "@/domain/activity/activity-service.ts";
+import { retentionCutoff, type ActivityService } from "@/domain/activity/activity-service.ts";
 import type { VoiceSessionTracker } from "@/domain/activity/voice-session-tracker.ts";
 import type { MemberService } from "@/domain/members/member-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";

@@ -36,7 +36,13 @@ export function Sym({ id, size }: { id: SlotSymbol; size: number }) {
     case "bell":
       return (
         <svg width={size} height={size} viewBox="0 0 100 100" aria-label="Cloche">
-          <path d="M50 14 C30 14 26 34 26 52 C26 66 18 70 14 78 L86 78 C82 70 74 66 74 52 C74 34 70 14 50 14Z" fill="#ffcf3f" stroke="#170b38" strokeWidth="5" strokeLinejoin="round" />
+          <path
+            d="M50 14 C30 14 26 34 26 52 C26 66 18 70 14 78 L86 78 C82 70 74 66 74 52 C74 34 70 14 50 14Z"
+            fill="#ffcf3f"
+            stroke="#170b38"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
           <circle cx="50" cy="86" r="9" fill="#ff4f8b" stroke="#170b38" strokeWidth="4.5" />
           <circle cx="50" cy="12" r="6" fill="#ffcf3f" stroke="#170b38" strokeWidth="4" />
           <path d="M36 30 Q34 44 36 56" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".8" />
@@ -45,10 +51,21 @@ export function Sym({ id, size }: { id: SlotSymbol; size: number }) {
     case "seven":
       return (
         <svg width={size} height={size} viewBox="0 0 100 100" aria-label="Sept">
-          <text x="50" y="82" textAnchor="middle" fontFamily="Lilita One,sans-serif" fontSize="96" fill="#ff3b5c" stroke="#170b38" strokeWidth="12" paintOrder="stroke">7</text>
+          <text
+            x="50"
+            y="82"
+            textAnchor="middle"
+            fontFamily="Lilita One,sans-serif"
+            fontSize="96"
+            fill="#ff3b5c"
+            stroke="#170b38"
+            strokeWidth="12"
+            paintOrder="stroke"
+          >
+            7
+          </text>
           <path d="M26 30 H70" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".7" />
         </svg>
       );
   }
 }
-

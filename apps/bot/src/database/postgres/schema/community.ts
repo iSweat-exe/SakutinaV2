@@ -67,7 +67,10 @@ export const messageLogSettings = pgTable("message_log_settings", {
   enabled: boolean("enabled").notNull().default(false),
   channelId: text("channel_id"),
   /** Les événements journalisés (valeurs de `LOG_EVENTS`, validées en base). Colonne ajoutée par `0029_server_log.sql`. */
-  logEvents: text("log_events").array().notNull().default([...LOG_EVENTS]),
+  logEvents: text("log_events")
+    .array()
+    .notNull()
+    .default([...LOG_EVENTS]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -77,7 +80,10 @@ export const randomEventSettings = pgTable("random_event_settings", {
   enabled: boolean("enabled").notNull().default(false),
   channelId: text("channel_id"),
   intervalMinutes: integer("interval_minutes").notNull().default(60),
-  kinds: text("kinds").array().notNull().default([...EVENT_KINDS]),
+  kinds: text("kinds")
+    .array()
+    .notNull()
+    .default([...EVENT_KINDS]),
   moneyReward: integer("money_reward").notNull().default(100),
   xpReward: integer("xp_reward").notNull().default(50),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

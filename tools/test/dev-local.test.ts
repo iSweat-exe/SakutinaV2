@@ -45,7 +45,10 @@ test("la base refuse un visiteur connecté (403) et un anonyme (401), comme Post
 });
 
 test("le journal d'audit de démonstration contient des sanctions, dont une refusée", async () => {
-  const entries = (await (await rpc("panel_recent_audit", "owner", { p_guild_id: GUILD, p_limit: 20 })).json()) as Array<{ action: string; metadata: { result: string } }>;
+  const entries = (await (await rpc("panel_recent_audit", "owner", { p_guild_id: GUILD, p_limit: 20 })).json()) as Array<{
+    action: string;
+    metadata: { result: string };
+  }>;
 
   expect(entries.length).toBeGreaterThan(3);
   expect(entries.every((entry) => entry.action.startsWith("moderation.") || entry.action.startsWith("automod."))).toBe(true);
@@ -60,7 +63,9 @@ test("seules les fonctions panel_* sont appelables, avec des arguments p_*", asy
 
 test("/auth/v1/user reconnaît le jeton, et /__dev/login pose le cookie que @supabase/ssr lit", async () => {
   const me = await fetch(`${dev.url}/auth/v1/user`, { headers: { authorization: `Bearer ${devToken(DEV_USERS.owner)}` } });
-  expect(((await me.json()) as { user_metadata: { custom_claims: { global_name: string } } }).user_metadata.custom_claims.global_name).toBe("Mika");
+  expect(((await me.json()) as { user_metadata: { custom_claims: { global_name: string } } }).user_metadata.custom_claims.global_name).toBe(
+    "Mika",
+  );
   expect((await fetch(`${dev.url}/auth/v1/user`)).status).toBe(401);
 
   const login = await fetch(`${dev.url}/__dev/login?as=admin&to=/moderation`, { redirect: "manual" });
@@ -73,7 +78,10 @@ test("le faux bot imite /api/v1/health, y compris « Discord déconnecté »", a
   const bot = startBotMock(0);
 
   try {
-    const ok = (await (await fetch(`http://localhost:${bot.port}/api/v1/health`)).json()) as { status: string; discord: { connected: boolean } };
+    const ok = (await (await fetch(`http://localhost:${bot.port}/api/v1/health`)).json()) as {
+      status: string;
+      discord: { connected: boolean };
+    };
     expect(ok).toMatchObject({ status: "ok", discord: { connected: true } });
 
     const down = await fetch(`http://localhost:${bot.port}/api/v1/ready?state=degraded`);

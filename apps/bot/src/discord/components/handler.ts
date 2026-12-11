@@ -16,10 +16,5 @@ export type ComponentHandler = Readonly<{
   directMessages?: boolean;
   /** Ouvert à tous : le routeur ne vérifie pas que l'utilisateur est le propriétaire du message (boutons d'événement). */
   anyone?: boolean;
-  handle: (
-    interaction: ComponentInteraction,
-    context: HandlerContext,
-    id: ComponentId,
-    invoker: Invoker,
-  ) => Promise<void>;
+  handle: (interaction: ComponentInteraction, context: HandlerContext, id: ComponentId, invoker: Invoker) => Promise<void>;
 }>;

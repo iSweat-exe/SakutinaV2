@@ -77,5 +77,18 @@ export function useSlip(view: RouletteView, chip: number) {
 
   const open = view.phase === "bet" && !committed;
 
-  return { draft, slip, total, committed, wallet: balance - (committed ? 0 : total), place, undo, clear, rebet, canUndo: open && order.length > 0, canClear: open && total > 0, canRebet: open && Object.keys(last).length > 0 };
+  return {
+    draft,
+    slip,
+    total,
+    committed,
+    wallet: balance - (committed ? 0 : total),
+    place,
+    undo,
+    clear,
+    rebet,
+    canUndo: open && order.length > 0,
+    canClear: open && total > 0,
+    canRebet: open && Object.keys(last).length > 0,
+  };
 }

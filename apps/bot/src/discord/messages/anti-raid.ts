@@ -23,10 +23,13 @@ export const antiRaidMessages = {
     duration: "Durée",
     endedBy: "Levé par",
   },
-  lockedChannels: (count: number) => (count === 0 ? "Aucun salon verrouillé" : `${count} salon${count > 1 ? "s" : ""} verrouillé${count > 1 ? "s" : ""}`),
+  lockedChannels: (count: number) =>
+    count === 0 ? "Aucun salon verrouillé" : `${count} salon${count > 1 ? "s" : ""} verrouillé${count > 1 ? "s" : ""}`,
   restoredChannels: (count: number) => `${count} salon${count > 1 ? "s" : ""} rétabli${count > 1 ? "s" : ""}`,
-  notLocked: (count: number) => `${count} salon${count > 1 ? "s" : ""} n'a pas pu être verrouillé : vérifiez les permissions du bot (Gérer les rôles).`,
-  notRestored: (count: number) => `${count} salon${count > 1 ? "s" : ""} n'a pas pu être rétabli : vérifiez les permissions du bot (Gérer les rôles).`,
+  notLocked: (count: number) =>
+    `${count} salon${count > 1 ? "s" : ""} n'a pas pu être verrouillé : vérifiez les permissions du bot (Gérer les rôles).`,
+  notRestored: (count: number) =>
+    `${count} salon${count > 1 ? "s" : ""} n'a pas pu être rétabli : vérifiez les permissions du bot (Gérer les rôles).`,
   verificationRaised: "Relevée au maximum (téléphone vérifié)",
   verificationRestored: "Rétablie",
   verificationUnchanged: "Inchangée",

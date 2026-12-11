@@ -7,14 +7,13 @@ import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresProgressStore } from "@/database/postgres/repositories/postgres-progress-store.ts";
 import { ACHIEVEMENTS, catalogEntries } from "@/domain/progress/catalog.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs et des non-membres est vérifié pour toute fonction panel_* par panel-functions.test.ts.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 const MEMBER = "22222222-2222-2222-2222-222222222222";
 let client: PGlite;
 let store: PostgresProgressStore;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -50,17 +49,22 @@ test("le catalogue est écrit en base et relu par l'administrateur avec le nombr
 
   expect(board.members).toBe(3);
   expect(board.items).toHaveLength(ACHIEVEMENTS.length);
-  expect(board.items.find((item: Json) => item.id === "first_words")).toMatchObject({ name: "First words", unlocked: 2, secret: false, threshold: 1 });
+  expect(list(board.items).find((item: Json) => item.id === "first_words")).toMatchObject({
+    name: "First words",
+    unlocked: 2,
+    secret: false,
+    threshold: 1,
+  });
 });
 
 test("un membre voit ses succès et l'avancement ; un succès secret non débloqué reste caché", async () => {
   await store.addStats("g", "d-member", { messages: 40 }, {});
   await actAs(client, MEMBER);
   const mine = await call("panel_my_achievements", "g");
-  const chatter = mine.items.find((item: Json) => item.id === "chatterbox");
-  const secret = mine.items.find((item: Json) => item.id === "voice_of_the_server");
+  const chatter = list(mine.items).find((item: Json) => item.id === "chatterbox");
+  const secret = list(mine.items).find((item: Json) => item.id === "voice_of_the_server");
 
-  expect(mine.items.find((item: Json) => item.id === "first_words").unlocked_at).not.toBeNull();
+  expect(list(mine.items).find((item: Json) => item.id === "first_words")?.unlocked_at).not.toBeNull();
   expect(chatter).toMatchObject({ progress: 40, threshold: 100, unlocked_at: null });
   expect(secret).toMatchObject({ name: "???", metric: null, threshold: null, progress: null });
 });
@@ -68,12 +72,21 @@ test("un membre voit ses succès et l'avancement ; un succès secret non débloq
 test("le salon des annonces : choisi parmi les salons connus, journalisé, effaçable", async () => {
   await actAs(client, ADMIN);
 
-  expect(await call("panel_progress_features", "g")).toMatchObject({ announce_channel_id: null, text_channels: [{ id: "c1", name: "annonces" }] });
-  expect(await call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: "c1" }))).toMatchObject({ announce_channel_id: "c1" });
+  expect(await call("panel_progress_features", "g")).toMatchObject({
+    announce_channel_id: null,
+    text_channels: [{ id: "c1", name: "annonces" }],
+  });
+  expect(await call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: "c1" }))).toMatchObject({
+    announce_channel_id: "c1",
+  });
   expect(await store.announceChannel("g")).toBe("c1");
 
-  await expect(call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: "inconnu" }))).rejects.toThrow("invalid channel");
-  expect(await call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: null }))).toMatchObject({ announce_channel_id: null });
+  await expect(call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: "inconnu" }))).rejects.toThrow(
+    "invalid channel",
+  );
+  expect(await call("panel_set_progress_features", "g", JSON.stringify({ announce_channel_id: null }))).toMatchObject({
+    announce_channel_id: null,
+  });
 
   const audit = await client.query("SELECT 1 FROM audit_event WHERE action = 'settings.progress_features' AND guild_id = 'g'");
 

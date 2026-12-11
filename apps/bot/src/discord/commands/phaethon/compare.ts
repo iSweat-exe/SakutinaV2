@@ -14,12 +14,8 @@ export const compareCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("compare")
     .setDescription(text.description)
-    .addUserOption((option) =>
-      option.setName("member_a").setDescription(text.leftOption).setRequired(true),
-    )
-    .addUserOption((option) =>
-      option.setName("member_b").setDescription(text.rightOption).setRequired(true),
-    )
+    .addUserOption((option) => option.setName("member_a").setDescription(text.leftOption).setRequired(true))
+    .addUserOption((option) => option.setName("member_b").setDescription(text.rightOption).setRequired(true))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context) {

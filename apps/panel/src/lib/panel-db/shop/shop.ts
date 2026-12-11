@@ -60,7 +60,11 @@ export const saveShopItem = (guildId: string, item: ItemInput): Promise<Shop> =>
   callGuildFunction("panel_set_shop_item", guildId, { p_item: itemToJson(item) }, parseShop);
 
 /** Hides or shows an item (`active`), or archives it for good: members who own it keep it. */
-export const setShopItemState = (guildId: string, itemId: string, state: Readonly<{ active?: boolean; archive?: boolean }>): Promise<Shop> =>
+export const setShopItemState = (
+  guildId: string,
+  itemId: string,
+  state: Readonly<{ active?: boolean; archive?: boolean }>,
+): Promise<Shop> =>
   callGuildFunction(
     "panel_set_shop_item_state",
     guildId,

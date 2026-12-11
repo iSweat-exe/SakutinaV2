@@ -84,7 +84,9 @@ test("sans « Gérer le serveur », la vérification n'est pas touchée ; un éc
   const guild = fakeGuild([general], { manageGuild: false });
   const { antiRaid, raidId } = await raidOn();
 
-  expect(await lockGuild(guild as never, raidId, antiRaid, { channels: true, verification: true })).toMatchObject({ verificationRaised: false });
+  expect(await lockGuild(guild as never, raidId, antiRaid, { channels: true, verification: true })).toMatchObject({
+    verificationRaised: false,
+  });
 
   guild.client.rest.delete = async () => {
     throw new Error("Missing Permissions");

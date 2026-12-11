@@ -22,7 +22,12 @@ export const shopSellCommand: Command = {
   async autocomplete(interaction, { shopService }) {
     const { stacks } = await shopService.inventory(guildIdOf(interaction), interaction.user.id);
 
-    await interaction.respond(nameChoices(stacks.filter((stack) => stack.item.sellable).map((stack) => stack.item), interaction.options.getFocused()));
+    await interaction.respond(
+      nameChoices(
+        stacks.filter((stack) => stack.item.sellable).map((stack) => stack.item),
+        interaction.options.getFocused(),
+      ),
+    );
   },
   async execute(interaction, { shopService, guildService }) {
     const guildId = guildIdOf(interaction);

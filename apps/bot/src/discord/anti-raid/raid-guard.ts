@@ -59,7 +59,13 @@ const AUDIT_OF: Record<Exclude<RaidAction, "watch">, AuditAction> = {
 export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, post }: Dependencies): RaidGuard {
   const text = messages.antiRaid;
 
-  const audit = (action: AuditAction, guildId: string, actorId: string | null, targetId: string | null, metadata: Record<string, string | number | boolean | null>) =>
+  const audit = (
+    action: AuditAction,
+    guildId: string,
+    actorId: string | null,
+    targetId: string | null,
+    metadata: Record<string, string | number | boolean | null>,
+  ) =>
     auditLog
       .append({ id: crypto.randomUUID(), action, guildId, occurredAt: new Date(), actorId, targetId, metadata })
       .catch((error: unknown) => logger.error("Failed to append audit event", { action, error: errorText(error) }));
@@ -77,7 +83,10 @@ export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, p
   async function tell(member: GuildMember, action: "quarantine" | "kick"): Promise<void> {
     try {
       const dm = text.dm[action];
-      await sendPanel(await member.user.createDM(), warningPanel({ category: "admin", title: dm.title, description: dm.text(member.guild.name) }));
+      await sendPanel(
+        await member.user.createDM(),
+        warningPanel({ category: "admin", title: dm.title, description: dm.text(member.guild.name) }),
+      );
     } catch {
       // Messages privés fermés : rien à faire.
     }
@@ -151,7 +160,10 @@ export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, p
     }
 
     if (raid.verificationBefore !== null) {
-      fields.push({ name: text.fields.verification, value: restore.verificationRestored ? text.verificationRestored : text.verificationUnchanged });
+      fields.push({
+        name: text.fields.verification,
+        value: restore.verificationRestored ? text.verificationRestored : text.verificationUnchanged,
+      });
     }
 
     return createPanel({
@@ -169,7 +181,10 @@ export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, p
   async function protect(guild: Guild, raid: Raid, settings: AntiRaidSettings, by: string | null): Promise<LockResult> {
     const channels = by !== null || (settings.action !== "watch" && settings.lockChannels);
     const verification = settings.raiseVerification && (by !== null || settings.action !== "watch");
-    const lock = channels || verification ? await lockGuild(guild, raid.id, antiRaid, { channels, verification }) : { locked: 0, failed: 0, verificationRaised: false };
+    const lock =
+      channels || verification
+        ? await lockGuild(guild, raid.id, antiRaid, { channels, verification })
+        : { locked: 0, failed: 0, verificationRaised: false };
 
     await audit("antiraid.started", guild.id, by, null, {
       raid: raid.id,
@@ -262,7 +277,9 @@ export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, p
       const guild = client.guilds.cache.get(raid.guildId);
 
       if (guild) {
-        await finish(guild, raid).catch((error: unknown) => logger.error("Anti-raid could not finish a raid", { guildId: raid.guildId, error: errorText(error) }));
+        await finish(guild, raid).catch((error: unknown) =>
+          logger.error("Anti-raid could not finish a raid", { guildId: raid.guildId, error: errorText(error) }),
+        );
       }
     }
   }

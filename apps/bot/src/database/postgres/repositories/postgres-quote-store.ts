@@ -11,11 +11,24 @@ export class PostgresQuoteStore implements QuoteStore {
   async latest(symbol: string): Promise<StockQuote | null> {
     const [row] = await this.db.select().from(marketQuote).where(eq(marketQuote.symbol, symbol));
 
-    return row ? { symbol: row.symbol, priceCents: row.priceCents, previousCloseCents: row.previousCloseCents, source: row.source, fetchedAt: row.fetchedAt } : null;
+    return row
+      ? {
+          symbol: row.symbol,
+          priceCents: row.priceCents,
+          previousCloseCents: row.previousCloseCents,
+          source: row.source,
+          fetchedAt: row.fetchedAt,
+        }
+      : null;
   }
 
   async save(quote: StockQuote): Promise<void> {
-    const values = { priceCents: quote.priceCents, previousCloseCents: quote.previousCloseCents, source: quote.source, fetchedAt: quote.fetchedAt };
+    const values = {
+      priceCents: quote.priceCents,
+      previousCloseCents: quote.previousCloseCents,
+      source: quote.source,
+      fetchedAt: quote.fetchedAt,
+    };
 
     await this.db
       .insert(marketQuote)

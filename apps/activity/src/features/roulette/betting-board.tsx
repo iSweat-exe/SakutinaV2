@@ -6,7 +6,13 @@ import { Chip } from "@/shared/ui/chip.tsx";
 import { CELLS } from "./layout.ts";
 import { wins } from "./rules.ts";
 
-type BoardProps = Readonly<{ slip: Readonly<Record<string, number>>; result: number | null; slips: RouletteView["slips"]; you: string; onPlace: (key: string) => void }>;
+type BoardProps = Readonly<{
+  slip: Readonly<Record<string, number>>;
+  result: number | null;
+  slips: RouletteView["slips"];
+  you: string;
+  onPlace: (key: string) => void;
+}>;
 
 /** The betting layout. Coloured dots show where the other players have committed chips. */
 export function BettingBoard({ slip, result, slips, you, onPlace }: BoardProps) {
@@ -28,10 +34,20 @@ export function BettingBoard({ slip, result, slips, you, onPlace }: BoardProps) 
           const winning = result !== null && wins(cell.key, result);
 
           return (
-            <button key={cell.key} className={`cell ${cell.kind}${winning ? " win" : ""}`} style={{ gridColumn: cell.col, gridRow: cell.row }} onClick={() => onPlace(cell.key)} aria-label={`Miser sur ${cell.name}`}>
+            <button
+              key={cell.key}
+              className={`cell ${cell.kind}${winning ? " win" : ""}`}
+              style={{ gridColumn: cell.col, gridRow: cell.row }}
+              onClick={() => onPlace(cell.key)}
+              aria-label={`Miser sur ${cell.name}`}
+            >
               <span>{cell.label}</span>
               {amount > 0 && <Chip className="mc" color={tierColor(amount)} value={amount} />}
-              <span className="dots">{(dots[cell.key] ?? []).map((color, index) => <i key={index} style={{ background: color }} />)}</span>
+              <span className="dots">
+                {(dots[cell.key] ?? []).map((color, index) => (
+                  <i key={index} style={{ background: color }} />
+                ))}
+              </span>
             </button>
           );
         })}

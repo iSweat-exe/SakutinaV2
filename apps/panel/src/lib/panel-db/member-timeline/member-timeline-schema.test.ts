@@ -12,10 +12,22 @@ const entry = (extra: Record<string, unknown> = {}) => ({
   detail: { wallet_after: 160 },
   ...extra,
 });
-const timeline = (entries: unknown[] = [entry()], extra: Record<string, unknown> = {}) => ({ member_id: "a", member_name: "Alice", member_avatar: null, entries, has_more: false, ...extra });
+const timeline = (entries: unknown[] = [entry()], extra: Record<string, unknown> = {}) => ({
+  member_id: "a",
+  member_name: "Alice",
+  member_avatar: null,
+  entries,
+  has_more: false,
+  ...extra,
+});
 
 test("parseMemberTimeline accepte la forme de la fonction SQL", () => {
-  expect(parseMemberTimeline(timeline())).toMatchObject({ memberId: "a", memberName: "Alice", hasMore: false, entries: [{ category: "economy", coins: -40, counterpartName: "Bob" }] });
+  expect(parseMemberTimeline(timeline())).toMatchObject({
+    memberId: "a",
+    memberName: "Alice",
+    hasMore: false,
+    entries: [{ category: "economy", coins: -40, counterpartName: "Bob" }],
+  });
   expect(parseMemberTimeline(timeline([], { has_more: true }))).toMatchObject({ entries: [], hasMore: true });
 });
 

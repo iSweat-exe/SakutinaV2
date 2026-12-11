@@ -14,7 +14,14 @@ import { actAs, installFakeSupabaseAuth, isForbidden } from "../../support/fake-
  */
 
 /** Aides internes : elles identifient l'appelant, elles ne renvoient pas de données. */
-const HELPERS = new Set(["panel_role", "panel_assert_admin", "panel_assert_signed_in", "panel_caller_discord_id", "panel_automod_json", "panel_assert_member"]);
+const HELPERS = new Set([
+  "panel_role",
+  "panel_assert_admin",
+  "panel_assert_signed_in",
+  "panel_caller_discord_id",
+  "panel_automod_json",
+  "panel_assert_member",
+]);
 
 /**
  * Fonctions « de l'appelant » : sans `p_guild_id`, elles ne renvoient que ce qui concerne la personne
@@ -37,15 +44,24 @@ const sql = readdirSync(MIGRATIONS)
   .join("\n");
 
 /** Définitions `CREATE [OR REPLACE] FUNCTION panel_x(...) ... $$ corps $$;`. */
-const definitions = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION (panel_\w+)\(([^)]*)\)([\s\S]*?)\$\$([\s\S]*?)\$\$;/g)].map((match) => ({
-  name: match[1]!,
-  header: match[3]!,
-  body: match[4]!,
-}));
-const dataFunctions = definitions.filter((definition) => !HELPERS.has(definition.name) && !SELF.has(definition.name) && !isMemberFunction(definition.name));
+const definitions = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION (panel_\w+)\(([^)]*)\)([\s\S]*?)\$\$([\s\S]*?)\$\$;/g)].map(
+  (match) => ({
+    name: match[1]!,
+    header: match[3]!,
+    body: match[4]!,
+  }),
+);
+const dataFunctions = definitions.filter(
+  (definition) => !HELPERS.has(definition.name) && !SELF.has(definition.name) && !isMemberFunction(definition.name),
+);
 const memberFunctions = definitions.filter((definition) => isMemberFunction(definition.name));
 const selfFunctions = definitions.filter((definition) => SELF.has(definition.name));
-const firstStatementOf = (body: string) => body.replace(/^\s*(?:DECLARE[\s\S]*?)?BEGIN/i, "").trim().split(";")[0]!.trim();
+const firstStatementOf = (body: string) =>
+  body
+    .replace(/^\s*(?:DECLARE[\s\S]*?)?BEGIN/i, "")
+    .trim()
+    .split(";")[0]!
+    .trim();
 
 test("il existe des fonctions de données à contrôler", () => {
   expect(dataFunctions.length).toBeGreaterThan(0);
@@ -77,7 +93,9 @@ for (const definition of dataFunctions) {
 
 for (const definition of memberFunctions) {
   test(`${definition.name} : vérifie l'appartenance au serveur avant toute lecture`, () => {
-    expect(firstStatementOf(definition.body), "la première instruction doit être PERFORM panel_assert_member(p_guild_id)").toBe("PERFORM panel_assert_member(p_guild_id)");
+    expect(firstStatementOf(definition.body), "la première instruction doit être PERFORM panel_assert_member(p_guild_id)").toBe(
+      "PERFORM panel_assert_member(p_guild_id)",
+    );
   });
 }
 

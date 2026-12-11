@@ -27,7 +27,13 @@ function itemLine(item: ShopItem, currency: string): string {
 }
 
 /** Une page du catalogue : articles en vente, choix de catégorie, menu pour voir un article, pages. */
-export async function buildShopPanel(context: HandlerContext, guildId: string, ownerId: string, filter: CategoryFilter, page: number): Promise<Panel> {
+export async function buildShopPanel(
+  context: HandlerContext,
+  guildId: string,
+  ownerId: string,
+  filter: CategoryFilter,
+  page: number,
+): Promise<Panel> {
   const text = messages.shop;
   const now = new Date();
   const [catalog, account, { currencyName: currency }] = await Promise.all([
@@ -68,7 +74,11 @@ export async function buildShopPanel(context: HandlerContext, guildId: string, o
       selectRow({
         id: encodeId("sh", "pick", ownerId),
         placeholder: text.view.pickPlaceholder,
-        options: slice.map((item) => ({ label: itemLabel(item).slice(0, 100), value: item.id, description: formatCoins(item.price, currency) })),
+        options: slice.map((item) => ({
+          label: itemLabel(item).slice(0, 100),
+          value: item.id,
+          description: formatCoins(item.price, currency),
+        })),
       }),
     );
   }
@@ -104,7 +114,12 @@ export async function buildItemPanel(context: HandlerContext, guildId: string, o
   const back = button({ id: encodeId("sh", "page", ownerId, "all", 1), label: text.detail.back });
 
   if (!item || item.archivedAt) {
-    return warningPanel({ category: "economy", title: text.errors.notFoundTitle, description: text.errors.notFound, rows: [buttonRow(back)] });
+    return warningPanel({
+      category: "economy",
+      title: text.errors.notFoundTitle,
+      description: text.errors.notFound,
+      rows: [buttonRow(back)],
+    });
   }
 
   const available = onSale([item], now).length > 0 && settings.enabled && (item.stock === null || item.stock > 0);
@@ -126,15 +141,27 @@ export async function buildItemPanel(context: HandlerContext, guildId: string, o
   return createPanel({
     category: "economy",
     title: itemLabel(item),
-    description: [item.description || null, describeEffect(item.effect, currency), facts.join("  ·  "), ...conditions.map((line) => `-# ${line}`)]
+    description: [
+      item.description || null,
+      describeEffect(item.effect, currency),
+      facts.join("  ·  "),
+      ...conditions.map((line) => `-# ${line}`),
+    ]
       .filter((line): line is string => line !== null)
       .join("\n"),
     ...(item.imageUrl ? { thumbnail: item.imageUrl } : {}),
     footer: text.view.footer(1, 1, formatCoins(account.wallet, currency)).replace("Page 1/1 · ", ""),
     rows: [
       buttonRow(
-        button({ id: encodeId("sh", "buy", ownerId, item.id, 1), label: text.detail.buy, intent: "success", disabled: !available || item.price > account.wallet }),
-        ...(isStackable(item) ? [button({ id: encodeId("sh", "many", ownerId, item.id), label: text.detail.buyMany, disabled: !available })] : []),
+        button({
+          id: encodeId("sh", "buy", ownerId, item.id, 1),
+          label: text.detail.buy,
+          intent: "success",
+          disabled: !available || item.price > account.wallet,
+        }),
+        ...(isStackable(item)
+          ? [button({ id: encodeId("sh", "many", ownerId, item.id), label: text.detail.buyMany, disabled: !available })]
+          : []),
         back,
       ),
     ],

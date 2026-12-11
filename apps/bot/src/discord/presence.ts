@@ -20,10 +20,7 @@ export function observePresence(presence: Presence | null | undefined): Observed
     return { status: "offline", games: [] };
   }
 
-  const status =
-    presence.status === "online" || presence.status === "idle" || presence.status === "dnd"
-      ? presence.status
-      : "offline";
+  const status = presence.status === "online" || presence.status === "idle" || presence.status === "dnd" ? presence.status : "offline";
   const games = presence.activities.flatMap((activity): ObservedGame[] => {
     const kind = kinds[activity.type];
 

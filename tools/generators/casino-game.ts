@@ -179,7 +179,11 @@ export function messagesBlock(id: string, title: string, description: string): s
 const column = (name: string, suffix: "enabled") => `casino_${snake(name)}_${suffix}`;
 
 /** Fonctions SQL du panneau (`panel_casino`, `panel_set_casino_game`), complètes pour la liste de jeux donnée. */
-export function casinoFunctionsSql(games: readonly string[], maxBet: Readonly<Record<string, number>>, worstNet: Readonly<Record<string, number>>): string {
+export function casinoFunctionsSql(
+  games: readonly string[],
+  maxBet: Readonly<Record<string, number>>,
+  worstNet: Readonly<Record<string, number>>,
+): string {
   const when = (suffix: "enabled", fallback: (game: string) => string) =>
     games
       .map((game, index) => {
@@ -191,10 +195,7 @@ export function casinoFunctionsSql(games: readonly string[], maxBet: Readonly<Re
   const values = games.map((game, index) => `(${index + 1}, '${game}', ${maxBet[game]}, ${worstNet[game]})`).join(", ");
   const list = games.map((game) => `'${game}'`).join(", ");
   const updates = games
-    .map(
-      (game) =>
-        `      ${column(game, "enabled")} = CASE WHEN p_game = '${game}' THEN p_enabled ELSE ${column(game, "enabled")} END,`,
-    )
+    .map((game) => `      ${column(game, "enabled")} = CASE WHEN p_game = '${game}' THEN p_enabled ELSE ${column(game, "enabled")} END,`)
     .join("\n");
 
   return `-- Le casino d'un serveur : chaque jeu (ouvert ou non, plafond fixe du jeu, mise que le compte du casino couvre vraiment,
@@ -290,7 +291,14 @@ $$;
 `;
 }
 
-export function migrationSource(o: { name: string; maxBet: number; worstNet: number; games: readonly string[]; allMaxBet: Record<string, number>; allWorstNet: Record<string, number> }): string {
+export function migrationSource(o: {
+  name: string;
+  maxBet: number;
+  worstNet: number;
+  games: readonly string[];
+  allMaxBet: Record<string, number>;
+  allWorstNet: Record<string, number>;
+}): string {
   return `-- Casino : nouveau jeu \`${o.name}\`, ouvert ou fermé depuis le panneau comme les autres.
 -- Plafond fixe de mise ${o.maxBet} (\`MAX_BET.${o.name}\` côté bot, repris dans \`panel_casino\`) ; pire gain net ${o.worstNet} fois la mise (\`WORST_NET.${o.name}\` côté bot, repris dans \`panel_casino\`).
 -- Règles de l'économie fermée (docs/architecture.md) : aucun jeu ne rend plus que la mise en moyenne.
@@ -312,7 +320,8 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     throw new Error(`Le jeu « ${name} » existe déjà (jeux : ${GAMES.join(", ")}).`);
   }
   if (!Number.isInteger(o.maxBet) || o.maxBet < 10 || o.maxBet > 100_000) throw new Error("--max-bet : un entier entre 10 et 100000.");
-  if (!Number.isInteger(o.worstNet) || o.worstNet < 1) throw new Error("--worst-net : un entier d'au moins 1 (pire gain net, en multiple de la mise).");
+  if (!Number.isInteger(o.worstNet) || o.worstNet < 1)
+    throw new Error("--worst-net : un entier d'au moins 1 (pire gain net, en multiple de la mise).");
 
   const id = camel(name);
   const title = titleCase(name);
@@ -331,15 +340,28 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     .create(join(paths.botTest, "domain/casino", `${kebab(name)}.test.ts`), domainTestSource(id))
     .create(join(src, "discord/commands/casino", `${kebab(name)}.ts`), commandSource(id, name))
     .create(join(paths.botTest, "discord/commands/casino", `${kebab(name)}.test.ts`), commandTestSource(id, name))
-    .create(join(paths.migrations, migration), migrationSource({ name, maxBet: o.maxBet, worstNet: o.worstNet, games, allMaxBet, allWorstNet }))
+    .create(
+      join(paths.migrations, migration),
+      migrationSource({ name, maxBet: o.maxBet, worstNet: o.worstNet, games, allMaxBet, allWorstNet }),
+    )
     .edit(join(src, "domain/casino/casino-rules.ts"), "règles du casino (casino-rules.ts)", (source) => {
-      const withGames = replaceOnce(source, /(export const GAMES = \[[^\]]*)(\] as const;)/, (_m, head, tail) => `${head}, ${str(name)}${tail}`, "liste des jeux");
+      const withGames = replaceOnce(
+        source,
+        /(export const GAMES = \[[^\]]*)(\] as const;)/,
+        (_m, head, tail) => `${head}, ${str(name)}${tail}`,
+        "liste des jeux",
+      );
       const withMax = insertInBlock(withGames, /export const MAX_BET: [^=]+= \{/, `  ${name}: ${o.maxBet},`, "mises maximales");
 
-      return replaceOnce(withMax, /(export const WORST_NET: [^=]+= \{[^}]*?) \};/, (_m, head) => `${head}, ${name}: ${o.worstNet} };`, "pires gains nets");
+      return insertInBlock(withMax, /export const WORST_NET: [^=]+= \{/, `  ${name}: ${o.worstNet},`, "pires gains nets");
     })
     .edit(join(src, "domain/casino/casino-service.ts"), "service du casino (casino-service.ts)", (source) => {
-      const withImport = insertImport(source, `import { settle${cap}, type ${cap}Result } from "./${kebab(name)}.ts";`, "./", "casino-service.ts");
+      const withImport = insertImport(
+        source,
+        `import { settle${cap}, type ${cap}Result } from "./${kebab(name)}.ts";`,
+        "./",
+        "casino-service.ts",
+      );
       const method = `  /** ${title} : jeu à issue immédiate, réglé en une écriture du grand livre. */
   async ${id}(guildId: string, memberId: string, bet: number, key: string): Promise<Played<${cap}Result>> {
     await this.assertPlayable(guildId, ${str(name)}, bet);
@@ -350,14 +372,26 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
 
 `;
 
-      return replaceOnce(withImport, /(  \/\*\*\n   \* Début d'une main de blackjack)/, (_m, head) => `${method}${head}`, "emplacement de la méthode");
+      return replaceOnce(
+        withImport,
+        /(  \/\*\*\n   \* Début d'une main de blackjack)/,
+        (_m, head) => `${method}${head}`,
+        "emplacement de la méthode",
+      );
     })
     .edit(join(src, "discord/casino/panels.ts"), "panneaux du casino (panels.ts)", (source) => {
-      const withImport = insertImport(source, `import type { ${cap}Result } from "@/domain/casino/${kebab(name)}.ts";`, "@/domain/casino/", "panels.ts");
+      const withImport = insertImport(
+        source,
+        `import type { ${cap}Result } from "@/domain/casino/${kebab(name)}.ts";`,
+        "@/domain/casino/",
+        "panels.ts",
+      );
 
       return `${withImport.replace(/\n*$/, "\n")}${panelSource(id)}`;
     })
-    .edit(join(src, "discord/messages/casino.ts"), "textes du casino (messages/casino.ts)", (source) => insertInBlock(source, /export const casinoMessages = \{/, messagesBlock(id, title, description), "messages/casino.ts"))
+    .edit(join(src, "discord/messages/casino.ts"), "textes du casino (messages/casino.ts)", (source) =>
+      insertInBlock(source, /export const casinoMessages = \{/, messagesBlock(id, title, description), "messages/casino.ts"),
+    )
     .edit(join(src, "database/postgres/schema/guild.ts"), "colonnes de guild_settings (schema/guild.ts)", (source) => {
       const lines = `  casino${cap}Enabled: boolean(${str(column(name, "enabled"))}).notNull().default(true),\n`;
       const last = [...source.matchAll(/^  casino\w+Enabled: [^\n]*\n/gm)].at(-1);
@@ -369,16 +403,21 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
       return `${source.slice(0, end)}${lines}${source.slice(end)}`;
     })
     .edit(join(paths.panelSrc, "lib/panel-db/casino/casino-schema.ts"), "liste des jeux du panneau (casino-schema.ts)", (source) =>
-      replaceOnce(source, /(export const GAMES = \[[^\]]*)(\] as const;)/, (_m, head, tail) => `${head}, ${str(name)}${tail}`, "liste des jeux du panneau"),
+      replaceOnce(
+        source,
+        /(export const GAMES = \[[^\]]*)(\] as const;)/,
+        (_m, head, tail) => `${head}, ${str(name)}${tail}`,
+        "liste des jeux du panneau",
+      ),
     )
     .edit(join(paths.panelSrc, "lib/panel-db/treasury/treasury-schema.ts"), "noms des jeux du panneau (treasury-schema.ts)", (source) =>
-      replaceOnce(source, /(const GAMES: Record<string, string> = \{[^}]*?) \};/, (_m, head) => `${head}, ${name}: ${str(title)} };`, "noms des jeux"),
+      insertInBlock(source, /const GAMES: Record<string, string> = \{/, `  ${name}: ${str(title)},`, "noms des jeux"),
     )
     .edit(join(paths.panelSrc, "components/casino/casino-view.tsx"), "tuiles des jeux (casino-view.tsx)", (source) =>
       insertInBlock(
         source,
         /const GAME_INFO: [^=]+= \{/,
-        `  ${name}: { title: ${str(title)}, command: ${str(`/casino ${name}`)}, blurb: ${str(description)}, icon: "dice" },`,
+        `  ${name}: { title: ${str(title)}, command: ${str(`/casino ${name}`)}, blurb: ${str(description)}, icon: Star, tint: "amber" },`,
         "casino-view.tsx",
       ),
     );
@@ -389,12 +428,16 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     plan,
     checks: [
       { label: "types du bot", command: ["bun", "run", "check"], cwd: paths.bot },
-      { label: "tests du casino et de la base", command: ["bun", "test", "test/domain/casino", "test/discord", "test/database", "test/architecture.test.ts"], cwd: paths.bot },
+      {
+        label: "tests du casino et de la base",
+        command: ["bun", "test", "test/domain/casino", "test/discord", "test/database", "test/architecture.test.ts"],
+        cwd: paths.bot,
+      },
     ],
     next: [
       `Écrire les vraies règles dans apps/bot/src/domain/casino/${kebab(name)}.ts : le modèle généré est un pile ou face à 49 %. Garder \`theoreticalReturn\` < 1 et le pire gain net sous WORST_NET.${name} (casino-rules.ts), puis adapter son test.`,
-      `Compléter les textes de messages/casino.ts (« ${id} ») et la tuile de apps/panel/src/components/casino/casino-view.tsx (icône, description).`,
-      "Ajouter le jeu à la phrase de `messages.groups.casino` (messages/groups.ts), à la liste de modules-view.tsx et de play-preview.tsx (panneau).",
+      `Compléter les textes de messages/casino.ts (« ${id} ») et la tuile de apps/panel/src/components/casino/casino-view.tsx (icône, teinte, description).`,
+      "Ajouter le jeu à la phrase de `messages.groups.casino` (messages/groups.ts).",
       "Le panneau liste les jeux depuis la base : la migration générée réécrit `panel_casino` et `panel_set_casino_game`. Version du bot : nouvelle commande = version mineure (apps/bot/package.json).",
     ],
   };

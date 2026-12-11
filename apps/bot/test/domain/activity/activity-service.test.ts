@@ -2,11 +2,7 @@ import { expect, test } from "bun:test";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
 import { MemoryMemberStore } from "@/database/in-memory/memory-member-store.ts";
-import {
-  ActivityService,
-  retentionCutoff,
-  windowStart,
-} from "@/domain/activity/activity-service.ts";
+import { ActivityService, retentionCutoff, windowStart } from "@/domain/activity/activity-service.ts";
 import type { ActivityStore } from "@/domain/activity/activity-store.ts";
 import { ActivityTracker } from "@/domain/activity/activity-tracker.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";

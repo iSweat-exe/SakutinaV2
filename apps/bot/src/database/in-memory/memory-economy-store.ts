@@ -27,7 +27,16 @@ import type { WeeklyInput, WeeklyPlan } from "@/domain/economy/weekly.ts";
 /** Raisons du grand livre qui ne comptent pas comme une activité du membre (versements automatiques). */
 export const PASSIVE_REASONS: readonly string[] = ["interest", "wealth_tax", "dividend"];
 
-type Candle = { guildId: string; period: "15m" | "1d"; bucket: number; open: number; high: number; low: number; close: number; volume: number };
+type Candle = {
+  guildId: string;
+  period: "15m" | "1d";
+  bucket: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+};
 
 /** Stockage de développement et de test : perdu au redémarrage. Mêmes règles que la base. */
 export class MemoryEconomyStore implements EconomyStore {
@@ -166,7 +175,9 @@ export class MemoryEconomyStore implements EconomyStore {
       const candidates: InterestCandidate[] = this.accountsOf(guildId)
         .filter((account) => account.bank > 0)
         .map((account) => {
-          const before = this.ledger.findLast((entry) => entry.guildId === guildId && entry.memberId === account.memberId && entry.createdAt <= since);
+          const before = this.ledger.findLast(
+            (entry) => entry.guildId === guildId && entry.memberId === account.memberId && entry.createdAt <= since,
+          );
 
           return { memberId: account.memberId, bank: account.bank, bankBefore: before?.bankAfter ?? 0 };
         });
@@ -175,7 +186,12 @@ export class MemoryEconomyStore implements EconomyStore {
       let paid = 0;
 
       for (const payout of result.payouts) {
-        const credited = creditInterest(this.accounts.get(keyOf(guildId, payout.memberId)) ?? emptyAccount(guildId, payout.memberId), payout.amount, day, now);
+        const credited = creditInterest(
+          this.accounts.get(keyOf(guildId, payout.memberId)) ?? emptyAccount(guildId, payout.memberId),
+          payout.amount,
+          day,
+          now,
+        );
 
         if (credited && paid + payout.amount <= state.reserve) {
           this.accounts.set(keyOf(guildId, payout.memberId), credited.account);
@@ -206,8 +222,9 @@ export class MemoryEconomyStore implements EconomyStore {
           bank: account.bank,
           shares: account.shares,
           lastActiveAt:
-            this.ledger.findLast((entry) => entry.guildId === guildId && entry.memberId === account.memberId && !PASSIVE_REASONS.includes(entry.reason))
-              ?.createdAt ?? null,
+            this.ledger.findLast(
+              (entry) => entry.guildId === guildId && entry.memberId === account.memberId && !PASSIVE_REASONS.includes(entry.reason),
+            )?.createdAt ?? null,
         })),
         casinoWeekNet: state.casinoWeekNet,
         carriedLoss: state.carriedLoss,
@@ -245,7 +262,9 @@ export class MemoryEconomyStore implements EconomyStore {
     return this.serial(() => {
       const state = this.stateFor(guildId);
       const supply = this.moneySupply(guildId);
-      const recent = this.communityMints.filter((mint) => mint.guildId === guildId && mint.at > at.getTime() - 7 * 86_400_000).reduce((sum, mint) => sum + mint.amount, 0);
+      const recent = this.communityMints
+        .filter((mint) => mint.guildId === guildId && mint.at > at.getTime() - 7 * 86_400_000)
+        .reduce((sum, mint) => sum + mint.amount, 0);
       const amount = Math.floor((supply * Math.max(0, bp)) / 10_000) - recent;
 
       if (amount <= 0) {
@@ -308,7 +327,9 @@ export class MemoryEconomyStore implements EconomyStore {
   }
 
   async priceBefore(guildId: string, at: Date): Promise<number | null> {
-    const candle = this.candles.findLast((entry) => entry.guildId === guildId && entry.period === "15m" && entry.bucket + 900_000 <= at.getTime());
+    const candle = this.candles.findLast(
+      (entry) => entry.guildId === guildId && entry.period === "15m" && entry.bucket + 900_000 <= at.getTime(),
+    );
 
     return candle?.close ?? null;
   }
@@ -332,7 +353,12 @@ export class MemoryEconomyStore implements EconomyStore {
   moneyHeld(guildId: string): number {
     const state = this.stateFor(guildId);
 
-    return this.accountsOf(guildId).reduce((sum, account) => sum + account.wallet + account.bank, 0) + state.reserve + state.casino + state.jackpot;
+    return (
+      this.accountsOf(guildId).reduce((sum, account) => sum + account.wallet + account.bank, 0) +
+      state.reserve +
+      state.casino +
+      state.jackpot
+    );
   }
 
   async leaderboard(guildId: string, limit: number): Promise<readonly Account[]> {
@@ -395,7 +421,10 @@ export class MemoryEconomyStore implements EconomyStore {
       const since = Date.parse(`${salaryDay}T00:00:00.000Z`) - ACTIVE_WINDOW_MS;
       const active = new Set(
         this.ledger
-          .filter((entry) => entry.guildId === guildId && (entry.reason === "work" || entry.reason === "daily") && entry.createdAt.getTime() >= since)
+          .filter(
+            (entry) =>
+              entry.guildId === guildId && (entry.reason === "work" || entry.reason === "daily") && entry.createdAt.getTime() >= since,
+          )
           .map((entry) => entry.memberId),
       ).size;
       state = { ...state, salary: { day: salaryDay, budget: null, paid: 0, active: Math.max(active, 1) } };
@@ -430,7 +459,10 @@ export class MemoryEconomyStore implements EconomyStore {
     const price = sharePriceCents(casino, shares);
     const { quarter, day } = candleBuckets(at);
 
-    for (const [period, bucket] of [["15m", quarter.getTime()], ["1d", day.getTime()]] as const) {
+    for (const [period, bucket] of [
+      ["15m", quarter.getTime()],
+      ["1d", day.getTime()],
+    ] as const) {
       const candle = this.candles.find((entry) => entry.guildId === guildId && entry.period === period && entry.bucket === bucket);
 
       if (candle) {

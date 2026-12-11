@@ -26,7 +26,10 @@ const text = messages.serverLog;
 const LOG = "journal";
 const OPEN: MessageLogSettings = { ...DEFAULT_COMMUNITY_SETTINGS.messageLog, enabled: true, channelId: LOG };
 const only = (...events: LogEvent[]): MessageLogSettings => ({ ...OPEN, events });
-const without = (...removed: LogEvent[]): MessageLogSettings => ({ ...OPEN, events: OPEN.events.filter((event) => !removed.includes(event)) });
+const without = (...removed: LogEvent[]): MessageLogSettings => ({
+  ...OPEN,
+  events: OPEN.events.filter((event) => !removed.includes(event)),
+});
 
 /** Un serveur dont le salon du journal garde ce qu'on lui envoie dans `posted`. */
 function world(settings: MessageLogSettings | null = OPEN) {
@@ -51,7 +54,9 @@ function world(settings: MessageLogSettings | null = OPEN) {
   const roleSet = (...ids: string[]) => {
     const cache = new Map(ids.map((roleId) => [roleId, { id: roleId, position: 1 }]));
 
-    return Object.assign(cache, { filter: (keep: (role: { id: string }) => boolean) => new Map([...cache].filter(([, role]) => keep(role))) });
+    return Object.assign(cache, {
+      filter: (keep: (role: { id: string }) => boolean) => new Map([...cache].filter(([, role]) => keep(role))),
+    });
   };
   const member = (id: string, overrides: Record<string, unknown> = {}) => ({
     id,
@@ -86,7 +91,8 @@ function world(settings: MessageLogSettings | null = OPEN) {
   return { context: context as HandlerContext, communityService, posted, member, role, channelOf, user, guild, roleSet };
 }
 
-const run = <T extends unknown[]>(fn: (context: HandlerContext, ...args: T) => Promise<void>, context: HandlerContext, ...args: T) => fn(context, ...args);
+const run = <T extends unknown[]>(fn: (context: HandlerContext, ...args: T) => Promise<void>, context: HandlerContext, ...args: T) =>
+  fn(context, ...args);
 const asAny = (value: unknown) => value as never;
 
 test("journal fermé, ou sans salon : rien n'est publié", async () => {
@@ -128,7 +134,11 @@ test("un seul événement coché : rien d'autre n'est publié, même dans sa fam
 test("rôle donné et rôle retiré à un membre se choisissent séparément", async () => {
   const { context, posted, member, roleSet } = world(only("member_role_add"));
 
-  await logMemberRoles(context, asAny(member("aiko", { roles: { cache: roleSet("r1") } })), asAny(member("aiko", { roles: { cache: roleSet("r2") } })));
+  await logMemberRoles(
+    context,
+    asAny(member("aiko", { roles: { cache: roleSet("r1") } })),
+    asAny(member("aiko", { roles: { cache: roleSet("r2") } })),
+  );
 
   expect(posted).toHaveLength(1);
   expect(textOf(posted[0])).toContain(text.roleGiven);
@@ -158,14 +168,24 @@ test("membre arrivé : mention, compte créé, nombre de membres et identifiant"
 
 test("membre parti : ses rôles quand on les connaît, une fiche partielle reste annoncée", async () => {
   const { context, posted, member } = world();
-  const withRoles = member("aiko", { roles: { cache: new Map([["r1", { id: "r1", position: 2 }], [GUILD, { id: GUILD, position: 0 }]]) } });
+  const withRoles = member("aiko", {
+    roles: {
+      cache: new Map([
+        ["r1", { id: "r1", position: 2 }],
+        [GUILD, { id: GUILD, position: 0 }],
+      ]),
+    },
+  });
 
   await logMemberLeave(context, asAny(withRoles));
   expect(textOf(posted[0])).toContain(text.memberLeft);
   expect(textOf(posted[0])).toContain("<@&r1>");
   expect(textOf(posted[0])).not.toContain(`<@&${GUILD}>`);
 
-  await logMemberLeave(context, asAny({ id: "zed", guild: withRoles.guild, user: undefined, joinedTimestamp: null, roles: { cache: new Map() } }));
+  await logMemberLeave(
+    context,
+    asAny({ id: "zed", guild: withRoles.guild, user: undefined, joinedTimestamp: null, roles: { cache: new Map() } }),
+  );
   expect(posted).toHaveLength(2);
   expect(textOf(posted[1])).toContain("<@zed>");
 });
@@ -179,7 +199,11 @@ test("vocal : connexion, déconnexion et changement de salon ; micro coupé et b
   await logVoice(context, asAny(state("v1")), asAny(state("v2")));
   // Même salon (micro, sourdine, partage d'écran) et bots : rien.
   await logVoice(context, asAny(state("v1")), asAny(state("v1")));
-  await logVoice(context, asAny(state(null)), asAny({ ...state("v1"), member: member("bip", { user: { id: "bip", bot: true, displayAvatarURL: () => "" } }) }));
+  await logVoice(
+    context,
+    asAny(state(null)),
+    asAny({ ...state("v1"), member: member("bip", { user: { id: "bip", bot: true, displayAvatarURL: () => "" } }) }),
+  );
 
   expect(posted).toHaveLength(3);
   expect(textOf(posted[0])).toContain(text.voiceJoinedLine("<@aiko>", "<#v1>"));
@@ -217,7 +241,11 @@ test("rôle créé, supprimé, modifié (nom, couleur, permissions) ; un simple 
 test("rôle donné ou retiré à un membre : une publication par sens", async () => {
   const { context, posted, member, roleSet } = world();
 
-  await logMemberRoles(context, asAny(member("aiko", { roles: { cache: roleSet("r1", "r2") } })), asAny(member("aiko", { roles: { cache: roleSet("r2", "r3") } })));
+  await logMemberRoles(
+    context,
+    asAny(member("aiko", { roles: { cache: roleSet("r1", "r2") } })),
+    asAny(member("aiko", { roles: { cache: roleSet("r2", "r3") } })),
+  );
 
   expect(posted).toHaveLength(2);
   expect(textOf(posted[0])).toContain(text.roleGiven);
@@ -265,7 +293,14 @@ test("salon modifié : nom, sujet, mode lent, permissions ; un déplacement seul
   await logChannelUpdate(
     context,
     asAny(channelOf("c1", { topic: "ancien", rateLimitPerUser: 0 })),
-    asAny(channelOf("c1", { name: "annonces", topic: "nouveau", rateLimitPerUser: 10, permissionOverwrites: { cache: new Map([["membre-role", overwrite]]) } })),
+    asAny(
+      channelOf("c1", {
+        name: "annonces",
+        topic: "nouveau",
+        rateLimitPerUser: 10,
+        permissionOverwrites: { cache: new Map([["membre-role", overwrite]]) },
+      }),
+    ),
   );
 
   const sent = textOf(posted[0]);
@@ -280,7 +315,14 @@ test("salon modifié : nom, sujet, mode lent, permissions ; un déplacement seul
 
 test("emoji ajouté, renommé, supprimé", async () => {
   const { context, posted, guild } = world();
-  const emoji = (name: string) => ({ id: "e1", name, animated: false, guild, imageURL: () => "https://cdn.test/e1.png", toString: () => `<:${name}:e1>` });
+  const emoji = (name: string) => ({
+    id: "e1",
+    name,
+    animated: false,
+    guild,
+    imageURL: () => "https://cdn.test/e1.png",
+    toString: () => `<:${name}:e1>`,
+  });
 
   await logEmojiCreate(context, asAny(emoji("kawaii")));
   await logEmojiUpdate(context, asAny(emoji("kawaii")), asAny(emoji("kawaii")));
@@ -300,5 +342,11 @@ test("un salon de journal indisponible ou un message refusé ne fait jamais éch
 
   await expect(run(logMemberJoin, context, asAny(member("aiko", { guild: broken })))).resolves.toBeUndefined();
   // Réglages illisibles : l'erreur est notée, pas relancée.
-  await expect(logVoice({ communityService: { settings: async () => Promise.reject(new Error("db down")) } } as never, asAny({ channelId: null, member: member("a"), guild }), asAny({ channelId: "v1", member: member("a"), guild }))).resolves.toBeUndefined();
+  await expect(
+    logVoice(
+      { communityService: { settings: async () => Promise.reject(new Error("db down")) } } as never,
+      asAny({ channelId: null, member: member("a"), guild }),
+      asAny({ channelId: "v1", member: member("a"), guild }),
+    ),
+  ).resolves.toBeUndefined();
 });

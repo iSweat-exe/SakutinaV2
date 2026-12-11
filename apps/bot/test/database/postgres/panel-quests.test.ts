@@ -8,6 +8,7 @@ import { PostgresEconomyStore } from "@/database/postgres/repositories/postgres-
 import { PostgresProgressStore } from "@/database/postgres/repositories/postgres-progress-store.ts";
 import { questCatalogEntries } from "@/domain/progress/quests.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, num, obj, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs et des non-membres est vérifié pour toute fonction panel_* par panel-functions.test.ts.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
@@ -15,8 +16,6 @@ const MEMBER = "22222222-2222-2222-2222-222222222222";
 let client: PGlite;
 let progress: PostgresProgressStore;
 let economy: PostgresEconomyStore;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -49,9 +48,24 @@ const features = (settings: Json) => call("panel_set_progress_features", "g", JS
 test("les réglages des quêtes : valeurs par défaut, bornes, fuseau reconnu, journalisés", async () => {
   await actAs(client, ADMIN);
 
-  expect(await call("panel_progress_features", "g")).toMatchObject({ quests_enabled: false, timezone: "Europe/Paris", community_mint_bp: 20 });
-  expect(await features({ quests_enabled: true, timezone: "America/New_York", community_mint_bp: 50 })).toMatchObject({ quests_enabled: true, timezone: "America/New_York", community_mint_bp: 50 });
-  expect(await progress.features("g")).toEqual({ announceChannelId: null, questsEnabled: true, timezone: "America/New_York", communityMintBp: 50, jobsEnabled: false, jobSwitchHours: 72 });
+  expect(await call("panel_progress_features", "g")).toMatchObject({
+    quests_enabled: false,
+    timezone: "Europe/Paris",
+    community_mint_bp: 20,
+  });
+  expect(await features({ quests_enabled: true, timezone: "America/New_York", community_mint_bp: 50 })).toMatchObject({
+    quests_enabled: true,
+    timezone: "America/New_York",
+    community_mint_bp: 50,
+  });
+  expect(await progress.features("g")).toEqual({
+    announceChannelId: null,
+    questsEnabled: true,
+    timezone: "America/New_York",
+    communityMintBp: 50,
+    jobsEnabled: false,
+    jobSwitchHours: 72,
+  });
 
   await expect(features({ timezone: "Mars/Olympus" })).rejects.toThrow("invalid timezone");
   await expect(features({ community_mint_bp: 201 })).rejects.toThrow("invalid value");
@@ -70,8 +84,14 @@ test("une quête avance, se termine une seule fois et ne dépasse pas son object
   await progress.assignQuests("g", "d-member", "daily", start, [{ questId: "d_chat", goal: 99 }]);
 
   expect(await progress.questsOf("g", "d-member", "daily", start)).toMatchObject([{ questId: "d_chat", goal: 20, progress: 0 }]);
-  expect(await progress.advanceQuest("g", "d-member", "daily", start, "d_chat", 15, new Date())).toMatchObject({ progress: 15, completed: false });
-  expect(await progress.advanceQuest("g", "d-member", "daily", start, "d_chat", 15, new Date())).toMatchObject({ progress: 20, completed: true });
+  expect(await progress.advanceQuest("g", "d-member", "daily", start, "d_chat", 15, new Date())).toMatchObject({
+    progress: 15,
+    completed: false,
+  });
+  expect(await progress.advanceQuest("g", "d-member", "daily", start, "d_chat", 15, new Date())).toMatchObject({
+    progress: 20,
+    completed: true,
+  });
   expect(await progress.advanceQuest("g", "d-member", "daily", start, "d_chat", 1, new Date())).toBeNull();
 });
 
@@ -92,14 +112,14 @@ test("la création d'argent : plafonnée, journalisée, comptée dans la masse m
   const before = await call("panel_economy", "g");
   const minted = await economy.mintCommunity("g", 20, new Date());
 
-  expect(minted).toBe(Math.floor((before.pools.money_supply * 20) / 10_000));
+  expect(minted).toBe(Math.floor((num(obj(before.pools).money_supply) * 20) / 10_000));
   expect(minted).toBeGreaterThan(0);
   expect(await economy.mintCommunity("g", 20, new Date())).toBeLessThan(minted);
-  expect((await call("panel_economy", "g")).pools.money_supply).toBeGreaterThan(before.pools.money_supply);
+  expect(obj((await call("panel_economy", "g")).pools).money_supply).toBeGreaterThan(num(obj(before.pools).money_supply));
 
   const overview = await call("panel_quests", "g");
 
-  expect(overview).toMatchObject({ weekly_cap: Math.floor((overview.money_supply * 20) / 10_000) });
+  expect(overview).toMatchObject({ weekly_cap: Math.floor((num(overview.money_supply) * 20) / 10_000) });
   expect(overview.minted_7d).toBeGreaterThanOrEqual(minted);
   expect(overview.current).toBeNull();
 });
@@ -117,15 +137,26 @@ test("le membre voit ses quêtes et la quête de la semaine ; l'administrateur v
   await actAs(client, MEMBER);
   const mine = await call("panel_my_quests", "g");
 
-  expect(mine.items.map((item: Json) => item.quest_id).sort()).toEqual(["d_work", "w_chat"]);
-  expect(mine.items.find((item: Json) => item.quest_id === "w_chat")).toMatchObject({ period: "weekly", name: "Regular voice", goal: 150, progress: 0, xp: 60, coins: 80 });
+  expect(
+    list(mine.items)
+      .map((item: Json) => item.quest_id)
+      .sort(),
+  ).toEqual(["d_work", "w_chat"]);
+  expect(list(mine.items).find((item: Json) => item.quest_id === "w_chat")).toMatchObject({
+    period: "weekly",
+    name: "Regular voice",
+    goal: 150,
+    progress: 0,
+    xp: 60,
+    coins: 80,
+  });
   expect(mine.community).toMatchObject({ quest_id: "c_voice", goal: 300, progress: 40, mine: 40 });
 
   await actAs(client, ADMIN);
   const overview = await call("panel_quests", "g");
 
   expect(overview.current).toMatchObject({ quest_id: "c_voice", name: "Voices carry", progress: 40, contributors: 1 });
-  expect(overview.history.map((row: Json) => row.week_start)).toContain("2026-11-23");
+  expect(list(overview.history).map((row: Json) => row.week_start)).toContain("2026-11-23");
 });
 
 test("/me forget efface les quêtes et la part du membre", async () => {

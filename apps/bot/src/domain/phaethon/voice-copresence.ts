@@ -1,10 +1,4 @@
-export type PairSink = (
-  guildId: string,
-  memberId: string,
-  otherId: string,
-  seconds: number,
-  at: Date,
-) => void;
+export type PairSink = (guildId: string, memberId: string, otherId: string, seconds: number, at: Date) => void;
 
 type Channel = {
   guildId: string;
@@ -81,10 +75,7 @@ export class VoiceCoPresence {
   }
 
   /** Remplace l'état par la réalité (démarrage / reconnexion). */
-  hydrate(
-    members: readonly { guildId: string; memberId: string; channelId: string }[],
-    at: Date,
-  ): void {
+  hydrate(members: readonly { guildId: string; memberId: string; channelId: string }[], at: Date): void {
     this.channels.clear();
     this.where.clear();
 

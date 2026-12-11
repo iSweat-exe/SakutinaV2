@@ -5,8 +5,14 @@ export function GameArt({ kind }: { kind: GameCard["art"] }) {
     case "bj":
       return (
         <div style={{ position: "relative", width: 200, height: 160, display: "grid", placeItems: "center" }}>
-          <div className="pc l"><b>A</b><span>♠</span></div>
-          <div className="pc r"><b>K</b><span>♥</span></div>
+          <div className="pc l">
+            <b>A</b>
+            <span>♠</span>
+          </div>
+          <div className="pc r">
+            <b>K</b>
+            <span>♥</span>
+          </div>
         </div>
       );
     case "roul":
@@ -16,7 +22,9 @@ export function GameArt({ kind }: { kind: GameCard["art"] }) {
         <div className="reels">
           <div className="reel">7</div>
           <div className="reel">7</div>
-          <div className="reel" style={{ color: "#170b38" }}>★</div>
+          <div className="reel" style={{ color: "#170b38" }}>
+            ★
+          </div>
         </div>
       );
     case "poker":
@@ -27,7 +35,18 @@ export function GameArt({ kind }: { kind: GameCard["art"] }) {
             { left: 64, top: 18, c: "#ff4f8b" },
             { left: 46, top: 62, c: "#ffcf3f" },
           ].map((chip) => (
-            <span key={chip.c} className="chipd" style={{ position: "absolute", left: chip.left, top: chip.top, width: 88, height: 88, background: `repeating-conic-gradient(#fff 0 15deg,${chip.c} 15deg 30deg)` }}>
+            <span
+              key={chip.c}
+              className="chipd"
+              style={{
+                position: "absolute",
+                left: chip.left,
+                top: chip.top,
+                width: 88,
+                height: 88,
+                background: `repeating-conic-gradient(#fff 0 15deg,${chip.c} 15deg 30deg)`,
+              }}
+            >
               <i style={{ background: chip.c }} />
             </span>
           ))}
@@ -37,9 +56,23 @@ export function GameArt({ kind }: { kind: GameCard["art"] }) {
       return (
         <svg width="200" height="160" viewBox="0 0 200 160" aria-hidden="true">
           <g stroke="#170b38" strokeWidth="4" strokeLinejoin="round">
-            {[[14, 30, "#e05a9c"], [42, 30, "#ff7eb6"], [70, 30, "#e05a9c"], [70, 58, "#ff7eb6"], [98, 58, "#e05a9c"]].map(([x, y, fill]) => <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />)}
+            {[
+              [14, 30, "#e05a9c"],
+              [42, 30, "#ff7eb6"],
+              [70, 30, "#e05a9c"],
+              [70, 58, "#ff7eb6"],
+              [98, 58, "#e05a9c"],
+            ].map(([x, y, fill]) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />
+            ))}
             <rect x="126" y="58" width="30" height="28" rx="11" fill="#ff7eb6" />
-            {[[172, 100, "#2fb6dc"], [144, 100, "#3fd8ff"], [116, 100, "#2fb6dc"]].map(([x, y, fill]) => <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />)}
+            {[
+              [172, 100, "#2fb6dc"],
+              [144, 100, "#3fd8ff"],
+              [116, 100, "#2fb6dc"],
+            ].map(([x, y, fill]) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width="28" height="28" rx="9" fill={fill as string} />
+            ))}
             <rect x="88" y="100" width="28" height="28" rx="11" fill="#3fd8ff" />
           </g>
           <g fill="#fff" stroke="#170b38" strokeWidth="2.5">
@@ -61,4 +94,3 @@ export function GameArt({ kind }: { kind: GameCard["art"] }) {
       );
   }
 }
-

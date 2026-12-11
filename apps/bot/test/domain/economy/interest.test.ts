@@ -8,7 +8,11 @@ const candidate = (memberId: string, bank: number, bankBefore = bank) => ({ memb
 
 describe("planInterest", () => {
   test("taux × la plus petite des trois banques (aujourd'hui, il y a 24 h, plafond), arrondi à l'inférieur", () => {
-    const plan = planInterest([candidate("a", 1_999), candidate("b", 5_000, 2_000), candidate("c", 900_000), candidate("d", 5_000, 0)], 10, 1_000_000);
+    const plan = planInterest(
+      [candidate("a", 1_999), candidate("b", 5_000, 2_000), candidate("c", 900_000), candidate("d", 5_000, 0)],
+      10,
+      1_000_000,
+    );
 
     expect(plan.payouts).toEqual([
       { memberId: "a", amount: 19 },
@@ -52,7 +56,14 @@ describe("creditInterest", () => {
     const credited = creditInterest({ ...emptyAccount("g", "m"), wallet: 5, bank: 900 }, 40, "2026-11-05", now)!;
 
     expect(credited.account).toMatchObject({ wallet: 45, bank: 900 });
-    expect(credited.entry).toMatchObject({ kind: "earn", amount: 40, reason: "interest", walletAfter: 45, bankAfter: 900, idempotencyKey: "interest:2026-11-05:m" });
+    expect(credited.entry).toMatchObject({
+      kind: "earn",
+      amount: 40,
+      reason: "interest",
+      walletAfter: 45,
+      bankAfter: 900,
+      idempotencyKey: "interest:2026-11-05:m",
+    });
   });
 
   test("refuse de dépasser le plafond de solde", () => {

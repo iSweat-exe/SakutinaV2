@@ -53,7 +53,14 @@ export const rouletteCommand: Command = {
     const on: RouletteBet = kind === "number" ? { kind, number: number ?? 0 } : { kind };
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const panel = await playRound({ game: "roulette", bet: interaction.options.getInteger("bet", true), on }, { casinoService }, guildId, interaction.user.id, currencyName, interaction.id);
+      const panel = await playRound(
+        { game: "roulette", bet: interaction.options.getInteger("bet", true), on },
+        { casinoService },
+        guildId,
+        interaction.user.id,
+        currencyName,
+        interaction.id,
+      );
 
       await (panel ? respond(interaction, panel) : respond(interaction, replayedPanel(), { ephemeral: true }));
     });

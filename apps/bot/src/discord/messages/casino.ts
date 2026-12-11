@@ -112,7 +112,8 @@ export const casinoMessages = {
     riskOption: "Le risque : plus il est haut, plus le centre paie peu et les bords beaucoup",
     title: "Plinko",
     risks: { low: "Faible", medium: "Moyen", high: "Élevé" },
-    landed: (bin: number, multiple: string, risk: string) => `La bille tombe dans la case **${bin}** sur 9 : **${multiple}** (risque ${risk.toLowerCase()}).`,
+    landed: (bin: number, multiple: string, risk: string) =>
+      `La bille tombe dans la case **${bin}** sur 9 : **${multiple}** (risque ${risk.toLowerCase()}).`,
     note: (multiples: string) => `Cases : ${multiples}`,
   },
   blackjack: {

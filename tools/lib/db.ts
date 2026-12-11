@@ -22,7 +22,10 @@ export async function applyMigrations(client: PGlite): Promise<readonly string[]
   const files = await readMigrations();
 
   for (const file of files) {
-    for (const statement of file.content.split(STATEMENT_BREAKPOINT).map((part) => part.trim()).filter(Boolean)) {
+    for (const statement of file.content
+      .split(STATEMENT_BREAKPOINT)
+      .map((part) => part.trim())
+      .filter(Boolean)) {
       await client.exec(statement);
     }
   }

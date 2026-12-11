@@ -2,11 +2,7 @@ import { guildIdOf } from "@/discord/guild.ts";
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
 import type { Command } from "@/discord/commands/command.ts";
-import {
-  readAmount,
-  replayedPanel,
-  replyOnEconomyError,
-} from "@/discord/commands/economy/shared.ts";
+import { readAmount, replayedPanel, replyOnEconomyError } from "@/discord/commands/economy/shared.ts";
 import { formatCoins, formatShort } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel, successPanel } from "@/discord/ui/panels.ts";
@@ -28,18 +24,9 @@ export function createMoveCommand(options: MoveOptions): Command {
       .setName(options.name)
       .setDescription(options.description)
       .addIntegerOption((option) =>
-        option
-          .setName("amount")
-          .setDescription(messages.economy.amountOption)
-          .setMinValue(1)
-          .setRequired(false),
+        option.setName("amount").setDescription(messages.economy.amountOption).setMinValue(1).setRequired(false),
       )
-      .addBooleanOption((option) =>
-        option
-          .setName("all")
-          .setDescription(messages.economy.allOption)
-          .setRequired(false),
-      )
+      .addBooleanOption((option) => option.setName("all").setDescription(messages.economy.allOption).setRequired(false))
       .toJSON(),
     requiredRole: "member",
     async execute(interaction, { economyService, guildService }) {
@@ -59,13 +46,7 @@ export function createMoveCommand(options: MoveOptions): Command {
       }
 
       await replyOnEconomyError(interaction, currencyName, async () => {
-        const result = await options.run.call(
-          economyService,
-          guildIdOf(interaction),
-          interaction.user.id,
-          amount,
-          interaction.id,
-        );
+        const result = await options.run.call(economyService, guildIdOf(interaction), interaction.user.id, amount, interaction.id);
 
         if (result.replayed) {
           await respond(interaction, replayedPanel(), { ephemeral: true });

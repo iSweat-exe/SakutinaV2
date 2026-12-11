@@ -13,7 +13,19 @@ import { BET_COLORS, slotColor } from "./constants.ts";
 
 type Props = Readonly<{ view: SnakeView; send: Connection["send"]; spectator: boolean; onBack: () => void }>;
 
-function readyLabel({ spectator, ready, waiting, poor, left }: { spectator: boolean; ready: boolean; waiting: boolean; poor: boolean; left: number | null }): string {
+function readyLabel({
+  spectator,
+  ready,
+  waiting,
+  poor,
+  left,
+}: {
+  spectator: boolean;
+  ready: boolean;
+  waiting: boolean;
+  poor: boolean;
+  left: number | null;
+}): string {
   if (spectator) return "Tu regardes la partie";
   if (waiting) return "En attente d'un autre joueur";
   if (ready) return `En attente des autres…${left !== null ? ` ${left}s` : ""}`;
@@ -45,24 +57,40 @@ export function BetPanel({ view, send, spectator, onBack }: Props) {
     <div className="sn-ov" style={{ background: "rgba(14,7,38,.78)", borderRadius: 24 }}>
       <div className="panel sn-betp">
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="dsp" style={{ fontSize: 38, ...outline(8), textShadow: "0 5px 0 var(--ink)" }}>Mise de départ</div>
-          <div className="sn-fr" style={{ fontSize: 15 }}>Tout le monde mise la même somme. Le meilleur des 3 manches remporte la cagnotte.</div>
+          <div className="dsp" style={{ fontSize: 38, ...outline(8), textShadow: "0 5px 0 var(--ink)" }}>
+            Mise de départ
+          </div>
+          <div className="sn-fr" style={{ fontSize: 15 }}>
+            Tout le monde mise la même somme. Le meilleur des 3 manches remporte la cagnotte.
+          </div>
           <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 4 }}>
             {view.bets.map((value) => (
-              <button key={value} className={`sn-cbtn${chosen === value ? " sn-sel" : ""}`} onClick={() => setPick(value)} disabled={spectator || lockedOut(value)} aria-label={`Mise ${value}`} style={{ opacity: lockedOut(value) && chosen !== value ? 0.45 : 1 }}>
+              <button
+                key={value}
+                className={`sn-cbtn${chosen === value ? " sn-sel" : ""}`}
+                onClick={() => setPick(value)}
+                disabled={spectator || lockedOut(value)}
+                aria-label={`Mise ${value}`}
+                style={{ opacity: lockedOut(value) && chosen !== value ? 0.45 : 1 }}
+              >
                 <Chip color={BET_COLORS[value] ?? "#8b4dff"} value={value} style={{ width: 76, height: 76 }} />
               </button>
             ))}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2 }}>
-            <span className="dsp" style={{ fontSize: 22 }}>Cagnotte</span>
+            <span className="dsp" style={{ fontSize: 22 }}>
+              Cagnotte
+            </span>
             <Coin />
-            <b className="dsp" style={{ fontSize: 36, color: "var(--y)", ...outline(7) }}>{fmt(chosen * Math.max(view.present, readyCount))}</b>
+            <b className="dsp" style={{ fontSize: 36, color: "var(--y)", ...outline(7) }}>
+              {fmt(chosen * Math.max(view.present, readyCount))}
+            </b>
           </div>
           <div className="sn-fr" style={{ lineHeight: 1.5, marginTop: 4 }}>
-            · Bords = téléportation de l'autre côté<br />
-            · Bonus : à garder (Espace) · Malus : consommés tout de suite<br />
-            · Dernier en vie = manche gagnée
+            · Bords = téléportation de l'autre côté
+            <br />
+            · Bonus : à garder (Espace) · Malus : consommés tout de suite
+            <br />· Dernier en vie = manche gagnée
           </div>
           <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
             <button
@@ -80,12 +108,18 @@ export function BetPanel({ view, send, spectator, onBack }: Props) {
           </div>
         </div>
         <div style={{ width: 300, display: "flex", flexDirection: "column", gap: 6 }}>
-          <div className="dsp" style={{ fontSize: 24, marginBottom: 6 }}>Dans la partie · {readyCount}</div>
+          <div className="dsp" style={{ fontSize: 24, marginBottom: 6 }}>
+            Dans la partie · {readyCount}
+          </div>
           {view.players.map((player) => (
             <div key={player.memberId} className="sn-rdy">
               <Avatar id={player.memberId} name={player.name} size={38} font={17} style={{ background: slotColor(player.slot) }} />
-              <b className="dsp" style={{ fontSize: 19, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{player.name}</b>
-              <span className="dsp" style={{ fontSize: 16, color: player.ready ? "#3be07a" : "#9b8bd6" }}>{player.ready ? "Prêt" : "Hésite…"}</span>
+              <b className="dsp" style={{ fontSize: 19, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {player.name}
+              </b>
+              <span className="dsp" style={{ fontSize: 16, color: player.ready ? "#3be07a" : "#9b8bd6" }}>
+                {player.ready ? "Prêt" : "Hésite…"}
+              </span>
             </div>
           ))}
         </div>

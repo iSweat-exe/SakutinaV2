@@ -10,5 +10,9 @@ test("les trois événements d'emoji sont enregistrés, sur les bons événement
   expect(events).toContain(emojiCreate);
   expect(events).toContain(emojiUpdate);
   expect(events).toContain(emojiDelete);
-  expect([emojiCreate.name, emojiUpdate.name, emojiDelete.name]).toEqual([Events.GuildEmojiCreate, Events.GuildEmojiUpdate, Events.GuildEmojiDelete]);
+  expect([emojiCreate.name, emojiUpdate.name, emojiDelete.name]).toEqual([
+    Events.GuildEmojiCreate,
+    Events.GuildEmojiUpdate,
+    Events.GuildEmojiDelete,
+  ]);
 });

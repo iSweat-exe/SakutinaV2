@@ -29,10 +29,23 @@ export function Profile({ hall, equipped, equip, onBack }: Props) {
 
   return (
     <>
-      <div style={{ position: "absolute", left: 28, right: 28, top: 18, display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 10 }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 28,
+          right: 28,
+          top: 18,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          zIndex: 10,
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <BackButton onClick={onBack} keep={false} />
-          <div className="logo" style={{ fontSize: 34 }}>MA TENUE</div>
+          <div className="logo" style={{ fontSize: 34 }}>
+            MA TENUE
+          </div>
         </div>
         <Pill value={me?.wallet ?? 0} />
       </div>
@@ -42,12 +55,30 @@ export function Profile({ hall, equipped, equip, onBack }: Props) {
       <div style={{ position: "absolute", left: 432, right: 28, top: 88, zIndex: 10, display: "flex", flexDirection: "column", gap: 22 }}>
         <div role="tablist" style={{ display: "flex", gap: 12 }}>
           {SLOTS.map((slot) => (
-            <button key={slot} className={`tab${tab === slot ? " on" : ""}`} role="tab" aria-selected={tab === slot} onClick={() => setTab(slot)}>{SLOT_LABELS[slot]}</button>
+            <button
+              key={slot}
+              className={`tab${tab === slot ? " on" : ""}`}
+              role="tab"
+              aria-selected={tab === slot}
+              onClick={() => setTab(slot)}
+            >
+              {SLOT_LABELS[slot]}
+            </button>
           ))}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 22 }}>
           {CATALOG[tab].map((item, index) => (
-            <CosmeticCard key={item.id} slot={tab} item={item} index={index} equipped={equipped[tab] === item.id} level={level} you={hall.you} name={name} onEquip={() => choose(item.id)} />
+            <CosmeticCard
+              key={item.id}
+              slot={tab}
+              item={item}
+              index={index}
+              equipped={equipped[tab] === item.id}
+              level={level}
+              you={hall.you}
+              name={name}
+              onEquip={() => choose(item.id)}
+            />
           ))}
         </div>
       </div>

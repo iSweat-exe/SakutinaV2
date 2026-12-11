@@ -25,7 +25,12 @@ function count(raw: string): number | null | "invalid" {
   return /^\d{1,10}$/.test(value) ? Number(value) : "invalid";
 }
 
-function input(id: string, label: string, value: string, options: { style?: TextInputStyle; required?: boolean; max?: number } = {}): LabelBuilder {
+function input(
+  id: string,
+  label: string,
+  value: string,
+  options: { style?: TextInputStyle; required?: boolean; max?: number } = {},
+): LabelBuilder {
   const field = new TextInputBuilder()
     .setCustomId(id)
     .setStyle(options.style ?? TextInputStyle.Short)
@@ -66,9 +71,15 @@ function modalFor(action: "info" | "limits" | "params", draft: ItemDraft, ownerI
   const kind = effectKindOf(draft);
   const fields =
     kind === "boost"
-      ? [input("percent", m.percent, draft.boostPercent === null ? "" : String(draft.boostPercent), { max: 4 }), input("duration", m.duration, draft.duration, { max: 12 })]
+      ? [
+          input("percent", m.percent, draft.boostPercent === null ? "" : String(draft.boostPercent), { max: 4 }),
+          input("duration", m.duration, draft.duration, { max: 12 }),
+        ]
       : kind === "money"
-        ? [input("min", m.min, draft.moneyMin === null ? "" : String(draft.moneyMin), { max: 10 }), input("max", m.max, draft.moneyMax === null ? "" : String(draft.moneyMax), { max: 10 })]
+        ? [
+            input("min", m.min, draft.moneyMin === null ? "" : String(draft.moneyMin), { max: 10 }),
+            input("max", m.max, draft.moneyMax === null ? "" : String(draft.moneyMax), { max: 10 }),
+          ]
         : [input("duration", kind === "role" ? m.durationRole : m.duration, draft.duration, { max: 12 })];
 
   return modal.setTitle(m.paramsTitle).addLabelComponents(...fields);
@@ -185,7 +196,11 @@ async function save(context: HandlerContext, interaction: Parameters<typeof upda
     context.itemDrafts.close(guildId, interaction.user.id);
     await update(
       interaction,
-      successPanel({ category: "admin", title: editing ? messages.shopAdmin.edit.title : messages.shopAdmin.add.title, description: text.saved(saved.name) }),
+      successPanel({
+        category: "admin",
+        title: editing ? messages.shopAdmin.edit.title : messages.shopAdmin.add.title,
+        description: text.saved(saved.name),
+      }),
     );
   });
 }
@@ -263,7 +278,14 @@ export const itemEditorComponents: ComponentHandler = {
           return;
         case "cancel":
           context.itemDrafts.close(guildId, ownerId);
-          await update(interaction, errorPanel({ category: "admin", title: draft.itemId ? messages.shopAdmin.edit.title : messages.shopAdmin.add.title, description: text.cancelled }));
+          await update(
+            interaction,
+            errorPanel({
+              category: "admin",
+              title: draft.itemId ? messages.shopAdmin.edit.title : messages.shopAdmin.add.title,
+              description: text.cancelled,
+            }),
+          );
           return;
         default:
           return;

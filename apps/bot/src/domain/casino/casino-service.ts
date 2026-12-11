@@ -2,7 +2,16 @@ import { EconomyError } from "@/domain/economy/economy-error.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { Account } from "@/domain/economy/economy-types.ts";
 import { dealerPlay, deal, decidedAtDeal, doubleDown, isBust, outcomeOf, payoutOutcome, type Outcome, type Round } from "./blackjack.ts";
-import { MAX_BET, MIN_BET, WORST_NET, defaultCasinoSettings, secureRandom, type CasinoSettings, type Game, type Random } from "./casino-rules.ts";
+import {
+  MAX_BET,
+  MIN_BET,
+  WORST_NET,
+  defaultCasinoSettings,
+  secureRandom,
+  type CasinoSettings,
+  type Game,
+  type Random,
+} from "./casino-rules.ts";
 import { flipCoin, type CoinflipResult, type Side } from "./coinflip.ts";
 import { isValidChance, rollDice, type DiceResult, type DiceSide } from "./dice.ts";
 import { SPOT_BY_ID, payoutOf, spotMax, throwDice, type Throw } from "./dice-table.ts";
@@ -111,7 +120,13 @@ export class CasinoService {
   }
 
   /** `/casino des`: one spot of the shared-dice layout, played alone on a fresh throw (same payouts as the table). */
-  async diceSpot(guildId: string, memberId: string, bet: number, spotId: string, key: string): Promise<Played<Readonly<{ dice: Throw; spot: string }>>> {
+  async diceSpot(
+    guildId: string,
+    memberId: string,
+    bet: number,
+    spotId: string,
+    key: string,
+  ): Promise<Played<Readonly<{ dice: Throw; spot: string }>>> {
     const spot = SPOT_BY_ID.get(spotId);
 
     if (!spot) throw new EconomyError("invalid_amount");

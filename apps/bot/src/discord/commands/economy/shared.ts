@@ -7,9 +7,7 @@ import { respondPrivately, type Repliable } from "@/discord/ui/replies.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 
 /** `"all"`, un montant, ou `null` si l'utilisateur n'a rien (ou trop) indiqué. */
-export function readAmount(
-  interaction: ChatInputCommandInteraction,
-): number | "all" | null {
+export function readAmount(interaction: ChatInputCommandInteraction): number | "all" | null {
   const amount = interaction.options.getInteger("amount");
   const all = interaction.options.getBoolean("all") === true;
 
@@ -117,11 +115,7 @@ function refusal(error: EconomyError, currency: string) {
 }
 
 /** Exécute une opération économique ; un refus métier devient un embed clair et privé. */
-export async function replyOnEconomyError(
-  interaction: Repliable,
-  currency: string,
-  run: () => Promise<void>,
-): Promise<void> {
+export async function replyOnEconomyError(interaction: Repliable, currency: string, run: () => Promise<void>): Promise<void> {
   try {
     await run();
   } catch (error) {

@@ -6,7 +6,11 @@ import type { TableRegistry } from "@/tables/table-room.ts";
 export const SNAPSHOT_EVERY_MS = 15_000;
 
 /** Publishes the open rooms to the store now and then; `stop` also clears them so the panel shows none once the bot is down. */
-export function startRoomSnapshots(registry: TableRegistry, store: ActivityRoomStore, everyMs = SNAPSHOT_EVERY_MS): Readonly<{ stop: () => Promise<void>; publishNow: () => Promise<void> }> {
+export function startRoomSnapshots(
+  registry: TableRegistry,
+  store: ActivityRoomStore,
+  everyMs = SNAPSHOT_EVERY_MS,
+): Readonly<{ stop: () => Promise<void>; publishNow: () => Promise<void> }> {
   const publishNow = async () => {
     try {
       await store.publish(registry.snapshots(), new Date());

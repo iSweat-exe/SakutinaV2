@@ -40,10 +40,14 @@ test("un membre récent et actif est « nouveau » et « actif »", () => {
 
 test("l'inactivité se mesure depuis la dernière activité, ou la première observation", () => {
   expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: daysAgo(INACTIVE_AFTER_DAYS) }), now })).toContain("inactive");
-  expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: daysAgo(INACTIVE_AFTER_DAYS - 1) }), now })).not.toContain("inactive");
+  expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: daysAgo(INACTIVE_AFTER_DAYS - 1) }), now })).not.toContain(
+    "inactive",
+  );
   // Jamais vu actif : « inactif » seulement si la première observation est assez ancienne.
   expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: null, firstSeenAt: daysAgo(20) }), now })).toContain("inactive");
-  expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: null, firstSeenAt: daysAgo(2) }), now })).not.toContain("inactive");
+  expect(ids({ totals: countersWith({}), profile: profile({ lastActiveAt: null, firstSeenAt: daysAgo(2) }), now })).not.toContain(
+    "inactive",
+  );
 });
 
 test("« actif » exige une activité observée, pas seulement une fiche récente", () => {

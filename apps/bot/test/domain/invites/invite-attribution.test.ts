@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 
-import {
-  attributeInvite,
-  type InviteState,
-} from "@/domain/invites/invite-attribution.ts";
+import { attributeInvite, type InviteState } from "@/domain/invites/invite-attribution.ts";
 
 const inv = (uses: number, inviterId: string | null = "i"): InviteState => ({
   uses,
@@ -57,9 +54,7 @@ test("attribue une invitation à usage unique disparue", () => {
 });
 
 test("ne devine pas sans signal ou avec plusieurs disparues", () => {
-  expect(
-    attributeInvite(new Map([["a", 1]]), new Map([["a", inv(1)]])),
-  ).toBeNull();
+  expect(attributeInvite(new Map([["a", 1]]), new Map([["a", inv(1)]]))).toBeNull();
   expect(
     attributeInvite(
       new Map([

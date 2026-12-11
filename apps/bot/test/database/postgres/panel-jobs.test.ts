@@ -7,14 +7,13 @@ import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresProgressStore } from "@/database/postgres/repositories/postgres-progress-store.ts";
 import { JOBS, jobCatalogEntries } from "@/domain/progress/jobs.ts";
 import { actAs, installFakeSupabaseAuth } from "../../support/fake-supabase.ts";
+import { list, type Json } from "../../support/json.ts";
 
 // Le refus des non-administrateurs et des non-membres est vérifié pour toute fonction panel_* par panel-functions.test.ts.
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 const MEMBER = "22222222-2222-2222-2222-222222222222";
 let client: PGlite;
 let store: PostgresProgressStore;
-
-type Json = Record<string, any>;
 
 beforeAll(async () => {
   client = new PGlite();
@@ -56,10 +55,10 @@ test("le catalogue donne 20 niveaux par métier à l'administrateur, avec le nom
   await store.chooseJob("g", "d-member", "labourer", new Date());
   await store.saveJob("g", "d-member", "labourer", 0, 20, 0);
   await actAs(client, ADMIN);
-  const { items } = await call("panel_jobs", "g");
+  const items = list((await call("panel_jobs", "g")).items);
 
   expect(items).toHaveLength(JOBS.length);
-  expect(items[0].levels).toHaveLength(20);
+  expect(list(items[0]!.levels)).toHaveLength(20);
   expect(items.find((item: Json) => item.id === "labourer")).toMatchObject({ active: 1, masters: 1, average_level: 20 });
 });
 
@@ -68,9 +67,9 @@ test("un membre voit son métier, ses niveaux et quand il pourra en changer", as
   const mine = await call("panel_my_jobs", "g");
 
   expect(mine).toMatchObject({ enabled: true, active: "labourer" });
-  expect(new Date(mine.can_switch_at).getTime()).toBeGreaterThan(Date.now());
-  expect(mine.items.find((item: Json) => item.id === "labourer")).toMatchObject({ level: 20 });
-  expect(mine.items.find((item: Json) => item.id === "speaker")).toMatchObject({ level: 0, progress: 0 });
+  expect(new Date(String(mine.can_switch_at)).getTime()).toBeGreaterThan(Date.now());
+  expect(list(mine.items).find((item: Json) => item.id === "labourer")).toMatchObject({ level: 20 });
+  expect(list(mine.items).find((item: Json) => item.id === "speaker")).toMatchObject({ level: 0, progress: 0 });
 });
 
 test("saveJob ne passe que si le niveau lu est encore le bon", async () => {

@@ -2,9 +2,11 @@
 export const progressMessages = {
   levelUpTitle: "Niveau supérieur",
   levelUp: (member: string, level: number) => `${member} passe au niveau **${level}**.`,
-  levelUpCoins: (member: string, level: number, amount: string) => `${member} passe au niveau **${level}** et reçoit **${amount}** de la réserve.`,
+  levelUpCoins: (member: string, level: number, amount: string) =>
+    `${member} passe au niveau **${level}** et reçoit **${amount}** de la réserve.`,
   achievementTitle: "Succès débloqué",
-  achievementUnlocked: (member: string, name: string, rewards: string) => `${member} débloque **${name}**${rewards ? ` : ${rewards}` : ""}.`,
+  achievementUnlocked: (member: string, name: string, rewards: string) =>
+    `${member} débloque **${name}**${rewards ? ` : ${rewards}` : ""}.`,
   rewards: (parts: readonly string[]) => parts.join(" et "),
   rewardXp: (xp: number) => `**${xp} XP**`,
   rewardCoins: (amount: string) => `**${amount}**`,
@@ -14,7 +16,8 @@ export const progressMessages = {
     communityTitle: "Quête de la communauté",
     communityDone: (name: string, minted: string, contributors: number) =>
       `La communauté a terminé **${name}** grâce à ${contributors} participant${contributors > 1 ? "s" : ""}. ${minted}`,
-    minted: (amount: string) => `**${amount}** entrent dans la réserve du serveur, qui les redistribue par ses salaires, ses niveaux et ses récompenses.`,
+    minted: (amount: string) =>
+      `**${amount}** entrent dans la réserve du serveur, qui les redistribue par ses salaires, ses niveaux et ses récompenses.`,
     notMinted: "Le plafond de création d'argent de la semaine est atteint : la réserve ne reçoit rien de plus.",
   },
   quests: {
@@ -41,7 +44,8 @@ export const progressMessages = {
     none: "Vous n'exercez aucun métier : choisissez-en un avec `/me job choose:`.",
     level: (level: number, max: number) => `Niveau ${level} / ${max}`,
     master: "Maître du métier",
-    next: (done: number, target: number, unit: string) => `Prochain niveau : ${done.toLocaleString("fr-FR")} / ${target.toLocaleString("fr-FR")} ${unit}`,
+    next: (done: number, target: number, unit: string) =>
+      `Prochain niveau : ${done.toLocaleString("fr-FR")} / ${target.toLocaleString("fr-FR")} ${unit}`,
     switchWait: (when: string) => `Vous pourrez changer de métier ${when}. La progression de chaque métier est conservée.`,
     chosen: (name: string) => `Vous exercez maintenant **${name}**. Chaque niveau terminé rapporte de l'XP et des pièces de la réserve.`,
     same: "Vous exercez déjà ce métier.",
@@ -49,9 +53,16 @@ export const progressMessages = {
     unknown: "Ce métier n'existe pas.",
     notice: {
       title: "Niveau de métier",
-      done: (member: string, job: string, level: number, rewards: string) => `${member} passe au niveau **${level}** du métier **${job}**${rewards ? ` : ${rewards}` : ""}.`,
+      done: (member: string, job: string, level: number, rewards: string) =>
+        `${member} passe au niveau **${level}** du métier **${job}**${rewards ? ` : ${rewards}` : ""}.`,
     },
-    units: { voice_minutes: "minutes de vocal", messages: "messages", work: "travaux", casino_plays: "parties", market_trades: "échanges" } as Record<string, string>,
+    units: {
+      voice_minutes: "minutes de vocal",
+      messages: "messages",
+      work: "travaux",
+      casino_plays: "parties",
+      market_trades: "échanges",
+    } as Record<string, string>,
   },
   jobTexts: {
     speaker: { name: "Orateur", description: "Parler en vocal : chaque niveau demande plus de minutes." },
@@ -127,7 +138,10 @@ export const progressMessages = {
     trader: { name: "Trader", description: "Échanger des actions 50 fois." },
     quick_hands: { name: "Main preste", description: "Remporter un événement aléatoire." },
     event_hunter: { name: "Chasseur d'événements", description: "Remporter 20 événements aléatoires." },
-    rich: { name: "Gagne-pain", description: "Gagner 10 000 pièces en travaillant, en réclamant le quotidien ou en gagnant des événements." },
+    rich: {
+      name: "Gagne-pain",
+      description: "Gagner 10 000 pièces en travaillant, en réclamant le quotidien ou en gagnant des événements.",
+    },
     level_5: { name: "Niveau 5", description: "Atteindre le niveau 5." },
     level_10: { name: "Niveau 10", description: "Atteindre le niveau 10." },
     level_25: { name: "Niveau 25", description: "Atteindre le niveau 25." },

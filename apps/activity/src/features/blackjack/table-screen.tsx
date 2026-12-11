@@ -21,17 +21,32 @@ import { useDealerReveal } from "./use-dealer-reveal.ts";
 import { useRoundEffects } from "./use-round-effects.ts";
 import { useTableSeating } from "./use-table-seating.ts";
 
-type TableScreenProps = Readonly<{ connection: Connection; equipped: Equipped; onBack: () => void; onResults: () => void; spectator?: boolean }>;
+type TableScreenProps = Readonly<{
+  connection: Connection;
+  equipped: Equipped;
+  onBack: () => void;
+  onResults: () => void;
+  spectator?: boolean;
+}>;
 
 export function TableScreen({ connection, equipped, onBack, onResults, spectator = false }: TableScreenProps) {
   const { table } = connection;
 
   if (!table) return null;
 
-  return <TableBody connection={connection} table={table} equipped={equipped} onBack={onBack} onResults={onResults} spectator={spectator} />;
+  return (
+    <TableBody connection={connection} table={table} equipped={equipped} onBack={onBack} onResults={onResults} spectator={spectator} />
+  );
 }
 
-function TableBody({ connection, table, equipped, onBack, onResults, spectator }: Omit<TableScreenProps, "spectator"> & { table: TableView; spectator: boolean }) {
+function TableBody({
+  connection,
+  table,
+  equipped,
+  onBack,
+  onResults,
+  spectator,
+}: Omit<TableScreenProps, "spectator"> & { table: TableView; spectator: boolean }) {
   const { tableAt, send, error, errorAt, reactions, online } = connection;
   const { seats, you, limits } = table;
   const me = seats.find((seat) => seat.memberId === you);
@@ -64,7 +79,10 @@ function TableBody({ connection, table, equipped, onBack, onResults, spectator }
     return "Le croupier joue";
   }, [table.phase, table.turn, me, seats]);
 
-  const timerShown = table.deadline && (table.deadline.kind !== "turn" || myTurn) && (table.deadline.kind !== "bet" || isBet || (!!me && me.status === "ready"));
+  const timerShown =
+    table.deadline &&
+    (table.deadline.kind !== "turn" || myTurn) &&
+    (table.deadline.kind !== "bet" || isBet || (!!me && me.status === "ready"));
   const remaining = remainingMs(table.deadline, tableAt);
 
   return (
@@ -96,14 +114,51 @@ function TableBody({ connection, table, equipped, onBack, onResults, spectator }
 
       <FloatingReactions reactions={reactions} seats={seats} />
 
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 104, zIndex: 30, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 12, paddingBottom: 18 }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 104,
+          zIndex: 30,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 12,
+          paddingBottom: 18,
+        }}
+      >
         {timerShown && table.deadline && (
           <div className="tbar tb0" key={`${table.deadline.kind}-${tableAt}`}>
-            <i style={{ animationDuration: `${table.deadline.durationMs / 1_000}s`, animationDelay: `${-(table.deadline.durationMs - remaining) / 1_000}s` }} />
+            <i
+              style={{
+                animationDuration: `${table.deadline.durationMs / 1_000}s`,
+                animationDelay: `${-(table.deadline.durationMs - remaining) / 1_000}s`,
+              }}
+            />
           </div>
         )}
-        {isBet && <BetControls chipColor={chipColor} canAdd={slip.canAdd} onAdd={slip.add} onClear={slip.clear} amount={slip.amount} canBet={slip.canBet} onBet={() => send({ type: "bet", amount: slip.amount })} />}
-        {myTurn && <TurnControls canDouble={canDouble} onHit={() => send({ type: "hit" })} onStand={() => send({ type: "stand" })} onDouble={() => send({ type: "double" })} />}
+        {isBet && (
+          <BetControls
+            chipColor={chipColor}
+            canAdd={slip.canAdd}
+            onAdd={slip.add}
+            onClear={slip.clear}
+            amount={slip.amount}
+            canBet={slip.canBet}
+            onBet={() => send({ type: "bet", amount: slip.amount })}
+          />
+        )}
+        {myTurn && (
+          <TurnControls
+            canDouble={canDouble}
+            onHit={() => send({ type: "hit" })}
+            onStand={() => send({ type: "stand" })}
+            onDouble={() => send({ type: "double" })}
+          />
+        )}
         {isBroke && <BrokeControls onBack={onBack} />}
         {settled && <SettledControls secondsLeft={Math.max(1, Math.ceil(remaining / 1_000))} onResults={onResults} />}
         {!isBet && !myTurn && !isBroke && !settled && <WaitingLabel text={waitText} />}

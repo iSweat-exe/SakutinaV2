@@ -139,7 +139,14 @@ function parseRaid(v: unknown): ActiveRaid | null {
 function parseRecord(v: unknown): RaidRecord | null {
   const raid = parseRaid(v);
 
-  if (!raid || !isObject(v) || !isDate(v.ended_at) || !isCount(v.window_seconds) || !isTextOrNull(v.ended_by) || !isTextOrNull(v.ended_by_name)) {
+  if (
+    !raid ||
+    !isObject(v) ||
+    !isDate(v.ended_at) ||
+    !isCount(v.window_seconds) ||
+    !isTextOrNull(v.ended_by) ||
+    !isTextOrNull(v.ended_by_name)
+  ) {
     return null;
   }
 
@@ -180,7 +187,8 @@ export function parseAntiRaid(value: unknown): AntiRaid | null {
 
   let lastFailure: AntiRaid["lastFailure"] = null;
   if (v.last_failure !== null) {
-    if (!isObject(v.last_failure) || !isRequest(v.last_failure.action) || !isTextOrNull(v.last_failure.error) || !isDate(v.last_failure.at)) return null;
+    if (!isObject(v.last_failure) || !isRequest(v.last_failure.action) || !isTextOrNull(v.last_failure.error) || !isDate(v.last_failure.at))
+      return null;
     lastFailure = { action: v.last_failure.action, error: v.last_failure.error, at: v.last_failure.at };
   }
 
@@ -190,7 +198,8 @@ export function parseAntiRaid(value: unknown): AntiRaid | null {
   if (!isTextOrNull(alertChannelId) || !Array.isArray(rawChannels)) return null;
   const channels: { id: string; name: string; category: string | null }[] = [];
   for (const entry of rawChannels) {
-    if (!isObject(entry) || typeof entry.id !== "string" || typeof entry.name !== "string" || !isTextOrNull(entry.category ?? null)) return null;
+    if (!isObject(entry) || typeof entry.id !== "string" || typeof entry.name !== "string" || !isTextOrNull(entry.category ?? null))
+      return null;
     channels.push({ id: entry.id, name: entry.name, category: (entry.category as string | null | undefined) ?? null });
   }
 

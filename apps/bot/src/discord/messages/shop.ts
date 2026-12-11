@@ -35,7 +35,8 @@ export const shopMessages = {
   kinds: { role: "Rôle", boost: "Boost", object: "Objet", consumable: "Consommable" },
   effects: {
     none: "Objet de collection, sans effet",
-    role: (role: string, duration: string | null) => (duration ? `Donne le rôle ${role} pendant ${duration}` : `Donne le rôle ${role} définitivement`),
+    role: (role: string, duration: string | null) =>
+      duration ? `Donne le rôle ${role} pendant ${duration}` : `Donne le rôle ${role} définitivement`,
     boost: (targets: string, percent: string, duration: string) => `Multiplie par ${percent} ${targets} pendant ${duration}`,
     money: (min: string, max: string) => (min === max ? `Contient ${min}` : `Contient entre ${min} et ${max}`),
     workReset: "Permet de retravailler tout de suite",
@@ -67,7 +68,8 @@ export const shopMessages = {
     soldOutTitle: "Article épuisé",
     soldOut: (available: number) => (available > 0 ? `Il n'en reste que ${available}.` : "Il n'y en a plus en stock."),
     limitTitle: "Limite atteinte",
-    limit: (max: number, left: number) => `Vous pouvez en acheter ${max} au plus${left > 0 ? ` : il vous en reste ${left}` : ", vous les avez déjà"}.`,
+    limit: (max: number, left: number) =>
+      `Vous pouvez en acheter ${max} au plus${left > 0 ? ` : il vous en reste ${left}` : ", vous les avez déjà"}.`,
     requirementTitle: "Conditions non remplies",
     requirement: {
       role: "Cet article est réservé aux membres qui ont un rôle précis.",

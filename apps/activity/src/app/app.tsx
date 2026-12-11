@@ -22,7 +22,12 @@ export function App() {
     connect(CLIENT_ID).then(setSession, (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
   }, []);
 
-  if (error) return <p role="alert" style={{ color: "#fff", padding: 24 }}>{error}</p>;
+  if (error)
+    return (
+      <p role="alert" style={{ color: "#fff", padding: 24 }}>
+        {error}
+      </p>
+    );
   if (!session) return <Loading />;
 
   return <GameRoot session={session} />;

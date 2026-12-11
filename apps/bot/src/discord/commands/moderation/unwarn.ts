@@ -14,9 +14,7 @@ export const unwarnCommand: Command = {
   definition: new SlashCommandSubcommandBuilder()
     .setName("unwarn")
     .setDescription(text.unwarn.description)
-    .addIntegerOption((option) =>
-      option.setName("id").setDescription(text.unwarn.idOption).setRequired(true).setMinValue(1),
-    )
+    .addIntegerOption((option) => option.setName("id").setDescription(text.unwarn.idOption).setRequired(true).setMinValue(1))
     .toJSON(),
   requiredRole: "admin",
   async execute(interaction, context) {

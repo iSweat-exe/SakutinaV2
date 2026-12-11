@@ -62,11 +62,7 @@ test("le journal d'audit conserve, trie et purge", async () => {
 
 test("la table de migrations enregistre le fichier appliqué", async () => {
   const result = await db.execute(sql`SELECT name FROM schema_migrations`);
-  const rows = (
-    Array.isArray(result)
-      ? result
-      : (result as unknown as { rows: unknown[] }).rows
-  ) as { name: string }[];
+  const rows = (Array.isArray(result) ? result : (result as unknown as { rows: unknown[] }).rows) as { name: string }[];
 
   // Les fichiers du dossier, ni plus ni moins : ajouter une migration ne demande aucune édition ici.
   const files = readdirSync(new URL("../../../src/database/postgres/migrations/", import.meta.url))

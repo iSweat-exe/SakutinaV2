@@ -52,7 +52,10 @@ test("parseModeration accepte la forme de la fonction SQL", () => {
 test("un bannissement n'a pas de fin ; un membre inconnu n'a ni nom ni photo ; l'état de la levée est conservé", () => {
   const parsed = parseModeration({
     ...row,
-    sanctions: [{ ...sanction, id: "ban:3", kind: "ban", name: null, avatar: null, ends_at: null, revoke_status: "pending" }, { ...sanction, revoke_status: "failed" }],
+    sanctions: [
+      { ...sanction, id: "ban:3", kind: "ban", name: null, avatar: null, ends_at: null, revoke_status: "pending" },
+      { ...sanction, revoke_status: "failed" },
+    ],
   });
 
   expect(parsed?.sanctions[0]).toMatchObject({ kind: "ban", endsAt: null, name: null, avatar: null, revokeStatus: "pending" });

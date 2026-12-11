@@ -22,6 +22,8 @@ Bot Discord **multi-serveur** (né sur Uwu Server) + panneau d'administration we
 | Exposer une donnée au panneau | `bun run new panel-fn <nom>` |
 | Voir le panneau sans Discord ni Supabase | `bun run dev:local` puis ouvrir `http://localhost:54321/__dev` |
 | Diagnostiquer l'environnement | `bun run doctor` (`--online` teste la base et le jeton) |
+| Formater (Prettier) / vérifier le format | `bun run format` / `bun run format:check` |
+| Interdire `any` (oxlint, plus ESLint dans le panneau) | `bun run lint` |
 | Régénérer l'inventaire | `bun run inventory` (la CI échoue s'il est périmé) |
 
 Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchent l'enregistrement, mettent à jour les tests et l'inventaire, vérifient, puis listent ce qu'il reste à écrire. **Les utiliser plutôt que de copier un fichier existant à la main.**
@@ -30,6 +32,7 @@ Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchen
 
 - **Multi-serveur** : toute donnée est rangée par `guild_id` ; une commande agit sur le serveur de l'interaction (`guildIdOf(interaction)`), jamais sur un serveur fixé. Réglages par serveur : `guild_settings`.
 - **Couches** (`apps/bot/src`) : `domain` n'importe ni `discord.js`, ni base, ni HTTP ; `discord` n'importe pas `database`. `test/architecture.test.ts` le vérifie.
+- **Pas de `any`** : le type `any` et `@ts-ignore` sont interdits (oxlint à la racine, ESLint dans `apps/panel`, tous deux en CI) ; utiliser `unknown` et le rétrécir. Pas de commentaire pour désactiver la règle. **Format** : Prettier (`.prettierrc.json`), vérifié en CI.
 - **Commentaires de code** : en **anglais**, et seulement pour un « pourquoi » que le code ne dit pas (contrainte, piège, décision) ; jamais pour paraphraser ce que fait la ligne. Les textes affichés restent en français (voir ci-dessous).
 - **Textes** : tout texte affiché à un utilisateur du bot est en **français** dans `discord/messages/<domaine>.ts` (assemblé par `discord/messages.ts`) ; la mise en forme est dans `discord/ui/` (Components V2, pas d'embed, pas d'emoji décoratif, couleurs par catégorie). Toute réponse passe par `ui/replies.ts`.
 - **Données** : le contenu d'un message n'est **jamais écrit en base**. Seule exception : le journal du serveur, pour ses messages (`domain/community/message-cache.ts`), copie en **mémoire du processus**, par serveur qui l'a ouvert, 24 h au plus, effacée par `/me forget`. Activité conservée 30 jours (purge dans `app/background-jobs.ts`) ; `/me forget` doit pouvoir tout effacer.
@@ -44,18 +47,14 @@ Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchen
 
 Ce n'est pas le Next.js de votre mémoire. Lire `apps/panel/node_modules/next/dist/docs/` avant d'écrire du code Next (voir `apps/panel/AGENTS.md`). En bref : `middleware` s'appelle `proxy.ts` ; `cacheComponents` est actif, donc tout accès aux cookies/à la session se fait **sous `<Suspense>`** ; la page précédente reste montée (`<Activity>`).
 
-- Le design est entièrement construit ; ce qui n'a pas encore de données est enveloppé dans `<Locked feature="…">` (registre `src/lib/features.ts`). Brancher une section = lui donner des données via `lib/panel-db/`, puis `wired: true`.
-- **Deux côtés** : Gestion (`/servers/<id>/manage/…`, pour ceux qui administrent le serveur) et Utilisateur (`/servers/<id>/play/…`, pour qu'un membre réclame son daily, travaille, voie son portefeuille et joue au casino depuis le navigateur ; verrouillé tant que non construit). Les jeux du côté Utilisateur seront ceux du bot, mêmes tirages et mêmes limites : aucun avantage. La navigation est dans `lib/nav.ts` ; les anciens liens `/servers/<id>/<page>` redirigent vers `manage/` (`next.config.ts`).
-- Les composants de vue reçoivent leurs données **en paramètres** (voir `components/dashboard/dashboard-data.tsx` → `dashboard-body.tsx`) : le serveur charge, le client affiche.
-- Textes du panneau en **anglais** (c'est le design). Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
+- Interface en **shadcn/ui** (`components/ui`, sources du projet) et icônes `runeicons-react` ; les briques du produit sont dans `components/kit`. Pas de bloc de maquette : une page n'existe que si elle a ses données (`lib/panel-db/`).
+- Pages de gestion à `/servers/<id>/<page>` ; pages de membre sous `/servers/<id>/play/…`. Navigation : `components/shell/nav.ts`. Les anciens liens `…/manage/<page>` redirigent (`next.config.ts`) ; `/` renvoie vers `/servers`.
+- Les composants de vue reçoivent leurs données **en paramètres** (voir `app/servers/[guildId]/anti-raid/anti-raid-data.tsx`) : le serveur charge, le client affiche.
+- Textes du panneau en **anglais**. Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
 
 ## Activity Discord (`apps/activity`)
 
 Casino à plusieurs (tables partagées) dans une Activity Discord. **Zone séparée** : interface dans `apps/activity`, contrat dans `packages/activity-protocol`, serveur dans `apps/bot/src/tables`, règles dans `domain/casino`. Lire [docs/activity.md](docs/activity.md) avant d'y toucher ; l'interface n'importe jamais le bot.
-
-## Panneau expérimental (`apps/panel-lab`)
-
-Essai d'une interface 100 % composants par défaut de shadcn/ui, **local uniquement** (jamais déployé, 404 en production). Il réutilise le code de données de `apps/panel` (alias de repli dans son `tsconfig.json`) : mêmes fonctions `panel_*`, mêmes règles. `bun run dev:lab` puis voir `apps/panel-lab/README.md`. Il remplacera peut-être `apps/panel` ; en attendant, ne pas y porter de logique propre.
 
 ## Vérifier un changement d'interface
 
@@ -64,6 +63,5 @@ Essai d'une interface 100 % composants par défaut de shadcn/ui, **local uniquem
 ## Pièges connus
 
 - Les tests de base tournent sur PGlite (PostgreSQL en WebAssembly) : le schéma `auth` de Supabase y est imité par `test/support/fake-supabase.ts`.
-- `apps/panel/bun.lock` est un vestige : la source de vérité est `bun.lock` à la racine.
 - Le build de production du panneau est `next build --webpack` (pas Turbopack) ; `next dev` utilise Turbopack.
 - Supabase gratuit : 500 Mo, projet mis en pause après une semaine sans activité.

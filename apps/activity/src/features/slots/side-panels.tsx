@@ -10,16 +10,27 @@ const panelStyle = { position: "absolute", top: 84, height: 516, padding: "18px 
 export function FeedPanel({ feed, fresh }: { feed: SlotsView["feed"]; fresh: number }) {
   return (
     <div className="panel" style={{ ...panelStyle, left: 24, width: 290, gap: 10 }}>
-      <div className="dsp" style={{ fontSize: 24, padding: "0 6px" }}>Gains du salon</div>
-      {feed.length === 0 && <div style={{ fontSize: 14, color: "var(--muted)", padding: "0 6px" }}>Les gains de la table apparaissent ici.</div>}
+      <div className="dsp" style={{ fontSize: 24, padding: "0 6px" }}>
+        Gains du salon
+      </div>
+      {feed.length === 0 && (
+        <div style={{ fontSize: 14, color: "var(--muted)", padding: "0 6px" }}>Les gains de la table apparaissent ici.</div>
+      )}
       {feed.map((entry, index) => (
         <div key={entry.id} className={`sl-feed${index === 0 ? ` sl-fr${fresh % 2}` : ""}`}>
           <Avatar id={entry.memberId} name={entry.name} size={40} font={18} />
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-            <b className="dsp" style={{ fontSize: 18, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{entry.name}</b>
+            <b
+              className="dsp"
+              style={{ fontSize: 18, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            >
+              {entry.name}
+            </b>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>{describe(entry.reels, entry.jackpot)}</span>
           </div>
-          <b className="dsp" style={{ fontSize: 22, color: "var(--y)" }}>+{fmt(entry.payout + entry.jackpot)}</b>
+          <b className="dsp" style={{ fontSize: 22, color: "var(--y)" }}>
+            +{fmt(entry.payout + entry.jackpot)}
+          </b>
         </div>
       ))}
     </div>
@@ -36,12 +47,18 @@ const payRows = (pays: SlotsView["pays"]): PayRow[] => [
 export function PayTable({ pays }: { pays: SlotsView["pays"] }) {
   return (
     <div className="panel" style={{ ...panelStyle, left: 1008, width: 248, gap: 8 }}>
-      <div className="dsp" style={{ fontSize: 24, padding: "0 6px" }}>Tableau des gains</div>
+      <div className="dsp" style={{ fontSize: 24, padding: "0 6px" }}>
+        Tableau des gains
+      </div>
       {payRows(pays).map((row, index) => (
         <div key={index} className="sl-prow">
-          <div className="sl-mini"><Sym id={row.symbol} size={42} /></div>
+          <div className="sl-mini">
+            <Sym id={row.symbol} size={42} />
+          </div>
           <span style={{ fontSize: 14, color: "var(--muted)", flex: 1 }}>{row.rule}</span>
-          <b className="dsp" style={{ fontSize: 24, color: "var(--y)" }}>{row.multiplier}</b>
+          <b className="dsp" style={{ fontSize: 24, color: "var(--y)" }}>
+            {row.multiplier}
+          </b>
         </div>
       ))}
       <div style={{ marginTop: "auto", fontSize: 13, color: "var(--muted)", padding: "0 6px", lineHeight: 1.35 }}>

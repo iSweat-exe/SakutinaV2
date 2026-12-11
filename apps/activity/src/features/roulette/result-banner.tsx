@@ -12,8 +12,12 @@ export function ResultBanner({ result, tone, net, round }: { result: number; ton
       <div className="resb">
         <div className={`rnum ${tone}`}>{result}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <b className="dsp" style={{ fontSize: 34, lineHeight: 1 }}>{result} · {COLOR_NAMES[tone]}</b>
-          <b className="dsp" style={{ fontSize: 44, lineHeight: 1, color, ...outline(7) }}>{text}</b>
+          <b className="dsp" style={{ fontSize: 34, lineHeight: 1 }}>
+            {result} · {COLOR_NAMES[tone]}
+          </b>
+          <b className="dsp" style={{ fontSize: 44, lineHeight: 1, color, ...outline(7) }}>
+            {text}
+          </b>
         </div>
       </div>
     </div>

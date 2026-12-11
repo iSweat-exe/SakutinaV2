@@ -85,15 +85,27 @@ test("la recherche : seuils et noctambules par le message, résultats au même e
   }
 
   await searchCommand.execute(commandInteraction({}).fake, context, { role: "admin" });
-  const press = async (interaction: { fake: unknown; calls: { updates: unknown[]; replies: unknown[] } }, raw: string, role: "admin" | "member" = "admin") => {
+  const press = async (
+    interaction: { fake: unknown; calls: { updates: unknown[]; replies: unknown[] } },
+    raw: string,
+    role: "admin" | "member" = "admin",
+  ) => {
     const [namespace, action, ownerId, ...args] = raw.split(":");
-    await searchComponents.handle(interaction.fake as never, context, { namespace: namespace!, action: action!, ownerId: ownerId!, args }, { role });
+    await searchComponents.handle(
+      interaction.fake as never,
+      context,
+      { namespace: namespace!, action: action!, ownerId: ownerId!, args },
+      { role },
+    );
 
     return interaction.calls;
   };
   const id = (action: string) => `ps:${action}:${ME}`;
 
-  await press(formInteraction({ fields: { minMessages: "10", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }), id("form"));
+  await press(
+    formInteraction({ fields: { minMessages: "10", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }),
+    id("form"),
+  );
   await press(buttonInteraction({}), id("night"));
   const result = await press(buttonInteraction({}), id("run"));
   const text = textOf(result.updates.at(-1) as never);
@@ -109,12 +121,18 @@ test("la recherche : seuils et noctambules par le message, résultats au même e
   expect(String(event?.metadata.criteria)).toContain("≥ 10 msg");
 
   // Affiner : un jeu inconnu ne donne personne, sur le même message.
-  await press(formInteraction({ fields: { minMessages: "", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "Inconnu" } }), id("form"));
+  await press(
+    formInteraction({ fields: { minMessages: "", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "Inconnu" } }),
+    id("form"),
+  );
   const none = await press(buttonInteraction({}), id("run"));
   expect(textOf(none.updates.at(-1) as never)).toContain(messages.phaethon.search.empty);
 
   // Un seuil invalide est refusé sans changer les critères ; un non-administrateur est ignoré.
-  const bad = await press(formInteraction({ fields: { minMessages: "beaucoup", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }), id("form"));
+  const bad = await press(
+    formInteraction({ fields: { minMessages: "beaucoup", minVoiceHours: "", joinedWithin: "", inactiveDays: "", game: "" } }),
+    id("form"),
+  );
   expect(bad.updates).toHaveLength(0);
   expect(textOf(bad.replies[0] as never)).toContain(messages.phaethon.search.editor.invalidTitle);
   expect((await press(buttonInteraction({}), id("run"), "member")).updates).toHaveLength(0);
@@ -158,14 +176,10 @@ test("/phaethon compare affiche les deux membres, ce qu'ils s'échangent et jour
 test("les changements d'identité sont décrits sans laisser passer de mention ni de Markdown", () => {
   const base = { id: "e", guildId: GUILD, memberId: ME, at: new Date() };
 
-  expect(
-    describeIdentityEvent({ ...base, kind: "nickname", oldValue: null, newValue: "**@everyone**" }),
-  ).toBe("Pseudo aucun → « \\*\\*\\@everyone\\*\\* »");
-  expect(describeIdentityEvent({ ...base, kind: "roles", oldValue: null, newValue: "+1,-2" })).toBe(
-    "Rôles +<@&1> -<@&2>",
+  expect(describeIdentityEvent({ ...base, kind: "nickname", oldValue: null, newValue: "**@everyone**" })).toBe(
+    "Pseudo aucun → « \\*\\*\\@everyone\\*\\* »",
   );
-  expect(describeIdentityEvent({ ...base, kind: "boost", oldValue: null, newValue: "2026-11-05T00:00:00Z" })).toBe(
-    "Boost activé",
-  );
+  expect(describeIdentityEvent({ ...base, kind: "roles", oldValue: null, newValue: "+1,-2" })).toBe("Rôles +<@&1> -<@&2>");
+  expect(describeIdentityEvent({ ...base, kind: "boost", oldValue: null, newValue: "2026-11-05T00:00:00Z" })).toBe("Boost activé");
   expect(describeIdentityEvent({ ...base, kind: "timeout", oldValue: "x", newValue: null })).toBe("Timeout levé");
 });

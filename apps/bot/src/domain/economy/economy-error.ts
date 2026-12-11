@@ -23,7 +23,14 @@ export type EconomyErrorCode =
 export class EconomyError extends Error {
   constructor(
     readonly code: EconomyErrorCode,
-    readonly details: Readonly<{ remainingMs?: number; available?: number; min?: number; max?: number; game?: string; shares?: number }> = {},
+    readonly details: Readonly<{
+      remainingMs?: number;
+      available?: number;
+      min?: number;
+      max?: number;
+      game?: string;
+      shares?: number;
+    }> = {},
   ) {
     super(code);
     this.name = "EconomyError";

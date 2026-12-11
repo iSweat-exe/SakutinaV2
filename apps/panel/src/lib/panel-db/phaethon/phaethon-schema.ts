@@ -170,7 +170,18 @@ function parseEntry(value: unknown): WatchEntry | null {
   const events = all(v.events, parseEvent);
   const casino = v.casino as Raw | null;
 
-  if (!points || !rate || !heat || heat.length !== 7 || !links || !transfers || !events || !casino || !isCount(casino.won) || !isCount(casino.played)) {
+  if (
+    !points ||
+    !rate ||
+    !heat ||
+    heat.length !== 7 ||
+    !links ||
+    !transfers ||
+    !events ||
+    !casino ||
+    !isCount(casino.won) ||
+    !isCount(casino.played)
+  ) {
     return null;
   }
 
@@ -243,21 +254,22 @@ export type PhaethonTop = Readonly<{
 
 export function parsePhaethonTop(value: unknown): PhaethonTop | null {
   const v = value as Raw | null;
-  const top = v && isCount(v.count)
-    ? all(v.top, (item) => {
-        const t = item as Raw | null;
+  const top =
+    v && isCount(v.count)
+      ? all(v.top, (item) => {
+          const t = item as Raw | null;
 
-        return t && isId(t.member_id) && isCount(t.score) && Array.isArray(t.flags)
-          ? {
-              memberId: t.member_id,
-              name: text(t.name),
-              avatar: text(t.avatar),
-              score: t.score,
-              flags: t.flags.filter((flag): flag is Flag => known(FLAGS, flag)),
-            }
-          : null;
-      })
-    : null;
+          return t && isId(t.member_id) && isCount(t.score) && Array.isArray(t.flags)
+            ? {
+                memberId: t.member_id,
+                name: text(t.name),
+                avatar: text(t.avatar),
+                score: t.score,
+                flags: t.flags.filter((flag): flag is Flag => known(FLAGS, flag)),
+              }
+            : null;
+        })
+      : null;
 
   return v && top ? { count: v.count as number, top } : null;
 }

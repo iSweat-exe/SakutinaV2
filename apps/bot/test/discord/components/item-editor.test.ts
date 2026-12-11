@@ -5,7 +5,18 @@ import { editItemCommand } from "@/discord/commands/shop-admin/edit.ts";
 import { encodeId } from "@/discord/components/custom-id.ts";
 import { itemEditorComponents } from "@/discord/components/item-editor.ts";
 import { messages } from "@/discord/messages.ts";
-import { GUILD, ME, OTHER, buttonInteraction, commandInteraction, createContext, formInteraction, isEphemeral, roleSelectInteraction, selectInteraction } from "../../support/fakes.ts";
+import {
+  GUILD,
+  ME,
+  OTHER,
+  buttonInteraction,
+  commandInteraction,
+  createContext,
+  formInteraction,
+  isEphemeral,
+  roleSelectInteraction,
+  selectInteraction,
+} from "../../support/fakes.ts";
 import { textOf } from "../../support/panel-text.ts";
 
 const ROLE = "123456789012345678";
@@ -20,7 +31,12 @@ const parsed = (raw: string) => {
 type Setup = ReturnType<typeof createContext>;
 
 /** Joue une interaction sur l'éditeur et rend ce que le message est devenu. */
-async function press(setup: Setup, interaction: { fake: unknown; calls: { updates: unknown[]; replies: unknown[]; modals: unknown[] } }, raw: string, role: "admin" | "member" = "admin") {
+async function press(
+  setup: Setup,
+  interaction: { fake: unknown; calls: { updates: unknown[]; replies: unknown[]; modals: unknown[] } },
+  raw: string,
+  role: "admin" | "member" = "admin",
+) {
   await itemEditorComponents.handle(interaction.fake as never, setup.context, parsed(raw), { role });
 
   return interaction.calls;
@@ -63,7 +79,15 @@ test("créer un coffre : formulaire, type, effet, puis publier — un seul messa
   expect(textOf(published.updates.at(-1) as never)).toContain(messages.shopAdmin.editor.saved("Coffre"));
   const { items, categories } = await setup.shopService.catalog(GUILD);
   expect(items).toHaveLength(1);
-  expect(items[0]).toMatchObject({ name: "Coffre", price: 40, stock: 5, maxPerMember: 2, sellable: true, kind: "consumable", effect: { type: "money", min: 10, max: 30 } });
+  expect(items[0]).toMatchObject({
+    name: "Coffre",
+    price: 40,
+    stock: 5,
+    maxPerMember: 2,
+    sellable: true,
+    kind: "consumable",
+    effect: { type: "money", min: 10, max: 30 },
+  });
   expect(categories.map((category) => category.name)).toEqual(["Butin"]);
   expect((await setup.auditLog.listForGuild(GUILD, 10)).map((event) => String(event.action))).toEqual(["shop.item.created"]);
 
@@ -87,21 +111,34 @@ test("un boost demande pourcentage et durée ; un rôle se choisit dans un menu 
   expect(textOf(bad.updates.at(-1) as never)).toContain(messages.shopAdmin.errors.badDuration);
   await press(setup, formInteraction({ fields: { percent: "150", duration: "1d12h" } }), id("paramsForm"));
   await press(setup, buttonInteraction({}), id("save"));
-  expect((await setup.shopService.catalog(GUILD)).items[0]?.effect).toEqual({ type: "boost", targets: ["work"], percent: 150, durationSeconds: 129_600 });
+  expect((await setup.shopService.catalog(GUILD)).items[0]?.effect).toEqual({
+    type: "boost",
+    targets: ["work"],
+    percent: 150,
+    durationSeconds: 129_600,
+  });
 
   await open(setup);
   await press(setup, formInteraction({ fields: { name: "VIP", description: "", price: "9", category: "", icon: "" } }), id("infoForm"));
   await press(setup, selectInteraction({ values: ["role"] }), id("kind"));
   await press(setup, roleSelectInteraction({ values: [ROLE] }), id("role"));
   await press(setup, buttonInteraction({}), id("save"));
-  expect((await setup.shopService.catalog(GUILD)).items.find((item) => item.name === "VIP")?.effect).toEqual({ type: "role", roleId: ROLE, durationSeconds: null });
+  expect((await setup.shopService.catalog(GUILD)).items.find((item) => item.name === "VIP")?.effect).toEqual({
+    type: "role",
+    roleId: ROLE,
+    durationSeconds: null,
+  });
 });
 
 test("un nombre invalide dans un formulaire est refusé sans toucher au brouillon", async () => {
   const setup = createContext();
   await open(setup);
 
-  const bad = await press(setup, formInteraction({ fields: { name: "Épée", description: "", price: "beaucoup", category: "", icon: "" } }), id("infoForm"));
+  const bad = await press(
+    setup,
+    formInteraction({ fields: { name: "Épée", description: "", price: "beaucoup", category: "", icon: "" } }),
+    id("infoForm"),
+  );
 
   expect(bad.updates).toHaveLength(0);
   expect(textOf(bad.replies[0] as never)).toContain(messages.shopAdmin.editor.invalidTitle);
@@ -125,11 +162,21 @@ test("/shop-admin edit : l'éditeur s'ouvre rempli ; enregistrer garde l'effet e
   await editItemCommand.execute(command.fake, setup.context, admin);
   expect(textOf(command.replies[0])).toContain(messages.shopAdmin.editor.titleEdit("Épée"));
 
-  await press(setup, formInteraction({ fields: { name: "Épée +1", description: "", price: "150", category: "", icon: "" } }), id("infoForm"));
+  await press(
+    setup,
+    formInteraction({ fields: { name: "Épée +1", description: "", price: "150", category: "", icon: "" } }),
+    id("infoForm"),
+  );
   await press(setup, buttonInteraction({}), id("flag", "active"));
   await press(setup, buttonInteraction({}), id("save"));
 
-  expect(await setup.shopService.item(GUILD, item.id)).toMatchObject({ name: "Épée +1", price: 150, stock: 3, active: false, effect: { type: "none" } });
+  expect(await setup.shopService.item(GUILD, item.id)).toMatchObject({
+    name: "Épée +1",
+    price: 150,
+    stock: 3,
+    active: false,
+    effect: { type: "none" },
+  });
   expect((await setup.auditLog.listForGuild(GUILD, 10)).map((event) => String(event.action))).toEqual(["shop.item.updated"]);
 });
 

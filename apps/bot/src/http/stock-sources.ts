@@ -8,7 +8,10 @@ import { NASDAQ } from "@/domain/market/nasdaq.ts";
 const TIMEOUT_MS = 4_000;
 const BROWSER = "Mozilla/5.0 (compatible; Sakutina/1.0)";
 
-export type FetchLike = (url: string, init?: Readonly<{ headers?: Record<string, string>; signal?: AbortSignal }>) => Promise<Pick<Response, "ok" | "status" | "text">>;
+export type FetchLike = (
+  url: string,
+  init?: Readonly<{ headers?: Record<string, string>; signal?: AbortSignal }>,
+) => Promise<Pick<Response, "ok" | "status" | "text">>;
 
 /** Un prix en centièmes depuis un nombre (`441.9`) ou un texte (`"$1,441.90"`) ; `null` si ce n'est pas un prix. */
 export function toCents(value: unknown): number | null {
@@ -35,7 +38,8 @@ const parseJson = (body: string | null): unknown => {
   }
 };
 
-const record = (value: unknown): Record<string, unknown> | null => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null);
+const record = (value: unknown): Record<string, unknown> | null =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 
 /** Stooq : un CSV d'une ligne (`Symbol,Date,Time,Open,High,Low,Close,Volume`), `N/D` quand le symbole est inconnu. Sans clôture précédente. */
 export function stooqSource(fetchLike: FetchLike = fetch as unknown as FetchLike, baseUrl = "https://stooq.com"): QuoteSource {
@@ -52,16 +56,27 @@ export function stooqSource(fetchLike: FetchLike = fetch as unknown as FetchLike
 }
 
 /** Yahoo Finance (point d'accès public du graphique) : prix du marché et clôture précédente dans `meta`. */
-export function yahooSource(fetchLike: FetchLike = fetch as unknown as FetchLike, baseUrl = "https://query1.finance.yahoo.com"): QuoteSource {
+export function yahooSource(
+  fetchLike: FetchLike = fetch as unknown as FetchLike,
+  baseUrl = "https://query1.finance.yahoo.com",
+): QuoteSource {
   return {
     name: "yahoo",
     async fetch(symbol): Promise<SourceQuote | null> {
-      const json = record(parseJson(await read(fetchLike, `${baseUrl}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`, { accept: "application/json" })));
+      const json = record(
+        parseJson(
+          await read(fetchLike, `${baseUrl}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`, {
+            accept: "application/json",
+          }),
+        ),
+      );
       const result = (record(json?.chart)?.result as unknown[] | null | undefined)?.[0];
       const meta = record(record(result)?.meta);
       const priceCents = toCents(meta?.regularMarketPrice);
 
-      return priceCents === null ? null : { priceCents, previousCloseCents: toCents(meta?.chartPreviousClose ?? meta?.previousClose), source: "yahoo" };
+      return priceCents === null
+        ? null
+        : { priceCents, previousCloseCents: toCents(meta?.chartPreviousClose ?? meta?.previousClose), source: "yahoo" };
     },
   };
 }
@@ -71,7 +86,13 @@ export function nasdaqComSource(fetchLike: FetchLike = fetch as unknown as Fetch
   return {
     name: "nasdaq",
     async fetch(symbol): Promise<SourceQuote | null> {
-      const json = record(parseJson(await read(fetchLike, `${baseUrl}/api/quote/${encodeURIComponent(symbol)}/info?assetclass=${NASDAQ.assetClass}`, { accept: "application/json, text/plain, */*" })));
+      const json = record(
+        parseJson(
+          await read(fetchLike, `${baseUrl}/api/quote/${encodeURIComponent(symbol)}/info?assetclass=${NASDAQ.assetClass}`, {
+            accept: "application/json, text/plain, */*",
+          }),
+        ),
+      );
       const primary = record(record(json?.data)?.primaryData);
       const priceCents = toCents(primary?.lastSalePrice);
 

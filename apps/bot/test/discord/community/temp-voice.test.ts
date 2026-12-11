@@ -69,7 +69,10 @@ const stateOf = (guild: unknown, member: unknown, channel: { id: string } | null
 
 function configured(context: HandlerContext, enabled = true) {
   const store = (context.communityService as unknown as { store: { configured: Map<string, unknown> } }).store;
-  store.configured.set(GUILD, { ...DEFAULT_COMMUNITY_SETTINGS, voice: { enabled, hubChannelId: HUB, nameTemplate: "Salon de {user}", userLimit: 4 } });
+  store.configured.set(GUILD, {
+    ...DEFAULT_COMMUNITY_SETTINGS,
+    voice: { enabled, hubChannelId: HUB, nameTemplate: "Salon de {user}", userLimit: 4 },
+  });
 }
 
 test("entrer dans le salon d'origine crée un vocal au nom du membre, à côté, avec sa limite, et l'y déplace", async () => {
@@ -95,19 +98,31 @@ test("fermé, ou sans les permissions du bot, ou pour un autre salon : rien n'es
   const closed = createContext().context;
   configured(closed, false);
   const closedWorld = server();
-  await handleTempVoice(closed, stateOf(closedWorld.guild, closedWorld.member("a", "A"), null), stateOf(closedWorld.guild, closedWorld.member("a", "A"), hub));
+  await handleTempVoice(
+    closed,
+    stateOf(closedWorld.guild, closedWorld.member("a", "A"), null),
+    stateOf(closedWorld.guild, closedWorld.member("a", "A"), hub),
+  );
   expect(closedWorld.created).toEqual([]);
 
   const noRights = createContext().context;
   configured(noRights);
   const noRightsWorld = server({ canManage: false });
-  await handleTempVoice(noRights, stateOf(noRightsWorld.guild, noRightsWorld.member("a", "A"), null), stateOf(noRightsWorld.guild, noRightsWorld.member("a", "A"), hub));
+  await handleTempVoice(
+    noRights,
+    stateOf(noRightsWorld.guild, noRightsWorld.member("a", "A"), null),
+    stateOf(noRightsWorld.guild, noRightsWorld.member("a", "A"), hub),
+  );
   expect(noRightsWorld.created).toEqual([]);
 
   const other = createContext().context;
   configured(other);
   const otherWorld = server();
-  await handleTempVoice(other, stateOf(otherWorld.guild, otherWorld.member("a", "A"), null), stateOf(otherWorld.guild, otherWorld.member("a", "A"), lobby));
+  await handleTempVoice(
+    other,
+    stateOf(otherWorld.guild, otherWorld.member("a", "A"), null),
+    stateOf(otherWorld.guild, otherWorld.member("a", "A"), lobby),
+  );
   expect(otherWorld.created).toEqual([]);
 });
 
@@ -183,7 +198,19 @@ test("au démarrage : un salon disparu est oublié, un salon vide supprimé, un 
   const busy = voiceChannel("busy", [{ id: "ami", bot: false }]);
   const client = {
     guilds: {
-      cache: new Map([[GUILD, { channels: { cache: new Map([["empty", empty.channel], ["busy", busy.channel]]) } }]]),
+      cache: new Map([
+        [
+          GUILD,
+          {
+            channels: {
+              cache: new Map([
+                ["empty", empty.channel],
+                ["busy", busy.channel],
+              ]),
+            },
+          },
+        ],
+      ]),
     },
   };
 

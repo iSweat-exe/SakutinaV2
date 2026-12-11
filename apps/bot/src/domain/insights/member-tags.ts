@@ -11,14 +11,7 @@ import {
   VOICE_REGULAR_SECONDS,
 } from "./insight-rules.ts";
 
-export type MemberTagId =
-  | "new"
-  | "active"
-  | "inactive"
-  | "chatty"
-  | "voice-regular"
-  | "social"
-  | "media-sharer";
+export type MemberTagId = "new" | "active" | "inactive" | "chatty" | "voice-regular" | "social" | "media-sharer";
 
 /** Une étiquette et la mesure qui l'explique : `measured` a atteint `threshold`. */
 export type MemberTag = Readonly<{

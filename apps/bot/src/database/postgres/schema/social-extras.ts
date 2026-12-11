@@ -12,10 +12,7 @@ export const socialGiven = pgTable(
     action: text("action").notNull(),
     count: integer("count").notNull().default(0),
   },
-  (table) => [
-    primaryKey({ columns: [table.guildId, table.memberId, table.action] }),
-    index("social_given_member_idx").on(table.memberId),
-  ],
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.action] }), index("social_given_member_idx").on(table.memberId)],
 );
 
 export const socialOptout = pgTable("social_optout", {
@@ -30,8 +27,5 @@ export const socialBlock = pgTable(
     blockedId: text("blocked_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [
-    primaryKey({ columns: [table.memberId, table.blockedId] }),
-    index("social_block_blocked_idx").on(table.blockedId),
-  ],
+  (table) => [primaryKey({ columns: [table.memberId, table.blockedId] }), index("social_block_blocked_idx").on(table.blockedId)],
 );

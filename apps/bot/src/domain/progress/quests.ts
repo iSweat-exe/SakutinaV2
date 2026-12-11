@@ -14,7 +14,16 @@ export type QuestDef = Readonly<{
   en: Readonly<{ name: string; description: string }>;
 }>;
 
-const q = (id: string, period: QuestPeriod, metric: CounterMetric, goal: number, xp: number, coins: number, name: string, description: string): QuestDef => ({
+const q = (
+  id: string,
+  period: QuestPeriod,
+  metric: CounterMetric,
+  goal: number,
+  xp: number,
+  coins: number,
+  name: string,
+  description: string,
+): QuestDef => ({
   id,
   period,
   metric,
@@ -64,14 +73,25 @@ export type CommunityQuestDef = Readonly<{
 
 export const COMMUNITY_QUESTS: readonly CommunityQuestDef[] = [
   { id: "c_chat", metric: "messages", perMember: 40, en: { name: "A lively week", description: "Together, send enough messages." } },
-  { id: "c_voice", metric: "voice_minutes", perMember: 60, en: { name: "Voices carry", description: "Together, spend enough time in voice." } },
+  {
+    id: "c_voice",
+    metric: "voice_minutes",
+    perMember: 60,
+    en: { name: "Voices carry", description: "Together, spend enough time in voice." },
+  },
   { id: "c_react", metric: "reactions", perMember: 20, en: { name: "Warm reactions", description: "Together, react to enough messages." } },
   { id: "c_work", metric: "work", perMember: 3, en: { name: "Everyone to work", description: "Together, work enough shifts." } },
-  { id: "c_casino", metric: "casino_plays", perMember: 8, en: { name: "A busy casino", description: "Together, play enough casino games." } },
+  {
+    id: "c_casino",
+    metric: "casino_plays",
+    perMember: 8,
+    en: { name: "A busy casino", description: "Together, play enough casino games." },
+  },
 ];
 
 /** Objectif de la semaine : proportionnel aux membres actifs, avec un plancher (petit serveur) et un plafond. */
-export const communityGoal = (def: CommunityQuestDef, activeMembers: number): number => def.perMember * Math.min(Math.max(activeMembers, 5), 200);
+export const communityGoal = (def: CommunityQuestDef, activeMembers: number): number =>
+  def.perMember * Math.min(Math.max(activeMembers, 5), 200);
 
 /** XP donnée à chaque participant quand la quête communautaire est faite, et part minimale (de l'objectif) pour compter comme participant. */
 export const COMMUNITY_XP = 60;
@@ -134,7 +154,25 @@ export function drawCommunityQuest(guildId: string, start: string): CommunityQue
 /** Le catalogue des quêtes tel que le panneau le lit (`catalog_entry`, kind `quest`). */
 export function questCatalogEntries(): readonly CatalogEntry[] {
   return [
-    ...QUESTS.map((def, index): CatalogEntry => ({ kind: "quest", id: def.id, sort: index, data: { name: def.en.name, description: def.en.description, period: def.period, metric: def.metric, goal: def.goal, xp: def.xp, coins: def.coins } })),
-    ...COMMUNITY_QUESTS.map((def, index): CatalogEntry => ({ kind: "quest", id: def.id, sort: 1000 + index, data: { name: def.en.name, description: def.en.description, period: "community", metric: def.metric, per_member: def.perMember } })),
+    ...QUESTS.map((def, index): CatalogEntry => ({
+      kind: "quest",
+      id: def.id,
+      sort: index,
+      data: {
+        name: def.en.name,
+        description: def.en.description,
+        period: def.period,
+        metric: def.metric,
+        goal: def.goal,
+        xp: def.xp,
+        coins: def.coins,
+      },
+    })),
+    ...COMMUNITY_QUESTS.map((def, index): CatalogEntry => ({
+      kind: "quest",
+      id: def.id,
+      sort: 1000 + index,
+      data: { name: def.en.name, description: def.en.description, period: "community", metric: def.metric, per_member: def.perMember },
+    })),
   ];
 }

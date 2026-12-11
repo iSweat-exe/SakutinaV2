@@ -4,14 +4,7 @@ import { dailyCommand } from "@/discord/commands/economy/daily.ts";
 import { leaderboardCommand } from "@/discord/commands/tracking/leaderboard.ts";
 import { statsCommand } from "@/discord/commands/tracking/stats.ts";
 import { messages } from "@/discord/messages.ts";
-import {
-  ME,
-  OTHER,
-  commandInteraction,
-  createContext,
-  isEphemeral,
-  user,
-} from "../../../support/fakes.ts";
+import { ME, OTHER, commandInteraction, createContext, isEphemeral, user } from "../../../support/fakes.ts";
 import { textOf } from "../../../support/panel-text.ts";
 
 const other = user(OTHER, "Autre");

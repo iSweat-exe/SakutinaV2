@@ -23,7 +23,15 @@ const isObject = (value: unknown): value is Json => typeof value === "object" &&
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 function parseJob(row: unknown): Job | null {
-  if (!isObject(row) || typeof row.id !== "string" || typeof row.name !== "string" || typeof row.description !== "string" || typeof row.metric !== "string" || !Array.isArray(row.levels)) return null;
+  if (
+    !isObject(row) ||
+    typeof row.id !== "string" ||
+    typeof row.name !== "string" ||
+    typeof row.description !== "string" ||
+    typeof row.metric !== "string" ||
+    !Array.isArray(row.levels)
+  )
+    return null;
 
   const levels: JobLevel[] = [];
 
@@ -45,7 +53,16 @@ export function parseJobs(value: unknown): readonly JobStats[] | null {
   for (const row of value.items) {
     const job = parseJob(row);
 
-    if (!job || !isObject(row) || !isCount(row.active) || !isCount(row.masters) || typeof row.average_level !== "number" || !Number.isFinite(row.average_level) || row.average_level < 0) return null;
+    if (
+      !job ||
+      !isObject(row) ||
+      !isCount(row.active) ||
+      !isCount(row.masters) ||
+      typeof row.average_level !== "number" ||
+      !Number.isFinite(row.average_level) ||
+      row.average_level < 0
+    )
+      return null;
 
     jobs.push({ ...job, active: row.active, masters: row.masters, averageLevel: row.average_level });
   }
@@ -58,7 +75,12 @@ export function parseMyJobs(value: unknown): MyJobs | null {
   if (!isObject(value) || typeof value.enabled !== "boolean" || !Array.isArray(value.items)) return null;
 
   const active = value.active === null || value.active === undefined ? null : typeof value.active === "string" ? value.active : undefined;
-  const canSwitchAt = value.can_switch_at === null || value.can_switch_at === undefined ? null : typeof value.can_switch_at === "string" ? value.can_switch_at : undefined;
+  const canSwitchAt =
+    value.can_switch_at === null || value.can_switch_at === undefined
+      ? null
+      : typeof value.can_switch_at === "string"
+        ? value.can_switch_at
+        : undefined;
 
   if (active === undefined || canSwitchAt === undefined) return null;
 

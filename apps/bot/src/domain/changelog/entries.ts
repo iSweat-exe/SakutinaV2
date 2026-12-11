@@ -88,7 +88,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     version: "0.19.1",
     date: "2026-12-11",
     title: "Activity : le tampon BUST est lisible",
-    items: ["Au blackjack, le tampon « BUST » d'une main qui dépasse 21 affichait un grand rectangle rose vide ; il montre de nouveau son texte, à la bonne taille."],
+    items: [
+      "Au blackjack, le tampon « BUST » d'une main qui dépasse 21 affichait un grand rectangle rose vide ; il montre de nouveau son texte, à la bonne taille.",
+    ],
   },
   {
     version: "0.19.0",

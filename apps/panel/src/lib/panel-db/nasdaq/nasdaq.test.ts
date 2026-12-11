@@ -26,7 +26,16 @@ test("parseNasdaq accepte la forme de la fonction SQL", () => {
 });
 
 test("parseNasdaq accepte l'état sans cours lu : prix, source et date nuls", () => {
-  const parsed = parseNasdaq({ ...row, price_cents: null, previous_close_cents: null, source: null, fetched_at: null, shares_held: 0, holders: 0, value_held: 0 });
+  const parsed = parseNasdaq({
+    ...row,
+    price_cents: null,
+    previous_close_cents: null,
+    source: null,
+    fetched_at: null,
+    shares_held: 0,
+    holders: 0,
+    value_held: 0,
+  });
 
   expect(parsed).toMatchObject({ priceCents: null, previousCloseCents: null, source: null, fetchedAt: null, holders: 0 });
 });

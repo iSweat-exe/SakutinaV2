@@ -30,18 +30,12 @@ export function identityChurn(memberId: string, changes: number, now: Date): Ale
 }
 
 /** Un membre régulier (sur 30 jours) qui ne donne plus signe de vie. */
-export function goneQuiet(
-  profile: MemberProfile,
-  window: Counters,
-  now: Date,
-): Alert | null {
+export function goneQuiet(profile: MemberProfile, window: Counters, now: Date): Alert | null {
   if (profile.leftAt || !profile.lastActiveAt) {
     return null;
   }
 
-  const regular =
-    window.messages >= GONE_QUIET_BASELINE_MESSAGES ||
-    window.voiceSeconds >= GONE_QUIET_BASELINE_VOICE_SECONDS;
+  const regular = window.messages >= GONE_QUIET_BASELINE_MESSAGES || window.voiceSeconds >= GONE_QUIET_BASELINE_VOICE_SECONDS;
   const idleDays = (now.getTime() - profile.lastActiveAt.getTime()) / DAY_MS;
 
   return regular && idleDays >= GONE_QUIET_DAYS
@@ -56,20 +50,12 @@ export function goneQuiet(
 }
 
 /** Un pic de messages sans commune mesure avec les habitudes du membre. */
-export function activitySpike(
-  memberId: string,
-  today: number,
-  window: Counters,
-  windowDays: number,
-  now: Date,
-): Alert | null {
+export function activitySpike(memberId: string, today: number, window: Counters, windowDays: number, now: Date): Alert | null {
   // La moyenne exclut aujourd'hui : un pic ne doit pas relever sa propre référence.
   const dailyAverage = Math.max(1, (window.messages - today) / windowDays);
   const threshold = Math.max(SPIKE_MIN_MESSAGES, Math.ceil(dailyAverage * SPIKE_FACTOR));
 
-  return today >= threshold
-    ? { kind: "activity-spike", memberId, measured: today, threshold, at: now }
-    : null;
+  return today >= threshold ? { kind: "activity-spike", memberId, measured: today, threshold, at: now } : null;
 }
 
 /** Clé de déduplication : une même alerte n'est émise qu'une fois par période. */

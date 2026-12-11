@@ -25,7 +25,17 @@ export function SnakeScreen({ connection, onBack, spectator = false }: Props) {
   return <SnakeBody view={snake} connection={connection} onBack={onBack} spectator={spectator} />;
 }
 
-function SnakeBody({ view, connection, onBack, spectator }: { view: SnakeView; connection: Connection; onBack: () => void; spectator: boolean }) {
+function SnakeBody({
+  view,
+  connection,
+  onBack,
+  spectator,
+}: {
+  view: SnakeView;
+  connection: Connection;
+  onBack: () => void;
+  spectator: boolean;
+}) {
   const { send, error, errorAt, online } = connection;
   const me = view.players.find((player) => player.memberId === view.you) ?? null;
   const playing = view.phase === "play" || view.phase === "roundend" || view.phase === "count";

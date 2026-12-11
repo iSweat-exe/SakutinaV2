@@ -1,12 +1,7 @@
 import { SlashCommandSubcommandBuilder } from "discord.js";
 
 import type { Command } from "@/discord/commands/command.ts";
-import {
-  auditReason,
-  done,
-  readReason,
-  sanction,
-} from "@/discord/commands/moderation/shared.ts";
+import { auditReason, done, readReason, sanction } from "@/discord/commands/moderation/shared.ts";
 import { discordTime } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
 import { errorPanel } from "@/discord/ui/panels.ts";
@@ -21,9 +16,7 @@ export const timeoutCommand: Command = {
     .setName("timeout")
     .setDescription(text.timeout.description)
     .addUserOption((option) => option.setName("member").setDescription(text.memberOption).setRequired(true))
-    .addStringOption((option) =>
-      option.setName("duration").setDescription(text.timeout.durationOption).setRequired(true).setMaxLength(10),
-    )
+    .addStringOption((option) => option.setName("duration").setDescription(text.timeout.durationOption).setRequired(true).setMaxLength(10))
     .addStringOption((option) =>
       option.setName("reason").setDescription(text.reasonOption).setRequired(true).setMaxLength(MAX_REASON_LENGTH),
     )

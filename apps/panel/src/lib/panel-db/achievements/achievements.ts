@@ -21,7 +21,8 @@ export const getMyAchievements = (guildId: string): Promise<AchievementBoard<Mem
   callGuildFunction("panel_my_achievements", guildId, {}, parseMyAchievements);
 
 /** The announce channel (where the bot celebrates achievements) and the channels it may pick from. */
-export const getProgressFeatures = (guildId: string): Promise<ProgressFeatures> => callGuildFunction("panel_progress_features", guildId, {}, parseProgressFeatures);
+export const getProgressFeatures = (guildId: string): Promise<ProgressFeatures> =>
+  callGuildFunction("panel_progress_features", guildId, {}, parseProgressFeatures);
 
 /**
  * Changes some of the shared settings: only the keys given are written. The database validates each one (known channel,
@@ -29,7 +30,14 @@ export const getProgressFeatures = (guildId: string): Promise<ProgressFeatures> 
  */
 export const setProgressFeatures = (
   guildId: string,
-  change: Readonly<{ announceChannelId?: string | null; questsEnabled?: boolean; timezone?: string; communityMintBp?: number; jobsEnabled?: boolean; jobSwitchHours?: number }>,
+  change: Readonly<{
+    announceChannelId?: string | null;
+    questsEnabled?: boolean;
+    timezone?: string;
+    communityMintBp?: number;
+    jobsEnabled?: boolean;
+    jobSwitchHours?: number;
+  }>,
 ): Promise<ProgressFeatures> =>
   callGuildFunction(
     "panel_set_progress_features",
@@ -48,4 +56,5 @@ export const setProgressFeatures = (
   );
 
 /** Sets the announce channel (`null` clears it). */
-export const setAnnounceChannel = (guildId: string, channelId: string | null): Promise<ProgressFeatures> => setProgressFeatures(guildId, { announceChannelId: channelId });
+export const setAnnounceChannel = (guildId: string, channelId: string | null): Promise<ProgressFeatures> =>
+  setProgressFeatures(guildId, { announceChannelId: channelId });

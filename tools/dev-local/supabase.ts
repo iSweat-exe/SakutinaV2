@@ -21,7 +21,18 @@ export function devToken(user: (typeof DEV_USERS)[DevUserKey], now = Date.now())
   const exp = Math.floor(now / 1000) + 7 * 24 * 3600;
   return [
     b64url(JSON.stringify({ alg: "HS256", typ: "JWT" })),
-    b64url(JSON.stringify({ sub: user.id, aud: "authenticated", role: "authenticated", exp, iat: exp - 60, iss: "dev-local", session_id: "dev", user_metadata: metadata(user) })),
+    b64url(
+      JSON.stringify({
+        sub: user.id,
+        aud: "authenticated",
+        role: "authenticated",
+        exp,
+        iat: exp - 60,
+        iss: "dev-local",
+        session_id: "dev",
+        user_metadata: metadata(user),
+      }),
+    ),
     "dev",
   ].join(".");
 }
@@ -72,7 +83,14 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
         await tx.query("SELECT set_config('dev.uid', $1, true)", [user?.id ?? ""]);
         const names = Object.keys(args);
         const call = `SELECT ${fn}(${names.map((name, i) => `${name} => $${i + 1}`).join(", ")}) AS result`;
-        return (await tx.query<{ result: unknown }>(call, names.map((name) => args[name]))).rows[0]?.result ?? null;
+        return (
+          (
+            await tx.query<{ result: unknown }>(
+              call,
+              names.map((name) => args[name]),
+            )
+          ).rows[0]?.result ?? null
+        );
       }),
     );
 
@@ -85,7 +103,13 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
 
       if (url.pathname === "/auth/v1/user") {
         return user
-          ? json({ id: user.id, aud: "authenticated", role: "authenticated", app_metadata: { provider: "discord" }, user_metadata: metadata(user) })
+          ? json({
+              id: user.id,
+              aud: "authenticated",
+              role: "authenticated",
+              app_metadata: { provider: "discord" },
+              user_metadata: metadata(user),
+            })
           : json({ code: 401, msg: "invalid token" }, 401);
       }
 
@@ -95,7 +119,8 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
       if (rpc && request.method === "POST") {
         const args = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
-        if (!Object.keys(args).every((name) => /^p_[a-z0-9_]+$/.test(name))) return json({ code: "PGRST202", message: "invalid argument name" }, 400);
+        if (!Object.keys(args).every((name) => /^p_[a-z0-9_]+$/.test(name)))
+          return json({ code: "PGRST202", message: "invalid argument name" }, 400);
 
         try {
           return json(await callFunction(user, rpc[1]!, args));
@@ -103,7 +128,10 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
           const error = caught as PgError;
           // PostgREST : 42501 (privilège insuffisant) devient 401 sans session, 403 avec une session.
           const status = error.code === "42501" ? (user ? 403 : 401) : error.code?.startsWith("42") ? 404 : 400;
-          return json({ code: error.code ?? "XX000", message: error.message ?? "error", details: error.detail ?? null, hint: error.hint ?? null }, status);
+          return json(
+            { code: error.code ?? "XX000", message: error.message ?? "error", details: error.detail ?? null, hint: error.hint ?? null },
+            status,
+          );
         }
       }
 
@@ -114,20 +142,33 @@ export async function startDevSupabase(options: { port: number; panelUrl: string
 
         const token = devToken(target);
         const exp = Math.floor(Date.now() / 1000) + 7 * 24 * 3600;
-        const session = { access_token: token, refresh_token: "dev", token_type: "bearer", expires_in: 7 * 24 * 3600, expires_at: exp, user: { id: target.id } };
+        const session = {
+          access_token: token,
+          refresh_token: "dev",
+          token_type: "bearer",
+          expires_in: 7 * 24 * 3600,
+          expires_at: exp,
+          user: { id: target.id },
+        };
         // Même nom de cookie que @supabase/ssr : « sb-<premier libellé de l'hôte>-auth-token ».
         const cookie = `sb-${new URL(options.panelUrl).hostname.split(".")[0]}-auth-token`;
         const to = new URL(url.searchParams.get("to") ?? "/servers", options.panelUrl).toString();
 
         return new Response(null, {
           status: 302,
-          headers: { location: to, "set-cookie": `${cookie}=base64-${b64url(JSON.stringify(session))}; Path=/; Max-Age=604800; SameSite=Lax` },
+          headers: {
+            location: to,
+            "set-cookie": `${cookie}=base64-${b64url(JSON.stringify(session))}; Path=/; Max-Age=604800; SameSite=Lax`,
+          },
         });
       }
 
       if (url.pathname === "/__dev" || url.pathname === "/") {
         const links = (Object.keys(DEV_USERS) as DevUserKey[])
-          .map((key) => `<li><a href="/__dev/login?as=${key}">${DEV_USERS[key].name}</a> — ${DEV_USERS[key].role ?? "pas administrateur (doit être refusé)"}</li>`)
+          .map(
+            (key) =>
+              `<li><a href="/__dev/login?as=${key}">${DEV_USERS[key].name}</a> — ${DEV_USERS[key].role ?? "pas administrateur (doit être refusé)"}</li>`,
+          )
           .join("");
         return new Response(
           `<!doctype html><meta charset="utf-8"><title>Sakutina — pile locale</title><body style="font:16px system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Pile locale</h1><p>Base de démonstration (vraies migrations, vraies fonctions <code>panel_*</code>). Se connecter au panneau comme :</p><ul>${links}</ul><p><a href="${options.panelUrl}">Ouvrir le panneau</a></p></body>`,

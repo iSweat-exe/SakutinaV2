@@ -40,7 +40,7 @@ Objectif : santé, audit, compteurs d'activité, puis économie de base, sur Uwu
 - [ ] **Après le déploiement du bot** (la migration 0007 s'applique au démarrage) : `INSERT INTO panel_admin …` pour chaque administrateur (voir README), variables Vercel, test réel de la connexion.
 - [ ] Panneau : faire remplir `panel_admin` par le bot (propriétaire, `Administrator`, `ADMIN_ROLE_IDS`) au lieu d'un `INSERT` manuel.
 - [ ] Panneau : **noms des membres**. La base ne stocke que des identifiants ; il faut un annuaire (nom, pseudo, avatar) tenu par le bot, nécessaire à Moderation, Phaethon, Profiling et au dashboard (lignes « Muted …4457 »).
-- [ ] Panneau, déverrouiller le reste (`apps/panel/src/lib/features.ts`) : fonctions `panel_*` pour Moderation (avertissements, audit), Balance (comptes, grand livre), Profiling ; table de réglages lue par le bot (modules, bascules) ; Anti-Raid et casino restent à construire ; table de commandes pour les actions (bannir…).
+- [ ] Panneau, pages encore à brancher : fonctions `panel_*` pour Moderation (avertissements, audit), Balance (comptes, grand livre), Profiling ; table de réglages lue par le bot (modules, bascules) ; Anti-Raid et casino restent à construire ; table de commandes pour les actions (bannir…).
 - [ ] Étendre `/api/v1/health` à l'état de la base.
 
 Critères de sortie : un administrateur voit l'état du bot et l'activité du serveur dans le panneau, modère avec traçabilité, et l'économie de base fonctionne sans perte de données au redémarrage.

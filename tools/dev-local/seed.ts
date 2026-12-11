@@ -10,7 +10,14 @@ import { seedSocial } from "./seed/social.ts";
 export { DEV_USERS, type DevUserKey } from "./seed/shared.ts";
 
 /** Rôles de démonstration (Profiling), du plus haut au plus bas. */
-const DEMO_ROLES: ReadonlyArray<ReadonlyArray<string>> = [["Moderator", "Regular"], ["Regular"], ["Booster", "Member"], ["Member"], [], ["Admin", "Developer"]];
+const DEMO_ROLES: ReadonlyArray<ReadonlyArray<string>> = [
+  ["Moderator", "Regular"],
+  ["Regular"],
+  ["Booster", "Member"],
+  ["Member"],
+  [],
+  ["Admin", "Developer"],
+];
 
 /** Second serveur de démonstration, où seule Aiko (admin) a accès. */
 export const SECOND_GUILD_ID = "1400000000000000001";
@@ -28,7 +35,6 @@ function rng(seed: number) {
 
 /** Noms de démonstration ; un membre sur trois reste sans nom, comme un membre que le bot n'a pas encore vu. */
 const DEMO_NAMES = ["Aiko", "Ren", "Sora", "Hana", "Yuki", "Kaito", "Mika", "Nami", "Rin", "Daichi", "Emi", "Haru"];
-
 
 /** Imite ce que Supabase fournit à la base : le schéma `auth`, `auth.uid()` et les identités Discord. */
 export async function installAuth(client: PGlite): Promise<void> {
@@ -116,7 +122,12 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   for (let i = 0; i < 72; i++) {
     const wallet = Math.round(random() * 5000);
     const bank = Math.round(random() * 40000 * (1 - i / 80));
-    await client.query("INSERT INTO economy_account (guild_id, member_id, wallet, bank) VALUES ($1, $2, $3, $4)", [guildId, memberId(i), wallet, bank]);
+    await client.query("INSERT INTO economy_account (guild_id, member_id, wallet, bank) VALUES ($1, $2, $3, $4)", [
+      guildId,
+      memberId(i),
+      wallet,
+      bank,
+    ]);
   }
 
   // Grand livre des 7 derniers jours : gains (travail, récompense quotidienne) et dépenses, pour que la
@@ -141,7 +152,11 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
 
   // Trésor : la taxe et les mises du casino que le serveur a gardées, pour voir la carte du panneau.
   const treasuryEntries: Array<[number, string, number]> = [
-    [30, "tax", 150], [14, "casino:slots:loss", 100], [9, "casino:roulette:loss", 250], [5, "casino:slots:win", -400], [2, "tax", 60],
+    [30, "tax", 150],
+    [14, "casino:slots:loss", 100],
+    [9, "casino:roulette:loss", 250],
+    [5, "casino:slots:win", -400],
+    [2, "tax", 60],
   ];
   let treasuryBalance = 0;
   for (const [hoursAgo, reason, amount] of treasuryEntries) {
@@ -173,7 +188,12 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     );
     const dayStart = Math.floor(t / (24 * hour)) * 24 * hour;
     const day = days.get(dayStart);
-    days.set(dayStart, day ? { ...day, h: Math.max(day.h, high), l: Math.min(day.l, low), c: priceCents, v: day.v + volume } : { o: open, h: high, l: low, c: priceCents, v: volume });
+    days.set(
+      dayStart,
+      day
+        ? { ...day, h: Math.max(day.h, high), l: Math.min(day.l, low), c: priceCents, v: day.v + volume }
+        : { o: open, h: high, l: low, c: priceCents, v: volume },
+    );
   }
   for (const [dayStart, day] of days) {
     await client.query(
@@ -183,7 +203,11 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   }
   const holdings = [180, 95, 60, 40, 25];
   for (const [i, shares] of holdings.entries()) {
-    await client.query("UPDATE economy_account SET casino_shares = $3 WHERE guild_id = $1 AND member_id = $2", [guildId, memberId(i * 3), shares]);
+    await client.query("UPDATE economy_account SET casino_shares = $3 WHERE guild_id = $1 AND member_id = $2", [
+      guildId,
+      memberId(i * 3),
+      shares,
+    ]);
   }
   await client.query(
     "UPDATE casino_fund SET balance = $2, jackpot = 1840, server_shares = shares - $3, week_net = 3260 WHERE guild_id = $1",
@@ -205,14 +229,22 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   for (const [index, [action, metadata]] of actions.entries()) {
     await client.query(
       "INSERT INTO audit_event (id, action, guild_id, occurred_at, actor_id, target_id, metadata) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)",
-      [action, guildId, new Date(now - (index * 7 + 2) * 60_000 * 6), DEV_USERS.owner.discordId, action === "moderation.purge" ? null : memberId(10 + index), JSON.stringify(metadata)],
+      [
+        action,
+        guildId,
+        new Date(now - (index * 7 + 2) * 60_000 * 6),
+        DEV_USERS.owner.discordId,
+        action === "moderation.purge" ? null : memberId(10 + index),
+        JSON.stringify(metadata),
+      ],
     );
   }
 
   for (let i = 0; i < 5; i++) {
-    await client.query("INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, $4, $5)", [
-      guildId, memberId(20 + i), DEV_USERS.admin.discordId, "avertissement de démonstration", new Date(now - i * 24 * hour),
-    ]);
+    await client.query(
+      "INSERT INTO moderation_warning (guild_id, member_id, moderator_id, reason, created_at) VALUES ($1, $2, $3, $4, $5)",
+      [guildId, memberId(20 + i), DEV_USERS.admin.discordId, "avertissement de démonstration", new Date(now - i * 24 * hour)],
+    );
   }
 
   // Sanctions actives : deux mutes (un du modérateur, un de l'auto-modération), un bannissement posé dans Discord
@@ -228,7 +260,15 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   for (const [index, kind, moderator, reason, startMinutes, endMinutes] of sanctions) {
     await client.query(
       "INSERT INTO moderation_sanction (guild_id, member_id, kind, moderator_id, reason, created_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-      [guildId, memberId(30 + index), kind, moderator, reason, new Date(now + startMinutes * minute), endMinutes === null ? null : new Date(now + endMinutes * minute)],
+      [
+        guildId,
+        memberId(30 + index),
+        kind,
+        moderator,
+        reason,
+        new Date(now + startMinutes * minute),
+        endMinutes === null ? null : new Date(now + endMinutes * minute),
+      ],
     );
   }
 

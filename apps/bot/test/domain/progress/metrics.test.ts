@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { isBestMetric, isMetric, metricsOfEntry } from "@/domain/progress/metrics.ts";
 
-const entry = (reason: string, kind: "earn" | "spend" = "earn", amount = 100) => ({ kind, reason, amount }) as Parameters<typeof metricsOfEntry>[0];
+const entry = (reason: string, kind: "earn" | "spend" = "earn", amount = 100) =>
+  ({ kind, reason, amount }) as Parameters<typeof metricsOfEntry>[0];
 
 describe("compteurs tirés du grand livre", () => {
   test("le travail compte une fois et rapporte des pièces gagnées", () => {
@@ -37,8 +38,14 @@ describe("compteurs tirés du grand livre", () => {
   });
 
   test("le casino compte chaque partie, et une victoire seulement si elle rapporte", () => {
-    expect(metricsOfEntry(entry("casino:slots:win"), 0)).toEqual([{ metric: "casino_plays", delta: 1 }, { metric: "casino_wins", delta: 1 }]);
-    expect(metricsOfEntry(entry("casino:slots:jackpot"), 0)).toEqual([{ metric: "casino_plays", delta: 1 }, { metric: "casino_wins", delta: 1 }]);
+    expect(metricsOfEntry(entry("casino:slots:win"), 0)).toEqual([
+      { metric: "casino_plays", delta: 1 },
+      { metric: "casino_wins", delta: 1 },
+    ]);
+    expect(metricsOfEntry(entry("casino:slots:jackpot"), 0)).toEqual([
+      { metric: "casino_plays", delta: 1 },
+      { metric: "casino_wins", delta: 1 },
+    ]);
     expect(metricsOfEntry(entry("casino:slots:loss", "spend"), 0)).toEqual([{ metric: "casino_plays", delta: 1 }]);
     expect(metricsOfEntry(entry("casino:roulette:win", "spend"), 0)).toEqual([{ metric: "casino_plays", delta: 1 }]);
   });

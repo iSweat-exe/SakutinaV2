@@ -31,7 +31,10 @@ export const xpHourly = pgTable(
     xp: integer("xp").notNull().default(0),
     gains: integer("gains").notNull().default(0),
   },
-  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.hour, table.source] }), index("xp_hourly_hour_idx").on(table.hour)],
+  (table) => [
+    primaryKey({ columns: [table.guildId, table.memberId, table.hour, table.source] }),
+    index("xp_hourly_hour_idx").on(table.hour),
+  ],
 );
 
 export const rewardBudget = pgTable(
@@ -95,7 +98,10 @@ export const achievementUnlock = pgTable(
     achievementId: text("achievement_id").notNull(),
     unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.achievementId] }), index("achievement_unlock_id_idx").on(table.guildId, table.achievementId)],
+  (table) => [
+    primaryKey({ columns: [table.guildId, table.memberId, table.achievementId] }),
+    index("achievement_unlock_id_idx").on(table.guildId, table.achievementId),
+  ],
 );
 
 /** Réglages communs de la progression (salon des annonces…). */
@@ -149,7 +155,10 @@ export const memberQuest = pgTable(
     progress: bigint("progress", { mode: "number" }).notNull().default(0),
     doneAt: timestamp("done_at", { withTimezone: true }),
   },
-  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.period, table.periodStart, table.questId] }), index("member_quest_start_idx").on(table.periodStart)],
+  (table) => [
+    primaryKey({ columns: [table.guildId, table.memberId, table.period, table.periodStart, table.questId] }),
+    index("member_quest_start_idx").on(table.periodStart),
+  ],
 );
 
 /** La quête communautaire d'une semaine : une par serveur. */

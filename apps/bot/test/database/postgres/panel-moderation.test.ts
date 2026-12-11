@@ -122,7 +122,14 @@ test("chaque sanction porte le nom du membre et de qui l'a posée (Sakutina, Dis
 });
 
 test("réglages d'auto-modération : tout éteint par défaut, puis ceux du serveur ; NULL ne change rien", async () => {
-  expect((await moderation()).automod).toEqual({ spam: false, links: false, words: false, mentions: false, banned_words: [], mute_minutes: 60 });
+  expect((await moderation()).automod).toEqual({
+    spam: false,
+    links: false,
+    words: false,
+    mentions: false,
+    banned_words: [],
+    mute_minutes: 60,
+  });
 
   await actAs(client, ADMIN);
   const set = (args: string) => q<Automod>(`SELECT panel_set_automod('g', ${args}) AS result`);
@@ -141,10 +148,14 @@ test("réglages d'auto-modération : tout éteint par défaut, puis ceux du serv
 
 test("mots interdits : minuscules, sans doublon ni vide, triés ; la liste remplace la précédente", async () => {
   await actAs(client, ADMIN);
-  const result = await q<Automod>("SELECT panel_set_automod('g', NULL, NULL, NULL, NULL, ARRAY['Arnaque', ' arnaque ', 'SPAM', '', '   ']) AS result");
+  const result = await q<Automod>(
+    "SELECT panel_set_automod('g', NULL, NULL, NULL, NULL, ARRAY['Arnaque', ' arnaque ', 'SPAM', '', '   ']) AS result",
+  );
 
   expect(result.banned_words).toEqual(["arnaque", "spam"]);
-  expect((await q<Automod>("SELECT panel_set_automod('g', NULL, NULL, NULL, NULL, ARRAY['seul']) AS result")).banned_words).toEqual(["seul"]);
+  expect((await q<Automod>("SELECT panel_set_automod('g', NULL, NULL, NULL, NULL, ARRAY['seul']) AS result")).banned_words).toEqual([
+    "seul",
+  ]);
 });
 
 test("réglages hors limites refusés sans rien changer ; modification journalisée avec son auteur", async () => {
@@ -162,7 +173,9 @@ test("réglages hors limites refusés sans rien changer ; modification journalis
 
   expect((await moderation()).automod).toMatchObject({ banned_words: ["seul"], mute_minutes: 15 });
 
-  const audit = await client.query<{ actor_id: string }>("SELECT actor_id FROM audit_event WHERE action = 'settings.automod' AND guild_id = 'g' LIMIT 1");
+  const audit = await client.query<{ actor_id: string }>(
+    "SELECT actor_id FROM audit_event WHERE action = 'settings.automod' AND guild_id = 'g' LIMIT 1",
+  );
   expect(audit.rows[0]?.actor_id).toBe("d-admin");
 });
 
@@ -244,12 +257,30 @@ test("journal du tableau de bord : nom et photo du membre visé, nom de l'acteur
       (gen_random_uuid(), 'moderation.timeout', 'other', now() + interval '3 minutes', 'mod-1', 'victim-x', '{}');
   `);
 
-  type Row = { action: string; target_name: string | null; target_avatar: string | null; actor_name: string | null; actor_avatar: string | null };
+  type Row = {
+    action: string;
+    target_name: string | null;
+    target_avatar: string | null;
+    actor_name: string | null;
+    actor_avatar: string | null;
+  };
   const rows = await q<Row[]>("SELECT panel_recent_audit('g', 2) AS result");
 
   expect(rows).toEqual([
-    expect.objectContaining({ action: "automod.delete", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: null, actor_avatar: null }),
-    expect.objectContaining({ action: "moderation.timeout", target_name: "Aiko", target_avatar: "hash-aiko", actor_name: "Mika", actor_avatar: "hash-mika" }),
+    expect.objectContaining({
+      action: "automod.delete",
+      target_name: "Aiko",
+      target_avatar: "hash-aiko",
+      actor_name: null,
+      actor_avatar: null,
+    }),
+    expect.objectContaining({
+      action: "moderation.timeout",
+      target_name: "Aiko",
+      target_avatar: "hash-aiko",
+      actor_name: "Mika",
+      actor_avatar: "hash-mika",
+    }),
   ]);
 
   const unknown = await q<Row[]>("SELECT panel_recent_audit('g', 50) AS result");

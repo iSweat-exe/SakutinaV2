@@ -73,8 +73,12 @@ export function contactsOf(memberId: string, edges: readonly EdgeSnapshot[], lim
       received,
       voiceSeconds,
       score:
-        sent.replies + sent.mentions + sent.reactions +
-        received.replies + received.mentions + received.reactions +
+        sent.replies +
+        sent.mentions +
+        sent.reactions +
+        received.replies +
+        received.mentions +
+        received.reactions +
         Math.floor(voiceSeconds / VOICE_SECONDS_PER_INTERACTION),
     }))
     .filter((contact) => contact.score > 0)

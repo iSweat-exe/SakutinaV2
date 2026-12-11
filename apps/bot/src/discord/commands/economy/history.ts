@@ -8,10 +8,7 @@ import { respondPrivately } from "@/discord/ui/replies.ts";
 
 /** Historique paginé : les boutons « Précédent » et « Suivant » changent de page sur place. */
 export const historyCommand: Command = {
-  definition: new SlashCommandSubcommandBuilder()
-    .setName("history")
-    .setDescription(messages.economy.history.description)
-    .toJSON(),
+  definition: new SlashCommandSubcommandBuilder().setName("history").setDescription(messages.economy.history.description).toJSON(),
   requiredRole: "member",
   async execute(interaction, context) {
     await respondPrivately(interaction, await buildHistoryPanel(context, guildIdOf(interaction), interaction.user.id, 1));

@@ -1,0 +1,20 @@
+node_modules
+.next
+dist
+build
+coverage
+bun.lock
+*.tsbuildinfo
+next-env.d.ts
+
+# Généré
+docs/inventory.md
+
+# Migrations SQL (font foi, ne se réécrivent pas), prose et feuilles de style reprises telles quelles du design
+**/*.sql
+**/*.md
+apps/activity/src/**/*.css
+apps/activity/index.html
+packages/native
+supabase
+apps/panel/public

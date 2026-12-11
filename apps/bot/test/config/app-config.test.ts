@@ -25,9 +25,7 @@ test("accepte le port Render et le serveur historique", () => {
 });
 
 test("exige DATABASE_URL en production", () => {
-  expect(() => readAppConfig({ ...base, NODE_ENV: "production" })).toThrow(
-    "DATABASE_URL",
-  );
+  expect(() => readAppConfig({ ...base, NODE_ENV: "production" })).toThrow("DATABASE_URL");
   expect(
     readAppConfig({
       ...base,
@@ -43,20 +41,13 @@ test("lit les rôles et rejette les identifiants invalides", () => {
     ADMIN_ROLE_IDS: "111111111111111111, 222222222222222222",
   });
 
-  expect(config.adminRoleIds).toEqual([
-    "111111111111111111",
-    "222222222222222222",
-  ]);
-  expect(() => readAppConfig({ ...base, MODERATOR_ROLE_IDS: "abc" })).toThrow(
-    "MODERATOR_ROLE_IDS",
-  );
+  expect(config.adminRoleIds).toEqual(["111111111111111111", "222222222222222222"]);
+  expect(() => readAppConfig({ ...base, MODERATOR_ROLE_IDS: "abc" })).toThrow("MODERATOR_ROLE_IDS");
 });
 
 test("rejette un port invalide et un token manquant", () => {
   expect(() => readAppConfig({ ...base, PORT: "99999" })).toThrow("PORT");
-  expect(() => readAppConfig({ DISCORD_PRIMARY_GUILD_ID: "1" })).toThrow(
-    "DISCORD_TOKEN",
-  );
+  expect(() => readAppConfig({ DISCORD_PRIMARY_GUILD_ID: "1" })).toThrow("DISCORD_TOKEN");
 });
 
 test("le salon d'alertes doit être un identifiant Discord et la présence est désactivée par défaut", () => {
@@ -71,9 +62,7 @@ test("le salon d'alertes doit être un identifiant Discord et la présence est d
 
 test("multi-serveur : le serveur historique est facultatif, mais doit être un identifiant Discord", () => {
   expect(readAppConfig({ DISCORD_TOKEN: "token" }).legacyGuildId).toBeNull();
-  expect(() => readAppConfig({ DISCORD_TOKEN: "token", DISCORD_PRIMARY_GUILD_ID: "abc" })).toThrow(
-    "DISCORD_PRIMARY_GUILD_ID",
-  );
+  expect(() => readAppConfig({ DISCORD_TOKEN: "token", DISCORD_PRIMARY_GUILD_ID: "abc" })).toThrow("DISCORD_PRIMARY_GUILD_ID");
 });
 
 test("la publication des commandes au démarrage est active par défaut et se coupe", () => {

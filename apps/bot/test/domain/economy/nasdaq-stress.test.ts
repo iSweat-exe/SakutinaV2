@@ -62,7 +62,7 @@ test("tirages aléatoires : après des centaines d'ordres à des cours qui varie
   const service = new EconomyService(store);
   const ids = Array.from({ length: 15 }, (_, index) => `m${index}`);
   let seed = 7;
-  const random = () => ((seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648);
+  const random = () => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648;
   let price = BUY;
 
   for (const id of ids) {

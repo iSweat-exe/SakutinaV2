@@ -1,309 +1,308 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
-import { ban, review, type ActionError } from "@/app/servers/[guildId]/manage/phaethon/actions";
-import { Avatar } from "@/components/ui/avatar";
-import { Card, CardTitle } from "@/components/ui/card";
-import { Segmented } from "@/components/ui/segmented";
-import { cn } from "@/lib/cn";
-import { number } from "@/lib/format";
-import { BAN_REASON_MAX, type Phaethon } from "@/lib/panel-db/phaethon/phaethon-schema";
-import { CATEGORIES, band, drawDossier, toEntity, type Entity, type Filter } from "./model";
-import { EconomyPanel, EvidencePanel, FactorsPanel, HeatmapPanel, LinksPanel, RatePanel, RiskGauge } from "./panels";
+import { useState, useTransition } from "react";
+import { ban, review, type ActionError } from "@/app/servers/[guildId]/phaethon/actions";
+import { Person } from "@/components/dashboard/person";
+import { CountUp } from "@/components/dashboard/count-up";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { CircleCheck, Eye, ShieldX, Users } from "runeicons-react";
+import { Empty } from "@/components/kit/empty";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { TINT } from "@/components/kit/tint";
 
-const MESSAGES: Readonly<Record<ActionError, string>> = {
-  forbidden: "Your Discord account cannot act on this server's members.",
-  invalid: "This account cannot be changed from here: it may have left, or it is the owner or an administrator.",
-  unavailable: "That could not be saved right now. Try again in a moment.",
+import { Button } from "@/components/ui/button";
+
+import { Progress } from "@/components/ui/progress";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FACTORS, CATEGORIES, band, toEntity, type Entity, type Filter } from "@/components/phaethon/model";
+import { number } from "@/lib/format";
+import { BAN_REASON_MAX, type Phaethon, type Review } from "@/lib/panel-db/phaethon/phaethon-schema";
+
+const ERRORS: Record<ActionError, string> = {
+  forbidden: "Your Discord account cannot decide on this server's accounts.",
+  invalid: "That decision was refused. Check it and try again.",
+  unavailable: "The change could not be saved right now. Try again in a moment.",
 };
 
-type Notice = Readonly<{ tone: "ok" | "error"; text: string }>;
-
-const BUTTON =
-  "min-h-[46px] flex-[1_1_100px] cursor-pointer rounded-xl border text-[13.5px] font-semibold text-fg hover:border-accent hover:bg-[#1f1a1a] disabled:cursor-not-allowed disabled:opacity-60";
-
-function Dossier({
-  entity,
-  serverMedian,
-  pending,
-  onWatch,
-  onDismiss,
-  onBan,
-}: Readonly<{
-  entity: Entity;
-  serverMedian: number;
-  pending: boolean;
-  onWatch: () => void;
-  onDismiss: () => void;
-  onBan: (reason: string) => void;
-}>) {
-  const dossier = useMemo(() => drawDossier(entity, serverMedian), [entity, serverMedian]);
-  const { label, color } = band(entity.score);
-  const [confirming, setConfirming] = useState(false);
+function Dossier({ guildId, entity, onDone }: Readonly<{ guildId: string; entity: Entity; onDone: () => void }>) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
   const [reason, setReason] = useState(entity.banReason);
-  const reasonId = useId();
-  const watching = entity.review === "watch";
-  const banLabel = entity.banStatus === "pending" ? "Ban requested…" : entity.banStatus === "failed" ? "Ban failed, try again" : "Ban account";
+  const [confirming, setConfirming] = useState(false);
+  const waiting = entity.banStatus === "pending";
+
+  function decide(status: Review | "clear") {
+    setNotice(null);
+    start(async () => {
+      const result = await review(guildId, entity.id, status);
+
+      if (result.ok) {
+        router.refresh();
+        if (status !== "watch") onDone();
+      } else {
+        setNotice(ERRORS[result.error]);
+      }
+    });
+  }
+
+  function confirmBan() {
+    setNotice(null);
+    start(async () => {
+      const result = await ban(guildId, entity.id, reason);
+
+      if (result.ok) {
+        setConfirming(false);
+        setNotice("Ban requested. The bot does it within seconds.");
+        router.refresh();
+      } else {
+        setNotice(ERRORS[result.error]);
+      }
+    });
+  }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3.5">
-      <section aria-labelledby="h-dos" className="flex flex-wrap items-center gap-x-[22px] gap-y-4 rounded-2xl border border-line bg-card px-5 py-4">
-        <Avatar src={entity.avatarUrl} size={64} large />
-        <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1.5">
-          <h2 id="h-dos" className="m-0 font-display text-[26px] font-bold tracking-[-0.01em] break-words">
-            {entity.name}
-          </h2>
-          <span className="font-mono text-xs text-muted">ID {entity.uid}</span>
-          <span className="text-[13px] text-fg-dim">
-            Created {entity.created} • Joined {entity.joined} • {entity.status}
-          </span>
-          <p className="m-0 mt-1 text-sm leading-[1.45] text-fg-strong">{entity.verdict}</p>
-        </div>
-        <RiskGauge name={entity.name} score={entity.score} color={color} band={label} confidence={entity.conf} />
-      </section>
-
-      <div className="flex flex-wrap items-stretch gap-3.5">
-        <FactorsPanel entity={entity} color={color} />
-        <EvidencePanel entity={entity} />
-        {dossier.nodes.length > 0 ? <LinksPanel entity={entity} dossier={dossier} color={color} /> : null}
-        <EconomyPanel entity={entity} color={color} />
-        <HeatmapPanel entity={entity} dossier={dossier} />
-        <RatePanel entity={entity} dossier={dossier} />
-      </div>
-
-      <section aria-label="Decision" className="flex flex-col gap-3 rounded-2xl border border-line bg-card px-[18px] py-3.5">
-        {confirming ? (
-          <form
-            className="flex flex-col gap-2.5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onBan(reason);
-              setConfirming(false);
-            }}
-          >
-            <label htmlFor={reasonId} className="text-[13px] font-semibold">
-              Ban {entity.name}? Sakutina bans the account on Discord and logs it under your name.
-            </label>
-            <input
-              id={reasonId}
-              value={reason}
-              maxLength={BAN_REASON_MAX}
-              required
-              onChange={(event) => setReason(event.target.value)}
-              className="min-h-[44px] rounded-xl border border-line-strong bg-raised px-3 text-[13.5px] text-fg outline-none focus:border-accent"
-            />
-            <div className="flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => setConfirming(false)} className={cn(BUTTON, "border-line-strong bg-transparent")}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={pending || reason.trim().length === 0}
-                className={cn(BUTTON, "border-accent bg-accent font-bold text-on-accent hover:bg-accent")}
-              >
-                Confirm ban
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="flex flex-wrap gap-2.5">
-            <button type="button" disabled={pending} onClick={onDismiss} className={cn(BUTTON, "border-line-strong bg-transparent")}>
-              Dismiss
-            </button>
-            <button
-              type="button"
-              aria-pressed={watching}
-              disabled={pending}
-              onClick={onWatch}
-              className={cn(BUTTON, watching ? "border-accent bg-selected" : "border-line-strong bg-transparent")}
-            >
-              {watching ? "Watching" : "Watch"}
-            </button>
-            <button
-              type="button"
-              disabled={pending || entity.banStatus === "pending"}
-              onClick={() => {
-                setReason(entity.banReason);
-                setConfirming(true);
-              }}
-              className={cn(BUTTON, "border-accent bg-accent font-bold text-on-accent hover:bg-accent")}
-            >
-              {banLabel}
-            </button>
+    <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-6">
+      <p className="text-sm">{entity.verdict}</p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Account created</dt>
+        <dd>{entity.created}</dd>
+        <dt className="text-muted-foreground">Joined</dt>
+        <dd>{entity.joined}</dd>
+        <dt className="text-muted-foreground">Activity</dt>
+        <dd>{entity.status}</dd>
+        <dt className="text-muted-foreground">Confidence</dt>
+        <dd>{entity.conf}%</dd>
+      </dl>
+      <section aria-label="Score" className="flex flex-col gap-2">
+        <h3 className="text-sm font-medium">Score by factor</h3>
+        {FACTORS.map(([label, max], index) => (
+          <div key={label} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{label}</span>
+            <Progress value={((entity.pts[index] ?? 0) / max) * 100} />
+            <span className="text-right tabular-nums">
+              {entity.pts[index] ?? 0}/{max}
+            </span>
           </div>
-        )}
+        ))}
+      </section>
+      {entity.links.length > 0 ? (
+        <section aria-label="Linked accounts" className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">Linked accounts</h3>
+          {entity.links.map((link) => (
+            <p key={link.memberId} className="text-sm text-muted-foreground">
+              {link.name ?? `Member …${link.memberId.slice(-4)}`} · {link.relations.join(", ")}
+              {link.banned ? " · banned" : ""}
+              {link.score !== null ? ` · score ${link.score}` : ""}
+            </p>
+          ))}
+        </section>
+      ) : null}
+      {entity.eco ? (
+        <section aria-label="Economy" className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <h3 className="text-sm font-medium text-foreground">Economy</h3>
+          {entity.eco.transfers.map(([who, direction, coins]) => (
+            <p key={`${who}-${direction}`}>
+              {direction === "in" ? "Received" : "Sent"} {number(coins)} {direction === "in" ? "from" : "to"} {who}
+            </p>
+          ))}
+          {entity.eco.casino ? (
+            <p>
+              Won {entity.eco.casino[0]} of {entity.eco.casino[1]} casino games
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+      <section aria-label="Evidence" className="flex flex-col gap-1">
+        <h3 className="text-sm font-medium">Evidence</h3>
+        {entity.events.length === 0 ? <p className="text-sm text-muted-foreground">Nothing recorded yet.</p> : null}
+        {entity.events.map(([time, kind, , text], index) => (
+          <p key={index} className="text-sm">
+            <span className="text-muted-foreground">
+              {time} · {kind} ·{" "}
+            </span>
+            {text}
+          </p>
+        ))}
+      </section>
+      <section aria-label="Decision" className="flex flex-col gap-3 border-t pt-4">
+        <div className="flex flex-wrap gap-2">
+          <Button variant={entity.review === "watch" ? "secondary" : "outline"} disabled={pending} onClick={() => decide("watch")}>
+            Keep watching
+          </Button>
+          <Button variant="outline" disabled={pending} onClick={() => decide("dismissed")}>
+            Dismiss
+          </Button>
+          {entity.review ? (
+            <Button variant="ghost" disabled={pending} onClick={() => decide("clear")}>
+              Clear decision
+            </Button>
+          ) : null}
+          <Button variant="destructive" disabled={pending || waiting} onClick={() => setConfirming((value) => !value)}>
+            {waiting ? "Ban pending…" : "Ban"}
+          </Button>
+        </div>
+        {entity.banStatus === "failed" ? <p className="text-sm text-danger">The bot could not ban this account.</p> : null}
+        {confirming ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="ban-reason" className="text-sm font-medium">
+              Reason (kept in the audit log)
+            </label>
+            <textarea
+              id="ban-reason"
+              rows={3}
+              maxLength={BAN_REASON_MAX}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+            <div className="flex gap-2">
+              <Button variant="destructive" disabled={pending || reason.trim().length === 0} onClick={confirmBan}>
+                Confirm ban
+              </Button>
+              <Button variant="outline" onClick={() => setConfirming(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        {notice ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {notice}
+          </p>
+        ) : null}
       </section>
     </div>
   );
 }
 
-/** The server's watchlist as the database scores it, with the dossier of the selected account. */
 export function PhaethonView({ guildId, phaethon }: Readonly<{ guildId: string; phaethon: Phaethon }>) {
-  const router = useRouter();
   const now = Date.parse(phaethon.generatedAt);
+  const entities = phaethon.entries.map((entry) => toEntity(entry, now)).sort((a, b) => b.score - a.score);
   const [filter, setFilter] = useState<Filter>("All");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [pending, startAction] = useTransition();
-
-  const entities = useMemo(() => phaethon.entries.map((entry) => toEntity(entry, now)), [phaethon.entries, now]);
-  const countOf = (c: Filter) => (c === "All" ? entities.length : entities.filter((e) => e.cats.includes(c)).length);
-  const view = entities.filter((e) => filter === "All" || e.cats.includes(filter));
-  const current = view.find((e) => e.id === selected) ?? view[0];
-  const clusters = entities.filter((e) => e.links.length >= 3).length;
-  const waiting = entities.some((e) => e.banStatus === "pending");
-
-  // The bot bans within seconds: look again until it has (the account then leaves the list).
-  useEffect(() => {
-    if (!waiting) {
-      return;
-    }
-
-    const timer = setTimeout(() => router.refresh(), 3_000);
-
-    return () => clearTimeout(timer);
-  }, [waiting, router, phaethon.generatedAt]);
-
-  function act(run: () => Promise<{ ok: boolean; error?: ActionError }>, done: string) {
-    setNotice(null);
-    startAction(async () => {
-      const result = await run();
-
-      if (result.ok) {
-        setNotice({ tone: "ok", text: done });
-        router.refresh();
-      } else {
-        setNotice({ tone: "error", text: MESSAGES[result.error ?? "unavailable"] });
-      }
-    });
-  }
-
-  const ticker = [
-    ["Members tracked", number(phaethon.membersTracked)],
-    ["Clusters", number(clusters)],
-    ["Banned, 7 d", number(phaethon.banned7d)],
-    ["False flags, 7 d", number(phaethon.dismissed7d)],
-  ] as const;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const shown = entities.filter((entity) => filter === "All" || (entity.cats as readonly string[]).includes(filter));
+  const open = entities.find((entity) => entity.id === openId) ?? null;
 
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-x-7 gap-y-3">
-        <div className="flex flex-wrap items-baseline gap-3.5">
-          <h1 className="m-0 font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em]">Phaethon</h1>
-          <span className="text-sm text-muted">Behavioral intelligence on every member of the server</span>
-        </div>
-        <dl className="m-0 flex flex-wrap gap-x-7 gap-y-2">
-          {ticker.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-px">
-              <dt className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">{label}</dt>
-              <dd className="m-0 font-mono text-[17px] font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </header>
-
-      <span role="status" className={cn("min-h-4 text-[13px]", notice?.tone === "error" ? "text-danger" : "text-muted")}>
-        {notice?.text ?? ""}
-      </span>
-
-      <div className="flex flex-wrap items-start gap-3.5">
-        <Card labelledBy="h-list" className="min-w-[280px] flex-[0_1_340px] gap-3 px-3.5 pt-4 pb-3.5">
-          <div className="flex items-baseline justify-between px-1">
-            <CardTitle id="h-list" size={19}>
-              Watchlist
-            </CardTitle>
-            <span className="text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">Risk score / 100</span>
+      <StatTiles
+        tiles={[
+          { icon: Eye, tint: "amber", label: "On the list", value: <CountUp value={entities.length} />, note: "worth a look" },
+          { icon: Users, tint: "blue", label: "Members tracked", value: <CountUp value={phaethon.membersTracked} />, note: "scored" },
+          { icon: ShieldX, tint: "rose", label: "Banned, last 7 days", value: <CountUp value={phaethon.banned7d} />, note: "decided here" },
+          {
+            icon: CircleCheck,
+            tint: "green",
+            label: "Dismissed, last 7 days",
+            value: <CountUp value={phaethon.dismissed7d} />,
+            note: "cleared",
+          },
+        ]}
+      />
+      <Section icon={Eye} tint="amber" title="Watchlist" hint="Click an account to review it" flush>
+        <div className="flex flex-col">
+          <div className="border-b p-3">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={filter}
+              onValueChange={(value) => value && setFilter(value as Filter)}
+              className="justify-start"
+            >
+              {CATEGORIES.map((category) => (
+                <ToggleGroupItem key={category} value={category}>
+                  {category}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
-          <Segmented
-            shape="pill"
-            label="Filter by behavior"
-            value={filter}
-            onChange={setFilter}
-            options={CATEGORIES.map((c) => ({ value: c, label: `${c} ${countOf(c)}` }))}
-          />
-          <div role="radiogroup" aria-labelledby="h-list" className="flex flex-col gap-2">
-            {view.map((entity) => {
-              const { color } = band(entity.score);
-              const on = entity.id === current?.id;
-              const delta = entity.delta > 0 ? `▲ +${entity.delta}` : entity.delta < 0 ? `▼ ${entity.delta}` : "— 0";
-              const deltaColor = entity.delta > 0 ? "#ff8a80" : entity.delta < 0 ? "#6aa7ff" : "#a6a6ad";
-
-              return (
-                <button
-                  key={entity.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setSelected(entity.id)}
-                  className={cn(
-                    "box-border flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left font-sans text-fg hover:border-line-hover",
-                    on ? "border-accent bg-raised" : "border-line bg-transparent",
-                  )}
-                >
-                  <span className="flex w-[52px] flex-none flex-col items-start gap-1">
-                    <span className="font-mono text-2xl leading-none font-semibold" style={{ color }}>
-                      {entity.score}
-                    </span>
-                    <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-sm bg-[#2a2a2d]">
-                      <span className="block h-full" style={{ width: `${entity.score}%`, background: color }} />
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
-                    <span className="truncate text-sm font-semibold">
-                      {entity.name}
-                      {entity.review === "watch" ? <span className="ml-1.5 text-[11.5px] font-normal text-muted">Watching</span> : null}
-                    </span>
-                    <span className="flex flex-wrap gap-1">
-                      {entity.tags.map((tag) => (
-                        <span key={tag} className="rounded-md border border-line-strong px-2 py-px text-[11.5px] text-fg-dim">
-                          {tag}
+          {shown.length === 0 ? (
+            <Empty icon={CircleCheck} tint="green" title={entities.length === 0 ? "No account flagged" : "No match"} />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Account</TableHead>
+                  <TableHead>Score</TableHead>
+                  <TableHead>Signals</TableHead>
+                  <TableHead>Decision</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((entity) => (
+                  <TableRow key={entity.id} className="cursor-pointer" onClick={() => setOpenId(entity.id)}>
+                    <TableCell>
+                      <button type="button" className="text-left" onClick={() => setOpenId(entity.id)}>
+                        <Person name={entity.name} avatarUrl={entity.avatarUrl} />
+                      </button>
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2 tabular-nums">
+                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                          <span
+                            className={`block h-full rounded-full ${TINT[entity.score >= 70 ? "rose" : entity.score >= 45 ? "amber" : "blue"].bar}`}
+                            style={{ width: `${Math.min(100, entity.score)}%` }}
+                          />
                         </span>
+                        <span className="w-6 font-medium">{entity.score}</span>
+                        {entity.delta !== 0 ? (
+                          <span className={`text-xs ${entity.delta > 0 ? "text-tint-rose" : "text-tint-green"}`}>
+                            {entity.delta > 0 ? "+" : "−"}
+                            {Math.abs(entity.delta)}
+                          </span>
+                        ) : null}
+                      </span>
+                    </TableCell>
+                    <TableCell className="flex flex-wrap gap-1">
+                      {entity.tags.map((tag) => (
+                        <Pill key={tag}>{tag}</Pill>
                       ))}
-                    </span>
-                  </span>
-                  <span className="flex flex-none flex-col items-end gap-0.5">
-                    <span className="font-mono text-[12.5px] font-semibold" style={{ color: deltaColor }}>
-                      {delta}
-                    </span>
-                    <span className="text-[11.5px] text-muted">24 h</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {view.length === 0 ? (
-            <p className="m-0 py-5 text-center text-sm text-muted">
-              {entities.length === 0 ? "No account scores 25 or more right now." : "Nothing in this view."}
-            </p>
+                    </TableCell>
+                    <TableCell>
+                      {entity.banStatus === "pending" ? (
+                        <Pill tint="rose" dot>
+                          Ban pending
+                        </Pill>
+                      ) : entity.review === "watch" ? (
+                        <Pill tint="amber" dot>
+                          Watching
+                        </Pill>
+                      ) : entity.review === "dismissed" ? (
+                        <Pill tint="green" dot>
+                          Dismissed
+                        </Pill>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </Section>
+      <Sheet open={open !== null} onOpenChange={(value) => !value && setOpenId(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+          {open ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>{open.name}</SheetTitle>
+                <SheetDescription>
+                  {open.uid} · score {open.score} ({band(open.score).label})
+                </SheetDescription>
+              </SheetHeader>
+              <Dossier key={open.id} guildId={guildId} entity={open} onDone={() => setOpenId(null)} />
+            </>
           ) : null}
-        </Card>
-
-        {current ? (
-          <div className="flex min-w-0 flex-[1_1_560px] flex-col">
-            <Dossier
-              key={current.id}
-              entity={current}
-              serverMedian={phaethon.serverMedian}
-              pending={pending}
-              onWatch={() =>
-                act(
-                  () => review(guildId, current.id, current.review === "watch" ? "clear" : "watch"),
-                  current.review === "watch" ? `${current.name} is no longer watched.` : `${current.name} stays on the list until you clear it.`,
-                )
-              }
-              onDismiss={() => act(() => review(guildId, current.id, "dismissed"), `${current.name} dismissed. It comes back only if its score rises by 10.`)}
-              onBan={(reason) => act(() => ban(guildId, current.id, reason), `Asked Sakutina to ban ${current.name}. This takes a few seconds.`)}
-            />
-          </div>
-        ) : (
-          <section className="box-border flex-[1_1_520px] rounded-2xl border border-line bg-card px-5 py-20 text-center text-[15px] text-muted">
-            {entities.length === 0
-              ? "Every member looks ordinary. Accounts appear here as soon as their behavior adds up to a score of 25."
-              : "Every flagged account in this view has been reviewed."}
-          </section>
-        )}
-      </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

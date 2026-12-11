@@ -1,5 +1,13 @@
 import "server-only";
-import { parseBanRequest, parsePhaethon, parsePhaethonTop, parseReview, type Phaethon, type PhaethonTop, type Review } from "./phaethon-schema";
+import {
+  parseBanRequest,
+  parsePhaethon,
+  parsePhaethonTop,
+  parseReview,
+  type Phaethon,
+  type PhaethonTop,
+  type Review,
+} from "./phaethon-schema";
 import { callGuildFunction } from "../rpc";
 
 /** One server's Phaethon watchlist, with the signed-in user's session. Throws PanelForbiddenError / PanelDataError. */

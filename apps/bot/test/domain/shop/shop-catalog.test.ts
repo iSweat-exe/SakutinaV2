@@ -25,7 +25,17 @@ describe("catalogue : validation d'un article", () => {
   test("un brouillon valide est nettoyé et reçoit ses valeurs par défaut", () => {
     const item = normalizeItem("g", "i1", draft({ description: "  belle  ", icon: " ", imageUrl: null }), NOW);
 
-    expect(item).toMatchObject({ name: "Épée", description: "belle", icon: null, imageUrl: null, stock: null, active: true, effect: { type: "none" }, archivedAt: null, createdAt: NOW });
+    expect(item).toMatchObject({
+      name: "Épée",
+      description: "belle",
+      icon: null,
+      imageUrl: null,
+      stock: null,
+      active: true,
+      effect: { type: "none" },
+      archivedAt: null,
+      createdAt: NOW,
+    });
   });
 
   test.each([
@@ -56,12 +66,19 @@ describe("catalogue : validation d'un article", () => {
     expect(reason(() => normalizeItem("g", "i", draft({ kind: "role" }), NOW))).toBe("effect");
     expect(reason(() => normalizeItem("g", "i", draft({ kind: "object", effect: { type: "work_reset" } }), NOW))).toBe("effect");
     expect(reason(() => normalizeItem("g", "i", draft({ kind: "consumable" }), NOW))).toBe("effect");
-    expect(reason(() => normalizeItem("g", "i", draft({ kind: "boost", effect: { type: "tax_shield", durationSeconds: 3600 } }), NOW))).toBe("effect");
+    expect(
+      reason(() => normalizeItem("g", "i", draft({ kind: "boost", effect: { type: "tax_shield", durationSeconds: 3600 } }), NOW)),
+    ).toBe("effect");
   });
 
   test("seuls les objets et consommables sont revendables et transférables ; un rôle ou un boost jamais", () => {
     const object = normalizeItem("g", "i", draft({ transferable: true, sellable: true }), NOW);
-    const role = normalizeItem("g", "i", draft({ kind: "role", effect: { type: "role", roleId: "123456", durationSeconds: null }, transferable: true, sellable: true }), NOW);
+    const role = normalizeItem(
+      "g",
+      "i",
+      draft({ kind: "role", effect: { type: "role", roleId: "123456", durationSeconds: null }, transferable: true, sellable: true }),
+      NOW,
+    );
 
     expect(object).toMatchObject({ transferable: true, sellable: true });
     expect(role).toMatchObject({ transferable: false, sellable: false });
@@ -83,15 +100,25 @@ describe("catalogue : effets", () => {
   test("un rôle exige un identifiant Discord et une durée dans les bornes (ou permanent)", () => {
     expect(reason(() => validateEffect({ type: "role", roleId: "12", durationSeconds: null }))).toBe("role");
     expect(reason(() => validateEffect({ type: "role", roleId: "123456", durationSeconds: 59 }))).toBe("duration");
-    expect(validateEffect({ type: "role", roleId: "123456", durationSeconds: null })).toEqual({ type: "role", roleId: "123456", durationSeconds: null });
+    expect(validateEffect({ type: "role", roleId: "123456", durationSeconds: null })).toEqual({
+      type: "role",
+      roleId: "123456",
+      durationSeconds: null,
+    });
   });
 
   test("un boost garde ses cibles connues, un pourcentage au-dessus de 100 et une durée bornée", () => {
     expect(reason(() => validateEffect({ type: "boost", targets: [], percent: 150, durationSeconds: 3600 }))).toBe("targets");
     expect(reason(() => validateEffect({ type: "boost", targets: ["work"], percent: 100, durationSeconds: 3600 }))).toBe("percent");
-    expect(reason(() => validateEffect({ type: "boost", targets: ["work"], percent: LIMITS.boostPercentMax + 1, durationSeconds: 3600 }))).toBe("percent");
-    expect(reason(() => validateEffect({ type: "boost", targets: ["work"], percent: 150, durationSeconds: LIMITS.durationMax + 1 }))).toBe("duration");
-    expect(validateEffect({ type: "boost", targets: ["work", "inconnu" as never], percent: 150, durationSeconds: 3600 })).toMatchObject({ targets: ["work"] });
+    expect(
+      reason(() => validateEffect({ type: "boost", targets: ["work"], percent: LIMITS.boostPercentMax + 1, durationSeconds: 3600 })),
+    ).toBe("percent");
+    expect(reason(() => validateEffect({ type: "boost", targets: ["work"], percent: 150, durationSeconds: LIMITS.durationMax + 1 }))).toBe(
+      "duration",
+    );
+    expect(validateEffect({ type: "boost", targets: ["work", "inconnu" as never], percent: 150, durationSeconds: 3600 })).toMatchObject({
+      targets: ["work"],
+    });
   });
 
   test("un coffre exige min ≤ max dans les bornes", () => {
@@ -127,10 +154,22 @@ describe("durées", () => {
 });
 
 describe("boosts actifs", () => {
-  const effect = (overrides: Partial<MemberEffect>): MemberEffect => ({ guildId: "g", memberId: "m", kind: "boost_work", percent: 150, expiresAt: new Date(NOW.getTime() + 3_600_000), ...overrides });
+  const effect = (overrides: Partial<MemberEffect>): MemberEffect => ({
+    guildId: "g",
+    memberId: "m",
+    kind: "boost_work",
+    percent: 150,
+    expiresAt: new Date(NOW.getTime() + 3_600_000),
+    ...overrides,
+  });
 
   test("le plus fort des boosts non expirés s'applique, 100 sans boost", () => {
-    const effects = [effect({ percent: 150 }), effect({ percent: 200 }), effect({ percent: 900, expiresAt: NOW }), effect({ kind: "boost_daily", percent: 300 })];
+    const effects = [
+      effect({ percent: 150 }),
+      effect({ percent: 200 }),
+      effect({ percent: 900, expiresAt: NOW }),
+      effect({ kind: "boost_daily", percent: 300 }),
+    ];
 
     expect(boostPercentOf(effects, "work", NOW)).toBe(200);
     expect(boostPercentOf(effects, "daily", NOW)).toBe(300);

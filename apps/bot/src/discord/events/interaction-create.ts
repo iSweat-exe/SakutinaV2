@@ -17,17 +17,9 @@ import { errorPanel } from "@/discord/ui/panels.ts";
 import { respondPrivately, type Repliable } from "@/discord/ui/replies.ts";
 import { logger } from "@/shared/logger.ts";
 import type { GuildSettings } from "@/domain/guilds/guild-types.ts";
-import {
-  hasRole,
-  resolveRole,
-  type Role,
-} from "@/domain/permissions/permissions.ts";
+import { hasRole, resolveRole, type Role } from "@/domain/permissions/permissions.ts";
 
-type GuildInteraction =
-  | AutocompleteInteraction
-  | ChatInputCommandInteraction
-  | MessageComponentInteraction
-  | ModalSubmitInteraction;
+type GuildInteraction = AutocompleteInteraction | ChatInputCommandInteraction | MessageComponentInteraction | ModalSubmitInteraction;
 
 /** Rôle du bot : permissions Discord du membre, plus les rôles déclarés dans les réglages du serveur. */
 function roleOf(interaction: GuildInteraction, settings: GuildSettings): Role {
@@ -36,15 +28,9 @@ function roleOf(interaction: GuildInteraction, settings: GuildSettings): Role {
   return resolveRole(
     {
       isGuildOwner: interaction.guild?.ownerId === interaction.user.id,
-      hasAdministrator:
-        interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ===
-        true,
-      canModerate:
-        interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers) ===
-        true,
-      memberRoleIds: Array.isArray(memberRoles)
-        ? memberRoles
-        : (memberRoles?.cache.map((role) => role.id) ?? []),
+      hasAdministrator: interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true,
+      canModerate: interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers) === true,
+      memberRoleIds: Array.isArray(memberRoles) ? memberRoles : (memberRoles?.cache.map((role) => role.id) ?? []),
     },
     settings,
   );
@@ -55,21 +41,11 @@ async function roleIn(context: HandlerContext, interaction: GuildInteraction): P
   return interaction.guildId ? roleOf(interaction, await context.guildService.settings(interaction.guildId)) : "member";
 }
 
-async function refuse(
-  interaction: Repliable,
-  title: string,
-  description: string,
-): Promise<void> {
-  await respondPrivately(
-    interaction,
-    errorPanel({ category: "general", title, description }),
-  );
+async function refuse(interaction: Repliable, title: string, description: string): Promise<void> {
+  await respondPrivately(interaction, errorPanel({ category: "general", title, description }));
 }
 
-async function handleCommand(
-  context: HandlerContext,
-  interaction: ChatInputCommandInteraction,
-): Promise<void> {
+async function handleCommand(context: HandlerContext, interaction: ChatInputCommandInteraction): Promise<void> {
   const command = findCommand(interaction.commandName, interaction.options.getSubcommand(false));
 
   if (!command) {
@@ -115,10 +91,7 @@ async function handleAutocomplete(context: HandlerContext, interaction: Autocomp
  * Boutons, menus et modales : l'identifiant désigne l'espace de noms et le
  * propriétaire. Seul celui qui a lancé la commande peut utiliser ses contrôles.
  */
-async function handleComponent(
-  context: HandlerContext,
-  interaction: MessageComponentInteraction | ModalSubmitInteraction,
-): Promise<void> {
+async function handleComponent(context: HandlerContext, interaction: MessageComponentInteraction | ModalSubmitInteraction): Promise<void> {
   const id = parseId(interaction.customId);
   const handler = id ? findComponentHandler(id.namespace) : undefined;
 
@@ -165,9 +138,7 @@ export const interactionCreate = defineEvent({
       });
 
       if (interaction.isChatInputCommand() || interaction.isMessageComponent() || interaction.isModalSubmit()) {
-        await refuse(interaction, messages.errors.internalTitle, messages.errors.internal).catch(
-          () => undefined,
-        );
+        await refuse(interaction, messages.errors.internalTitle, messages.errors.internal).catch(() => undefined);
       }
     }
   },

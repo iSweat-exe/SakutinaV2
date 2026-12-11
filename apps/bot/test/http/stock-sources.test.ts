@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 
 import { defaultQuoteSources, nasdaqComSource, stooqSource, toCents, yahooSource, type FetchLike } from "@/http/stock-sources.ts";
 
-const reply = (body: string, status = 200): FetchLike => async () => ({ ok: status >= 200 && status < 300, status, text: async () => body });
+const reply =
+  (body: string, status = 200): FetchLike =>
+  async () => ({ ok: status >= 200 && status < 300, status, text: async () => body });
 const failing: FetchLike = async () => {
   throw new Error("réseau coupé");
 };
@@ -56,7 +58,9 @@ test("Nasdaq.com : dernier prix échangé, et la clôture précédente déduite 
 });
 
 test("Nasdaq.com : sans variation lisible le cours reste valable ; sans prix, null", async () => {
-  expect(await nasdaqComSource(reply(JSON.stringify({ data: { primaryData: { lastSalePrice: "$441.90", netChange: "N/A" } } }))).fetch("QQQ")).toEqual({
+  expect(
+    await nasdaqComSource(reply(JSON.stringify({ data: { primaryData: { lastSalePrice: "$441.90", netChange: "N/A" } } }))).fetch("QQQ"),
+  ).toEqual({
     priceCents: 44_190,
     previousCloseCents: null,
     source: "nasdaq",

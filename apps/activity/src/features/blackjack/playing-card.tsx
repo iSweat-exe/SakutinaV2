@@ -2,7 +2,23 @@ import type { CardView } from "@sakutina/activity-protocol";
 
 const RED = new Set(["♥", "♦"]);
 
-export function PlayingCard({ card, down, anim, ml, z, large, back }: { card: CardView; down: boolean; anim: string; ml: number; z: number; large?: boolean; back?: string }) {
+export function PlayingCard({
+  card,
+  down,
+  anim,
+  ml,
+  z,
+  large,
+  back,
+}: {
+  card: CardView;
+  down: boolean;
+  anim: string;
+  ml: number;
+  z: number;
+  large?: boolean;
+  back?: string;
+}) {
   return (
     <div className={`card${large ? " lg" : ""}${down ? " down" : ""} ${anim}`} style={{ marginLeft: ml, zIndex: z }}>
       <div className="ci">

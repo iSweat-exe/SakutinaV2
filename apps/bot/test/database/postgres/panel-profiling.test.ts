@@ -44,13 +44,27 @@ beforeAll(async () => {
   await members.seed(
     "g",
     [
-      { memberId: "101", joinedAt: joined, identity: { displayName: "Aiko", avatar: "a".repeat(32), username: "aiko", roleNames: ["Moderator", "Regular"] } },
+      {
+        memberId: "101",
+        joinedAt: joined,
+        identity: { displayName: "Aiko", avatar: "a".repeat(32), username: "aiko", roleNames: ["Moderator", "Regular"] },
+      },
       { memberId: "102", joinedAt: joined, identity: { displayName: "Ren", avatar: null, username: "ren.q", roleNames: [] } },
       { memberId: "103", joinedAt: null, identity: { displayName: "Sora", avatar: null, username: "sora", roleNames: ["Booster"] } },
     ],
     new Date(),
   );
-  await members.seed("autre", [{ memberId: "101", joinedAt: joined, identity: { displayName: "Aiko ailleurs", avatar: null, username: "aiko", roleNames: ["Admin"] } }], new Date());
+  await members.seed(
+    "autre",
+    [
+      {
+        memberId: "101",
+        joinedAt: joined,
+        identity: { displayName: "Aiko ailleurs", avatar: null, username: "aiko", roleNames: ["Admin"] },
+      },
+    ],
+    new Date(),
+  );
   await members.markLeft("g", "103", new Date());
 
   await client.exec(`

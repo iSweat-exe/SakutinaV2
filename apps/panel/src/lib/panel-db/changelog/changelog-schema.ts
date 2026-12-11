@@ -21,15 +21,33 @@ type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const textOrNull = (value: unknown): string | null | undefined => (value === null || value === undefined ? null : typeof value === "string" ? value : undefined);
+const textOrNull = (value: unknown): string | null | undefined =>
+  value === null || value === undefined ? null : typeof value === "string" ? value : undefined;
 
 function parsePage(value: unknown): ChangelogPage | null {
-  if (!isObject(value) || !isCount(value.page) || !isCount(value.pages) || !isCount(value.total) || value.page < 1 || value.pages < 1 || !Array.isArray(value.items)) return null;
+  if (
+    !isObject(value) ||
+    !isCount(value.page) ||
+    !isCount(value.pages) ||
+    !isCount(value.total) ||
+    value.page < 1 ||
+    value.pages < 1 ||
+    !Array.isArray(value.items)
+  )
+    return null;
 
   const items: ChangelogItem[] = [];
 
   for (const row of value.items) {
-    if (!isObject(row) || typeof row.version !== "string" || typeof row.date !== "string" || typeof row.title !== "string" || !Array.isArray(row.items) || !row.items.every((item) => typeof item === "string")) return null;
+    if (
+      !isObject(row) ||
+      typeof row.version !== "string" ||
+      typeof row.date !== "string" ||
+      typeof row.title !== "string" ||
+      !Array.isArray(row.items) ||
+      !row.items.every((item) => typeof item === "string")
+    )
+      return null;
 
     const postedAt = textOrNull(row.posted_at);
 

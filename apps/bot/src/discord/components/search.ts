@@ -79,7 +79,9 @@ export const searchComponents: ComponentHandler = {
       const value = interaction.values[0] ?? "";
 
       if (id.action === "tag") {
-        criteria = (SEARCH_TAGS as readonly string[]).includes(value) ? { ...criteria, tag: value as (typeof SEARCH_TAGS)[number] } : without(criteria, "tag");
+        criteria = (SEARCH_TAGS as readonly string[]).includes(value)
+          ? { ...criteria, tag: value as (typeof SEARCH_TAGS)[number] }
+          : without(criteria, "tag");
       } else if (id.action === "sort" && (SEARCH_SORTS as readonly string[]).includes(value)) {
         criteria = { ...criteria, sort: value as (typeof SEARCH_SORTS)[number] };
       }
@@ -108,7 +110,10 @@ export const searchComponents: ComponentHandler = {
       } else if (id.action === "run") {
         const hits = await context.phaethonService.search(guildId, criteria, LIMIT);
 
-        await recordAudit(context, guildId, "profile.searched", interaction.user.id, null, { criteria: describeCriteria(criteria), results: hits.length });
+        await recordAudit(context, guildId, "profile.searched", interaction.user.id, null, {
+          criteria: describeCriteria(criteria),
+          results: hits.length,
+        });
         await show(hits);
       }
 
@@ -128,7 +133,10 @@ export const searchComponents: ComponentHandler = {
         const value = /^\d{1,7}$/.test(raw) ? Number(raw) : NaN;
 
         if (!(value >= min && value <= max)) {
-          await respondPrivately(interaction, errorPanel({ category: "tracking", title: editor.invalidTitle, description: editor.invalid(label) }));
+          await respondPrivately(
+            interaction,
+            errorPanel({ category: "tracking", title: editor.invalidTitle, description: editor.invalid(label) }),
+          );
           return;
         }
 

@@ -3,7 +3,12 @@ import { axisLabels, compact, short, formatUptime, hourRangeTitle, signed, timeA
 import { toAuditLine } from "./audit/audit-lines";
 import { parseAudit, parseOverview } from "./schema";
 
-const slot = (hour: number, messages = 0) => ({ hour, messages, voiceMinutes: messages, at: `2026-11-05T${String(hour).padStart(2, "0")}:00:00Z` });
+const slot = (hour: number, messages = 0) => ({
+  hour,
+  messages,
+  voiceMinutes: messages,
+  at: `2026-11-05T${String(hour).padStart(2, "0")}:00:00Z`,
+});
 const overview = {
   messages_24h: 15,
   active_members_24h: 3,
@@ -28,7 +33,14 @@ test("parseOverview rejects anything unexpected instead of guessing", () => {
 });
 
 test("parseAudit turns rows into entries and rejects malformed ones", () => {
-  const row = { id: "1", action: "moderation.ban", occurred_at: "2026-11-05T10:00:00Z", actor_id: "a", target_id: "t", metadata: { reason: "spam" } };
+  const row = {
+    id: "1",
+    action: "moderation.ban",
+    occurred_at: "2026-11-05T10:00:00Z",
+    actor_id: "a",
+    target_id: "t",
+    metadata: { reason: "spam" },
+  };
   expect(parseAudit([row])?.[0]?.occurredAt.toISOString()).toBe("2026-11-05T10:00:00.000Z");
   expect(parseAudit([])).toEqual([]);
   expect(parseAudit([{ ...row, occurred_at: "not a date" }])).toBeNull();
@@ -61,14 +73,19 @@ test("audit lines read like the dashboard design", () => {
   expect(toAuditLine(entry("moderation.timeout", { metadata: { durationMinutes: 10, reason: "mention spam", result: "ok" } }))?.text).toBe(
     "Muted Member …4457 for 10 min · mention spam",
   );
-  expect(toAuditLine(entry("moderation.ban", { metadata: { reason: "ban evasion" } }))).toMatchObject({ tag: "Ban", text: "Banned Member …4457 · ban evasion" });
+  expect(toAuditLine(entry("moderation.ban", { metadata: { reason: "ban evasion" } }))).toMatchObject({
+    tag: "Ban",
+    text: "Banned Member …4457 · ban evasion",
+  });
   expect(toAuditLine(entry("moderation.purge", { targetId: null, metadata: { reason: "x" } }))?.text).toBe("Purged messages");
 });
 
 test("the member's name replaces the id, and the line says who acted and from where", () => {
   const aiko = { targetName: "Aiko", targetAvatar: "abc", actorName: "Mika" };
 
-  expect(toAuditLine(entry("moderation.timeout", { ...aiko, metadata: { durationMinutes: 1, reason: "test", result: "ok" } }))).toMatchObject({
+  expect(
+    toAuditLine(entry("moderation.timeout", { ...aiko, metadata: { durationMinutes: 1, reason: "test", result: "ok" } })),
+  ).toMatchObject({
     verb: "Muted",
     target: { memberId: "123456789012344457", name: "Aiko", avatar: "abc" },
     suffix: " for 1 min · test · by Mika",
@@ -82,21 +99,39 @@ test("the member's name replaces the id, and the line says who acted and from wh
 });
 
 test("auto-moderation actions show the rule, not an actor", () => {
-  expect(toAuditLine(entry("automod.delete", { targetName: "Aiko", actorName: null, metadata: { rule: "words", result: "ok" } }))).toMatchObject({
+  expect(
+    toAuditLine(entry("automod.delete", { targetName: "Aiko", actorName: null, metadata: { rule: "words", result: "ok" } })),
+  ).toMatchObject({
     tag: "Auto",
     text: "Deleted a message from Aiko · banned word",
   });
-  expect(toAuditLine(entry("automod.timeout", { targetName: "Aiko", metadata: { rule: "mentions", durationMinutes: 60, result: "ok" } }))?.text).toBe(
-    "Muted Aiko for 60 min · mention limit",
+  expect(
+    toAuditLine(entry("automod.timeout", { targetName: "Aiko", metadata: { rule: "mentions", durationMinutes: 60, result: "ok" } }))?.text,
+  ).toBe("Muted Aiko for 60 min · mention limit");
+  expect(toAuditLine(entry("automod.delete", { metadata: { rule: "spam", result: "failed" } }))?.text).toBe(
+    "Deleted a message from Member …4457 · spam filter · failed",
   );
-  expect(toAuditLine(entry("automod.delete", { metadata: { rule: "spam", result: "failed" } }))?.text).toBe("Deleted a message from Member …4457 · spam filter · failed");
 });
 
 test("parseAudit keeps the names and the picture of the member", () => {
-  const row = { id: "1", action: "moderation.ban", occurred_at: "2026-11-05T10:00:00Z", actor_id: "a", target_id: "t", target_name: "Aiko", target_avatar: "abc", actor_name: "Mika", metadata: {} };
+  const row = {
+    id: "1",
+    action: "moderation.ban",
+    occurred_at: "2026-11-05T10:00:00Z",
+    actor_id: "a",
+    target_id: "t",
+    target_name: "Aiko",
+    target_avatar: "abc",
+    actor_name: "Mika",
+    metadata: {},
+  };
 
   expect(parseAudit([row])?.[0]).toMatchObject({ targetName: "Aiko", targetAvatar: "abc", actorName: "Mika" });
-  expect(parseAudit([{ ...row, target_name: " ", target_avatar: "", actor_name: null }])?.[0]).toMatchObject({ targetName: null, targetAvatar: null, actorName: null });
+  expect(parseAudit([{ ...row, target_name: " ", target_avatar: "", actor_name: null }])?.[0]).toMatchObject({
+    targetName: null,
+    targetAvatar: null,
+    actorName: null,
+  });
 });
 
 test("refused and failed attempts are never shown as successes", () => {

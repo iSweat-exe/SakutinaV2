@@ -18,7 +18,12 @@ export type Throw = readonly [number, number];
 
 const total = ([a, b]: Throw): number => a + b;
 
-const totalSpot = (value: number, mult10: number, ways: number): DiceSpot => ({ id: `t${value}`, mult10, ways, wins: (dice) => total(dice) === value });
+const totalSpot = (value: number, mult10: number, ways: number): DiceSpot => ({
+  id: `t${value}`,
+  mult10,
+  ways,
+  wins: (dice) => total(dice) === value,
+});
 
 export const SPOTS: readonly DiceSpot[] = [
   { id: "under", mult10: 23, ways: 15, wins: (dice) => total(dice) < 7 },

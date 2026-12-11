@@ -44,12 +44,66 @@ export function parseAnswer(content: string): number | null {
 
 /** Mots du pendu, sans accent ni tiret : on les tape tels quels. */
 export const HANGMAN_WORDS: readonly string[] = [
-  "ordinateur", "clavier", "souris", "fenetre", "jardin", "montagne", "voiture", "bateau", "fromage", "chocolat",
-  "dragon", "chateau", "pirate", "tresor", "galaxie", "planete", "cuisine", "musique", "guitare", "orage",
-  "soleil", "nuage", "tempete", "foret", "riviere", "ocean", "desert", "volcan", "licorne", "sorcier",
-  "magicien", "chevalier", "epee", "bouclier", "aventure", "mystere", "fantome", "citrouille", "bonbon", "gateau",
-  "biscuit", "cerise", "framboise", "ananas", "banane", "citron", "pingouin", "dauphin", "elephant", "girafe",
-  "papillon", "hibou", "renard", "tortue", "serveur", "discord", "partage", "communaute", "message", "salon",
+  "ordinateur",
+  "clavier",
+  "souris",
+  "fenetre",
+  "jardin",
+  "montagne",
+  "voiture",
+  "bateau",
+  "fromage",
+  "chocolat",
+  "dragon",
+  "chateau",
+  "pirate",
+  "tresor",
+  "galaxie",
+  "planete",
+  "cuisine",
+  "musique",
+  "guitare",
+  "orage",
+  "soleil",
+  "nuage",
+  "tempete",
+  "foret",
+  "riviere",
+  "ocean",
+  "desert",
+  "volcan",
+  "licorne",
+  "sorcier",
+  "magicien",
+  "chevalier",
+  "epee",
+  "bouclier",
+  "aventure",
+  "mystere",
+  "fantome",
+  "citrouille",
+  "bonbon",
+  "gateau",
+  "biscuit",
+  "cerise",
+  "framboise",
+  "ananas",
+  "banane",
+  "citron",
+  "pingouin",
+  "dauphin",
+  "elephant",
+  "girafe",
+  "papillon",
+  "hibou",
+  "renard",
+  "tortue",
+  "serveur",
+  "discord",
+  "partage",
+  "communaute",
+  "message",
+  "salon",
 ];
 
 export const HANGMAN_MAX_MISTAKES = 6;
@@ -139,13 +193,14 @@ export class Hangman {
   }
 }
 
-
 /** Un défi à réponse écrite : le premier message qui correspond à l'une des réponses acceptées gagne. */
 export type TextChallenge = Readonly<{ prompt: string; answers: readonly string[] }>;
 
 /** Une réponse comparée sans accent, sans majuscule, sans ponctuation ni espaces superflus. */
 export function normalizeAnswer(text: string): string {
-  return normalizeLetters(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return normalizeLetters(text)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 /** Le message est-il l'une des réponses acceptées ? (« Un Piano ! » vaut « piano » ; un bavardage ne vaut jamais rien.) */
@@ -185,18 +240,42 @@ type Riddle = Readonly<{ question: string; answers: readonly string[] }>;
 
 export const RIDDLES: readonly Riddle[] = [
   { question: "Plus on en prend, plus on en laisse derrière soi. Qu'est-ce que c'est ?", answers: ["pas", "des pas", "les pas"] },
-  { question: "Je suis plein de trous et pourtant je retiens l'eau. Qu'est-ce que je suis ?", answers: ["eponge", "une eponge", "l'eponge"] },
-  { question: "Je parle sans bouche et j'entends sans oreilles. Je n'ai pas de corps, mais le vent me fait naître. Qui suis-je ?", answers: ["echo", "un echo", "l'echo"] },
+  {
+    question: "Je suis plein de trous et pourtant je retiens l'eau. Qu'est-ce que je suis ?",
+    answers: ["eponge", "une eponge", "l'eponge"],
+  },
+  {
+    question: "Je parle sans bouche et j'entends sans oreilles. Je n'ai pas de corps, mais le vent me fait naître. Qui suis-je ?",
+    answers: ["echo", "un echo", "l'echo"],
+  },
   { question: "Qu'est-ce qui monte et ne descend jamais ?", answers: ["age", "l'age", "mon age", "votre age"] },
   { question: "Qu'est-ce qui a des dents mais ne mord pas ?", answers: ["peigne", "un peigne", "le peigne", "engrenage", "un engrenage"] },
-  { question: "Qu'est-ce qui appartient à vous mais que les autres utilisent plus que vous ?", answers: ["prenom", "un prenom", "votre prenom", "nom", "votre nom", "mon prenom", "mon nom"] },
-  { question: "J'ai des villes mais pas de maisons, des forêts mais pas d'arbres, de l'eau mais pas de poissons. Qui suis-je ?", answers: ["carte", "une carte", "la carte"] },
+  {
+    question: "Qu'est-ce qui appartient à vous mais que les autres utilisent plus que vous ?",
+    answers: ["prenom", "un prenom", "votre prenom", "nom", "votre nom", "mon prenom", "mon nom"],
+  },
+  {
+    question: "J'ai des villes mais pas de maisons, des forêts mais pas d'arbres, de l'eau mais pas de poissons. Qui suis-je ?",
+    answers: ["carte", "une carte", "la carte"],
+  },
   { question: "Plus je sèche, plus je suis mouillée. Qui suis-je ?", answers: ["serviette", "une serviette", "la serviette"] },
   { question: "Qu'est-ce qui voyage tout autour du monde en restant dans son coin ?", answers: ["timbre", "un timbre", "le timbre"] },
-  { question: "On me brise sans me toucher et sans me voir. Qui suis-je ?", answers: ["silence", "le silence", "un silence", "promesse", "une promesse", "la promesse"] },
-  { question: "J'ai un cou mais pas de tête, deux bras mais pas de mains. Qu'est-ce que c'est ?", answers: ["chemise", "une chemise", "la chemise"] },
-  { question: "Plus il y en a, moins on voit. Qu'est-ce que c'est ?", answers: ["obscurite", "l'obscurite", "noir", "le noir", "ombre", "l'ombre", "nuit", "la nuit", "brouillard", "le brouillard"] },
-  { question: "Qu'est-ce qui a quatre pattes le matin, deux à midi et trois le soir ?", answers: ["homme", "l'homme", "un homme", "etre humain", "l'etre humain", "humain", "l'humain"] },
+  {
+    question: "On me brise sans me toucher et sans me voir. Qui suis-je ?",
+    answers: ["silence", "le silence", "un silence", "promesse", "une promesse", "la promesse"],
+  },
+  {
+    question: "J'ai un cou mais pas de tête, deux bras mais pas de mains. Qu'est-ce que c'est ?",
+    answers: ["chemise", "une chemise", "la chemise"],
+  },
+  {
+    question: "Plus il y en a, moins on voit. Qu'est-ce que c'est ?",
+    answers: ["obscurite", "l'obscurite", "noir", "le noir", "ombre", "l'ombre", "nuit", "la nuit", "brouillard", "le brouillard"],
+  },
+  {
+    question: "Qu'est-ce qui a quatre pattes le matin, deux à midi et trois le soir ?",
+    answers: ["homme", "l'homme", "un homme", "etre humain", "l'etre humain", "humain", "l'humain"],
+  },
   { question: "Je vole sans ailes, je pleure sans yeux. Qui suis-je ?", answers: ["nuage", "un nuage", "le nuage"] },
 ];
 
@@ -226,21 +305,65 @@ export function makeTypingChallenge(random: () => number): TextChallenge {
   return { prompt: phrase, answers: [phrase] };
 }
 
-
 /** Un drapeau à reconnaître : le code ISO du pays (le drapeau en émoji s'en déduit) et les noms acceptés, le premier étant affiché. */
-export type FlagChallenge = Readonly<{ emoji: string; /** Image du drapeau (PNG, 640 px de large). */ image: string; answers: readonly string[] }>;
+export type FlagChallenge = Readonly<{
+  emoji: string;
+  /** Image du drapeau (PNG, 640 px de large). */ image: string;
+  answers: readonly string[];
+}>;
 
 const COUNTRIES: readonly (readonly [string, ...string[]])[] = [
-  ["FR", "France"], ["DE", "Allemagne"], ["IT", "Italie"], ["ES", "Espagne"], ["PT", "Portugal"], ["BE", "Belgique"],
-  ["CH", "Suisse"], ["NL", "Pays-Bas", "Hollande"], ["GB", "Royaume-Uni", "Angleterre", "UK"], ["IE", "Irlande"],
-  ["SE", "Suède"], ["NO", "Norvège"], ["FI", "Finlande"], ["DK", "Danemark"], ["PL", "Pologne"], ["GR", "Grèce"],
-  ["TR", "Turquie"], ["RU", "Russie"], ["UA", "Ukraine"], ["US", "États-Unis", "USA"], ["CA", "Canada"],
-  ["MX", "Mexique"], ["BR", "Brésil"], ["AR", "Argentine"], ["CL", "Chili"], ["CO", "Colombie"], ["PE", "Pérou"],
-  ["CU", "Cuba"], ["JP", "Japon"], ["CN", "Chine"], ["KR", "Corée du Sud", "Corée"], ["IN", "Inde"],
-  ["TH", "Thaïlande"], ["VN", "Vietnam"], ["ID", "Indonésie"], ["AU", "Australie"], ["NZ", "Nouvelle-Zélande"],
-  ["EG", "Égypte"], ["MA", "Maroc"], ["DZ", "Algérie"], ["TN", "Tunisie"], ["SN", "Sénégal"], ["ZA", "Afrique du Sud"],
-  ["NG", "Nigeria"], ["SA", "Arabie saoudite"], ["IL", "Israël"], ["IS", "Islande"], ["AT", "Autriche"],
-  ["CZ", "Tchéquie", "République tchèque"], ["HU", "Hongrie"], ["RO", "Roumanie"],
+  ["FR", "France"],
+  ["DE", "Allemagne"],
+  ["IT", "Italie"],
+  ["ES", "Espagne"],
+  ["PT", "Portugal"],
+  ["BE", "Belgique"],
+  ["CH", "Suisse"],
+  ["NL", "Pays-Bas", "Hollande"],
+  ["GB", "Royaume-Uni", "Angleterre", "UK"],
+  ["IE", "Irlande"],
+  ["SE", "Suède"],
+  ["NO", "Norvège"],
+  ["FI", "Finlande"],
+  ["DK", "Danemark"],
+  ["PL", "Pologne"],
+  ["GR", "Grèce"],
+  ["TR", "Turquie"],
+  ["RU", "Russie"],
+  ["UA", "Ukraine"],
+  ["US", "États-Unis", "USA"],
+  ["CA", "Canada"],
+  ["MX", "Mexique"],
+  ["BR", "Brésil"],
+  ["AR", "Argentine"],
+  ["CL", "Chili"],
+  ["CO", "Colombie"],
+  ["PE", "Pérou"],
+  ["CU", "Cuba"],
+  ["JP", "Japon"],
+  ["CN", "Chine"],
+  ["KR", "Corée du Sud", "Corée"],
+  ["IN", "Inde"],
+  ["TH", "Thaïlande"],
+  ["VN", "Vietnam"],
+  ["ID", "Indonésie"],
+  ["AU", "Australie"],
+  ["NZ", "Nouvelle-Zélande"],
+  ["EG", "Égypte"],
+  ["MA", "Maroc"],
+  ["DZ", "Algérie"],
+  ["TN", "Tunisie"],
+  ["SN", "Sénégal"],
+  ["ZA", "Afrique du Sud"],
+  ["NG", "Nigeria"],
+  ["SA", "Arabie saoudite"],
+  ["IL", "Israël"],
+  ["IS", "Islande"],
+  ["AT", "Autriche"],
+  ["CZ", "Tchéquie", "République tchèque"],
+  ["HU", "Hongrie"],
+  ["RO", "Roumanie"],
 ];
 
 /** L'émoji drapeau d'un code pays (deux indicateurs régionaux). */
@@ -319,7 +442,11 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
   { question: "Quelle couleur obtient-on en mélangeant du bleu et du jaune ?", right: "Vert", wrong: ["Orange", "Violet", "Marron"] },
   { question: "Quel est le plus petit nombre premier ?", right: "2", wrong: ["0", "1", "3"] },
   { question: "Qui a écrit « Les Misérables » ?", right: "Victor Hugo", wrong: ["Émile Zola", "Alexandre Dumas", "Molière"] },
-  { question: "Quel est le plus grand mammifère du monde ?", right: "La baleine bleue", wrong: ["L'éléphant", "Le requin-baleine", "La girafe"] },
+  {
+    question: "Quel est le plus grand mammifère du monde ?",
+    right: "La baleine bleue",
+    wrong: ["L'éléphant", "Le requin-baleine", "La girafe"],
+  },
 ];
 
 export type QuizRound = Readonly<{ question: string; choices: readonly string[]; correct: number }>;

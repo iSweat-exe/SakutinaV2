@@ -19,7 +19,16 @@ const row = {
       member_avatar: "abc",
       actor_name: "Chef",
     },
-    { id: "e2", amount: 40, reason: "tax", note: null, created_at: "2026-11-05T08:00:00Z", member_id: null, member_name: null, member_avatar: null },
+    {
+      id: "e2",
+      amount: 40,
+      reason: "tax",
+      note: null,
+      created_at: "2026-11-05T08:00:00Z",
+      member_id: null,
+      member_name: null,
+      member_avatar: null,
+    },
   ],
 };
 
@@ -40,7 +49,16 @@ test("parseTreasury accepte la forme de la fonction SQL", () => {
         memberName: "Aiko",
         memberAvatar: "abc",
       },
-      { id: "e2", amount: 40, reason: "tax", note: null, createdAt: "2026-11-05T08:00:00Z", memberId: null, memberName: null, memberAvatar: null },
+      {
+        id: "e2",
+        amount: 40,
+        reason: "tax",
+        note: null,
+        createdAt: "2026-11-05T08:00:00Z",
+        memberId: null,
+        memberName: null,
+        memberAvatar: null,
+      },
     ],
   });
 });

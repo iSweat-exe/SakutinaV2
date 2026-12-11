@@ -81,7 +81,17 @@ export class SlotsGame {
       const timer = setTimeout(() => {
         this.host
           .enqueue(async () => {
-            this.feed = [{ id: ++this.feedSeq, memberId, name: this.host.nameOf(memberId), reels: spin.reels, payout: spin.payout, jackpot: spin.jackpot }, ...this.feed].slice(0, FEED);
+            this.feed = [
+              {
+                id: ++this.feedSeq,
+                memberId,
+                name: this.host.nameOf(memberId),
+                reels: spin.reels,
+                payout: spin.payout,
+                jackpot: spin.jackpot,
+              },
+              ...this.feed,
+            ].slice(0, FEED);
             this.host.broadcast();
           })
           .catch(() => undefined);
@@ -92,11 +102,13 @@ export class SlotsGame {
   }
 
   private async refresh(): Promise<void> {
-    const [limits, pot] = await Promise.all([this.bank.limits(this.host.guildId), this.bank.pot(this.host.guildId)]).catch((error: unknown) => {
-      logger.error("Slots refresh failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) });
+    const [limits, pot] = await Promise.all([this.bank.limits(this.host.guildId), this.bank.pot(this.host.guildId)]).catch(
+      (error: unknown) => {
+        logger.error("Slots refresh failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) });
 
-      return [undefined, undefined] as const;
-    });
+        return [undefined, undefined] as const;
+      },
+    );
 
     if (limits) this.limits = { min: limits.min, max: limits.max };
     if (pot !== undefined) this.pot = pot;

@@ -152,8 +152,7 @@ export const phaethonMessages = {
     },
     "activity-spike": {
       title: "Pic d'activité",
-      text: (member: string, measured: number, threshold: number) =>
-        `${member} : ${measured} messages aujourd'hui (seuil ≥ ${threshold}).`,
+      text: (member: string, measured: number, threshold: number) => `${member} : ${measured} messages aujourd'hui (seuil ≥ ${threshold}).`,
     },
   },
 } as const;

@@ -1,37 +1,50 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/manage/anti-raid/actions";
-import { Card, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
-import { Icon } from "@/components/ui/icon";
-import { MasterSwitch, PageHeader } from "@/components/ui/page-header";
-import { Segmented } from "@/components/ui/segmented";
-import { SettingRow } from "@/components/ui/setting-row";
+import { useEffect, useState, useTransition } from "react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Clock, MessageCircleWarning, History, ShieldX, SlidersHorizontal, TriangleAlert, UserPlus, Users, Zap } from "runeicons-react";
+import { IconTile } from "@/components/kit/icon-tile";
+import { Pill } from "@/components/kit/pill";
+import { Section } from "@/components/kit/section";
+import { StatTiles } from "@/components/kit/stat-tiles";
+import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/anti-raid/actions";
+
+import { SaveBar } from "@/components/settings/save-bar";
+import { SettingGroup, SettingRow, ValueText } from "@/components/settings/setting-row";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+import { Button } from "@/components/ui/button";
+
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/cn";
-import { number } from "@/lib/format";
-import { LIMITS, RAID_ACTIONS, type AntiRaid, type RaidAction, type RaidRecord, type SettingsPatch } from "@/lib/panel-db/anti-raid/anti-raid-schema";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { timeAgo } from "@/lib/format";
+import {
+  LIMITS,
+  RAID_ACTIONS,
+  type AntiRaid,
+  type AntiRaidSettings,
+  type RaidAction,
+  type RaidRecord,
+} from "@/lib/panel-db/anti-raid/anti-raid-schema";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 const ACTION_LABELS: Record<RaidAction, string> = { watch: "Watch only", quarantine: "Quarantine", kick: "Kick", ban: "Ban" };
 
 const ACTION_HINTS: Record<RaidAction, string> = {
-  watch: "Observation mode: raids are detected, logged and reported, but nobody is touched and nothing is locked.",
-  quarantine: "Accounts that join during a raid are timed out for 24 hours. Lift any of them from the Moderation page.",
-  kick: "Accounts that join during a raid are removed from the server. They can join again with an invite.",
-  ban: "Accounts that join during a raid are banned, and their messages of the last hour are deleted.",
+  watch: "Report only, touch nobody.",
+  quarantine: "Time out new joiners for 24 h.",
+  kick: "Remove new joiners.",
+  ban: "Ban new joiners, wipe the last hour.",
 };
 
-/** Discord permissions the bot needs for each part of the response. */
-const PERMISSIONS: Record<RaidAction, string> = {
-  watch: "",
-  quarantine: "Timeout Members",
-  kick: "Kick Members",
-  ban: "Ban Members",
-};
+const PERMISSIONS: Record<RaidAction, string> = { watch: "", quarantine: "Timeout Members", kick: "Kick Members", ban: "Ban Members" };
 
 const ERRORS: Record<ActionError, string> = {
   forbidden: "You no longer manage this server.",
@@ -39,137 +52,77 @@ const ERRORS: Record<ActionError, string> = {
   unavailable: "The change could not be saved. Try again in a moment.",
 };
 
-/** A slider is saved once the admin stops dragging it. */
-const SLIDER_SAVE_DELAY_MS = 600;
+const CHART = { joins: { label: "Joins", color: "var(--chart-1)" } } satisfies ChartConfig;
 
-type Notice = Readonly<{ tone: "ok" | "error"; text: string }>;
+const NO_CHANNEL = "none";
 
-/** "Nov 5, 21:14 UTC": read in UTC so the server and the browser render the same text. */
-function when(iso: string): string {
-  return `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;
+function duration(from: string, to: string) {
+  const seconds = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 1000));
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
 }
 
-/** "45 s", "6 min", "2 h 10 min". */
-function span(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1_000));
+const same = (a: AntiRaidSettings, b: AntiRaidSettings) =>
+  (Object.keys(a) as Array<keyof AntiRaidSettings>).every((key) => a[key] === b[key]);
 
-  if (seconds < 60) return `${seconds} s`;
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
-}
-
-const plural = (count: number, word: string) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
-
-function JoinsPerMinute({ minutes, threshold }: Readonly<{ minutes: ReadonlyArray<number>; threshold: number }>) {
-  // A quiet server still shows its few joins: the scale starts at 5 per minute.
-  const max = Math.max(...minutes, 5);
-
-  return (
-    <svg role="img" aria-label={`Joins per minute over the last 10 minutes: ${minutes.join(", ")}`} viewBox="0 0 200 36" width="100%" className="block h-9">
-      {minutes.map((count, i) => {
-        const h = Math.max(2, Math.round((count / max) * 34));
-
-        return <rect key={i} x={i * 20 + 2} y={36 - h} width="16" height={h} rx="3" className={count >= threshold ? "fill-danger" : count > 0 ? "fill-accent" : "fill-line"} />;
-      })}
-    </svg>
-  );
-}
-
-function ResponseSummary({ raid }: Readonly<{ raid: Pick<RaidRecord, "action" | "actioned" | "failed"> }>) {
-  if (raid.action === "watch") {
-    return <>Watch only</>;
-  }
-
-  return (
-    <span>
-      {ACTION_LABELS[raid.action]} · {number(raid.actioned)}
-      {raid.failed > 0 ? <span className="text-warning"> · {plural(raid.failed, "failure")}</span> : null}
-    </span>
-  );
-}
-
-/** Anti-Raid: settings saved to the database (the bot applies them within 10 s), live state, lockdown and history. */
+/** Anti-Raid : état en direct, verrouillage, réglages (enregistrés explicitement) et historique. */
 export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; antiRaid: AntiRaid }>) {
   const router = useRouter();
-  const [data, setData] = useState(antiRaid);
-  const [seen, setSeen] = useState(antiRaid.generatedAt);
-  /** Changes not saved yet: shown over the saved settings so the controls answer at once. */
-  const [draft, setDraft] = useState<SettingsPatch>({});
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const reduced = useReducedMotion();
+  const [saving, startSaving] = useTransition();
   const [requesting, startRequest] = useTransition();
-  const [choosingChannel, startChoosing] = useTransition();
-  const queued = useRef<SettingsPatch>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [draft, setDraft] = useState<AntiRaidSettings>(antiRaid.settings);
+  const [channel, setChannel] = useState<string>(antiRaid.alertChannelId ?? NO_CHANNEL);
+  const [confirming, setConfirming] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+  const { active, pending, settings } = antiRaid;
 
-  // Fresh data from the server (refresh, save): it replaces what is shown.
-  if (antiRaid.generatedAt !== seen) {
-    setSeen(antiRaid.generatedAt);
-    setData(antiRaid);
+  // Une nouvelle version des données (sondage ou enregistrement) remplace le brouillon seulement s'il n'a pas été touché.
+  const [seen, setSeen] = useState(antiRaid);
+  if (seen !== antiRaid) {
+    const untouched = same(draft, seen.settings) && channel === (seen.alertChannelId ?? NO_CHANNEL);
+    setSeen(antiRaid);
+    if (untouched) {
+      setDraft(antiRaid.settings);
+      setChannel(antiRaid.alertChannelId ?? NO_CHANNEL);
+    }
   }
 
-  const settings = { ...data.settings, ...draft };
-  const active = data.active;
-  const pending = data.pending;
-
-  // Live page: every few seconds while a raid or a request is under way, otherwise every 20 s.
+  // Sondage : serré pendant un raid ou une demande en attente, sinon tranquille.
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), active || pending ? 3_000 : 20_000);
-    return () => clearInterval(id);
+    const timer = setInterval(() => router.refresh(), active || pending ? 3000 : 20000);
+    return () => clearInterval(timer);
   }, [router, active, pending]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  const dirty = !same(draft, settings) || channel !== (antiRaid.alertChannelId ?? NO_CHANNEL);
+  const set = <K extends keyof AntiRaidSettings>(key: K, value: AntiRaidSettings[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
 
-  async function flush() {
-    const patch = queued.current;
-    queued.current = {};
-    timer.current = null;
-
-    if (Object.keys(patch).length === 0) {
-      return;
-    }
-
-    const result = await saveAntiRaid(guildId, patch);
-
-    setDraft((current) => {
-      const next = { ...current };
-      for (const key of Object.keys(patch) as (keyof SettingsPatch)[]) {
-        // A newer change to the same setting is still waiting: keep it.
-        if (next[key] === patch[key]) delete next[key];
-      }
-      return next;
-    });
-
-    if (result.ok) {
-      setData(result.antiRaid);
-      setNotice(null);
-    } else {
-      setNotice({ tone: "error", text: ERRORS[result.error] });
-    }
-  }
-
-  function change(patch: SettingsPatch, delay = 0) {
-    setDraft((current) => ({ ...current, ...patch }));
-    queued.current = { ...queued.current, ...patch };
-
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), delay);
-  }
-
-  function pickChannel(channelId: string | null) {
+  function cancel() {
+    setDraft(settings);
+    setChannel(antiRaid.alertChannelId ?? NO_CHANNEL);
     setNotice(null);
-    startChoosing(async () => {
-      const result = await chooseAlertChannel(guildId, channelId);
+  }
 
-      if (result.ok) {
-        setData(result.antiRaid);
-        setNotice({ tone: "ok", text: channelId ? "Alerts will be posted in this channel." : "Alerts are no longer posted; they stay logged." });
-      } else {
-        setNotice({ tone: "error", text: ERRORS[result.error] });
+  function save() {
+    setNotice(null);
+    startSaving(async () => {
+      const patch = Object.fromEntries(
+        (Object.keys(draft) as Array<keyof AntiRaidSettings>).filter((key) => draft[key] !== settings[key]).map((key) => [key, draft[key]]),
+      );
+      let failure: ActionError | null = null;
+
+      if (Object.keys(patch).length > 0) {
+        const result = await saveAntiRaid(guildId, patch);
+        if (!result.ok) failure = result.error;
       }
+
+      if (!failure && channel !== (antiRaid.alertChannelId ?? NO_CHANNEL)) {
+        const result = await chooseAlertChannel(guildId, channel === NO_CHANNEL ? null : channel);
+        if (!result.ok) failure = result.error;
+      }
+
+      setNotice(failure ? { tone: "error", text: ERRORS[failure] } : { tone: "ok", text: "Saved. The bot applies it within 10 seconds." });
+      router.refresh();
     });
   }
 
@@ -178,273 +131,326 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
     setNotice(null);
     startRequest(async () => {
       const result = await askRaid(guildId, action);
-
-      if (result.ok) {
-        setNotice({ tone: "ok", text: action === "start" ? "Lockdown requested. The bot locks the server within seconds." : "The bot is ending the raid and restoring every channel." });
-        router.refresh();
-      } else {
-        setNotice({ tone: "error", text: result.error === "invalid" ? (action === "start" ? "A raid is already in progress." : "There is no raid to end.") : ERRORS[result.error] });
+      if (!result.ok) {
+        setNotice({
+          tone: "error",
+          text:
+            result.error === "invalid"
+              ? action === "start"
+                ? "A raid is already in progress."
+                : "There is no raid to end."
+              : ERRORS[result.error],
+        });
       }
+      router.refresh();
     });
   }
 
-  const now = Date.parse(data.generatedAt);
-  const status = active
-    ? { label: "Raid in progress", className: "text-danger", icon: "shield" as const }
-    : settings.enabled
-      ? { label: "No raid detected", className: "text-success", icon: "check" as const }
-      : { label: "Not watching", className: "text-warning", icon: "eye" as const };
-  const peak = Math.max(...data.joinsPerMinute);
+  const now = Date.parse(antiRaid.generatedAt);
   const needs = [
-    settings.action !== "watch" ? PERMISSIONS[settings.action] : null,
-    settings.lockChannels ? "Manage Roles (on every channel)" : null,
-    settings.raiseVerification ? "Manage Server" : null,
+    draft.action !== "watch" ? PERMISSIONS[draft.action] : null,
+    draft.lockChannels ? "Manage Roles (on every channel)" : null,
+    draft.raiseVerification ? "Manage Server" : null,
   ].filter(Boolean);
+  const minutes = antiRaid.joinsPerMinute.map((joins, index) => ({
+    label: index === antiRaid.joinsPerMinute.length - 1 ? "now" : `−${antiRaid.joinsPerMinute.length - 1 - index} min`,
+    joins,
+  }));
+  const busy = saving || requesting;
+
+  const ruleSummary =
+    draft.action === "watch"
+      ? `If ${draft.joinThreshold} accounts join within ${draft.windowSeconds} s, the bot reports a raid and touches nobody.`
+      : `If ${draft.joinThreshold} accounts join within ${draft.windowSeconds} s, the bot will ${ACTION_LABELS[draft.action].toLowerCase()} every account that joins during the raid${draft.lockChannels ? ", lock the channels" : ""}${draft.raiseVerification ? " and raise the verification level" : ""}.`;
 
   return (
     <>
-      <PageHeader
-        title="Anti-Raid"
-        description="Detect coordinated joins and stop them before they reach your members."
-        aside={
-          <MasterSwitch label={settings.enabled ? "Protection on" : "Protection off"}>
-            <Switch label="Anti-Raid protection" checked={settings.enabled} onChange={(enabled) => change({ enabled })} />
-          </MasterSwitch>
-        }
-      />
-
-      {notice ? (
-        <p role="status" className={cn("m-0 text-sm", notice.tone === "error" ? "text-danger" : "text-success")}>
-          {notice.text}
-        </p>
+      {antiRaid.lastFailure ? (
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertTitle>The last {antiRaid.lastFailure.action === "start" ? "lockdown" : "end of raid"} request failed</AlertTitle>
+          <AlertDescription>{antiRaid.lastFailure.error ?? "The bot could not run it."}</AlertDescription>
+        </Alert>
       ) : null}
 
-      <Card label={active ? "Raid in progress" : "Lockdown"} className={cn("gap-3 px-5 py-[18px]", active && "border-danger")}>
-        {active ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <h2 className="m-0 flex items-center gap-2.5 font-display text-xl font-bold text-danger">
-                  <Icon name="shield" size={20} />
-                  {active.trigger === "manual" ? `Server locked down by ${active.startedByName ?? "an admin"}` : "Raid detected"}
-                </h2>
-                <span className="text-[13.5px] text-muted">
-                  Since {when(active.startedAt)} · {span(now - Date.parse(active.startedAt))} ago
-                  {active.trigger === "burst" ? " · ends by itself after 2 minutes without a join" : " · lasts until you end it"}
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={requesting || pending?.action === "end"}
-                onClick={() => request("end")}
-                className="min-h-11 cursor-pointer rounded-xl border border-transparent bg-accent px-5 text-sm font-semibold text-on-accent hover:brightness-110 disabled:cursor-wait disabled:opacity-55"
-              >
-                {pending?.action === "end" ? "Ending the raid…" : "End raid and restore"}
-              </button>
+      <Tabs defaultValue="live" className="gap-4">
+        <TabsList>
+          <TabsTrigger value="live">
+            <Zap size={14} /> Live
+          </TabsTrigger>
+          <TabsTrigger value="settings">
+            <SlidersHorizontal size={14} /> Settings
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <History size={14} /> History
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="live" className="flex flex-col gap-4">
+          <div
+            className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${active ? "border-tint-rose/40 bg-tint-rose/10" : settings.enabled ? "border-tint-green/30 bg-tint-green/10" : "bg-card"}`}
+          >
+            <IconTile icon={ShieldX} tint={active ? "rose" : settings.enabled ? "green" : "neutral"} size="lg" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-display text-lg font-semibold">
+                {active ? "Raid in progress" : settings.enabled ? "Protected" : "Protection is off"}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {active
+                  ? `Started ${timeAgo(new Date(active.startedAt), new Date(now))} · ${active.trigger === "manual" ? `by ${active.startedByName ?? "an admin"}` : "auto-detected"}`
+                  : settings.enabled
+                    ? `${draft.joinThreshold} joins in ${draft.windowSeconds} s · ${ACTION_LABELS[draft.action]}`
+                    : "Joins are not watched."}
+              </span>
             </div>
-            <dl className="m-0 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))]">
-              {[
-                ["Joins", number(active.joins)],
-                ["Response", active.action === "watch" ? "Watch only" : `${ACTION_LABELS[active.action]} · ${number(active.actioned)}`],
-                ["Channels locked", number(active.lockedChannels)],
-                ["Verification", active.verificationRaised ? "Raised" : "Unchanged"],
-              ].map(([label, value]) => (
-                <div key={label} className="flex flex-col gap-0.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
-                  <dt className="text-[12px] text-muted">{label}</dt>
-                  <dd className="m-0 text-[15px] font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {active.failed > 0 ? (
-              <p className="m-0 text-[13px] text-warning">
-                The bot could not act on {plural(active.failed, "account")}: check that its role is above theirs and that it has {PERMISSIONS[active.action] || "the needed permissions"}.
-              </p>
+            {pending ? (
+              <Pill tint="amber" dot>
+                {pending.action === "start" ? "Lockdown requested" : "Ending requested"}
+              </Pill>
             ) : null}
-          </>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex max-w-[62ch] flex-col gap-1">
-              <h2 className="m-0 flex items-center gap-2.5 font-display text-xl font-bold">
-                <Icon name="lock" size={20} className="text-fg-soft" />
-                Lockdown
-              </h2>
-              <span className="text-[13.5px] text-muted">
-                Close every channel to @everyone now and treat newcomers as raiders, even with protection off. Each channel is saved
-                first and restored exactly when you end it. Also available as <code>/server lockdown</code>.
-              </span>
-            </div>
-            {pending?.action === "start" ? (
-              <span role="status" className="text-sm font-semibold text-muted">
-                Waiting for the bot…
-              </span>
-            ) : confirming ? (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setConfirming(false)} className="min-h-11 cursor-pointer rounded-xl border border-line-strong bg-transparent px-4 text-sm font-semibold text-fg-soft hover:border-accent">
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={requesting}
-                  onClick={() => request("start")}
-                  className="min-h-11 cursor-pointer rounded-xl border border-transparent bg-accent px-5 text-sm font-semibold text-on-accent hover:brightness-110 disabled:cursor-wait disabled:opacity-55"
-                >
-                  Lock the server
-                </button>
-              </div>
+            {active ? (
+              <Button variant="outline" disabled={busy || pending !== null} onClick={() => request("end")}>
+                End raid
+              </Button>
             ) : (
-              <button type="button" onClick={() => setConfirming(true)} className="min-h-11 cursor-pointer rounded-xl border border-line-strong bg-transparent px-5 text-sm font-semibold text-fg hover:border-accent">
-                Lock down now
-              </button>
+              <Button variant="destructive" disabled={busy || pending !== null} onClick={() => setConfirming(true)}>
+                <Zap size={16} /> Lock down
+              </Button>
             )}
           </div>
-        )}
-        {data.lastFailure ? (
-          <p className="m-0 text-[13px] text-warning">
-            The last {data.lastFailure.action === "start" ? "lockdown" : "end of raid"} request failed at {when(data.lastFailure.at)}
-            {data.lastFailure.error ? `: ${data.lastFailure.error}` : "."}
-          </p>
-        ) : null}
-      </Card>
 
-      <StatGrid min={240}>
-        <StatCard
-          label="Raid status"
-          valueClassName="!text-2xl"
-          value={
-            <span className={cn("flex items-center gap-2", status.className)}>
-              <Icon name={status.icon} size={20} strokeWidth={1.9} />
-              {status.label}
-            </span>
-          }
-          sub={settings.enabled ? `${ACTION_LABELS[settings.action]} on detection` : "Turn protection on to detect raids"}
-        />
-        <StatCard
-          label="Joins, last 10 min"
-          value={number(data.joins10m)}
-          sub={
-            <span className="flex flex-col gap-1.5">
-              <JoinsPerMinute minutes={data.joinsPerMinute} threshold={settings.joinThreshold} />
-              <span>
-                {data.youngJoins10m > 0 ? `${plural(data.youngJoins10m, "young account")} · ` : ""}
-                {peak === 0 ? "Nobody joined" : `Busiest minute: ${plural(peak, "join")}`}
-              </span>
-            </span>
-          }
-        />
-        <StatCard label="Raids, last 30 days" value={number(data.raids30d)} sub={data.history[0] ? `Last one ${when(data.history[0].startedAt)}` : "None so far"} />
-      </StatGrid>
+          <StatTiles
+            tiles={
+              active
+                ? [
+                    { icon: UserPlus, tint: "rose", label: "Joins in this raid", value: active.joins },
+                    {
+                      icon: ShieldX,
+                      tint: "amber",
+                      label: active.action === "watch" ? "Response" : ACTION_LABELS[active.action],
+                      value: active.action === "watch" ? "Watch" : active.actioned,
+                    },
+                    { icon: Zap, tint: "violet", label: "Channels locked", value: active.lockedChannels },
+                    { icon: SlidersHorizontal, tint: "blue", label: "Verification", value: active.verificationRaised ? "Raised" : "Same" },
+                  ]
+                : [
+                    { icon: UserPlus, tint: "blue", label: "Joins, 10 min", value: antiRaid.joins10m },
+                    { icon: Users, tint: "amber", label: "Young accounts", value: antiRaid.youngJoins10m },
+                    { icon: ShieldX, tint: "rose", label: "Raids, 30 days", value: antiRaid.raids30d },
+                    {
+                      icon: MessageCircleWarning,
+                      tint: antiRaid.alertChannel ? "green" : "neutral",
+                      label: "Alerts",
+                      value: antiRaid.alertChannel ? "On" : "Log only",
+                    },
+                  ]
+            }
+          />
 
-      <div className="flex flex-wrap gap-4">
-        <Card labelledBy="h-det" className="flex-[1_1_420px] gap-[18px] px-5 py-[18px]">
-          <CardTitle id="h-det">Detection</CardTitle>
-          <Slider
-            label="Join burst"
-            hint="Members joining within the window before a raid is declared"
-            {...LIMITS.joinThreshold}
-            value={settings.joinThreshold}
-            shown={`${settings.joinThreshold} joins`}
-            onChange={(joinThreshold) => change({ joinThreshold }, SLIDER_SAVE_DELAY_MS)}
-          />
-          <Slider
-            label="Time window"
-            hint="How long the burst is measured over"
-            {...LIMITS.windowSeconds}
-            value={settings.windowSeconds}
-            shown={`${settings.windowSeconds} seconds`}
-            onChange={(windowSeconds) => change({ windowSeconds }, SLIDER_SAVE_DELAY_MS)}
-          />
-          <Slider
-            label="Minimum account age"
-            hint="Younger accounts weigh double in the burst count"
-            {...LIMITS.minAccountAgeDays}
-            value={settings.minAccountAgeDays}
-            shown={settings.minAccountAgeDays === 0 ? "Off" : `${settings.minAccountAgeDays} days`}
-            onChange={(minAccountAgeDays) => change({ minAccountAgeDays }, SLIDER_SAVE_DELAY_MS)}
-          />
-          <p className="m-0 rounded-xl border border-line bg-raised px-3.5 py-2.5 text-[13px] leading-normal text-muted">
-            A raid starts when {settings.joinThreshold} joins arrive within {settings.windowSeconds} seconds
-            {settings.minAccountAgeDays > 0 ? `, accounts younger than ${settings.minAccountAgeDays} days counting twice` : ""}. It ends
-            by itself after 2 minutes without a join.
-          </p>
-        </Card>
+          <Section icon={Clock} tint="blue" title="Joins per minute" hint="Last 10 minutes">
+            <ChartContainer config={CHART} className="aspect-auto h-44 w-full">
+              <BarChart data={minutes} margin={{ left: 0, right: 4, top: 8 }} barCategoryGap="28%">
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval="preserveStartEnd" />
+                <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+                <ChartTooltip
+                  cursor={{ fill: "var(--muted)", fillOpacity: 0.7, stroke: "none", strokeWidth: 0 }}
+                  content={<ChartTooltipContent indicator="dot" />}
+                />
+                <Bar
+                  dataKey="joins"
+                  fill="var(--color-joins)"
+                  radius={[3, 3, 0, 0]}
+                  isAnimationActive={!reduced}
+                  animationDuration={750}
+                  animationEasing="ease-out"
+                />
+              </BarChart>
+            </ChartContainer>
+          </Section>
+        </TabsContent>
 
-        <Card labelledBy="h-resp" className="flex-[1_1_420px] gap-3.5 px-5 py-[18px]">
-          <CardTitle id="h-resp">Response</CardTitle>
-          <div className="flex flex-col gap-2">
-            <span id="seg-l" className="text-[14.5px] font-semibold">
-              Action on suspected raiders
-            </span>
-            <Segmented
-              labelledBy="seg-l"
-              options={RAID_ACTIONS.map((value) => ({ value, label: ACTION_LABELS[value] }))}
-              value={settings.action}
-              onChange={(action) => change({ action })}
-            />
-            <span className="text-[12.5px] leading-normal text-muted">{ACTION_HINTS[settings.action]}</span>
+        <TabsContent value="settings" className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="flex flex-col gap-4">
+            <SettingGroup title="Detection" icon={SlidersHorizontal} tint="blue">
+              <SettingRow label="Protection" hint="Watch joins for bursts">
+                <Switch checked={draft.enabled} onCheckedChange={(value) => set("enabled", value)} aria-label="Anti-Raid enabled" />
+              </SettingRow>
+              <SettingRow label="Join threshold" hint="Joins that make a raid">
+                <Slider
+                  min={LIMITS.joinThreshold.min}
+                  max={LIMITS.joinThreshold.max}
+                  step={1}
+                  value={[draft.joinThreshold]}
+                  onValueChange={([next]) => set("joinThreshold", next ?? draft.joinThreshold)}
+                  aria-label="Join threshold"
+                />
+                <ValueText>{draft.joinThreshold} joins</ValueText>
+              </SettingRow>
+              <SettingRow label="Time window" hint="Span the joins are counted in">
+                <Slider
+                  min={LIMITS.windowSeconds.min}
+                  max={LIMITS.windowSeconds.max}
+                  step={1}
+                  value={[draft.windowSeconds]}
+                  onValueChange={([next]) => set("windowSeconds", next ?? draft.windowSeconds)}
+                  aria-label="Time window"
+                />
+                <ValueText>{draft.windowSeconds} s</ValueText>
+              </SettingRow>
+              <SettingRow label="Young account age" hint="Younger accounts are flagged">
+                <Slider
+                  min={LIMITS.minAccountAgeDays.min}
+                  max={LIMITS.minAccountAgeDays.max}
+                  step={1}
+                  value={[draft.minAccountAgeDays]}
+                  onValueChange={([next]) => set("minAccountAgeDays", next ?? draft.minAccountAgeDays)}
+                  aria-label="Young account age"
+                />
+                <ValueText>{draft.minAccountAgeDays} days</ValueText>
+              </SettingRow>
+            </SettingGroup>
+
+            <SettingGroup title="Response" icon={ShieldX} tint="rose">
+              <SettingRow label="Accounts that join" hint={ACTION_HINTS[draft.action]}>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={draft.action}
+                  aria-label="Response"
+                  onValueChange={(value) => value && set("action", value as RaidAction)}
+                >
+                  {RAID_ACTIONS.map((action) => (
+                    <ToggleGroupItem key={action} value={action} className="px-3">
+                      {ACTION_LABELS[action]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </SettingRow>
+              <SettingRow label="Lock channels" hint="Nobody writes until it ends">
+                <Switch checked={draft.lockChannels} onCheckedChange={(value) => set("lockChannels", value)} aria-label="Lock channels" />
+              </SettingRow>
+              <SettingRow label="Raise verification" hint="Stricter Discord level">
+                <Switch
+                  checked={draft.raiseVerification}
+                  onCheckedChange={(value) => set("raiseVerification", value)}
+                  aria-label="Raise verification"
+                />
+              </SettingRow>
+            </SettingGroup>
+
+            <SettingGroup title="Alerts" icon={MessageCircleWarning} tint="amber">
+              <SettingRow label="Alert channel" htmlFor="alert-channel" hint="Where raids are reported">
+                <Select value={channel} onValueChange={setChannel}>
+                  <SelectTrigger id="alert-channel" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_CHANNEL}>None</SelectItem>
+                    {antiRaid.channels.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        #{item.name}
+                        {item.category ? ` · ${item.category}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingRow>
+              <SettingRow label="Alert administrators" hint="Mention them in alerts">
+                <Switch
+                  checked={draft.alertAdmins}
+                  onCheckedChange={(value) => set("alertAdmins", value)}
+                  aria-label="Alert administrators"
+                />
+              </SettingRow>
+            </SettingGroup>
           </div>
-          <SettingRow label="Lock channels during a raid" description="Members cannot send messages until the raid ends; every channel is restored exactly">
-            <Switch label="Lock channels during a raid" checked={settings.lockChannels} onChange={(lockChannels) => change({ lockChannels })} />
-          </SettingRow>
-          <SettingRow
-            label="Alert admins"
-            description={data.alertChannel ? "Post a message in the alert channel when a raid starts and ends" : "No alert channel is set for this server: alerts are only logged"}
-          >
-            <Switch label="Alert admins" checked={settings.alertAdmins} onChange={(alertAdmins) => change({ alertAdmins })} />
-          </SettingRow>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="alert-channel" className="text-[14.5px] font-semibold">
-              Alert channel
-            </label>
-            <select
-              id="alert-channel"
-              className="field"
-              disabled={choosingChannel}
-              value={data.alertChannelId ?? ""}
-              onChange={(event) => pickChannel(event.target.value || null)}
-            >
-              <option value="">No alert channel (alerts are only logged)</option>
-              {data.alertChannelId && !data.channels.some((c) => c.id === data.alertChannelId) ? (
-                <option value={data.alertChannelId}>A channel the bot can no longer write in</option>
-              ) : null}
-              {data.channels.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.category ? `${c.category} › ` : ""}#{c.name}
-                </option>
-              ))}
-            </select>
-            <span className="text-[12.5px] text-muted">
-              Shared with Phaethon. Only channels the bot can read and write in are listed. Also available as <code>/server alerts</code>.
-            </span>
-          </div>
-          <SettingRow label="Raise verification level" description="Require a verified phone number while the raid lasts">
-            <Switch label="Raise verification level" checked={settings.raiseVerification} onChange={(raiseVerification) => change({ raiseVerification })} />
-          </SettingRow>
-          {needs.length > 0 ? <p className="m-0 text-[12.5px] text-muted">The bot needs: {needs.join(", ")}.</p> : null}
-        </Card>
-      </div>
+          <aside className="flex flex-col gap-3 rounded-xl border bg-card p-4 lg:sticky lg:top-20">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <IconTile icon={ShieldX} tint="rose" size="sm" /> Your rule
+            </div>
+            <p className="text-sm leading-relaxed">{ruleSummary}</p>
+            {needs.length > 0 ? (
+              <div className="flex flex-col gap-1.5 border-t pt-3">
+                <span className="text-xs text-muted-foreground">Bot needs</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {needs.map((need) => (
+                    <Pill key={need} tint="amber">
+                      {need}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </aside>
+        </TabsContent>
 
-      <Card labelledBy="h-hist" className="gap-3 px-5 pt-[18px] pb-2">
-        <CardTitle id="h-hist">Raid history</CardTitle>
-        {data.history.length === 0 ? (
-          <p className="m-0 pb-3 text-sm text-muted">No raid yet. Raids of the last year show up here.</p>
-        ) : (
-          <DataTable cellPadding={14} minWidth={760} head={["Detected", "Trigger", "Joins", "Action taken", "Channels", "Duration", "Ended by"]}>
-            {data.history.map((raid) => (
-              <tr key={raid.id}>
-                <td>{when(raid.startedAt)}</td>
-                <td>{raid.trigger === "manual" ? `Lockdown by ${raid.startedByName ?? "an admin"}` : `Burst in ${raid.windowSeconds} s`}</td>
-                <td>{number(raid.joins)}</td>
-                <td>
-                  <ResponseSummary raid={raid} />
-                </td>
-                <td>{raid.lockedChannels > 0 ? `${number(raid.lockedChannels)} locked` : "—"}</td>
-                <td>{span(Date.parse(raid.endedAt) - Date.parse(raid.startedAt))}</td>
-                <td>{raid.endedBy ? (raid.endedByName ?? "An admin") : "Automatic"}</td>
-              </tr>
-            ))}
-          </DataTable>
-        )}
-      </Card>
+        <TabsContent value="history">
+          <Section icon={History} tint="violet" title="Raid history" hint="Last 30 days" flush>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Started</TableHead>
+                  <TableHead>Trigger</TableHead>
+                  <TableHead>Joins</TableHead>
+                  <TableHead>Response</TableHead>
+                  <TableHead>Duration</TableHead>
+                  <TableHead className="text-right">Ended by</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {antiRaid.history.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
+                      No raid in the last 30 days.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  antiRaid.history.map((raid: RaidRecord) => (
+                    <TableRow key={raid.id}>
+                      <TableCell>{timeAgo(new Date(raid.startedAt), new Date(now))}</TableCell>
+                      <TableCell>
+                        {raid.trigger === "manual" ? `Lockdown${raid.startedByName ? ` by ${raid.startedByName}` : ""}` : "Detected"}
+                      </TableCell>
+                      <TableCell className="tabular-nums">{raid.joins}</TableCell>
+                      <TableCell>
+                        {raid.action === "watch" ? "Watch only" : `${ACTION_LABELS[raid.action]} · ${raid.actioned}`}
+                        {raid.failed > 0 ? <span className="text-danger"> · {raid.failed} failed</span> : null}
+                      </TableCell>
+                      <TableCell className="tabular-nums">{duration(raid.startedAt, raid.endedAt)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{raid.endedByName ?? "Ended by itself"}</TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Section>
+        </TabsContent>
+      </Tabs>
+
+      <SaveBar dirty={dirty} busy={saving} notice={notice} onSave={save} onCancel={cancel} />
+
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Lock the server down?</DialogTitle>
+            <DialogDescription>
+              The bot starts a raid response now:{" "}
+              {draft.action === "watch" ? "it only watches and reports" : ACTION_LABELS[draft.action].toLowerCase()} for new joins
+              {draft.lockChannels ? ", locks the channels" : ""}
+              {draft.raiseVerification ? " and raises verification" : ""}. You can end it at any time.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => request("start")}>
+              Lock down
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

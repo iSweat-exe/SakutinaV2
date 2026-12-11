@@ -13,7 +13,12 @@ import { logger } from "@/shared/logger.ts";
 export type TablesContext = Readonly<{ registry: TableRegistry; handler: ActivityHandler }>;
 
 /** Shared tables of the Activity; `null` while the OAuth secret or the application id is missing. */
-export function composeTables(config: AppConfig, client: Client, casinoService: CasinoService, communityService: CommunityService): TablesContext | null {
+export function composeTables(
+  config: AppConfig,
+  client: Client,
+  casinoService: CasinoService,
+  communityService: CommunityService,
+): TablesContext | null {
   const { discordClientSecret: clientSecret, discordApplicationId: clientId } = config;
 
   if (!clientSecret || !clientId) {
@@ -24,7 +29,10 @@ export function composeTables(config: AppConfig, client: Client, casinoService: 
     return null;
   }
 
-  const registry = new TableRegistry(casinoBank(casinoService, async (guildId, memberId) => (await communityService.xp(guildId, memberId))?.xp ?? 0), defaultRoomOptions(secureRandom));
+  const registry = new TableRegistry(
+    casinoBank(casinoService, async (guildId, memberId) => (await communityService.xp(guildId, memberId))?.xp ?? 0),
+    defaultRoomOptions(secureRandom),
+  );
   const handler = createActivityHandler({
     clientId,
     clientSecret,

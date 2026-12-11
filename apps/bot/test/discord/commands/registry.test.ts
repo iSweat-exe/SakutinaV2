@@ -100,7 +100,14 @@ test("chaque commande a un rôle valide et une description Discord valide", () =
 });
 
 test("la boutique : les membres achètent et revendent, seuls les administrateurs gèrent le catalogue et l'inventaire des autres", () => {
-  for (const [section, name] of [["shop", "view"], ["shop", "buy"], ["shop", "sell"], ["player", "inventory"], ["player", "use"], ["player", "gift"]] as const) {
+  for (const [section, name] of [
+    ["shop", "view"],
+    ["shop", "buy"],
+    ["shop", "sell"],
+    ["player", "inventory"],
+    ["player", "use"],
+    ["player", "gift"],
+  ] as const) {
     expect(findCommand(section, name)!.requiredRole).toBe("member");
   }
 
@@ -150,9 +157,8 @@ test("la modération exige au moins modérateur, et les actions lourdes ou irré
 
 test("chaque motif de sanction est obligatoire et borné", () => {
   for (const name of ["warn", "timeout", "kick", "ban"]) {
-    const reason = (findCommand("mod", name)!.definition.options ?? []).find(
-      (option) => option.name === "reason",
-    ) as { required?: boolean; max_length?: number } | undefined;
+    const reason = (findCommand("mod", name)!.definition.options ?? []).find((option) => option.name === "reason") as
+      { required?: boolean; max_length?: number } | undefined;
 
     expect(reason?.required).toBe(true);
     expect(reason?.max_length).toBe(300);
@@ -182,9 +188,8 @@ test("les options de période sont bornées à la durée de conservation", () =>
     ["server", "channels"],
     ["server", "stats"],
   ] as const) {
-    const days = (findCommand(section, name)!.definition.options ?? []).find(
-      (option) => option.name === "days",
-    ) as { min_value?: number; max_value?: number } | undefined;
+    const days = (findCommand(section, name)!.definition.options ?? []).find((option) => option.name === "days") as
+      { min_value?: number; max_value?: number } | undefined;
 
     expect(days?.min_value).toBe(1);
     expect(days?.max_value).toBe(30);

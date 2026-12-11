@@ -50,7 +50,11 @@ function adjustCommand(name: "give" | "take"): Command {
         });
         await respond(
           interaction,
-          successPanel({ category: "admin", title: text.title, description: text.text(itemLabel(item), quantity, `<@${member.id}>`, total) }),
+          successPanel({
+            category: "admin",
+            title: text.title,
+            description: text.text(itemLabel(item), quantity, `<@${member.id}>`, total),
+          }),
           { ephemeral: true },
         );
       });

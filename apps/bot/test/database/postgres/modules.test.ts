@@ -40,7 +40,14 @@ afterAll(async () => {
 
 test("panel_modules : tout actif sauf l'anti-raid par défaut ; panel_set_module change un module et journalise", async () => {
   await actAs(client, ADMIN);
-  expect(await call("SELECT panel_modules('g') AS r")).toEqual({ antiraid: false, casino: true, phaethon: true, profiling: true, nsfw: false, raid_active: false });
+  expect(await call("SELECT panel_modules('g') AS r")).toEqual({
+    antiraid: false,
+    casino: true,
+    phaethon: true,
+    profiling: true,
+    nsfw: false,
+    raid_active: false,
+  });
 
   const after = await call<Record<string, boolean>>("SELECT panel_set_module('g', 'casino', false) AS r");
   expect(after).toMatchObject({ casino: false, phaethon: true });
@@ -58,7 +65,12 @@ test("panel_modules : tout actif sauf l'anti-raid par défaut ; panel_set_module
   expect(await call("SELECT panel_modules('autre') AS r")).toMatchObject({ casino: true, antiraid: false });
 
   // Le bot lit les interrupteurs.
-  expect((await new PostgresGuildStore(db).getSettings("g"))?.modules).toEqual({ casino: false, phaethon: true, profiling: true, nsfw: false });
+  expect((await new PostgresGuildStore(db).getSettings("g"))?.modules).toEqual({
+    casino: false,
+    phaethon: true,
+    profiling: true,
+    nsfw: false,
+  });
 });
 
 test("salon d'alertes : seulement un salon où le bot écrit ; proposé et choisi dans panel_antiraid", async () => {

@@ -32,13 +32,19 @@ export class PostgresPhaethonStore implements PhaethonStore {
   constructor(private readonly db: Database) {}
 
   async add(batch: PhaethonBatch): Promise<void> {
-    for (const rows of chunks(mergeBy(batch.edges, (r) => `${r.guildId}:${r.memberId}:${r.targetId}:${r.day}`, (a, b) => ({
-      ...a,
-      replies: a.replies + b.replies,
-      mentions: a.mentions + b.mentions,
-      reactions: a.reactions + b.reactions,
-      voiceSeconds: a.voiceSeconds + b.voiceSeconds,
-    })))) {
+    for (const rows of chunks(
+      mergeBy(
+        batch.edges,
+        (r) => `${r.guildId}:${r.memberId}:${r.targetId}:${r.day}`,
+        (a, b) => ({
+          ...a,
+          replies: a.replies + b.replies,
+          mentions: a.mentions + b.mentions,
+          reactions: a.reactions + b.reactions,
+          voiceSeconds: a.voiceSeconds + b.voiceSeconds,
+        }),
+      ),
+    )) {
       await this.db
         .insert(socialEdgeDaily)
         .values(rows)
@@ -53,10 +59,16 @@ export class PostgresPhaethonStore implements PhaethonStore {
         });
     }
 
-    for (const rows of chunks(mergeBy(batch.hours, (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.hour}`, (a, b) => ({
-      ...a,
-      messages: a.messages + b.messages,
-    })))) {
+    for (const rows of chunks(
+      mergeBy(
+        batch.hours,
+        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.hour}`,
+        (a, b) => ({
+          ...a,
+          messages: a.messages + b.messages,
+        }),
+      ),
+    )) {
       await this.db
         .insert(memberHourDaily)
         .values(rows)
@@ -66,28 +78,35 @@ export class PostgresPhaethonStore implements PhaethonStore {
         });
     }
 
-    for (const rows of chunks(mergeBy(batch.statuses, (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.status}`, (a, b) => ({
-      ...a,
-      seconds: a.seconds + b.seconds,
-    })))) {
+    for (const rows of chunks(
+      mergeBy(
+        batch.statuses,
+        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.status}`,
+        (a, b) => ({
+          ...a,
+          seconds: a.seconds + b.seconds,
+        }),
+      ),
+    )) {
       await this.db
         .insert(presenceStatusDaily)
         .values(rows)
         .onConflictDoUpdate({
-          target: [
-            presenceStatusDaily.guildId,
-            presenceStatusDaily.memberId,
-            presenceStatusDaily.day,
-            presenceStatusDaily.status,
-          ],
+          target: [presenceStatusDaily.guildId, presenceStatusDaily.memberId, presenceStatusDaily.day, presenceStatusDaily.status],
           set: { seconds: sql`${presenceStatusDaily.seconds} + excluded.seconds` },
         });
     }
 
-    for (const rows of chunks(mergeBy(batch.games, (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.kind}:${r.name}`, (a, b) => ({
-      ...a,
-      seconds: a.seconds + b.seconds,
-    })))) {
+    for (const rows of chunks(
+      mergeBy(
+        batch.games,
+        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.kind}:${r.name}`,
+        (a, b) => ({
+          ...a,
+          seconds: a.seconds + b.seconds,
+        }),
+      ),
+    )) {
       await this.db
         .insert(presenceGameDaily)
         .values(rows)
@@ -134,12 +153,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
       );
   }
 
-  async edgesBetween(
-    guildId: string,
-    leftId: string,
-    rightId: string,
-    sinceDay: string,
-  ): Promise<readonly EdgeSnapshot[]> {
+  async edgesBetween(guildId: string, leftId: string, rightId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]> {
     return this.db
       .select()
       .from(socialEdgeDaily)
@@ -175,13 +189,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
     const rows = await this.db
       .select({ hour: memberHourDaily.hour, value: sql<number>`sum(${memberHourDaily.messages})`.mapWith(Number) })
       .from(memberHourDaily)
-      .where(
-        and(
-          eq(memberHourDaily.guildId, guildId),
-          eq(memberHourDaily.memberId, memberId),
-          gte(memberHourDaily.day, sinceDay),
-        ),
-      )
+      .where(and(eq(memberHourDaily.guildId, guildId), eq(memberHourDaily.memberId, memberId), gte(memberHourDaily.day, sinceDay)))
       .groupBy(memberHourDaily.hour);
     const hours = Array.from({ length: 24 }, () => 0);
 
@@ -212,17 +220,10 @@ export class PostgresPhaethonStore implements PhaethonStore {
       })
       .from(presenceStatusDaily)
       .where(
-        and(
-          eq(presenceStatusDaily.guildId, guildId),
-          eq(presenceStatusDaily.memberId, memberId),
-          gte(presenceStatusDaily.day, sinceDay),
-        ),
+        and(eq(presenceStatusDaily.guildId, guildId), eq(presenceStatusDaily.memberId, memberId), gte(presenceStatusDaily.day, sinceDay)),
       )
       .groupBy(presenceStatusDaily.status);
-    const totals = Object.fromEntries(PRESENCE_STATUSES.map((status) => [status, 0])) as Record<
-      PresenceStatus,
-      number
-    >;
+    const totals = Object.fromEntries(PRESENCE_STATUSES.map((status) => [status, 0])) as Record<PresenceStatus, number>;
 
     for (const { status, seconds } of rows) {
       if (status in totals) {
@@ -233,23 +234,12 @@ export class PostgresPhaethonStore implements PhaethonStore {
     return totals;
   }
 
-  async gamesForMember(
-    guildId: string,
-    memberId: string,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly GameTotal[]> {
+  async gamesForMember(guildId: string, memberId: string, sinceDay: string, limit: number): Promise<readonly GameTotal[]> {
     const total = sql<number>`sum(${presenceGameDaily.seconds})`;
     const rows = await this.db
       .select({ name: presenceGameDaily.name, kind: presenceGameDaily.kind, seconds: total.mapWith(Number) })
       .from(presenceGameDaily)
-      .where(
-        and(
-          eq(presenceGameDaily.guildId, guildId),
-          eq(presenceGameDaily.memberId, memberId),
-          gte(presenceGameDaily.day, sinceDay),
-        ),
-      )
+      .where(and(eq(presenceGameDaily.guildId, guildId), eq(presenceGameDaily.memberId, memberId), gte(presenceGameDaily.day, sinceDay)))
       .groupBy(presenceGameDaily.name, presenceGameDaily.kind)
       .orderBy(desc(total), presenceGameDaily.name)
       .limit(limit);
@@ -263,11 +253,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
       .selectDistinct({ memberId: presenceGameDaily.memberId })
       .from(presenceGameDaily)
       .where(
-        and(
-          eq(presenceGameDaily.guildId, guildId),
-          gte(presenceGameDaily.day, sinceDay),
-          sql`${presenceGameDaily.name} ILIKE ${pattern}`,
-        ),
+        and(eq(presenceGameDaily.guildId, guildId), gte(presenceGameDaily.day, sinceDay), sql`${presenceGameDaily.name} ILIKE ${pattern}`),
       );
 
     return rows.map((row) => row.memberId);
@@ -299,13 +285,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
         count: sql<number>`count(*)`.mapWith(Number),
       })
       .from(identityEvent)
-      .where(
-        and(
-          eq(identityEvent.guildId, guildId),
-          gte(identityEvent.occurredAt, since),
-          inArray(identityEvent.kind, NAME_KINDS),
-        ),
-      )
+      .where(and(eq(identityEvent.guildId, guildId), gte(identityEvent.occurredAt, since), inArray(identityEvent.kind, NAME_KINDS)))
       .groupBy(identityEvent.memberId);
   }
 
@@ -322,32 +302,19 @@ export class PostgresPhaethonStore implements PhaethonStore {
   async deleteMember(guildId: string, memberId: string): Promise<void> {
     await this.db
       .delete(socialEdgeDaily)
-      .where(
-        and(
-          eq(socialEdgeDaily.guildId, guildId),
-          or(eq(socialEdgeDaily.memberId, memberId), eq(socialEdgeDaily.targetId, memberId)),
-        ),
-      );
-    await this.db
-      .delete(memberHourDaily)
-      .where(and(eq(memberHourDaily.guildId, guildId), eq(memberHourDaily.memberId, memberId)));
+      .where(and(eq(socialEdgeDaily.guildId, guildId), or(eq(socialEdgeDaily.memberId, memberId), eq(socialEdgeDaily.targetId, memberId))));
+    await this.db.delete(memberHourDaily).where(and(eq(memberHourDaily.guildId, guildId), eq(memberHourDaily.memberId, memberId)));
     await this.db
       .delete(presenceStatusDaily)
       .where(and(eq(presenceStatusDaily.guildId, guildId), eq(presenceStatusDaily.memberId, memberId)));
-    await this.db
-      .delete(presenceGameDaily)
-      .where(and(eq(presenceGameDaily.guildId, guildId), eq(presenceGameDaily.memberId, memberId)));
-    await this.db
-      .delete(identityEvent)
-      .where(and(eq(identityEvent.guildId, guildId), eq(identityEvent.memberId, memberId)));
+    await this.db.delete(presenceGameDaily).where(and(eq(presenceGameDaily.guildId, guildId), eq(presenceGameDaily.memberId, memberId)));
+    await this.db.delete(identityEvent).where(and(eq(identityEvent.guildId, guildId), eq(identityEvent.memberId, memberId)));
     // Clés d'alerte : `genre:membre[:jour]`.
     await this.db
       .delete(phaethonAlert)
       .where(and(eq(phaethonAlert.guildId, guildId), sql`split_part(${phaethonAlert.key}, ':', 2) = ${memberId}`));
     // Décisions prises depuis le panneau sur ce compte.
-    await this.db
-      .delete(phaethonReview)
-      .where(and(eq(phaethonReview.guildId, guildId), eq(phaethonReview.memberId, memberId)));
+    await this.db.delete(phaethonReview).where(and(eq(phaethonReview.guildId, guildId), eq(phaethonReview.memberId, memberId)));
   }
 
   async purgeBefore(day: string, cutoff: Date): Promise<number> {
@@ -358,14 +325,8 @@ export class PostgresPhaethonStore implements PhaethonStore {
       removed += rows.length;
     }
 
-    const identity = await this.db
-      .delete(identityEvent)
-      .where(lt(identityEvent.occurredAt, cutoff))
-      .returning({ id: identityEvent.id });
-    const alerts = await this.db
-      .delete(phaethonAlert)
-      .where(lt(phaethonAlert.createdAt, cutoff))
-      .returning({ key: phaethonAlert.key });
+    const identity = await this.db.delete(identityEvent).where(lt(identityEvent.occurredAt, cutoff)).returning({ id: identityEvent.id });
+    const alerts = await this.db.delete(phaethonAlert).where(lt(phaethonAlert.createdAt, cutoff)).returning({ key: phaethonAlert.key });
 
     const reviews = await this.db
       .delete(phaethonReview)

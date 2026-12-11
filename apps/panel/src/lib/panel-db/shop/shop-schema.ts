@@ -85,7 +85,16 @@ export type ShopSales = Readonly<{
   daily: ReadonlyArray<Readonly<{ day: string; revenue: number; orders: number }>>;
   top: ReadonlyArray<Readonly<{ itemId: string; name: string; units: number; revenue: number }>>;
   recent: ReadonlyArray<
-    Readonly<{ id: string; memberId: string; name: string | null; itemName: string; quantity: number; total: number; createdAt: string; refunded: boolean }>
+    Readonly<{
+      id: string;
+      memberId: string;
+      name: string | null;
+      itemName: string;
+      quantity: number;
+      total: number;
+      createdAt: string;
+      refunded: boolean;
+    }>
   >;
 }>;
 
@@ -95,7 +104,9 @@ export type ShopMember = Readonly<{
   memberId: string;
   name: string | null;
   avatar: string | null;
-  stacks: ReadonlyArray<Readonly<{ itemId: string; name: string; icon: string | null; kind: ItemKind; quantity: number; archived: boolean }>>;
+  stacks: ReadonlyArray<
+    Readonly<{ itemId: string; name: string; icon: string | null; kind: ItemKind; quantity: number; archived: boolean }>
+  >;
   effects: ReadonlyArray<Readonly<{ kind: string; percent: number; expiresAt: string }>>;
   roleGrants: ReadonlyArray<Readonly<{ roleId: string; expiresAt: string }>>;
 }>;
@@ -106,7 +117,8 @@ const isObject = (value: unknown): value is Json => typeof value === "object" &&
 const isInt = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value);
 const isCount = (value: unknown): value is number => isInt(value) && value >= 0;
 const isString = (value: unknown): value is string => typeof value === "string";
-const orNull = <T,>(value: unknown, is: (v: unknown) => v is T): T | null | undefined => (value === null || value === undefined ? null : is(value) ? value : undefined);
+const orNull = <T>(value: unknown, is: (v: unknown) => v is T): T | null | undefined =>
+  value === null || value === undefined ? null : is(value) ? value : undefined;
 
 /** The effect JSON the database stores (keys as the bot writes them); `null` for anything else. */
 export function parseEffect(value: unknown): ItemEffect | null {
@@ -170,7 +182,9 @@ function parseItem(value: unknown): ShopItem | null {
     typeof v.transferable !== "boolean" ||
     typeof v.sellable !== "boolean" ||
     typeof v.active !== "boolean" ||
-    [categoryId, icon, imageUrl, stock, maxPerMember, from, until, requiredRoleId, requiredDays, requiredItemId].includes(undefined as never)
+    [categoryId, icon, imageUrl, stock, maxPerMember, from, until, requiredRoleId, requiredDays, requiredItemId].includes(
+      undefined as never,
+    )
   ) {
     return null;
   }
@@ -226,7 +240,13 @@ function parseCategory(value: unknown): ShopCategory | null {
 
 /** Validates the JSON of `panel_shop` and of every function that returns the shop; `null` for any other shape. */
 export function parseShop(value: unknown): Shop | null {
-  if (!isObject(value) || !isString(value.generated_at) || !isString(value.currency_name) || !value.currency_name.trim() || !isObject(value.settings)) {
+  if (
+    !isObject(value) ||
+    !isString(value.generated_at) ||
+    !isString(value.currency_name) ||
+    !value.currency_name.trim() ||
+    !isObject(value.settings)
+  ) {
     return null;
   }
 
@@ -259,7 +279,15 @@ export function parseShop(value: unknown): Shop | null {
 
 /** Validates the JSON of `panel_shop_sales`. */
 export function parseShopSales(value: unknown): ShopSales | null {
-  if (!isObject(value) || !isString(value.generated_at) || !isCount(value.days) || !isCount(value.revenue) || !isCount(value.orders) || !isCount(value.units) || !isCount(value.refunds)) {
+  if (
+    !isObject(value) ||
+    !isString(value.generated_at) ||
+    !isCount(value.days) ||
+    !isCount(value.revenue) ||
+    !isCount(value.orders) ||
+    !isCount(value.units) ||
+    !isCount(value.refunds)
+  ) {
     return null;
   }
 
@@ -285,12 +313,31 @@ export function parseShopSales(value: unknown): ShopSales | null {
       isCount(entry.total) &&
       isString(entry.created_at) &&
       typeof entry.refunded === "boolean"
-      ? { id: entry.id, memberId: entry.member_id, name, itemName: entry.item_name, quantity: entry.quantity, total: entry.total, createdAt: entry.created_at, refunded: entry.refunded }
+      ? {
+          id: entry.id,
+          memberId: entry.member_id,
+          name,
+          itemName: entry.item_name,
+          quantity: entry.quantity,
+          total: entry.total,
+          createdAt: entry.created_at,
+          refunded: entry.refunded,
+        }
       : null;
   });
 
   return daily && top && recent
-    ? { generatedAt: value.generated_at, days: value.days, revenue: value.revenue, orders: value.orders, units: value.units, refunds: value.refunds, daily, top, recent }
+    ? {
+        generatedAt: value.generated_at,
+        days: value.days,
+        revenue: value.revenue,
+        orders: value.orders,
+        units: value.units,
+        refunds: value.refunds,
+        daily,
+        top,
+        recent,
+      }
     : null;
 }
 
@@ -313,15 +360,32 @@ export function parseShopMember(value: unknown): ShopMember | null {
   const name = orNull(value.name, isString);
   const avatar = orNull(value.avatar, isString);
   const stacks = parseList(value.stacks, (entry) =>
-    isObject(entry) && isString(entry.item_id) && isString(entry.name) && ITEM_KINDS.includes(entry.kind as ItemKind) && isCount(entry.quantity) && typeof entry.archived === "boolean" && orNull(entry.icon, isString) !== undefined
-      ? { itemId: entry.item_id, name: entry.name, icon: (entry.icon ?? null) as string | null, kind: entry.kind as ItemKind, quantity: entry.quantity, archived: entry.archived }
+    isObject(entry) &&
+    isString(entry.item_id) &&
+    isString(entry.name) &&
+    ITEM_KINDS.includes(entry.kind as ItemKind) &&
+    isCount(entry.quantity) &&
+    typeof entry.archived === "boolean" &&
+    orNull(entry.icon, isString) !== undefined
+      ? {
+          itemId: entry.item_id,
+          name: entry.name,
+          icon: (entry.icon ?? null) as string | null,
+          kind: entry.kind as ItemKind,
+          quantity: entry.quantity,
+          archived: entry.archived,
+        }
       : null,
   );
   const effects = parseList(value.effects, (entry) =>
-    isObject(entry) && isString(entry.kind) && isCount(entry.percent) && isString(entry.expires_at) ? { kind: entry.kind, percent: entry.percent, expiresAt: entry.expires_at } : null,
+    isObject(entry) && isString(entry.kind) && isCount(entry.percent) && isString(entry.expires_at)
+      ? { kind: entry.kind, percent: entry.percent, expiresAt: entry.expires_at }
+      : null,
   );
   const roleGrants = parseList(value.role_grants, (entry) =>
-    isObject(entry) && isString(entry.role_id) && isString(entry.expires_at) ? { roleId: entry.role_id, expiresAt: entry.expires_at } : null,
+    isObject(entry) && isString(entry.role_id) && isString(entry.expires_at)
+      ? { roleId: entry.role_id, expiresAt: entry.expires_at }
+      : null,
   );
 
   return name !== undefined && avatar !== undefined && stacks && effects && roleGrants
@@ -384,13 +448,18 @@ export function itemProblem(item: ItemInput): string | null {
   if (!text(item.name) || text(item.name).length > SHOP_LIMITS.nameMax) return `Name: 1 to ${SHOP_LIMITS.nameMax} characters.`;
   if (text(item.description).length > SHOP_LIMITS.descriptionMax) return `Description: ${SHOP_LIMITS.descriptionMax} characters at most.`;
   if (text(item.icon).length > SHOP_LIMITS.iconMax) return `Icon: ${SHOP_LIMITS.iconMax} characters at most.`;
-  if (text(item.imageUrl) && (!text(item.imageUrl).startsWith("https://") || text(item.imageUrl).length > SHOP_LIMITS.urlMax)) return "Image: an https:// link.";
-  if (!isInt(item.price) || item.price < 1 || item.price > SHOP_LIMITS.priceMax) return `Price: 1 to ${SHOP_LIMITS.priceMax.toLocaleString("en-US")}.`;
-  if (item.stock !== null && (!isInt(item.stock) || item.stock < 0 || item.stock > SHOP_LIMITS.stockMax)) return "Stock: 0 or more, or unlimited.";
+  if (text(item.imageUrl) && (!text(item.imageUrl).startsWith("https://") || text(item.imageUrl).length > SHOP_LIMITS.urlMax))
+    return "Image: an https:// link.";
+  if (!isInt(item.price) || item.price < 1 || item.price > SHOP_LIMITS.priceMax)
+    return `Price: 1 to ${SHOP_LIMITS.priceMax.toLocaleString("en-US")}.`;
+  if (item.stock !== null && (!isInt(item.stock) || item.stock < 0 || item.stock > SHOP_LIMITS.stockMax))
+    return "Stock: 0 or more, or unlimited.";
   if (item.maxPerMember !== null && (!isInt(item.maxPerMember) || item.maxPerMember < 1)) return "Per-member limit: 1 or more, or none.";
-  if (item.requiredDays !== null && (!isInt(item.requiredDays) || item.requiredDays < 1 || item.requiredDays > SHOP_LIMITS.requiredDaysMax)) return "Seniority: 1 to 3650 days.";
+  if (item.requiredDays !== null && (!isInt(item.requiredDays) || item.requiredDays < 1 || item.requiredDays > SHOP_LIMITS.requiredDaysMax))
+    return "Seniority: 1 to 3650 days.";
   if (item.requiredRoleId && !/^\d{5,25}$/.test(item.requiredRoleId)) return "Required role: a Discord role id (digits).";
-  if (item.availableFrom && item.availableUntil && Date.parse(item.availableFrom) >= Date.parse(item.availableUntil)) return "The sale must end after it starts.";
+  if (item.availableFrom && item.availableUntil && Date.parse(item.availableFrom) >= Date.parse(item.availableUntil))
+    return "The sale must end after it starts.";
 
   const duration = (seconds: number | null, optional = false) =>
     seconds === null ? optional : isInt(seconds) && seconds >= SHOP_LIMITS.durationMin && seconds <= SHOP_LIMITS.durationMax;
@@ -404,11 +473,14 @@ export function itemProblem(item: ItemInput): string | null {
     case "boost":
       if (item.kind !== "boost" && item.kind !== "consumable") return "This effect does not fit the item type.";
       if (effect.targets.length === 0) return "Boost: pick at least one income.";
-      if (!isInt(effect.percent) || effect.percent < SHOP_LIMITS.boostPercentMin || effect.percent > SHOP_LIMITS.boostPercentMax) return "Boost: ×1.01 to ×10.";
+      if (!isInt(effect.percent) || effect.percent < SHOP_LIMITS.boostPercentMin || effect.percent > SHOP_LIMITS.boostPercentMax)
+        return "Boost: ×1.01 to ×10.";
       return duration(effect.durationSeconds) ? null : "Boost duration: 1 minute to 1 year.";
     case "money":
       if (item.kind !== "consumable") return "This effect does not fit the item type.";
-      return isInt(effect.min) && isInt(effect.max) && effect.min >= 1 && effect.max >= effect.min && effect.max <= SHOP_LIMITS.priceMax ? null : "Chest: the minimum is at least 1 and the maximum is not below it.";
+      return isInt(effect.min) && isInt(effect.max) && effect.min >= 1 && effect.max >= effect.min && effect.max <= SHOP_LIMITS.priceMax
+        ? null
+        : "Chest: the minimum is at least 1 and the maximum is not below it.";
     case "tax_shield":
       if (item.kind !== "consumable") return "This effect does not fit the item type.";
       return duration(effect.durationSeconds) ? null : "Shield duration: 1 minute to 1 year.";

@@ -11,16 +11,7 @@ import { interactComponents } from "@/discord/components/interact.ts";
 import { marryComponents } from "@/discord/components/marry.ts";
 import { messages } from "@/discord/messages.ts";
 import { SOCIAL_ACTIONS, directMessageScope, type SocialAction } from "@/domain/social/social-types.ts";
-import {
-  ME,
-  OTHER,
-  buttonInteraction,
-  commandInteraction,
-  createContext,
-  isEphemeral,
-  user,
-  type Sent,
-} from "../../../support/fakes.ts";
+import { ME, OTHER, buttonInteraction, commandInteraction, createContext, isEphemeral, user, type Sent } from "../../../support/fakes.ts";
 import { buttonsOf, nodesOf, textOf } from "../../../support/panel-text.ts";
 
 type Context = ReturnType<typeof createContext>["context"];
@@ -56,7 +47,12 @@ test("/interact : texte avec les deux membres, compteur de la cible, GIF et bout
 
   const [back] = buttonsOf(calls.edits[0]);
   expect(back!.label).toBe("Rendre le câlin");
-  expect(parseId(back!.custom_id!)).toMatchObject({ namespace: "ia", action: "back", ownerId: OTHER, args: [ME, "hug", expect.any(String)] });
+  expect(parseId(back!.custom_id!)).toMatchObject({
+    namespace: "ia",
+    action: "back",
+    ownerId: OTHER,
+    args: [ME, "hug", expect.any(String)],
+  });
 });
 
 test("/interact sans cible : ni compteur, ni bouton", async () => {
@@ -339,7 +335,9 @@ test("/marry status : célibataire, marié (global), mariage fermé", async () =
 
   await socialStore.marry(ME, OTHER, new Date("2026-03-04T00:00:00Z"));
   const married = await status(marryUser);
-  expect(textOf(married.replies[0])).toContain(`<@${OTHER}> est marié à <@${ME}> depuis le <t:${Math.floor(Date.parse("2026-03-04T00:00:00Z") / 1_000)}:D>`);
+  expect(textOf(married.replies[0])).toContain(
+    `<@${OTHER}> est marié à <@${ME}> depuis le <t:${Math.floor(Date.parse("2026-03-04T00:00:00Z") / 1_000)}:D>`,
+  );
 
   socialStore.setSettings("guild", { marriageEnabled: false });
   const closed = await status();

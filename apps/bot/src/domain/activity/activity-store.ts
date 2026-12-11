@@ -15,27 +15,14 @@ export interface ActivityStore {
   /** Ajoute (additivement) les compteurs du lot ; `presences` est géré par `MemberStore`. */
   add(batch: Omit<ActivityBatch, "presences">): Promise<void>;
 
-  listForMember(
-    guildId: string,
-    memberId: string,
-  ): Promise<readonly ActivitySnapshot[]>;
+  listForMember(guildId: string, memberId: string): Promise<readonly ActivitySnapshot[]>;
 
   /** Classement des membres sur un compteur depuis `sinceDay` inclus, valeurs nulles exclues. */
-  leaderboard(
-    guildId: string,
-    counter: CounterName,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly LeaderboardRow[]>;
+  leaderboard(guildId: string, counter: CounterName, sinceDay: string, limit: number): Promise<readonly LeaderboardRow[]>;
 
   guildTotals(guildId: string, sinceDay: string): Promise<GuildTotals>;
 
-  topChannels(
-    guildId: string,
-    metric: ChannelMetric,
-    sinceDay: string,
-    limit: number,
-  ): Promise<readonly ChannelTotal[]>;
+  topChannels(guildId: string, metric: ChannelMetric, sinceDay: string, limit: number): Promise<readonly ChannelTotal[]>;
 
   /** Totaux de chaque membre depuis `sinceDay` inclus (les membres sans activité sont absents). */
   totalsByMember(guildId: string, sinceDay: string): Promise<readonly MemberTotals[]>;

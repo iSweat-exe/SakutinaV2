@@ -28,13 +28,7 @@ export class PhaethonTracker {
   private identity = new Map<string, IdentityEvent>();
 
   /** Interaction dirigée `memberId → targetId`. Un membre n'interagit pas avec lui-même. */
-  recordInteraction(
-    guildId: string,
-    memberId: string,
-    targetId: string,
-    at: Date,
-    delta: EdgeDelta,
-  ): void {
+  recordInteraction(guildId: string, memberId: string, targetId: string, at: Date, delta: EdgeDelta): void {
     if (memberId === targetId) {
       return;
     }
@@ -71,13 +65,7 @@ export class PhaethonTracker {
     this.hours.set(key, { ...current, messages: current.messages + 1 });
   }
 
-  recordStatusSeconds(
-    guildId: string,
-    memberId: string,
-    status: PresenceStatus,
-    seconds: number,
-    at: Date,
-  ): void {
+  recordStatusSeconds(guildId: string, memberId: string, status: PresenceStatus, seconds: number, at: Date): void {
     const amount = whole(seconds);
 
     if (amount <= 0) {
@@ -91,14 +79,7 @@ export class PhaethonTracker {
     this.statuses.set(key, { ...current, seconds: current.seconds + amount });
   }
 
-  recordGameSeconds(
-    guildId: string,
-    memberId: string,
-    name: string,
-    kind: GameKind,
-    seconds: number,
-    at: Date,
-  ): void {
+  recordGameSeconds(guildId: string, memberId: string, name: string, kind: GameKind, seconds: number, at: Date): void {
     const amount = whole(seconds);
     const label = name.trim().slice(0, MAX_TEXT_LENGTH);
 
@@ -129,10 +110,7 @@ export class PhaethonTracker {
       }
     }
 
-    for (const map of [this.hours, this.statuses, this.games, this.identity] as Map<
-      string,
-      { guildId: string; memberId: string }
-    >[]) {
+    for (const map of [this.hours, this.statuses, this.games, this.identity] as Map<string, { guildId: string; memberId: string }>[]) {
       for (const [key, item] of map) {
         if (item.guildId === guildId && item.memberId === memberId) {
           map.delete(key);
@@ -186,8 +164,6 @@ export class PhaethonTracker {
   }
 }
 
-const whole = (value: number | undefined): number =>
-  Number.isFinite(value) ? Math.max(0, Math.floor(value as number)) : 0;
+const whole = (value: number | undefined): number => (Number.isFinite(value) ? Math.max(0, Math.floor(value as number)) : 0);
 
-const clip = (value: string | null): string | null =>
-  value === null ? null : value.slice(0, MAX_TEXT_LENGTH * 4);
+const clip = (value: string | null): string | null => (value === null ? null : value.slice(0, MAX_TEXT_LENGTH * 4));

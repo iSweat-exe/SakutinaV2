@@ -26,7 +26,9 @@ import { useScreenFlow } from "./use-screen-flow.ts";
 
 /** Root classes the player's display settings switch on (the CSS turns the effects off). */
 const rootClass = (spectating: boolean, values: ReturnType<typeof useSettings>["values"]): string =>
-  ["g", spectating && "spectate", values.reduceMotion && "reduce-motion", !values.shake && "no-shake", !values.confetti && "no-confetti"].filter(Boolean).join(" ");
+  ["g", spectating && "spectate", values.reduceMotion && "reduce-motion", !values.shake && "no-shake", !values.confetti && "no-confetti"]
+    .filter(Boolean)
+    .join(" ");
 
 /** The signed-in player's session: one socket, one screen at a time. */
 export function GameRoot({ session }: { session: Session }) {
@@ -59,9 +61,27 @@ export function GameRoot({ session }: { session: Session }) {
   return (
     <Stage>
       <div className={rootClass(spectating, settings.values)}>
-        {screen === "home" && <Home connection={connection} onLobby={() => setScreen("lobby")} onProfile={() => setScreen("profile")} onSettings={() => setScreen("settings")} onNews={() => setNewsOpen(true)} onSolo={flow.solo} onWatch={flow.watch} />}
+        {screen === "home" && (
+          <Home
+            connection={connection}
+            onLobby={() => setScreen("lobby")}
+            onProfile={() => setScreen("profile")}
+            onSettings={() => setScreen("settings")}
+            onNews={() => setNewsOpen(true)}
+            onSolo={flow.solo}
+            onWatch={flow.watch}
+          />
+        )}
         {screen === "lobby" && <Lobby connection={connection} onCancel={flow.cancelLobby} onJoin={flow.join} />}
-        {screen === "table" && <TableScreen connection={connection} equipped={equipped} onBack={goHome} onResults={() => setScreen("results")} spectator={spectating} />}
+        {screen === "table" && (
+          <TableScreen
+            connection={connection}
+            equipped={equipped}
+            onBack={goHome}
+            onResults={() => setScreen("results")}
+            spectator={spectating}
+          />
+        )}
         {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
         {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
         {screen === "poker" && <PokerScreen connection={connection} onBack={goHome} spectator={spectating} />}
@@ -69,7 +89,16 @@ export function GameRoot({ session }: { session: Session }) {
         {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
         {spectating && screen !== "home" && <SpectatorBar watched={watched} onJoin={flow.join} />}
         {showNews && <WhatsNew news={hall.news} onClose={closeNews} />}
-        {screen === "results" && <Results result={last} ranking={table.ranking} you={table.you} wallet={table.balance ?? 0} onLounge={goHome} onNext={() => setScreen("table")} />}
+        {screen === "results" && (
+          <Results
+            result={last}
+            ranking={table.ranking}
+            you={table.you}
+            wallet={table.balance ?? 0}
+            onLounge={goHome}
+            onNext={() => setScreen("table")}
+          />
+        )}
         {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
         {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={home} />}
       </div>

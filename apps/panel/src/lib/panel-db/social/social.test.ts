@@ -5,7 +5,10 @@ const actions = SOCIAL_ACTIONS.map((action, index) => ({
   action,
   enabled: true,
   received: index,
-  gifs: index === 0 ? [{ id: "6f1f6f4e-6f1f-4f4e-8f1f-6f1f6f4e6f1f", url: "https://media.example.com/a.gif", created_at: "2026-12-04T10:00:00Z" }] : [],
+  gifs:
+    index === 0
+      ? [{ id: "6f1f6f4e-6f1f-4f4e-8f1f-6f1f6f4e6f1f", url: "https://media.example.com/a.gif", created_at: "2026-12-04T10:00:00Z" }]
+      : [],
 }));
 
 const social = (extra: Record<string, unknown> = {}) => ({

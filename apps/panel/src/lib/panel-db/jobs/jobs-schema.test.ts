@@ -2,10 +2,19 @@ import { expect, test } from "bun:test";
 import { parseJobs, parseMyJobs } from "./jobs-schema";
 
 const levels = Array.from({ length: 20 }, (_, index) => ({ level: index + 1, target: (index + 1) * 10, xp: 30, coins: 60 }));
-const job = (extra: Record<string, unknown> = {}) => ({ id: "labourer", name: "Labourer", description: "x", metric: "work", levels, ...extra });
+const job = (extra: Record<string, unknown> = {}) => ({
+  id: "labourer",
+  name: "Labourer",
+  description: "x",
+  metric: "work",
+  levels,
+  ...extra,
+});
 
 test("parseJobs lit le catalogue avec ses statistiques", () => {
-  expect(parseJobs({ items: [job({ active: 3, masters: 1, average_level: 7.5 })] })).toMatchObject([{ id: "labourer", active: 3, masters: 1, averageLevel: 7.5 }]);
+  expect(parseJobs({ items: [job({ active: 3, masters: 1, average_level: 7.5 })] })).toMatchObject([
+    { id: "labourer", active: 3, masters: 1, averageLevel: 7.5 },
+  ]);
   expect(parseJobs({ items: [] })).toEqual([]);
   expect(parseJobs({ items: [job({ active: 3, masters: 1 })] })).toBeNull();
   expect(parseJobs({ items: [job({ active: 3, masters: 1, average_level: 1, levels: [{ level: 1 }] })] })).toBeNull();

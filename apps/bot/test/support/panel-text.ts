@@ -66,9 +66,6 @@ export function buttonsOf(payload: Panel | { components?: unknown[] } | undefine
   return nodesOf(payload).filter((node) => node.type === ComponentTypes.button);
 }
 
-export function findButton(
-  payload: Panel | { components?: unknown[] } | undefined,
-  label: string,
-): Json | undefined {
+export function findButton(payload: Panel | { components?: unknown[] } | undefined, label: string): Json | undefined {
   return buttonsOf(payload).find((node) => node.label === label);
 }

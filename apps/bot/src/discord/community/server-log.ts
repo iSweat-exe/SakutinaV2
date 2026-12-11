@@ -27,7 +27,8 @@ type Tone = "success" | "warning" | "danger" | "info";
 type Entry = Readonly<{ tone: Tone; title: string; description?: string; thumbnail?: string; fields?: readonly PanelField[] }>;
 
 const id = (value: string): PanelField => ({ name: text.id, value: `\`${value}\`` });
-const when = (timestamp: number | Date): string => `<t:${Math.floor(Number(timestamp) / 1_000)}:f> (<t:${Math.floor(Number(timestamp) / 1_000)}:R>)`;
+const when = (timestamp: number | Date): string =>
+  `<t:${Math.floor(Number(timestamp) / 1_000)}:f> (<t:${Math.floor(Number(timestamp) / 1_000)}:R>)`;
 const before = (from: string, to: string) => text.change(from, to);
 const yesNo = (value: boolean) => (value ? text.yes : text.no);
 const quote = (value: string | null | undefined) => (value && value.trim() ? clamp(value.trim(), 200) : "—");
@@ -76,7 +77,10 @@ async function write(context: HandlerContext, guild: Guild, event: LogEvent, ent
 // --- Membres ---------------------------------------------------------------------------------------------------------
 
 const roleMentions = (member: GuildMember | PartialGuildMember) =>
-  [...member.roles.cache.values()].filter((role) => role.id !== member.guild.id).sort((a, b) => b.position - a.position).map((role) => `<@&${role.id}>`);
+  [...member.roles.cache.values()]
+    .filter((role) => role.id !== member.guild.id)
+    .sort((a, b) => b.position - a.position)
+    .map((role) => `<@&${role.id}>`);
 
 /** Un membre arrive : qui, depuis quand son compte existe, combien de membres le serveur compte maintenant. */
 export function logMemberJoin(context: HandlerContext, member: GuildMember): Promise<void> {
@@ -136,11 +140,21 @@ export function logVoice(context: HandlerContext, oldState: VoiceState, newState
     });
 
     if (!oldState.channelId && newState.channelId) {
-      return write(context, newState.guild, "voice_join", entry("success", text.voiceJoined, text.voiceJoinedLine(who, `<#${newState.channelId}>`)));
+      return write(
+        context,
+        newState.guild,
+        "voice_join",
+        entry("success", text.voiceJoined, text.voiceJoinedLine(who, `<#${newState.channelId}>`)),
+      );
     }
 
     if (oldState.channelId && !newState.channelId) {
-      return write(context, oldState.guild, "voice_leave", entry("danger", text.voiceLeft, text.voiceLeftLine(who, `<#${oldState.channelId}>`)));
+      return write(
+        context,
+        oldState.guild,
+        "voice_leave",
+        entry("danger", text.voiceLeft, text.voiceLeftLine(who, `<#${oldState.channelId}>`)),
+      );
     }
 
     return write(
@@ -186,7 +200,8 @@ export function logRoleUpdate(context: HandlerContext, oldRole: Role, role: Role
     if (oldRole.name !== role.name) fields.push({ name: text.name, value: before(oldRole.name, role.name) });
     if (oldRole.color !== role.color) fields.push({ name: text.color, value: before(colorOf(oldRole), colorOf(role)) });
     if (oldRole.hoist !== role.hoist) fields.push({ name: text.hoist, value: before(yesNo(oldRole.hoist), yesNo(role.hoist)) });
-    if (oldRole.mentionable !== role.mentionable) fields.push({ name: text.mentionable, value: before(yesNo(oldRole.mentionable), yesNo(role.mentionable)) });
+    if (oldRole.mentionable !== role.mentionable)
+      fields.push({ name: text.mentionable, value: before(yesNo(oldRole.mentionable), yesNo(role.mentionable)) });
 
     const { added, removed } = permissionChanges(oldRole.permissions.bitfield, role.permissions.bitfield);
 
@@ -261,11 +276,15 @@ const parentName = (channel: NonThreadGuildBasedChannel) => channel.parent?.name
 /** Les règles de permissions d'un salon, au format du comparateur. */
 function overwritesOf(channel: NonThreadGuildBasedChannel): Map<string, OverwriteBits> {
   return new Map(
-    [...channel.permissionOverwrites.cache.values()].map((overwrite) => [overwrite.id, { type: overwrite.type, allow: overwrite.allow.bitfield, deny: overwrite.deny.bitfield }]),
+    [...channel.permissionOverwrites.cache.values()].map((overwrite) => [
+      overwrite.id,
+      { type: overwrite.type, allow: overwrite.allow.bitfield, deny: overwrite.deny.bitfield },
+    ]),
   );
 }
 
-const targetOf = (guild: Guild, targetId: string, type: number) => (targetId === guild.id ? "@everyone" : type === 0 ? `<@&${targetId}>` : `<@${targetId}>`);
+const targetOf = (guild: Guild, targetId: string, type: number) =>
+  targetId === guild.id ? "@everyone" : type === 0 ? `<@&${targetId}>` : `<@${targetId}>`;
 
 export function logChannelCreate(context: HandlerContext, channel: NonThreadGuildBasedChannel): Promise<void> {
   return guarded("channel create", () => {
@@ -300,19 +319,27 @@ export function logChannelDelete(context: HandlerContext, channel: NonThreadGuil
 }
 
 /** Nom, catégorie, sujet, mode lent, débit, limite et permissions : seul un déplacement dans la liste n'est pas journalisé. */
-export function logChannelUpdate(context: HandlerContext, oldChannel: NonThreadGuildBasedChannel, channel: NonThreadGuildBasedChannel): Promise<void> {
+export function logChannelUpdate(
+  context: HandlerContext,
+  oldChannel: NonThreadGuildBasedChannel,
+  channel: NonThreadGuildBasedChannel,
+): Promise<void> {
   return guarded("channel update", () => {
     const fields: PanelField[] = [];
 
     if (oldChannel.name !== channel.name) fields.push({ name: text.name, value: before(oldChannel.name, channel.name) });
-    if (oldChannel.parentId !== channel.parentId) fields.push({ name: text.category, value: before(parentName(oldChannel), parentName(channel)) });
+    if (oldChannel.parentId !== channel.parentId)
+      fields.push({ name: text.category, value: before(parentName(oldChannel), parentName(channel)) });
 
     if ("topic" in oldChannel && "topic" in channel && oldChannel.topic !== channel.topic) {
       fields.push({ name: text.topic, value: `${quote(oldChannel.topic)}\n→ ${quote(channel.topic)}` });
     }
 
     if ("rateLimitPerUser" in oldChannel && "rateLimitPerUser" in channel && oldChannel.rateLimitPerUser !== channel.rateLimitPerUser) {
-      fields.push({ name: text.slowmode, value: before(text.slowmodeValue(oldChannel.rateLimitPerUser ?? 0), text.slowmodeValue(channel.rateLimitPerUser ?? 0)) });
+      fields.push({
+        name: text.slowmode,
+        value: before(text.slowmodeValue(oldChannel.rateLimitPerUser ?? 0), text.slowmodeValue(channel.rateLimitPerUser ?? 0)),
+      });
     }
 
     if ("nsfw" in oldChannel && "nsfw" in channel && oldChannel.nsfw !== channel.nsfw) {
@@ -324,11 +351,17 @@ export function logChannelUpdate(context: HandlerContext, oldChannel: NonThreadG
     }
 
     if ("userLimit" in oldChannel && "userLimit" in channel && oldChannel.userLimit !== channel.userLimit) {
-      fields.push({ name: text.userLimit, value: before(text.userLimitValue(oldChannel.userLimit), text.userLimitValue(channel.userLimit)) });
+      fields.push({
+        name: text.userLimit,
+        value: before(text.userLimitValue(oldChannel.userLimit), text.userLimitValue(channel.userLimit)),
+      });
     }
 
     for (const change of overwriteChanges(overwritesOf(oldChannel), overwritesOf(channel))) {
-      fields.push({ name: text.permissionsChanged, value: `${targetOf(channel.guild, change.id, change.type)}\n${list(change.lines.map((line) => `• ${line}`))}` });
+      fields.push({
+        name: text.permissionsChanged,
+        value: `${targetOf(channel.guild, change.id, change.type)}\n${list(change.lines.map((line) => `• ${line}`))}`,
+      });
     }
 
     if (fields.length === 0) {

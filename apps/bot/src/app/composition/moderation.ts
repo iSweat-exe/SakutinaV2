@@ -18,7 +18,11 @@ export type ModerationParts = ModerationContext &
   }>;
 
 /** Modération, sanctions, filtre de spam et anti-raid. */
-export function composeModeration(storage: Storage, client: Client, { guildService, postToChannel }: Pick<CoreParts, "guildService" | "postToChannel">): ModerationParts {
+export function composeModeration(
+  storage: Storage,
+  client: Client,
+  { guildService, postToChannel }: Pick<CoreParts, "guildService" | "postToChannel">,
+): ModerationParts {
   const sanctionService = new SanctionService(storage.sanctionStore);
   const antiRaidService = new AntiRaidService(storage.raidStore, async (guildId) => (await guildService.settings(guildId)).antiRaid);
 

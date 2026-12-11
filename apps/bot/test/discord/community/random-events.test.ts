@@ -38,7 +38,9 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
 
       return { id: `message-${sent.length}`, react: async (emoji: string) => void reacted.push(emoji) };
     },
-    messages: { edit: async (id: string, payload: Sent) => void edits.push({ id, payload }), delete: async (id: string) => {
+    messages: {
+      edit: async (id: string, payload: Sent) => void edits.push({ id, payload }),
+      delete: async (id: string) => {
         if (failures.left > 0) {
           failures.left -= 1;
           throw new Error("discord indisponible");
@@ -55,7 +57,11 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
   let now = 0;
   // Le tableau et le bot partagent l'horloge du test.
   const posts = new MemoryEventPostStore();
-  const board = new EventBoard(() => 0.5, () => now, posts);
+  const board = new EventBoard(
+    () => 0.5,
+    () => now,
+    posts,
+  );
   const context = { ...setup.context, eventBoard: board } as HandlerContext;
   const run = createEventRunner({
     client: client as never,
@@ -85,9 +91,28 @@ function world(kinds: readonly EventKind[], overrides: Partial<RandomEventSettin
       reply: async (payload: Sent) => void reply.push(payload),
     }) as never;
   const wallet = async (id: string) => (await setup.economyService.getAccount(GUILD, id)).wallet;
-  const say = (content: string, authorId?: string, channelId?: string) => handleEventMessage(context, message(content, authorId, channelId));
+  const say = (content: string, authorId?: string, channelId?: string) =>
+    handleEventMessage(context, message(content, authorId, channelId));
 
-  return { ...setup, context, eventBoard: board, posts, failures, scheduled, sent, edits, deletes, reacted, client, reply, at, say, wallet, settings, setNow: (minutes: number) => (now = minutes * MINUTE) };
+  return {
+    ...setup,
+    context,
+    eventBoard: board,
+    posts,
+    failures,
+    scheduled,
+    sent,
+    edits,
+    deletes,
+    reacted,
+    client,
+    reply,
+    at,
+    say,
+    wallet,
+    settings,
+    setNow: (minutes: number) => (now = minutes * MINUTE),
+  };
 }
 
 /** Lance l'événement : un premier passage amorce le délai, un second (après 46 min) publie. */
@@ -308,7 +333,11 @@ test("un événement que personne ne gagne est supprimé à l'heure, sans trace"
 });
 
 test("mot mélangé, devinette, course de frappe : la bonne réponse (sans accent ni majuscule) gagne", async () => {
-  for (const [kind, answer] of [["unscramble", "ordinateur"], ["riddle", "Les Pas !"], ["typing", "le renard brun saute par dessus le chien paresseux"]] as const) {
+  for (const [kind, answer] of [
+    ["unscramble", "ordinateur"],
+    ["riddle", "Les Pas !"],
+    ["typing", "le renard brun saute par dessus le chien paresseux"],
+  ] as const) {
     const w = world([kind], { moneyReward: 100, xpReward: 50 });
     await launch(w);
 
@@ -374,7 +403,8 @@ test("premier à réagir : le bot pose l'émoji, la première réaction gagne", 
   const w = world(["react"]);
   await launch(w);
   const event = w.eventBoard.current(GUILD)!;
-  const reaction = (emoji: string) => ({ message: { id: event.messageId, guildId: GUILD, client: w.client }, emoji: { name: emoji } }) as never;
+  const reaction = (emoji: string) =>
+    ({ message: { id: event.messageId, guildId: GUILD, client: w.client }, emoji: { name: emoji } }) as never;
 
   await handleEventReaction(w.context, reaction("💀"), { id: OTHER, bot: false } as never);
   expect(w.eventBoard.current(GUILD)).not.toBeNull();

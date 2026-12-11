@@ -56,10 +56,30 @@ afterAll(async () => {
 describe("PostgresRaidStore", () => {
   test("un seul raid ouvert par serveur, compteurs additifs, fin unique", async () => {
     const store = new PostgresRaidStore(db);
-    const raid = await store.start({ id: crypto.randomUUID(), guildId: "s1", startedAt: new Date(), trigger: "burst", startedBy: null, joins: 5, windowSeconds: 30, action: "kick" });
+    const raid = await store.start({
+      id: crypto.randomUUID(),
+      guildId: "s1",
+      startedAt: new Date(),
+      trigger: "burst",
+      startedBy: null,
+      joins: 5,
+      windowSeconds: 30,
+      action: "kick",
+    });
 
     expect(raid).toMatchObject({ guildId: "s1", joins: 5, actioned: 0, endedAt: null });
-    expect(await store.start({ id: crypto.randomUUID(), guildId: "s1", startedAt: new Date(), trigger: "manual", startedBy: "a", joins: 0, windowSeconds: 30, action: "kick" })).toBeNull();
+    expect(
+      await store.start({
+        id: crypto.randomUUID(),
+        guildId: "s1",
+        startedAt: new Date(),
+        trigger: "manual",
+        startedBy: "a",
+        joins: 0,
+        windowSeconds: 30,
+        action: "kick",
+      }),
+    ).toBeNull();
 
     await store.addCounts(raid!.id, { joins: 2, actioned: 3, failed: 1, lockedChannels: 4 });
     expect(await store.find(raid!.id)).toMatchObject({ joins: 7, actioned: 3, failed: 1, lockedChannels: 4 });
@@ -72,9 +92,26 @@ describe("PostgresRaidStore", () => {
 
   test("l'état d'avant le verrouillage : enregistré d'un seul tenant, première copie gardée, retiré salon par salon", async () => {
     const store = new PostgresRaidStore(db);
-    const raid = (await store.start({ id: crypto.randomUUID(), guildId: "s2", startedAt: new Date(), trigger: "manual", startedBy: "a", joins: 0, windowSeconds: 30, action: "watch" }))!;
+    const raid = (await store.start({
+      id: crypto.randomUUID(),
+      guildId: "s2",
+      startedAt: new Date(),
+      trigger: "manual",
+      startedBy: "a",
+      joins: 0,
+      windowSeconds: 30,
+      action: "watch",
+    }))!;
 
-    await store.saveLockdown(raid.id, "s2", [{ channelId: "c1", overwrite: null }, { channelId: "c2", overwrite: { allow: "1024", deny: "64" } }], 2);
+    await store.saveLockdown(
+      raid.id,
+      "s2",
+      [
+        { channelId: "c1", overwrite: null },
+        { channelId: "c2", overwrite: { allow: "1024", deny: "64" } },
+      ],
+      2,
+    );
     await store.saveLockdown(raid.id, "s2", [{ channelId: "c1", overwrite: { allow: "0", deny: "2048" } }], null);
 
     const saved = await store.lockdown(raid.id);
@@ -96,7 +133,16 @@ describe("PostgresRaidStore", () => {
     expect(command).toMatchObject({ action: "start", requestedBy: "admin" });
     await store.finishCommand(command!.id, "done", new Date(Date.now() - 40 * DAY));
 
-    const old = (await store.start({ id: crypto.randomUUID(), guildId: "s3", startedAt: new Date(Date.now() - 400 * DAY), trigger: "burst", startedBy: null, joins: 1, windowSeconds: 30, action: "ban" }))!;
+    const old = (await store.start({
+      id: crypto.randomUUID(),
+      guildId: "s3",
+      startedAt: new Date(Date.now() - 400 * DAY),
+      trigger: "burst",
+      startedBy: null,
+      joins: 1,
+      windowSeconds: 30,
+      action: "ban",
+    }))!;
     await store.end(old.id, new Date(Date.now() - 399 * DAY), null);
 
     expect(await store.purge(new Date(Date.now() - 365 * DAY), new Date(Date.now() - 30 * DAY))).toBe(2);
@@ -106,7 +152,9 @@ describe("PostgresRaidStore", () => {
 
 describe("réglages", () => {
   test("le bot lit les réglages de l'anti-raid de guild_settings", async () => {
-    await client.exec("INSERT INTO guild_settings (guild_id, antiraid_enabled, antiraid_action, antiraid_join_threshold) VALUES ('lu', true, 'ban', 20)");
+    await client.exec(
+      "INSERT INTO guild_settings (guild_id, antiraid_enabled, antiraid_action, antiraid_join_threshold) VALUES ('lu', true, 'ban', 20)",
+    );
     const settings = await new PostgresGuildStore(db).getSettings("lu");
 
     expect(settings?.antiRaid).toEqual({
@@ -132,7 +180,13 @@ describe("fonctions du panneau", () => {
     await actAs(client, ADMIN);
     const data = await panel();
 
-    expect(data.settings).toMatchObject({ enabled: false, join_threshold: 10, window_seconds: 30, action: "quarantine", alert_channel: false });
+    expect(data.settings).toMatchObject({
+      enabled: false,
+      join_threshold: 10,
+      window_seconds: 30,
+      action: "quarantine",
+      alert_channel: false,
+    });
     expect(data.active).toBeNull();
     expect(data.joins_per_minute).toHaveLength(10);
     expect(data.history).toEqual([]);
@@ -151,7 +205,10 @@ describe("fonctions du panneau", () => {
       "SELECT actor_id, metadata FROM audit_event WHERE guild_id = 'g' AND action = 'settings.antiraid'",
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ actor_id: "d-admin", metadata: { enabled: true, action: "kick", join_threshold: 15, source: "panel" } });
+    expect(rows[0]).toMatchObject({
+      actor_id: "d-admin",
+      metadata: { enabled: true, action: "kick", join_threshold: 15, source: "panel" },
+    });
     // L'autre serveur n'a pas bougé.
     expect((await panel("autre")).settings).toMatchObject({ enabled: false, action: "quarantine" });
   });
@@ -191,7 +248,16 @@ describe("fonctions du panneau", () => {
     // Le bot l'exécute : un raid manuel est ouvert.
     const store = new PostgresRaidStore(db);
     const [command] = (await store.pendingCommands(10)).filter((c) => c.guildId === "g");
-    const raid = (await store.start({ id: crypto.randomUUID(), guildId: "g", startedAt: new Date(), trigger: "manual", startedBy: command!.requestedBy, joins: 0, windowSeconds: 30, action: "kick" }))!;
+    const raid = (await store.start({
+      id: crypto.randomUUID(),
+      guildId: "g",
+      startedAt: new Date(),
+      trigger: "manual",
+      startedBy: command!.requestedBy,
+      joins: 0,
+      windowSeconds: 30,
+      action: "kick",
+    }))!;
     await store.finishCommand(command!.id, "done", new Date());
 
     await actAs(client, ADMIN);
@@ -211,7 +277,14 @@ describe("fonctions du panneau", () => {
     expect(after.active).toBeNull();
     expect(after.raids_30d).toBe(1);
     expect(after.last_failure).toMatchObject({ action: "end", error: "Missing Permissions" });
-    expect(after.history[0]).toMatchObject({ joins: 12, actioned: 11, failed: 1, locked_channels: 6, ended_by_name: "Mika", trigger: "manual" });
+    expect(after.history[0]).toMatchObject({
+      joins: 12,
+      actioned: 11,
+      failed: 1,
+      locked_channels: 6,
+      ended_by_name: "Mika",
+      trigger: "manual",
+    });
     expect((await panel("autre")).history).toEqual([]);
   });
 });

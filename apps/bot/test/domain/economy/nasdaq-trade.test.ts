@@ -12,7 +12,10 @@ function setup() {
   const service = new EconomyService(new MemoryEconomyStore());
   const total = async () => {
     const pools = await service.pools(G);
-    const members = (await Promise.all(["a", "b"].map((id) => service.getAccount(G, id)))).reduce((sum, account) => sum + account.wallet + account.bank, 0);
+    const members = (await Promise.all(["a", "b"].map((id) => service.getAccount(G, id)))).reduce(
+      (sum, account) => sum + account.wallet + account.bank,
+      0,
+    );
 
     return pools.reserve + pools.casino + pools.jackpot + members;
   };
@@ -96,7 +99,7 @@ test("fonds insuffisants, actions absentes, nombres et cours invalides", async (
   expect(await codeOf(service.buyNasdaq(G, "a", 1.5, "k4", PRICE))).not.toBe("aucune erreur");
   expect(await codeOf(service.buyNasdaq(G, "a", 1, "k5", 0))).not.toBe("aucune erreur");
   expect(await codeOf(service.buyNasdaq(G, "a", 1, "k6", -100))).not.toBe("aucune erreur");
-  expect((await service.getAccount(G, "a"))).toMatchObject({ wallet: 500, nasdaqShares: 0 });
+  expect(await service.getAccount(G, "a")).toMatchObject({ wallet: 500, nasdaqShares: 0 });
 });
 
 test("la réserve ne paie jamais plus de 2 % de son solde en une vente : refus, positions intactes, on peut vendre moins", async () => {
@@ -108,7 +111,10 @@ test("la réserve ne paie jamais plus de 2 % de son solde en une vente : refus, 
   // Le cours est multiplié par 1 000 : une seule action vaut bien plus que ce que la réserve peut verser d'un coup.
   const pumped = PRICE * 1_000;
 
-  await expect(service.sellNasdaq(G, "a", 1, "k2", pumped)).rejects.toMatchObject({ code: "reserve_short", details: { available: payable } });
+  await expect(service.sellNasdaq(G, "a", 1, "k2", pumped)).rejects.toMatchObject({
+    code: "reserve_short",
+    details: { available: payable },
+  });
   expect((await service.getAccount(G, "a")).nasdaqShares).toBe(20);
   expect((await service.pools(G)).reserve).toBe(reserve);
 

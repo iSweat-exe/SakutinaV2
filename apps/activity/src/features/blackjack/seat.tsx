@@ -54,11 +54,26 @@ export function Seat({ seat, index, me, active, settled, finished, localBet, chi
       {active && <div className="arrow" />}
       <div className="hand">
         {seat.hand.map((card, cardIndex) => (
-          <PlayingCard key={cardIndex} card={card} down={false} anim={`cd${index}`} ml={cardIndex === 0 ? 0 : -34} z={cardIndex + 1} back={back} />
+          <PlayingCard
+            key={cardIndex}
+            card={card}
+            down={false}
+            anim={`cd${index}`}
+            ml={cardIndex === 0 ? 0 : -34}
+            z={cardIndex + 1}
+            back={back}
+          />
         ))}
-        {total !== null && <div className={`tot${total > 21 ? " bad" : total === 21 ? " gold" : ""} tp${seat.hand.length % 2}`}>{total}</div>}
+        {total !== null && (
+          <div className={`tot${total > 21 ? " bad" : total === 21 ? " gold" : ""} tp${seat.hand.length % 2}`}>{total}</div>
+        )}
         {stamp && <div className={`stamp ${stamp.cls}`}>{stamp.text}</div>}
-        {net !== null && net !== undefined && <div className={`dlt ${net > 0 ? "pos" : net < 0 ? "neg" : "zero"}`}>{net > 0 ? "+" : ""}{fmt(net)}</div>}
+        {net !== null && net !== undefined && (
+          <div className={`dlt ${net > 0 ? "pos" : net < 0 ? "neg" : "zero"}`}>
+            {net > 0 ? "+" : ""}
+            {fmt(net)}
+          </div>
+        )}
       </div>
       <div className={`spot${bet > 0 ? " on" : ""}`}>
         {stack.map((piece, pieceIndex) => (
@@ -71,8 +86,13 @@ export function Seat({ seat, index, me, active, settled, finished, localBet, chi
       <div className={`plate${me ? " me" : ""}`}>
         <FramedAvatar id={seat.memberId} name={seat.name} size={44} font={20} frame={frame} ring={52} />
         <div className="pn">
-          <b>{seat.name}{me ? " (toi)" : ""}</b>
-          <CoinAmount className="pw" gap={4}>{seat.wallet === null ? "—" : fmt(seat.wallet)}</CoinAmount>
+          <b>
+            {seat.name}
+            {me ? " (toi)" : ""}
+          </b>
+          <CoinAmount className="pw" gap={4}>
+            {seat.wallet === null ? "—" : fmt(seat.wallet)}
+          </CoinAmount>
         </div>
         {tag && <div className="stag">{tag}</div>}
       </div>

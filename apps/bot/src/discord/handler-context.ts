@@ -117,4 +117,10 @@ export type ProgressContext = Readonly<{
  * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
  * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
  */
-export type HandlerContext = CoreContext & ActivityContext & PhaethonContext & ModerationContext & EconomyContext & CommunityContext & ProgressContext;
+export type HandlerContext = CoreContext &
+  ActivityContext &
+  PhaethonContext &
+  ModerationContext &
+  EconomyContext &
+  CommunityContext &
+  ProgressContext;

@@ -1,61 +1,46 @@
-import type { ReactNode } from "react";
-import type { FeatureKey } from "@/lib/features";
-import { cn } from "@/lib/cn";
-import { Icon } from "./icon";
-import type { IconName } from "@/lib/icons";
-import { Locked } from "./locked";
+import * as React from "react";
 
-type CardProps = Readonly<{
-  /** Padding utility, e.g. "p-[18px_20px]". */
-  className?: string;
-  /** Locks the whole card until this feature is wired. */
-  lock?: FeatureKey;
-  labelledBy?: string;
-  label?: string;
-  /** Anchor to scroll to. */
-  id?: string;
-  children: ReactNode;
-}>;
+import { cn } from "@/lib/utils";
 
-/** The panel's surface: every section of every page is one of these. */
-export function Card({ className, lock, labelledBy, label, id, children }: CardProps) {
-  const classes = cn("flex min-w-0 flex-col rounded-2xl border border-line bg-card", className);
-  const aria = { id, "aria-labelledby": labelledBy, "aria-label": label };
-
-  if (lock) {
-    return (
-      <Locked feature={lock} as="section" className={classes} {...aria}>
-        {children}
-      </Locked>
-    );
-  }
-
+function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <section className={classes} {...aria}>
-      {children}
-    </section>
+    <div data-slot="card" className={cn("flex flex-col gap-4 rounded-xl border bg-card py-4 text-card-foreground", className)} {...props} />
   );
 }
 
-type TitleProps = Readonly<{
-  id?: string;
-  icon?: IconName;
-  /** Font size in px; sections use 20, dossier panels 17. */
-  size?: 17 | 19 | 20;
-  children: ReactNode;
-}>;
-
-export function CardTitle({ id, icon, size = 20, children }: TitleProps) {
+function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <h2
-      id={id}
+    <div
+      data-slot="card-header"
       className={cn(
-        "m-0 flex items-center gap-2.5 font-display font-bold",
-        size === 20 ? "text-xl" : size === 19 ? "text-[19px]" : "text-[17px]",
+        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1 px-5 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-4",
+        className,
       )}
-    >
-      {icon ? <Icon name={icon} size={20} className="flex-none text-fg-soft" /> : null}
-      {children}
-    </h2>
+      {...props}
+    />
   );
 }
+
+function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-title" className={cn("leading-none font-semibold", className)} {...props} />;
+}
+
+function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-description" className={cn("text-sm text-muted-foreground", className)} {...props} />;
+}
+
+function CardAction({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div data-slot="card-action" className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)} {...props} />
+  );
+}
+
+function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-content" className={cn("px-5", className)} {...props} />;
+}
+
+function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-footer" className={cn("flex items-center px-5 [.border-t]:pt-4", className)} {...props} />;
+}
+
+export { Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent };

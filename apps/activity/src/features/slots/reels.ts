@@ -1,7 +1,13 @@
 import type { SlotSymbol, SlotsSpin } from "@sakutina/activity-protocol";
 
 export const SYMBOLS: readonly SlotSymbol[] = ["cherry", "lemon", "plum", "bell", "seven"];
-export const NAMES: Readonly<Record<SlotSymbol, string>> = { cherry: "cerises", lemon: "citrons", plum: "prunes", bell: "cloches", seven: "sept" };
+export const NAMES: Readonly<Record<SlotSymbol, string>> = {
+  cherry: "cerises",
+  lemon: "citrons",
+  plum: "prunes",
+  bell: "cloches",
+  seven: "sept",
+};
 /** Pay table order, best first. */
 export const PAY_ORDER: readonly SlotSymbol[] = ["seven", "bell", "plum", "lemon", "cherry"];
 
@@ -49,7 +55,8 @@ export function winningCells(reels: SlotsSpin["reels"]): ReadonlySet<number> {
 }
 
 /** Two matching rare symbols and a third that differs: the last reel hesitates. */
-export const isNearMiss = (reels: SlotsSpin["reels"]): boolean => reels[0] === reels[1] && reels[2] !== reels[0] && (reels[0] === "seven" || reels[0] === "bell");
+export const isNearMiss = (reels: SlotsSpin["reels"]): boolean =>
+  reels[0] === reels[1] && reels[2] !== reels[0] && (reels[0] === "seven" || reels[0] === "bell");
 
 export const describe = (reels: SlotsSpin["reels"], jackpot: number): string => {
   if (jackpot > 0) return "JACKPOT";

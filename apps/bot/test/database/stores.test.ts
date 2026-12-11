@@ -29,12 +29,12 @@ const memberStores: [string, () => MemberStore][] = [
   ["PostgreSQL (PGlite)", () => new PostgresMemberStore(database)],
 ];
 
-const daily = (
-  guildId: string,
-  memberId: string,
-  day: string,
-  counters: Parameters<typeof countersWith>[0],
-): ActivitySnapshot => ({ guildId, memberId, day, ...countersWith(counters) });
+const daily = (guildId: string, memberId: string, day: string, counters: Parameters<typeof countersWith>[0]): ActivitySnapshot => ({
+  guildId,
+  memberId,
+  day,
+  ...countersWith(counters),
+});
 const channel = (
   guildId: string,
   memberId: string,
@@ -82,12 +82,8 @@ for (const [label, create] of activityStores) {
         attachments: 4,
       });
       expect((await store.hourlyMessages(g, "2026-11-01"))[9]).toBe(3);
-      expect(await store.topChannels(g, "messages", "2026-11-01", 5)).toEqual([
-        { channelId: "c", value: 3 },
-      ]);
-      expect(await store.topChannels(g, "voiceSeconds", "2026-11-01", 5)).toEqual([
-        { channelId: "c", value: 7 },
-      ]);
+      expect(await store.topChannels(g, "messages", "2026-11-01", 5)).toEqual([{ channelId: "c", value: 3 }]);
+      expect(await store.topChannels(g, "voiceSeconds", "2026-11-01", 5)).toEqual([{ channelId: "c", value: 7 }]);
     });
 
     test("leaderboard trie, filtre par période et exclut les valeurs nulles", async () => {
@@ -117,9 +113,7 @@ for (const [label, create] of activityStores) {
         { memberId: "d", value: 6 },
         { memberId: "a", value: 1 },
       ]);
-      expect(await store.leaderboard(g, "voiceSeconds", "2026-11-01", 10)).toEqual([
-        { memberId: "c", value: 100 },
-      ]);
+      expect(await store.leaderboard(g, "voiceSeconds", "2026-11-01", 10)).toEqual([{ memberId: "c", value: 100 }]);
     });
 
     test("guildTotals somme la période et compte les membres actifs", async () => {
@@ -158,9 +152,7 @@ for (const [label, create] of activityStores) {
 
       expect(await store.listForMember(g, "m")).toEqual([]);
       expect(await store.listForMember(g, "o")).toHaveLength(1);
-      expect(await store.topChannels(g, "messages", "2026-11-01", 5)).toEqual([
-        { channelId: "c", value: 1 },
-      ]);
+      expect(await store.topChannels(g, "messages", "2026-11-01", 5)).toEqual([{ channelId: "c", value: 1 }]);
       expect((await store.hourlyMessages(g, "2026-11-01"))[3]).toBe(2);
     });
 
@@ -295,8 +287,24 @@ for (const [label, create] of memberStores) {
       const store = create();
       const g = guild();
 
-      await store.seed(g, [{ memberId: "m", joinedAt: null, identity: { displayName: "Aiko", avatar: "hash1", username: "aiko", roleNames: ["Modérateur", "Habitué"] } }, { memberId: "sans-nom", joinedAt: null }], t(1));
-      expect(await store.find(g, "m")).toMatchObject({ displayName: "Aiko", avatar: "hash1", username: "aiko", roleNames: ["Modérateur", "Habitué"] });
+      await store.seed(
+        g,
+        [
+          {
+            memberId: "m",
+            joinedAt: null,
+            identity: { displayName: "Aiko", avatar: "hash1", username: "aiko", roleNames: ["Modérateur", "Habitué"] },
+          },
+          { memberId: "sans-nom", joinedAt: null },
+        ],
+        t(1),
+      );
+      expect(await store.find(g, "m")).toMatchObject({
+        displayName: "Aiko",
+        avatar: "hash1",
+        username: "aiko",
+        roleNames: ["Modérateur", "Habitué"],
+      });
       expect((await store.find(g, "sans-nom"))?.displayName ?? null).toBeNull();
 
       await store.setIdentity(g, "m", { displayName: "Aiko 2", avatar: null, username: "aiko2", roleNames: [] });

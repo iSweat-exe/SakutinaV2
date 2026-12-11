@@ -50,7 +50,12 @@ export class MemoryRaidStore implements RaidStore {
     }
   }
 
-  async saveLockdown(raidId: string, _guildId: string, channels: readonly ChannelSnapshot[], verificationBefore: number | null): Promise<void> {
+  async saveLockdown(
+    raidId: string,
+    _guildId: string,
+    channels: readonly ChannelSnapshot[],
+    verificationBefore: number | null,
+  ): Promise<void> {
     const raid = this.raids.get(raidId);
 
     if (raid && verificationBefore !== null) {
@@ -99,7 +104,16 @@ export class MemoryRaidStore implements RaidStore {
   }
 
   async enqueueCommand(guildId: string, action: "start" | "end", requestedBy: string): Promise<void> {
-    this.commands.push({ id: crypto.randomUUID(), guildId, action, requestedBy, status: "pending", requestedAt: this.commands.length, processedAt: null, error: null });
+    this.commands.push({
+      id: crypto.randomUUID(),
+      guildId,
+      action,
+      requestedBy,
+      status: "pending",
+      requestedAt: this.commands.length,
+      processedAt: null,
+      error: null,
+    });
   }
 
   async finishCommand(id: string, status: "done" | "failed", at: Date, error?: string): Promise<void> {

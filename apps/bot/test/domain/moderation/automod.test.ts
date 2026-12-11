@@ -116,5 +116,7 @@ describe("filtre de mots interdits", () => {
 });
 
 test("toutes les règles éteintes : jamais de violation", () => {
-  expect(evaluateAutomod(facts({ text: "https://x.fr arnaque", mentionedUsers: 50, memberAgeDays: 0 }), DEFAULT_AUTOMOD, new SpamWindow())).toBeNull();
+  expect(
+    evaluateAutomod(facts({ text: "https://x.fr arnaque", mentionedUsers: 50, memberAgeDays: 0 }), DEFAULT_AUTOMOD, new SpamWindow()),
+  ).toBeNull();
 });

@@ -19,7 +19,10 @@ export function describeRewards(xp: number, coins: number, currency: string): st
  * Annonce un cap franchi (succès…) dans le salon des annonces du serveur, s'il en a choisi un. Sans salon, rien n'est
  * publié : le membre le voit dans ses commandes. Une erreur d'envoi est journalisée, jamais relancée.
  */
-export function createNoticeAnnouncer(client: Client, context: Pick<HandlerContext, "progressService" | "guildService">): (notice: ProgressNotice) => void {
+export function createNoticeAnnouncer(
+  client: Client,
+  context: Pick<HandlerContext, "progressService" | "guildService">,
+): (notice: ProgressNotice) => void {
   return (notice) => {
     void (async () => {
       const channelId = await context.progressService.announceChannel(notice.guildId);
@@ -36,7 +39,14 @@ export function createNoticeAnnouncer(client: Client, context: Pick<HandlerConte
         const name = texts.questTexts[notice.id as keyof typeof texts.questTexts]?.name ?? notice.id;
         const minted = notice.minted > 0 ? texts.questNotice.minted(formatCoins(notice.minted, currencyName)) : texts.questNotice.notMinted;
 
-        await post(channel, createPanel({ category: "profile", title: texts.questNotice.communityTitle, description: texts.questNotice.communityDone(name, minted, notice.contributors) }));
+        await post(
+          channel,
+          createPanel({
+            category: "profile",
+            title: texts.questNotice.communityTitle,
+            description: texts.questNotice.communityDone(name, minted, notice.contributors),
+          }),
+        );
 
         return;
       }
@@ -47,7 +57,14 @@ export function createNoticeAnnouncer(client: Client, context: Pick<HandlerConte
       if (notice.kind === "job") {
         const job = texts.jobTexts[notice.id as keyof typeof texts.jobTexts]?.name ?? notice.id;
 
-        await post(channel, createPanel({ category: "profile", title: texts.jobs.notice.title, description: texts.jobs.notice.done(member, job, notice.level, rewards) }));
+        await post(
+          channel,
+          createPanel({
+            category: "profile",
+            title: texts.jobs.notice.title,
+            description: texts.jobs.notice.done(member, job, notice.level, rewards),
+          }),
+        );
 
         return;
       }
@@ -55,14 +72,25 @@ export function createNoticeAnnouncer(client: Client, context: Pick<HandlerConte
       if (notice.kind === "quest") {
         const name = texts.questTexts[notice.id as keyof typeof texts.questTexts]?.name ?? notice.id;
 
-        await post(channel, createPanel({ category: "profile", title: texts.questNotice.title, description: texts.questNotice.done(member, name, rewards) }));
+        await post(
+          channel,
+          createPanel({ category: "profile", title: texts.questNotice.title, description: texts.questNotice.done(member, name, rewards) }),
+        );
 
         return;
       }
 
       const name = texts.achievementTexts[notice.id as keyof typeof texts.achievementTexts]?.name ?? notice.id;
 
-      await post(channel, createPanel({ category: "profile", title: texts.achievementTitle, description: texts.achievementUnlocked(member, name, rewards) }));
-    })().catch((error: unknown) => logger.warn("Could not announce a progress notice", { guildId: notice.guildId, error: error instanceof Error ? error.message : String(error) }));
+      await post(
+        channel,
+        createPanel({ category: "profile", title: texts.achievementTitle, description: texts.achievementUnlocked(member, name, rewards) }),
+      );
+    })().catch((error: unknown) =>
+      logger.warn("Could not announce a progress notice", {
+        guildId: notice.guildId,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
   };
 }

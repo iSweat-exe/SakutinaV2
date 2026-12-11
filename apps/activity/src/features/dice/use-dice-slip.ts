@@ -30,7 +30,8 @@ export function useDiceSlip(view: DiceView, chip: number) {
   }, [view.mine]);
 
   const maxOf = (id: string) => view.spots.find((spot) => spot.id === id)?.max ?? 0;
-  const fits = (running: number, current: Slip, id: string, amount: number) => running + amount <= balance && running + amount <= view.limits.max && (current[id] ?? 0) + amount <= maxOf(id);
+  const fits = (running: number, current: Slip, id: string, amount: number) =>
+    running + amount <= balance && running + amount <= view.limits.max && (current[id] ?? 0) + amount <= maxOf(id);
 
   const place = (id: string): string | null => {
     if (!open) return null;
@@ -82,5 +83,19 @@ export function useDiceSlip(view: DiceView, chip: number) {
     setOrder(added);
   };
 
-  return { draft, slip, total, committed, open, wallet: balance - (committed ? 0 : total), place, undo, clear, again, last: sum(last), canUndo: open && order.length > 0, canAgain: open && sum(last) > 0 };
+  return {
+    draft,
+    slip,
+    total,
+    committed,
+    open,
+    wallet: balance - (committed ? 0 : total),
+    place,
+    undo,
+    clear,
+    again,
+    last: sum(last),
+    canUndo: open && order.length > 0,
+    canAgain: open && sum(last) > 0,
+  };
 }

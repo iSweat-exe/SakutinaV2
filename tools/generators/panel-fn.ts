@@ -157,8 +157,7 @@ export function planPanelFunction(o: { name: string; summary?: string; existing?
     ],
     next: [
       `Compléter le SQL de ${fn} dans apps/bot/src/database/postgres/migrations/${migration}, puis les champs de ${type} (${file}-schema.ts) et les tests.`,
-      `Afficher les données : appeler get${type}() depuis un composant serveur sous <Suspense> (modèle : components/dashboard/dashboard-data.tsx).`,
-      "Puis passer la section concernée à wired: true dans apps/panel/src/lib/features.ts.",
+      `Afficher les données : appeler get${type}(guildId) depuis un composant serveur sous <Suspense> (modèle : app/servers/[guildId]/anti-raid/anti-raid-data.tsx).`,
     ],
   };
 }

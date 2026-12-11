@@ -34,7 +34,10 @@ export type ActivityDeps = Readonly<{
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status });
 
-type DiscordMember = Readonly<{ nick?: string | null; user?: Readonly<{ id?: string; username?: string; global_name?: string | null; avatar?: string | null }> }>;
+type DiscordMember = Readonly<{
+  nick?: string | null;
+  user?: Readonly<{ id?: string; username?: string; global_name?: string | null; avatar?: string | null }>;
+}>;
 
 /**
  * Activity routes: OAuth code exchange for a table token, the game WebSocket, and the interface files. The client
@@ -84,14 +87,27 @@ export function createActivityHandler(deps: ActivityDeps) {
   async function token(request: Request): Promise<Response> {
     const body = (await request.json().catch(() => null)) as { code?: unknown; guildId?: unknown; channelId?: unknown } | null;
 
-    if (!body || typeof body.code !== "string" || body.code.length > 256 || typeof body.guildId !== "string" || typeof body.channelId !== "string" || !SNOWFLAKE.test(body.guildId) || !SNOWFLAKE.test(body.channelId)) {
+    if (
+      !body ||
+      typeof body.code !== "string" ||
+      body.code.length > 256 ||
+      typeof body.guildId !== "string" ||
+      typeof body.channelId !== "string" ||
+      !SNOWFLAKE.test(body.guildId) ||
+      !SNOWFLAKE.test(body.channelId)
+    ) {
       return json({ error: "bad_request" }, 400);
     }
 
     const exchange = await doFetch(`${DISCORD_API}/oauth2/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: deps.clientId, client_secret: deps.clientSecret, grant_type: "authorization_code", code: body.code }),
+      body: new URLSearchParams({
+        client_id: deps.clientId,
+        client_secret: deps.clientSecret,
+        grant_type: "authorization_code",
+        code: body.code,
+      }),
     });
 
     if (!exchange.ok) return json({ error: "unauthorized" }, 401);
@@ -101,7 +117,9 @@ export function createActivityHandler(deps: ActivityDeps) {
     if (!accessToken) return json({ error: "unauthorized" }, 401);
 
     // The guild id comes from the client, so membership is proven with the player's own token instead of trusted.
-    const memberResponse = await doFetch(`${DISCORD_API}/users/@me/guilds/${body.guildId}/member`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const memberResponse = await doFetch(`${DISCORD_API}/users/@me/guilds/${body.guildId}/member`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
 
     if (!memberResponse.ok) return json({ error: "not_a_member" }, 403);
 
@@ -117,7 +135,14 @@ export function createActivityHandler(deps: ActivityDeps) {
 
     remember(userId, avatarHash);
 
-    const claims: SessionClaims = { userId, name, ...(avatarHash && AVATAR_HASH.test(avatarHash) ? { avatar: avatarHash } : {}), guildId: body.guildId, channelId: body.channelId, expiresAt: now() + SESSION_TTL_MS };
+    const claims: SessionClaims = {
+      userId,
+      name,
+      ...(avatarHash && AVATAR_HASH.test(avatarHash) ? { avatar: avatarHash } : {}),
+      guildId: body.guildId,
+      channelId: body.channelId,
+      expiresAt: now() + SESSION_TTL_MS,
+    };
 
     return json({ token: issueToken(claims, deps.clientSecret), userId, username: name });
   }
@@ -191,10 +216,13 @@ export function createActivityHandler(deps: ActivityDeps) {
         const client: Client = { send: (message: ServerMessage) => socket.send(JSON.stringify(message)) };
 
         socket.data.client = client;
-        void deps.registry.room(claims.guildId, claims.channelId).join(claims.userId, claims.name, client).catch((error: unknown) => {
-          logger.error("Activity join failed", { error: error instanceof Error ? error.message : String(error) });
-          client.send({ type: "error", code: "internal" });
-        });
+        void deps.registry
+          .room(claims.guildId, claims.channelId)
+          .join(claims.userId, claims.name, client)
+          .catch((error: unknown) => {
+            logger.error("Activity join failed", { error: error instanceof Error ? error.message : String(error) });
+            client.send({ type: "error", code: "internal" });
+          });
       },
       message(socket: Bun.ServerWebSocket<SocketData>, raw: string | Buffer) {
         const message = typeof raw === "string" ? parseClientMessage(raw) : null;

@@ -15,7 +15,10 @@ const item = (extra: Record<string, unknown> = {}) => ({
 });
 
 test("parseAchievementBoard accepte la forme de la fonction SQL de l'administrateur", () => {
-  expect(parseAchievementBoard({ members: 3, items: [item()] })).toMatchObject({ members: 3, items: [{ id: "first_words", threshold: 1, unlocked: 2, progress: null, unlockedAt: null }] });
+  expect(parseAchievementBoard({ members: 3, items: [item()] })).toMatchObject({
+    members: 3,
+    items: [{ id: "first_words", threshold: 1, unlocked: 2, progress: null, unlockedAt: null }],
+  });
   expect(parseAchievementBoard({ members: 3, items: [item({ id: 5 })] })).toBeNull();
   expect(parseAchievementBoard({ members: -1, items: [] })).toBeNull();
   expect(parseAchievementBoard(null)).toBeNull();
@@ -25,13 +28,25 @@ test("parseMyAchievements lit l'avancement et la date, et accepte un succès sec
   expect(parseMyAchievements({ members: 3, items: [item({ progress: 1, unlocked_at: "2026-12-01T10:00:00Z" })] })).toMatchObject({
     items: [{ progress: 1, unlockedAt: "2026-12-01T10:00:00Z" }],
   });
-  expect(parseMyAchievements({ members: 3, items: [item({ name: "???", metric: null, threshold: null, progress: null, unlocked_at: null, secret: true })] })).toMatchObject({
+  expect(
+    parseMyAchievements({
+      members: 3,
+      items: [item({ name: "???", metric: null, threshold: null, progress: null, unlocked_at: null, secret: true })],
+    }),
+  ).toMatchObject({
     items: [{ name: "???", metric: null, threshold: null, progress: null }],
   });
   expect(parseMyAchievements({ members: 3, items: [item({ progress: "1" })] })).toBeNull();
 });
 
-const features = { announce_channel_id: null, quests_enabled: false, timezone: "Europe/Paris", community_mint_bp: 20, jobs_enabled: false, job_switch_hours: 72 };
+const features = {
+  announce_channel_id: null,
+  quests_enabled: false,
+  timezone: "Europe/Paris",
+  community_mint_bp: 20,
+  jobs_enabled: false,
+  job_switch_hours: 72,
+};
 
 test("parseProgressFeatures valide le salon et la liste des salons", () => {
   expect(parseProgressFeatures({ ...features, text_channels: [{ id: "c", name: "annonces", category: null }] })).toEqual({

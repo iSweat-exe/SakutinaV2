@@ -107,13 +107,25 @@ function put(seat: Seat, amount: number): number {
  * Deals a hand. `players` are the seated members who still have chips (2 to 6, in seat order) and `dealer` indexes
  * the button among them. Heads-up, the button posts the small blind and acts first before the flop.
  */
-export function startHand(input: Readonly<{ players: readonly Readonly<{ memberId: string; stack: number }>[]; dealer: number; deck: readonly PokerCard[] }>): PokerHand {
+export function startHand(
+  input: Readonly<{ players: readonly Readonly<{ memberId: string; stack: number }>[]; dealer: number; deck: readonly PokerCard[] }>,
+): PokerHand {
   const { players } = input;
 
   if (players.length < MIN_SEATS || players.length > MAX_SEATS) throw new PokerError("wrong_phase");
 
   const deck = [...input.deck];
-  const seats: Seat[] = players.map((player) => ({ memberId: player.memberId, stack: player.stack, bet: 0, total: 0, cards: [], folded: false, allIn: false, acted: false, last: null }));
+  const seats: Seat[] = players.map((player) => ({
+    memberId: player.memberId,
+    stack: player.stack,
+    bet: 0,
+    total: 0,
+    cards: [],
+    folded: false,
+    allIn: false,
+    acted: false,
+    last: null,
+  }));
 
   // Two rounds of one card each, like at a real table.
   for (let round = 0; round < 2; round++) {

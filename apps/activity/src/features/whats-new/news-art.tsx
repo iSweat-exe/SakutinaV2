@@ -9,7 +9,19 @@ export function NewsArt({ version }: { version: string }) {
       <circle cx="40" cy="60" r="9" fill="#3fd8ff" stroke="#170b38" strokeWidth="4" />
       <circle cx="300" cy="40" r="8" fill="#fff" stroke="#170b38" strokeWidth="4" />
       <circle cx="300" cy="210" r="10" fill="#3be07a" stroke="#170b38" strokeWidth="4" />
-      <text x="170" y="256" textAnchor="middle" fontSize="40" fill="#fff" stroke="#170b38" strokeWidth="9" paintOrder="stroke" fontFamily="Lilita One,sans-serif">{version}</text>
+      <text
+        x="170"
+        y="256"
+        textAnchor="middle"
+        fontSize="40"
+        fill="#fff"
+        stroke="#170b38"
+        strokeWidth="9"
+        paintOrder="stroke"
+        fontFamily="Lilita One,sans-serif"
+      >
+        {version}
+      </text>
     </svg>
   );
 }

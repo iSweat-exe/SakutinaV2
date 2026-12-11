@@ -1,234 +1,283 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* Tints: one hue per area (security rose, economy amber, community violet, progression teal, config blue). Used as soft tiles and text, never as large fills. */
 /*
- * Design tokens of the Sakutina panel (see /design for the reference page).
- * Dark surfaces, one accent, four status colors. The accent is a variable so
- * a single value can retheme the whole panel.
+ * Jetons du panneau. Structure et noms de shadcn/ui, valeurs à nous : neutres légèrement chauds (teinte 50-60), un seul
+ * accent (le corail de la marque, 27), texte sur accent sombre. Contrastes mesurés (WCAG) : texte ≥ 15:1, texte
+ * secondaire ≥ 6,8:1, texte sur l'accent ≥ 6,3:1, les couleurs de données sont à part de l'accent (le corail dit « action », pas « données » ni « alerte »). Le sombre n'est pas le clair inversé.
  */
 :root {
-  --accent: #ff6a5f;
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.003 60);
+  --foreground: oklch(0.2 0.01 40);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.01 40);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.01 40);
+  --primary: oklch(0.7 0.17 27);
+  --primary-foreground: oklch(0.2 0.02 30);
+  --secondary: oklch(0.955 0.004 60);
+  --secondary-foreground: oklch(0.25 0.01 40);
+  --muted: oklch(0.955 0.004 60);
+  --muted-foreground: oklch(0.46 0.012 50);
+  --accent: oklch(0.945 0.006 55);
+  --accent-foreground: oklch(0.2 0.01 40);
+  --destructive: oklch(0.55 0.22 27);
+  --border: oklch(0.9 0.006 60);
+  --input: oklch(0.72 0.008 60);
+  --ring: oklch(0.6 0.17 27);
+  --sidebar: oklch(0.97 0.004 60);
+  --sidebar-foreground: oklch(0.2 0.01 40);
+  --chart-1: oklch(0.5 0.08 245);
+  --chart-2: oklch(0.55 0.09 190);
+  --success: oklch(0.5 0.14 155);
+  --danger: oklch(0.52 0.2 27);
+  --tint-blue: oklch(0.5 0.15 255);
+  --tint-teal: oklch(0.5 0.1 190);
+  --tint-amber: oklch(0.55 0.13 75);
+  --tint-violet: oklch(0.5 0.17 295);
+  --tint-rose: oklch(0.52 0.19 10);
+  --tint-green: oklch(0.5 0.14 155);
+}
+
+.dark {
+  --background: oklch(0.165 0.004 50);
+  --foreground: oklch(0.97 0.004 60);
+  --card: oklch(0.2 0.005 50);
+  --card-foreground: oklch(0.97 0.004 60);
+  --popover: oklch(0.22 0.005 50);
+  --popover-foreground: oklch(0.97 0.004 60);
+  --primary: oklch(0.72 0.17 27);
+  --primary-foreground: oklch(0.2 0.02 30);
+  --secondary: oklch(0.27 0.005 50);
+  --secondary-foreground: oklch(0.97 0.004 60);
+  --muted: oklch(0.25 0.005 50);
+  --muted-foreground: oklch(0.72 0.01 55);
+  --accent: oklch(0.27 0.006 50);
+  --accent-foreground: oklch(0.97 0.004 60);
+  --destructive: oklch(0.7 0.19 25);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 22%);
+  --ring: oklch(0.72 0.17 27);
+  --sidebar: oklch(0.185 0.004 50);
+  --sidebar-foreground: oklch(0.97 0.004 60);
+  --chart-1: oklch(0.75 0.09 245);
+  --chart-2: oklch(0.76 0.1 190);
+  --success: oklch(0.75 0.15 155);
+  --danger: oklch(0.72 0.19 25);
+  --tint-blue: oklch(0.76 0.12 250);
+  --tint-teal: oklch(0.78 0.11 190);
+  --tint-amber: oklch(0.8 0.13 80);
+  --tint-violet: oklch(0.76 0.13 295);
+  --tint-rose: oklch(0.76 0.14 10);
+  --tint-green: oklch(0.78 0.15 155);
 }
 
 @theme inline {
-  --color-bg: #0e0e0f;
-  --color-card: #151516;
-  --color-raised: #1b1b1d;
-  --color-selected: #26262a;
-  --color-line: #2e2e31;
-  --color-line-strong: #3a3a3e;
-  --color-line-hover: #5a5a60;
-  --color-divider: #242427;
-  --color-fg: #f0efed;
-  --color-fg-strong: #e4e4e8;
-  --color-fg-soft: #d9d9de;
-  --color-fg-dim: #c4c4ca;
-  --color-muted: #a6a6ad;
-  --color-faint: #8f8f96;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-on-accent: #1a0a09;
-  --color-success: #4ade80;
-  --color-warning: #fbbf24;
-  --color-info: #6aa7ff;
-  --color-danger: #ff8a80;
-
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-teal: var(--tint-teal);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-violet: var(--tint-violet);
+  --color-tint-rose: var(--tint-rose);
+  --color-tint-green: var(--tint-green);
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
   html {
-    background: var(--color-bg);
-    color: var(--color-fg);
+    color-scheme: light;
+  }
+  html.dark {
     color-scheme: dark;
   }
-
   body {
-    margin: 0;
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font-family: var(--font-sans);
+    @apply bg-background font-sans text-foreground;
   }
-
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  input[type="range"] {
-    width: 100%;
-    height: 24px;
-    margin: 0;
-    accent-color: var(--accent);
+  h1,
+  h2 {
+    @apply font-display;
   }
 }
 
-/* Table cells shared by every data table of the panel. */
-@layer components {
-  .data-table th {
-    /* Contains visually-hidden labels so they cannot widen the page. */
-    position: relative;
-    padding: 0 12px 10px 0;
-    text-align: left;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--color-muted);
-  }
-
-  .data-table td {
-    padding: var(--cell-py, 12px) 12px var(--cell-py, 12px) 0;
-    border-top: 1px solid var(--color-divider);
-    font-size: 13.5px;
-    color: var(--color-fg-strong);
-  }
-
-  .no-spin {
-    -moz-appearance: textfield;
-  }
-
-  .no-spin::-webkit-outer-spin-button,
-  .no-spin::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
+/* Changement de thème : l'ancien reste en place, le nouveau est découpé en cercle par `clip-path` (voir theme-toggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-
-@layer components {
-  /* Placeholder avatar (striped disc) used wherever no Discord avatar is known. */
-  .avatar-ph {
-    flex: none;
-    border-radius: 9999px;
-    border: 1px solid #55555a;
-    background: repeating-linear-gradient(135deg, #2a2a2d 0 3px, var(--color-card) 3px 6px);
-  }
-
-  .avatar-ph-lg {
-    background: repeating-linear-gradient(135deg, #2a2a2d 0 4px, var(--color-card) 4px 8px);
-  }
-
-  .sr-clip {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
+::view-transition-old(root) {
+  z-index: 0;
 }
-
-@layer components {
-  /* Text/number input used by settings forms. */
-  .field {
-    width: 100%;
-    box-sizing: border-box;
-    height: 44px;
-    padding: 0 14px;
-    background: var(--color-raised);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 10px;
-    color: var(--color-fg);
-    font-family: inherit;
-    font-size: 14px;
-  }
-
-  .field:hover {
-    border-color: var(--color-line-hover);
-  }
-
-  /* Big borderless number inside a stepper. */
-  .bare {
-    flex: 1;
-    min-width: 0;
-    width: 100%;
-    background: transparent;
-    border: 0;
-    outline: 0;
-    color: var(--color-fg);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 20px;
-    text-align: center;
-  }
-
-  .bare:focus-visible {
-    outline: 0;
-  }
+::view-transition-new(root) {
+  z-index: 1;
 }
 
 /*
- * Data tables on a phone: one small card per row instead of a table to scroll sideways. The first cell is the
- * row's heading (with an unnamed column, such as an action, at its right); every other cell is a line
- * "column name … value" (the name comes from `data-label`).
- * Unlayered on purpose, so it wins over the cells' utilities (truncation, widths) and the table's inline min-width.
+ * Mouvement des surfaces flottantes (menus, infobulles, palette, tiroir), dans l'esprit de Linear : rapide, sans glissement.
+ * - Ouverture ~140 ms, courbe « ease-out » très marquée : le gros du mouvement est fait dès les premières images.
+ * - Le menu part de 96 % depuis son point d'ancrage (le bouton qui l'a ouvert) en se fondant ; il ne se déplace pas.
+ * - Fermeture plus courte (~90 ms), en fondu seul : on a déjà fait son choix, rien ne doit retenir le regard.
+ * - Le survol d'un élément de menu est instantané (aucune transition).
+ * - Infobulle : petit délai à l'ouverture, aucun d'une bulle à la suivante (états Radix `delayed-open` / `instant-open`).
+ * - Aucun mouvement si l'utilisateur demande moins d'animations.
  */
-@media (width < 40rem) {
-  .data-table-stack {
-    min-width: 0 !important;
-  }
+:root {
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
-  .data-table-stack thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
   }
-
-  .data-table-stack,
-  .data-table-stack tbody,
-  .data-table-stack tr {
-    display: block;
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
-
-  .data-table-stack tr {
-    position: relative;
-    padding: 8px 0 10px;
-    border-top: 1px solid var(--color-divider);
+}
+@keyframes surface-out {
+  from {
+    opacity: 1;
   }
-
-  .data-table-stack td {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    column-gap: 12px;
-    min-height: 32px;
-    max-width: none;
-    padding: 2px 0;
-    border-top: 0;
-    overflow: visible;
-    white-space: normal;
-    text-align: right;
+  to {
+    opacity: 0;
   }
-
-  .data-table-stack td::before {
-    content: attr(data-label);
-    flex: none;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--color-muted);
-    text-align: left;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
-
-  .data-table-stack td:first-child {
-    justify-content: flex-start;
-    min-height: 44px;
-    text-align: left;
+  to {
+    opacity: 1;
   }
-
-  /* An unnamed column (a row's action) sits at the right of the row's heading. */
-  .data-table-stack td[data-label=""] {
-    position: absolute;
-    top: 8px;
-    right: 0;
-    max-width: 60%;
-    justify-content: flex-end;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
   }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes drawer-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-out-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
 
-  .data-table-stack td:first-child::before,
-  .data-table-stack td[data-label=""]::before {
-    content: none;
+.menu-surface[data-state="open"] {
+  animation: surface-in 140ms var(--ease-out-strong);
+}
+.menu-surface[data-state="closed"] {
+  animation: surface-out 90ms ease-out forwards;
+}
+
+.tooltip-surface[data-state="delayed-open"] {
+  animation: surface-in 120ms var(--ease-out-strong);
+}
+.tooltip-surface[data-state="instant-open"] {
+  animation: fade-in 60ms ease-out;
+}
+.tooltip-surface[data-state="closed"] {
+  animation: surface-out 70ms ease-out forwards;
+}
+
+.dialog-surface[data-state="open"] {
+  animation: dialog-in 160ms var(--ease-out-strong);
+}
+.dialog-surface[data-state="closed"] {
+  animation: dialog-out 90ms ease-out forwards;
+}
+.overlay-surface[data-state="open"] {
+  animation: fade-in 140ms ease-out;
+}
+.overlay-surface[data-state="closed"] {
+  animation: surface-out 90ms ease-out forwards;
+}
+
+.sheet-surface[data-side="left"][data-state="open"] {
+  animation: drawer-in-left 240ms var(--ease-drawer);
+}
+.sheet-surface[data-side="left"][data-state="closed"] {
+  animation: drawer-out-left 180ms var(--ease-drawer) forwards;
+}
+.sheet-surface[data-side="right"][data-state="open"] {
+  animation: drawer-in-right 240ms var(--ease-drawer);
+}
+.sheet-surface[data-side="right"][data-state="closed"] {
+  animation: drawer-out-right 180ms var(--ease-drawer) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-surface,
+  .tooltip-surface,
+  .dialog-surface,
+  .overlay-surface,
+  .sheet-surface {
+    animation: none !important;
   }
 }

@@ -20,7 +20,17 @@ export type SettingValues = Readonly<{
   reduceMotion: boolean;
 }>;
 
-export const DEFAULT_SETTINGS: SettingValues = { master: 8, music: 1, fx: 9, mutedMaster: false, mutedMusic: false, mutedFx: false, shake: true, confetti: true, reduceMotion: false };
+export const DEFAULT_SETTINGS: SettingValues = {
+  master: 8,
+  music: 1,
+  fx: 9,
+  mutedMaster: false,
+  mutedMusic: false,
+  mutedFx: false,
+  shake: true,
+  confetti: true,
+  reduceMotion: false,
+};
 
 const STORAGE_KEY = "sakutina.settings";
 
@@ -32,7 +42,12 @@ function load(): SettingValues {
     const value = stored[key];
 
     // A level outside 0..10 or a wrong type (storage edited by hand, an older layout) falls back to the default.
-    if (typeof fallback === "number" ? typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10 : typeof value === typeof fallback) values[key] = value;
+    if (
+      typeof fallback === "number"
+        ? typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 10
+        : typeof value === typeof fallback
+    )
+      values[key] = value;
   }
 
   return values as SettingValues;

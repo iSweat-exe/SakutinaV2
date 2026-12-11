@@ -1,37 +1,26 @@
 "use client";
 
-import { cn } from "@/lib/cn";
+import * as React from "react";
+import { Switch as SwitchPrimitive } from "radix-ui";
 
-type Props = Readonly<{
-  checked: boolean;
-  onChange?: (next: boolean) => void;
-  /** Accessible name (the visible label is rendered next to the switch). */
-  label: string;
-}>;
+import { cn } from "@/lib/utils";
 
-export function Switch({ checked, onChange, label }: Props) {
+function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange?.(!checked)}
-      className="flex h-11 w-14 flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+    <SwitchPrimitive.Root
+      data-slot="switch"
+      className={cn(
+        "peer inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-success data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
+        className,
+      )}
+      {...props}
     >
-      <span
-        className={cn(
-          "block h-[26px] w-[46px] rounded-[13px] p-[3px] transition-colors duration-[180ms] motion-reduce:transition-none",
-          checked ? "bg-accent" : "bg-line-strong",
-        )}
-      >
-        <span
-          className={cn(
-            "block size-5 rounded-full transition-transform duration-[180ms] motion-reduce:transition-none",
-            checked ? "translate-x-5 bg-on-accent" : "translate-x-0 bg-fg-soft",
-          )}
-        />
-      </span>
-    </button>
+      <SwitchPrimitive.Thumb
+        data-slot="switch-thumb"
+        className="pointer-events-none block size-4 rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-success-foreground dark:data-[state=unchecked]:bg-foreground"
+      />
+    </SwitchPrimitive.Root>
   );
 }
+
+export { Switch };

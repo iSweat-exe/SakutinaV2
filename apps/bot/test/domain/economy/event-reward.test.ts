@@ -8,12 +8,15 @@ const G = "g";
 function setup() {
   const service = new EconomyService(new MemoryEconomyStore());
 
-  return { service, total: async () => {
-    const pools = await service.pools(G);
-    const a = (await service.getAccount(G, "a")).wallet + (await service.getAccount(G, "b")).wallet;
+  return {
+    service,
+    total: async () => {
+      const pools = await service.pools(G);
+      const a = (await service.getAccount(G, "a")).wallet + (await service.getAccount(G, "b")).wallet;
 
-    return pools.reserve + pools.casino + pools.jackpot + a;
-  } };
+      return pools.reserve + pools.casino + pools.jackpot + a;
+    },
+  };
 }
 
 test("un gain d'événement est payé par la réserve : aucune pièce n'est créée", async () => {

@@ -96,14 +96,45 @@ class RoomError extends Error {
 }
 
 /** Intents that play a game: a spectator never sends them (the interface hides them, the server refuses them). */
-const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set(["sit", "leave", "bet", "hit", "stand", "double", "roulette_ready", "roulette_unready", "slots_spin", "snake_ready", "snake_unready", "snake_dir", "snake_use", "snake_again", "dice_ready", "dice_unready", "poker_sit", "poker_leave", "poker_fold", "poker_call", "poker_raise"]);
+const PLAYER_INTENTS: ReadonlySet<ClientMessage["type"]> = new Set([
+  "sit",
+  "leave",
+  "bet",
+  "hit",
+  "stand",
+  "double",
+  "roulette_ready",
+  "roulette_unready",
+  "slots_spin",
+  "snake_ready",
+  "snake_unready",
+  "snake_dir",
+  "snake_use",
+  "snake_again",
+  "dice_ready",
+  "dice_unready",
+  "poker_sit",
+  "poker_leave",
+  "poker_fold",
+  "poker_call",
+  "poker_raise",
+]);
 
 const ECONOMY_CODES: ReadonlySet<string> = new Set(["insufficient_funds", "bet_limits", "game_closed", "casino_limit"]);
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function errorCodeOf(error: unknown): ErrorCode {
-  if (error instanceof TableError || error instanceof RouletteError || error instanceof SlotsError || error instanceof SnakeError || error instanceof DiceError || error instanceof PokerGameError || error instanceof RoomError) return error.code;
+  if (
+    error instanceof TableError ||
+    error instanceof RouletteError ||
+    error instanceof SlotsError ||
+    error instanceof SnakeError ||
+    error instanceof DiceError ||
+    error instanceof PokerGameError ||
+    error instanceof RoomError
+  )
+    return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -172,7 +203,14 @@ export class TableRoom {
             broadcast: () => this.broadcast(),
           },
           bank.roulette,
-          { betMs: 20_000, spinMs: 6_400, resultMs: 7_000, pocket: () => randomInt(secureRandom, 37), newId: options.newId, ...options.roulette },
+          {
+            betMs: 20_000,
+            spinMs: 6_400,
+            resultMs: 7_000,
+            pocket: () => randomInt(secureRandom, 37),
+            newId: options.newId,
+            ...options.roulette,
+          },
         )
       : null;
     this.slots = bank.slots
@@ -205,11 +243,27 @@ export class TableRoom {
             broadcast: () => this.broadcast(),
           },
           bank.snake,
-          { betMs: 20_000, countMs: 900, goMs: 600, roundEndMs: 2_800, tickMs: 33, random: secureRandom, newId: options.newId, ...options.snake },
+          {
+            betMs: 20_000,
+            countMs: 900,
+            goMs: 600,
+            roundEndMs: 2_800,
+            tickMs: 33,
+            random: secureRandom,
+            newId: options.newId,
+            ...options.snake,
+          },
         )
       : null;
     this.dice = bank.dice
-      ? new DiceGame(this.hostOf(), bank.dice, { betMs: 15_000, rollMs: 3_300, resultMs: 4_500, roll: () => throwDice(secureRandom), newId: options.newId, ...options.dice })
+      ? new DiceGame(this.hostOf(), bank.dice, {
+          betMs: 15_000,
+          rollMs: 3_300,
+          resultMs: 4_500,
+          roll: () => throwDice(secureRandom),
+          newId: options.newId,
+          ...options.dice,
+        })
       : null;
     this.poker = bank.poker
       ? new PokerGame(this.hostOf(), bank.poker, { ...defaultPokerOptions(secureRandom), newId: options.newId, ...options.poker })
@@ -400,7 +454,10 @@ export class TableRoom {
 
   /** Everyone who can play has bet (and at least one has): no reason to keep the betting window open. */
   private readyToDeal(): boolean {
-    return this.table.seats.some((seat) => seat.status === "ready") && this.table.seats.every((seat) => seat.status === "ready" || !this.canAfford(seat.memberId));
+    return (
+      this.table.seats.some((seat) => seat.status === "ready") &&
+      this.table.seats.every((seat) => seat.status === "ready" || !this.canAfford(seat.memberId))
+    );
   }
 
   /** Whose game this member's screen shows: their own, or the player they watch (for the slots, any player at the machine). */
@@ -443,7 +500,8 @@ export class TableRoom {
 
         const target = message.memberId ?? null;
 
-        if (target !== null && (target === memberId || !this.atTable.has(target) || !this.clients.has(target))) throw new RoomError("no_game");
+        if (target !== null && (target === memberId || !this.atTable.has(target) || !this.clients.has(target)))
+          throw new RoomError("no_game");
         if (target === null && ![...this.atTable].some((id) => this.clients.has(id))) throw new RoomError("no_game");
 
         this.spectators.set(memberId, target);
@@ -670,12 +728,18 @@ export class TableRoom {
     for (const result of settle(this.table)) {
       this.sessionNet.set(result.memberId, (this.sessionNet.get(result.memberId) ?? 0) + result.net);
       this.sessionNames.set(result.memberId, this.names.get(result.memberId) ?? "Joueur");
-      await this.bank.pay(this.guildId, result.memberId, result.outcome, result.payout, this.key(result.memberId, "out")).catch((error: unknown) => {
-        logger.error("Table payout failed", { guildId: this.guildId, memberId: result.memberId, error: messageOf(error) });
-      });
+      await this.bank
+        .pay(this.guildId, result.memberId, result.outcome, result.payout, this.key(result.memberId, "out"))
+        .catch((error: unknown) => {
+          logger.error("Table payout failed", { guildId: this.guildId, memberId: result.memberId, error: messageOf(error) });
+        });
     }
 
-    await Promise.all(this.table.seats.map((seat) => Promise.all([this.refreshWallet(seat.memberId).catch(() => undefined), this.refreshLevel(seat.memberId)])));
+    await Promise.all(
+      this.table.seats.map((seat) =>
+        Promise.all([this.refreshWallet(seat.memberId).catch(() => undefined), this.refreshLevel(seat.memberId)]),
+      ),
+    );
     this.arm(this.options.resultMs, () => this.startNextRound());
   }
 
@@ -723,7 +787,11 @@ export class TableRoom {
 
   private arm(delayMs: number, task: () => Promise<void>): void {
     this.clearTimer();
-    this.deadline = { kind: this.table.phase === "finished" ? "result" : this.table.phase === "playing" ? "turn" : "bet", endsAt: Date.now() + delayMs, durationMs: delayMs };
+    this.deadline = {
+      kind: this.table.phase === "finished" ? "result" : this.table.phase === "playing" ? "turn" : "bet",
+      endsAt: Date.now() + delayMs,
+      durationMs: delayMs,
+    };
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.deadline = null;
@@ -793,10 +861,18 @@ export class TableRoom {
         balance: this.balances.get(viewer) ?? null,
         limits: this.limits,
         round: this.round,
-        deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
-        bench: [...this.atTable].filter((id) => this.clients.has(id) && !this.table.seats.some((seat) => seat.memberId === id)).map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur" })),
+        deadline: this.deadline && {
+          kind: this.deadline.kind,
+          remainingMs: Math.max(0, this.deadline.endsAt - Date.now()),
+          durationMs: this.deadline.durationMs,
+        },
+        bench: [...this.atTable]
+          .filter((id) => this.clients.has(id) && !this.table.seats.some((seat) => seat.memberId === id))
+          .map((id) => ({ memberId: id, name: this.names.get(id) ?? "Joueur" })),
         level: this.levels.get(viewer) ?? null,
-        ranking: [...this.sessionNet].map(([id, net]) => ({ memberId: id, name: this.sessionNames.get(id) ?? "Joueur", net })).sort((a, b) => b.net - a.net),
+        ranking: [...this.sessionNet]
+          .map(([id, net]) => ({ memberId: id, name: this.sessionNames.get(id) ?? "Joueur", net }))
+          .sort((a, b) => b.net - a.net),
       });
 
       // The table goes last: a client that only knows the table still ends on it.

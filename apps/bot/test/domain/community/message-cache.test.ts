@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 
-import { MAX_CONTENT_LENGTH, MAX_FILE_BYTES, MESSAGE_TTL_MS, MessageCache, type CachedFile, type CachedMessage } from "@/domain/community/message-cache.ts";
+import {
+  MAX_CONTENT_LENGTH,
+  MAX_FILE_BYTES,
+  MESSAGE_TTL_MS,
+  MessageCache,
+  type CachedFile,
+  type CachedMessage,
+} from "@/domain/community/message-cache.ts";
 
 const T0 = Date.UTC(2026, 5, 1);
 
@@ -82,7 +89,12 @@ test("fermer le journal vide le serveur ; le balayage retire ce qui a expiré", 
   expect(cache.size).toBe(0);
 });
 
-const file = (name: string): CachedFile => ({ name, url: `https://cdn.discordapp.com/attachments/1/2/${name}`, size: 10, contentType: "image/png" });
+const file = (name: string): CachedFile => ({
+  name,
+  url: `https://cdn.discordapp.com/attachments/1/2/${name}`,
+  size: 10,
+  contentType: "image/png",
+});
 const bytes = (size: number) => new Uint8Array(size).fill(7);
 
 test("les octets d'une pièce jointe suivent le message : rendus à la suppression, puis oubliés", () => {

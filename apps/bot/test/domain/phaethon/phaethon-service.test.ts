@@ -244,6 +244,6 @@ test("la purge retire le détail de plus de 30 jours et les données des membres
 
   expect(await service.purgeExpired(now)).toBe(1);
   expect(await service.purgeDeparted()).toBe(1);
-  expect((await store.edgesForMember("g", "parti", "2026-01-01"))).toEqual([]);
-  expect((await store.edgesForMember("g", "a", "2026-01-01"))).toHaveLength(1);
+  expect(await store.edgesForMember("g", "parti", "2026-01-01")).toEqual([]);
+  expect(await store.edgesForMember("g", "a", "2026-01-01")).toHaveLength(1);
 });

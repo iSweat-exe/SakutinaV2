@@ -1,12 +1,6 @@
 import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 
-import type {
-  NewSanction,
-  Sanction,
-  SanctionCommand,
-  SanctionKind,
-  SanctionStore,
-} from "@/domain/moderation/sanction-store.ts";
+import type { NewSanction, Sanction, SanctionCommand, SanctionKind, SanctionStore } from "@/domain/moderation/sanction-store.ts";
 import type { Database } from "../connection.ts";
 import { moderationCommand, moderationSanction } from "../schema/index.ts";
 
@@ -15,10 +9,7 @@ type Row = typeof moderationSanction.$inferSelect;
 const toSanction = (row: Row): Sanction => ({ ...row, kind: row.kind as SanctionKind });
 
 const activeAt = (now: Date) =>
-  and(
-    isNull(moderationSanction.revokedAt),
-    or(isNull(moderationSanction.endsAt), gt(moderationSanction.endsAt, now)),
-  );
+  and(isNull(moderationSanction.revokedAt), or(isNull(moderationSanction.endsAt), gt(moderationSanction.endsAt, now)));
 
 export class PostgresSanctionStore implements SanctionStore {
   constructor(private readonly db: Database) {}

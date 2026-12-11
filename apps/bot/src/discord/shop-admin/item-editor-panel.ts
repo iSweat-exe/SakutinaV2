@@ -20,7 +20,9 @@ export function problemsOf(draft: ItemDraft): string[] {
   const read = effectOf(draft);
 
   if ("problem" in read) {
-    problems.push(read.problem === "duration" ? messages.shopAdmin.errors.badDuration : messages.shopAdmin.errors.missing(read.field ?? "effect"));
+    problems.push(
+      read.problem === "duration" ? messages.shopAdmin.errors.badDuration : messages.shopAdmin.errors.missing(read.field ?? "effect"),
+    );
   }
 
   return problems;
@@ -78,7 +80,11 @@ export function itemEditorPanel(draft: ItemDraft, ownerId: string, currency: str
     { name: f.limit, value: draft.maxPerMember === null ? text.unlimited : String(draft.maxPerMember) },
     {
       name: f.options,
-      value: [draft.transferable && text.flags.transferable, draft.sellable && text.flags.sellable, draft.active ? text.flags.active : text.flags.inactive]
+      value: [
+        draft.transferable && text.flags.transferable,
+        draft.sellable && text.flags.sellable,
+        draft.active ? text.flags.active : text.flags.inactive,
+      ]
         .filter(Boolean)
         .join(" · "),
     },
@@ -106,7 +112,11 @@ export function itemEditorPanel(draft: ItemDraft, ownerId: string, currency: str
     }
 
     if (kind === "role") {
-      const menu = new RoleSelectMenuBuilder().setCustomId(id("role")).setPlaceholder(text.placeholders.role).setMinValues(1).setMaxValues(1);
+      const menu = new RoleSelectMenuBuilder()
+        .setCustomId(id("role"))
+        .setPlaceholder(text.placeholders.role)
+        .setMinValues(1)
+        .setMaxValues(1);
 
       if (draft.roleId) menu.setDefaultRoles(draft.roleId);
 
@@ -116,7 +126,11 @@ export function itemEditorPanel(draft: ItemDraft, ownerId: string, currency: str
         selectRow({
           id: id("target"),
           placeholder: text.placeholders.target,
-          options: (["all", "work", "daily", "interest"] as const).map((value) => ({ label: text.targets[value], value, selected: draft.boostTarget === value })),
+          options: (["all", "work", "daily", "interest"] as const).map((value) => ({
+            label: text.targets[value],
+            value,
+            selected: draft.boostTarget === value,
+          })),
         }),
       );
     }

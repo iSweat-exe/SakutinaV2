@@ -7,7 +7,14 @@ import { JoinBurstDetector } from "@/domain/anti-raid/join-burst.ts";
 
 const DAY = 86_400_000;
 const NOW = new Date("2026-11-06T12:00:00Z");
-const settings = (overrides: Partial<AntiRaidSettings> = {}): AntiRaidSettings => ({ ...DEFAULT_ANTI_RAID, enabled: true, joinThreshold: 3, windowSeconds: 10, minAccountAgeDays: 0, ...overrides });
+const settings = (overrides: Partial<AntiRaidSettings> = {}): AntiRaidSettings => ({
+  ...DEFAULT_ANTI_RAID,
+  enabled: true,
+  joinThreshold: 3,
+  windowSeconds: 10,
+  minAccountAgeDays: 0,
+  ...overrides,
+});
 const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1_000);
 
 describe("détecteur de rafales : cas limites", () => {
@@ -67,13 +74,30 @@ describe("service anti-raid : cas limites", () => {
     const store = new MemoryRaidStore();
     let now = NOW;
 
-    return { store, antiRaid: new AntiRaidService(store, async () => rules, () => now), advance: (ms: number) => (now = new Date(now.getTime() + ms)) };
+    return {
+      store,
+      antiRaid: new AntiRaidService(
+        store,
+        async () => rules,
+        () => now,
+      ),
+      advance: (ms: number) => (now = new Date(now.getTime() + ms)),
+    };
   };
 
   test("un raid déjà ouvert en base (autre source) sert de raid : l'arrivée en fait partie", async () => {
     const { store, antiRaid } = build();
 
-    await store.start({ id: "ouvert", guildId: "g", startedAt: NOW, trigger: "manual", startedBy: "a", joins: 0, windowSeconds: 30, action: "kick" });
+    await store.start({
+      id: "ouvert",
+      guildId: "g",
+      startedAt: NOW,
+      trigger: "manual",
+      startedBy: "a",
+      joins: 0,
+      windowSeconds: 30,
+      action: "kick",
+    });
 
     await antiRaid.onJoin("g", "1000001", at(0));
     await antiRaid.onJoin("g", "1000002", at(1));
@@ -87,7 +111,16 @@ describe("service anti-raid : cas limites", () => {
   test("un verrouillage manuel est refusé si la base garde déjà un raid ouvert", async () => {
     const { store, antiRaid } = build();
 
-    await store.start({ id: "ouvert", guildId: "g", startedAt: NOW, trigger: "burst", startedBy: null, joins: 3, windowSeconds: 30, action: "kick" });
+    await store.start({
+      id: "ouvert",
+      guildId: "g",
+      startedAt: NOW,
+      trigger: "burst",
+      startedBy: null,
+      joins: 3,
+      windowSeconds: 30,
+      action: "kick",
+    });
 
     expect(await antiRaid.startManual("g", "admin")).toBeNull();
     expect(antiRaid.active("g")).toBeNull();

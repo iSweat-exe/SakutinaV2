@@ -3,7 +3,17 @@ import { describe, expect, test } from "bun:test";
 import { MAX_BET, MIN_BET, randomInt, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { WIN_CHANCE, flipCoin } from "@/domain/casino/coinflip.ts";
 import { POCKETS, colorOf, isValidBet, payoutFor, spinRoulette, wins, type RouletteBet } from "@/domain/casino/roulette.ts";
-import { SYMBOLS, TRIPLE, TWO_CHERRIES, multiplierOf, payoutOf, playSlots, spinReels, theoreticalReturn, type Reels } from "@/domain/casino/slots.ts";
+import {
+  SYMBOLS,
+  TRIPLE,
+  TWO_CHERRIES,
+  multiplierOf,
+  payoutOf,
+  playSlots,
+  spinReels,
+  theoreticalReturn,
+  type Reels,
+} from "@/domain/casino/slots.ts";
 
 /** Un tirage choisi : renvoie ces valeurs dans l'ordre, puis la dernière en boucle. */
 const sequence = (...values: number[]) => {
@@ -147,7 +157,12 @@ describe("roulette", () => {
   test("un tirage donne la case, sa couleur et le gain", () => {
     expect(spinRoulette(() => 0, { kind: "red" }, 100)).toEqual({ pocket: 0, color: "green", won: false, payout: 0 });
     expect(spinRoulette(() => 1 / 37, { kind: "red" }, 100)).toEqual({ pocket: 1, color: "red", won: true, payout: 200 });
-    expect(spinRoulette(() => 17.5 / 37, { kind: "number", number: 17 }, 10)).toEqual({ pocket: 17, color: "black", won: true, payout: 360 });
+    expect(spinRoulette(() => 17.5 / 37, { kind: "number", number: 17 }, 10)).toEqual({
+      pocket: 17,
+      color: "black",
+      won: true,
+      payout: 360,
+    });
     expect(spinRoulette(() => 0.9999999, { kind: "high" }, 10).pocket).toBe(36);
   });
 

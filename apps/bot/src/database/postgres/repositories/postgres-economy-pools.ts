@@ -11,14 +11,7 @@ import {
   type PoolState,
 } from "@/domain/economy/pools.ts";
 import type { Database } from "@/database/postgres/connection.ts";
-import {
-  casinoEntry,
-  casinoFund,
-  economyLedger,
-  guildTreasury,
-  marketCandle,
-  treasuryEntry,
-} from "@/database/postgres/schema/index.ts";
+import { casinoEntry, casinoFund, economyLedger, guildTreasury, marketCandle, treasuryEntry } from "@/database/postgres/schema/index.ts";
 
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -62,7 +55,9 @@ export async function readPools(tx: Tx, guildId: string, at: Date, lock: boolean
     const [count] = await tx
       .select({ active: sql<number>`count(distinct ${economyLedger.memberId})::int` })
       .from(economyLedger)
-      .where(and(eq(economyLedger.guildId, guildId), inArray(economyLedger.reason, ["work", "daily"]), gte(economyLedger.createdAt, since)));
+      .where(
+        and(eq(economyLedger.guildId, guildId), inArray(economyLedger.reason, ["work", "daily"]), gte(economyLedger.createdAt, since)),
+      );
     salary = { day: salaryDay, budget: null, paid: 0, active: Math.max(Number(count?.active ?? 0), 1) };
   }
 
@@ -140,9 +135,13 @@ export async function writePools(
     }
 
     if (move.pool === "reserve") {
-      await tx.insert(treasuryEntry).values({ id: crypto.randomUUID(), guildId, amount: move.amount, reason: move.reason, memberId, createdAt: at });
+      await tx
+        .insert(treasuryEntry)
+        .values({ id: crypto.randomUUID(), guildId, amount: move.amount, reason: move.reason, memberId, createdAt: at });
     } else {
-      await tx.insert(casinoEntry).values({ id: crypto.randomUUID(), guildId, pool: move.pool, amount: move.amount, reason: move.reason, memberId, createdAt: at });
+      await tx
+        .insert(casinoEntry)
+        .values({ id: crypto.randomUUID(), guildId, pool: move.pool, amount: move.amount, reason: move.reason, memberId, createdAt: at });
     }
   }
 
@@ -157,7 +156,10 @@ export async function writePools(
 async function recordPrice(tx: Tx, guildId: string, price: number, volume: number, at: Date): Promise<void> {
   const { quarter, day } = candleBuckets(at);
 
-  for (const [period, bucket] of [["15m", quarter], ["1d", day]] as const) {
+  for (const [period, bucket] of [
+    ["15m", quarter],
+    ["1d", day],
+  ] as const) {
     const [last] = await tx
       .select()
       .from(marketCandle)

@@ -31,9 +31,28 @@ const PANEL_BUILD_ENV = {
  */
 export const STEPS: readonly Step[] = [
   { id: "bot:types", description: "TypeScript du bot (tsc)", cwd: path.bot, command: ["bun", "run", "check"], areas: ["bot"] },
-  { id: "bot:test", description: "Tests du bot (règles d'architecture, base PGlite, commandes)", cwd: path.bot, command: ["bun", "test"], areas: ["bot"] },
-  { id: "activity:types", description: "TypeScript de l'interface de l'Activity (tsc)", cwd: path.activity, command: ["bun", "run", "check"], areas: ["activity"] },
-  { id: "activity:build", description: "Build de l'interface de l'Activity (Vite)", cwd: path.activity, command: ["bun", "run", "build"], areas: ["activity"], env: { VITE_DISCORD_CLIENT_ID: "build-only" } },
+  {
+    id: "bot:test",
+    description: "Tests du bot (règles d'architecture, base PGlite, commandes)",
+    cwd: path.bot,
+    command: ["bun", "test"],
+    areas: ["bot"],
+  },
+  {
+    id: "activity:types",
+    description: "TypeScript de l'interface de l'Activity (tsc)",
+    cwd: path.activity,
+    command: ["bun", "run", "check"],
+    areas: ["activity"],
+  },
+  {
+    id: "activity:build",
+    description: "Build de l'interface de l'Activity (Vite)",
+    cwd: path.activity,
+    command: ["bun", "run", "build"],
+    areas: ["activity"],
+    env: { VITE_DISCORD_CLIENT_ID: "build-only" },
+  },
   { id: "panel:lint", description: "ESLint du panneau", cwd: path.panel, command: ["bun", "run", "lint"], areas: ["panel"] },
   {
     id: "panel:types",
@@ -43,8 +62,36 @@ export const STEPS: readonly Step[] = [
     areas: ["panel"],
   },
   { id: "panel:test", description: "Tests unitaires du panneau", cwd: path.panel, command: ["bun", "run", "test"], areas: ["panel"] },
-  { id: "panel:build", description: "Build de production du panneau (webpack)", cwd: path.panel, command: ["bun", "run", "build"], areas: ["panel"], full: true, env: PANEL_BUILD_ENV },
-  { id: "tools:types", description: "TypeScript des outils", cwd: join(path.root, "tools"), command: ["bun", "run", "check"], areas: ["tools"] },
+  {
+    id: "panel:build",
+    description: "Build de production du panneau (webpack)",
+    cwd: path.panel,
+    command: ["bun", "run", "build"],
+    areas: ["panel"],
+    full: true,
+    env: PANEL_BUILD_ENV,
+  },
+  {
+    id: "lint:any",
+    description: "Aucun `any` explicite (oxlint : bot, Activity, outils, paquets, panneau)",
+    cwd: path.root,
+    command: ["bun", "run", "lint"],
+    areas: ["bot", "panel", "tools", "activity"],
+  },
+  {
+    id: "format:check",
+    description: "Mise en forme Prettier",
+    cwd: path.root,
+    command: ["bun", "run", "format:check"],
+    areas: ["bot", "panel", "tools", "activity"],
+  },
+  {
+    id: "tools:types",
+    description: "TypeScript des outils",
+    cwd: join(path.root, "tools"),
+    command: ["bun", "run", "check"],
+    areas: ["tools"],
+  },
   { id: "tools:test", description: "Tests des outils", cwd: join(path.root, "tools"), command: ["bun", "run", "test"], areas: ["tools"] },
   {
     id: "inventory:check",
@@ -75,11 +122,7 @@ export function areasOf(files: readonly string[]): ReadonlySet<Area> {
   return areas;
 }
 
-export function selectSteps(options: {
-  changed?: readonly string[];
-  full: boolean;
-  only?: readonly string[];
-}): readonly Step[] {
+export function selectSteps(options: { changed?: readonly string[]; full: boolean; only?: readonly string[] }): readonly Step[] {
   const { changed, full, only } = options;
   const areas = changed ? areasOf(changed) : null;
 

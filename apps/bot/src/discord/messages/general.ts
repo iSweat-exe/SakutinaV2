@@ -51,6 +51,7 @@ export const generalMessages = {
       permille > 0
         ? `Intérêt de la banque : ${(permille / 10).toLocaleString("fr-FR")} % par jour, payé par le trésor`
         : "Pas d'intérêt sur la banque",
-    footer: "Circuit fermé : aucune pièce n'est créée. La réserve paie les salaires et les intérêts, et reçoit les taxes, l'impôt et une part du bénéfice du casino.",
+    footer:
+      "Circuit fermé : aucune pièce n'est créée. La réserve paie les salaires et les intérêts, et reçoit les taxes, l'impôt et une part du bénéfice du casino.",
   },
 } as const;

@@ -20,7 +20,17 @@ import { formatCoins } from "@/discord/formatting.ts";
 import { messages } from "@/discord/messages.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
-import { GUILD, ME, OTHER, buttonInteraction, commandInteraction, createContext, isEphemeral, selectInteraction, user } from "../../../support/fakes.ts";
+import {
+  GUILD,
+  ME,
+  OTHER,
+  buttonInteraction,
+  commandInteraction,
+  createContext,
+  isEphemeral,
+  selectInteraction,
+  user,
+} from "../../../support/fakes.ts";
 import { buttonsOf, textOf } from "../../../support/panel-text.ts";
 
 const ROLE = "123456789012345678";
@@ -34,7 +44,14 @@ async function press(handler: ComponentHandler, fake: unknown, context: HandlerC
 /** Un article de boutique et un membre qui a de quoi l'acheter. */
 async function stocked(price = 100) {
   const harness = createContext();
-  const item = await harness.shopService.saveItem(GUILD, { name: "Épée", kind: "object", price, stock: 3, sellable: true, transferable: true });
+  const item = await harness.shopService.saveItem(GUILD, {
+    name: "Épée",
+    kind: "object",
+    price,
+    stock: 3,
+    sellable: true,
+    transferable: true,
+  });
   await harness.economyService.grantStartingBalance(GUILD, ME, 1_000);
 
   return { ...harness, item };
@@ -183,7 +200,12 @@ test("/shop sell : revend un objet vendable ; un objet non vendable est refusé"
 
 test("/player inventory : objets, boosts actifs et menu pour utiliser un objet", async () => {
   const { context, shopService, item } = await stocked();
-  const chest = await shopService.saveItem(GUILD, { name: "Coffre", kind: "consumable", price: 10, effect: { type: "money", min: 40, max: 40 } });
+  const chest = await shopService.saveItem(GUILD, {
+    name: "Coffre",
+    kind: "consumable",
+    price: 10,
+    effect: { type: "money", min: 40, max: 40 },
+  });
   const boost = await shopService.saveItem(GUILD, {
     name: "Turbo",
     kind: "boost",
@@ -251,7 +273,12 @@ test("l'inventaire vide renvoie vers la boutique", async () => {
 
 test("/player use et le menu de l'inventaire : un coffre verse sa somme et quitte l'inventaire", async () => {
   const { context, economyService, shopService } = createContext();
-  const chest = await shopService.saveItem(GUILD, { name: "Coffre", kind: "consumable", price: 10, effect: { type: "money", min: 40, max: 40 } });
+  const chest = await shopService.saveItem(GUILD, {
+    name: "Coffre",
+    kind: "consumable",
+    price: 10,
+    effect: { type: "money", min: 40, max: 40 },
+  });
   await economyService.grantStartingBalance(GUILD, ME, 100);
   await shopService.buy(GUILD, ME, chest.id, 2, { roleIds: [], joinedAt: null }, "setup");
 
@@ -283,7 +310,12 @@ test("/player use : un objet qu'on n'a pas, ou de collection, est refusé", asyn
 
 test("un rôle acheté est donné par Discord ; refusé, il est remboursé", async () => {
   const { context, economyService, shopService, roles } = createContext();
-  const role = await shopService.saveItem(GUILD, { name: "Couleur", kind: "role", price: 100, effect: { type: "role", roleId: ROLE, durationSeconds: 3600 } });
+  const role = await shopService.saveItem(GUILD, {
+    name: "Couleur",
+    kind: "role",
+    price: 100,
+    effect: { type: "role", roleId: ROLE, durationSeconds: 3600 },
+  });
   await economyService.grantStartingBalance(GUILD, ME, 500);
 
   roles.addWorks = false;

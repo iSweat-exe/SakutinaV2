@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ClientMessage, DiceView, ErrorCode, HallView, PokerView, Reaction, RouletteView, ServerMessage, SlotsView, SnakeView, TableView } from "@sakutina/activity-protocol";
+import type {
+  ClientMessage,
+  DiceView,
+  ErrorCode,
+  HallView,
+  PokerView,
+  Reaction,
+  RouletteView,
+  ServerMessage,
+  SlotsView,
+  SnakeView,
+  TableView,
+} from "@sakutina/activity-protocol";
 
 export type FloatingReaction = Readonly<{ id: number; memberId: string; emoji: Reaction }>;
 
@@ -126,5 +138,24 @@ export function useGame(token: string): Connection {
     }
   }, []);
 
-  return { table, tableAt, hall, hallAt, roulette, rouletteAt, slots, slotsAt, snake, dice, diceAt, poker, pokerAt, error, errorAt, online, reactions, send };
+  return {
+    table,
+    tableAt,
+    hall,
+    hallAt,
+    roulette,
+    rouletteAt,
+    slots,
+    slotsAt,
+    snake,
+    dice,
+    diceAt,
+    poker,
+    pokerAt,
+    error,
+    errorAt,
+    online,
+    reactions,
+    send,
+  };
 }

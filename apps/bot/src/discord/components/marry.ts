@@ -1,8 +1,4 @@
-import {
-  buildDeclinedPanel,
-  buildExpiredPanel,
-  buildMarriedPanel,
-} from "@/discord/commands/marry/marry-panels.ts";
+import { buildDeclinedPanel, buildExpiredPanel, buildMarriedPanel } from "@/discord/commands/marry/marry-panels.ts";
 import { refusalPanel } from "@/discord/commands/social-refusals.ts";
 import type { ComponentHandler } from "@/discord/components/handler.ts";
 import { socialScopeOf } from "@/discord/guild.ts";

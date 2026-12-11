@@ -1,38 +1,38 @@
 "use client";
 
-import { useId } from "react";
+import * as React from "react";
+import { Slider as SliderPrimitive } from "radix-ui";
 
-type Props = Readonly<{
-  label: string;
-  hint: string;
-  min: number;
-  max: number;
-  value: number;
-  /** Text shown at the right of the label ("10 joins"). */
-  shown: string;
-  onChange?: (value: number) => void;
-}>;
+import { cn } from "@/lib/utils";
 
-export function Slider({ label, hint, min, max, value, shown, onChange }: Props) {
-  const id = useId();
+function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+  const values = React.useMemo(
+    () => (Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]),
+    [value, defaultValue, min, max],
+  );
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[14.5px] font-semibold">
-          {label}
-        </label>
-        <span className="text-sm font-semibold text-accent">{shown}</span>
-      </div>
-      <span className="text-[12.5px] text-muted">{hint}</span>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(event) => onChange?.(Number(event.target.value))}
-      />
-    </div>
+    <SliderPrimitive.Root
+      data-slot="slider"
+      defaultValue={defaultValue}
+      value={value}
+      min={min}
+      max={max}
+      className={cn("relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50", className)}
+      {...props}
+    >
+      <SliderPrimitive.Track data-slot="slider-track" className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
+        <SliderPrimitive.Range data-slot="slider-range" className="absolute h-full bg-primary" />
+      </SliderPrimitive.Track>
+      {Array.from({ length: values.length }, (_, index) => (
+        <SliderPrimitive.Thumb
+          key={index}
+          data-slot="slider-thumb"
+          className="block size-4 shrink-0 rounded-full border border-primary bg-background shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+        />
+      ))}
+    </SliderPrimitive.Root>
   );
 }
+
+export { Slider };

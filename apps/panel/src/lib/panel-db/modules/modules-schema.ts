@@ -16,7 +16,11 @@ export function parseModules(value: unknown): Modules | null {
   const v = value as Record<string, unknown>;
 
   // `nsfw` is optional so the panel keeps working if it is deployed before migration 0043 reaches the database.
-  if (!MODULE_IDS.every((id) => id === "nsfw" || typeof v[id] === "boolean") || (v.nsfw !== undefined && typeof v.nsfw !== "boolean") || typeof v.raid_active !== "boolean") {
+  if (
+    !MODULE_IDS.every((id) => id === "nsfw" || typeof v[id] === "boolean") ||
+    (v.nsfw !== undefined && typeof v.nsfw !== "boolean") ||
+    typeof v.raid_active !== "boolean"
+  ) {
     return null;
   }
 

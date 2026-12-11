@@ -24,7 +24,12 @@ export const buyCommand: Command = {
     const { currencyName } = await guildService.settings(guildId);
 
     await replyOnEconomyError(interaction, currencyName, async () => {
-      const result = await economyService.buyShares(guildId, interaction.user.id, interaction.options.getInteger("count", true), interaction.id);
+      const result = await economyService.buyShares(
+        guildId,
+        interaction.user.id,
+        interaction.options.getInteger("count", true),
+        interaction.id,
+      );
 
       if (result.replayed) {
         await respond(interaction, replayedPanel(), { ephemeral: true });

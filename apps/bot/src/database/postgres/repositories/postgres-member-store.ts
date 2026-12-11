@@ -114,11 +114,7 @@ export class PostgresMemberStore implements MemberStore {
     return row ?? null;
   }
 
-  async listInactive(
-    guildId: string,
-    before: Date,
-    limit: number,
-  ): Promise<readonly MemberProfile[]> {
+  async listInactive(guildId: string, before: Date, limit: number): Promise<readonly MemberProfile[]> {
     return this.db
       .select()
       .from(memberProfile)
@@ -140,9 +136,7 @@ export class PostgresMemberStore implements MemberStore {
       .where(and(eq(memberProfile.guildId, guildId), isNull(memberProfile.leftAt)));
   }
 
-  async listLeftBefore(
-    before: Date,
-  ): Promise<readonly { guildId: string; memberId: string }[]> {
+  async listLeftBefore(before: Date): Promise<readonly { guildId: string; memberId: string }[]> {
     return this.db
       .select({ guildId: memberProfile.guildId, memberId: memberProfile.memberId })
       .from(memberProfile)
@@ -150,9 +144,7 @@ export class PostgresMemberStore implements MemberStore {
   }
 
   async delete(guildId: string, memberId: string): Promise<void> {
-    await this.db
-      .delete(memberProfile)
-      .where(and(eq(memberProfile.guildId, guildId), eq(memberProfile.memberId, memberId)));
+    await this.db.delete(memberProfile).where(and(eq(memberProfile.guildId, guildId), eq(memberProfile.memberId, memberId)));
   }
 
   async purgeLeftBefore(before: Date): Promise<number> {

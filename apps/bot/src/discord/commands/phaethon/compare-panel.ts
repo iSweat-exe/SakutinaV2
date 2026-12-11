@@ -44,12 +44,18 @@ export function buildComparePanel(comparison: Comparison): Panel {
         value: lines(
           `${text.contacts} ${
             comparison.sharedContacts.length
-              ? comparison.sharedContacts.slice(0, MAX_SHARED).map((id) => `<@${id}>`).join(" ")
+              ? comparison.sharedContacts
+                  .slice(0, MAX_SHARED)
+                  .map((id) => `<@${id}>`)
+                  .join(" ")
               : text.nothingShared
           }`,
           `${text.games} ${
             comparison.sharedGames.length
-              ? comparison.sharedGames.slice(0, MAX_SHARED).map((name) => plain(name)).join(", ")
+              ? comparison.sharedGames
+                  .slice(0, MAX_SHARED)
+                  .map((name) => plain(name))
+                  .join(", ")
               : text.nothingShared
           }`,
         ),

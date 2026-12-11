@@ -8,7 +8,14 @@ export const CELLS: readonly Cell[] = [
   ...Array.from({ length: 36 }, (_, i): Cell => {
     const n = i + 1;
 
-    return { key: `n${n}`, label: `${n}`, kind: toneOf(n), col: `${2 + Math.floor((n - 1) / 3)}`, row: `${3 - ((n - 1) % 3)}`, name: `le ${n}` };
+    return {
+      key: `n${n}`,
+      label: `${n}`,
+      kind: toneOf(n),
+      col: `${2 + Math.floor((n - 1) / 3)}`,
+      row: `${3 - ((n - 1) % 3)}`,
+      name: `le ${n}`,
+    };
   }),
   { key: "c3", label: "2:1", kind: "o", col: "14", row: "1", name: "la colonne du haut" },
   { key: "c2", label: "2:1", kind: "o", col: "14", row: "2", name: "la colonne du milieu" },
@@ -24,6 +31,18 @@ export const CELLS: readonly Cell[] = [
   { key: "high", label: "19 à 36", kind: "o", col: "12 / span 2", row: "5", name: "passe, 19 à 36" },
 ];
 
-const KEY_NAMES: Readonly<Record<string, string>> = { red: "Rouge", black: "Noir", odd: "Impair", even: "Pair", low: "1-18", high: "19-36", d1: "1re 12", d2: "2e 12", d3: "3e 12", c1: "Col. bas", c2: "Col. milieu", c3: "Col. haut" };
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  red: "Rouge",
+  black: "Noir",
+  odd: "Impair",
+  even: "Pair",
+  low: "1-18",
+  high: "19-36",
+  d1: "1re 12",
+  d2: "2e 12",
+  d3: "3e 12",
+  c1: "Col. bas",
+  c2: "Col. milieu",
+  c3: "Col. haut",
+};
 export const keyName = (key: string): string => (key.startsWith("n") ? `N°${key.slice(1)}` : (KEY_NAMES[key] ?? key));
-

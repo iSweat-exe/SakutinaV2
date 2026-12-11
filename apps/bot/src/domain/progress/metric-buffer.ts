@@ -1,6 +1,11 @@
 import { isBestMetric, type Metric } from "@/domain/progress/metrics.ts";
 
-export type MetricBatch = Readonly<{ guildId: string; memberId: string; adds: Readonly<Record<string, number>>; bests: Readonly<Record<string, number>> }>;
+export type MetricBatch = Readonly<{
+  guildId: string;
+  memberId: string;
+  adds: Readonly<Record<string, number>>;
+  bests: Readonly<Record<string, number>>;
+}>;
 
 type Pending = { guildId: string; memberId: string; adds: Record<string, number>; bests: Record<string, number> };
 

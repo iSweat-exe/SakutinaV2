@@ -1,6 +1,15 @@
 import { GRID_H, GRID_W, ROUND_MS, SnakeRound, rank, shares, type RoundEvent } from "@/domain/casino/snake.ts";
 import { logger } from "@/shared/logger.ts";
-import type { Deadline, ErrorCode, LevelView, ServerMessage, SnakeFeedEntry, SnakeFinalRow, SnakePop, SnakeView } from "@sakutina/activity-protocol";
+import type {
+  Deadline,
+  ErrorCode,
+  LevelView,
+  ServerMessage,
+  SnakeFeedEntry,
+  SnakeFinalRow,
+  SnakePop,
+  SnakeView,
+} from "@sakutina/activity-protocol";
 
 /** The coins side of Snake Battle: every stake goes into one pot that the winner takes. */
 export interface SnakeBank {
@@ -241,7 +250,11 @@ export class SnakeGame {
 
   private async refund(memberId: string, bet: number): Promise<void> {
     await this.bank.refund(this.host.guildId, memberId, bet, this.key(memberId, "refund")).catch((error: unknown) => {
-      logger.error("Snake refund failed", { guildId: this.host.guildId, memberId, error: error instanceof Error ? error.message : String(error) });
+      logger.error("Snake refund failed", {
+        guildId: this.host.guildId,
+        memberId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     });
   }
 
@@ -249,7 +262,9 @@ export class SnakeGame {
   private async maybeStart(): Promise<void> {
     if (this.phase !== "bet" || this.match !== null || this.ready.size < 2) return;
 
-    const waiting = this.host.participants().filter((id) => !this.ready.has(id) && (this.host.walletOf(id) ?? Number.POSITIVE_INFINITY) >= (this.fixedBet() ?? this.limits.min));
+    const waiting = this.host
+      .participants()
+      .filter((id) => !this.ready.has(id) && (this.host.walletOf(id) ?? Number.POSITIVE_INFINITY) >= (this.fixedBet() ?? this.limits.min));
 
     if (waiting.length === 0) {
       await this.startMatch();
@@ -266,7 +281,14 @@ export class SnakeGame {
     const players = [...this.ready.keys()].slice(0, SNAKE_MAX_PLAYERS);
     const bet = this.fixedBet() ?? this.limits.min;
 
-    this.match = { id: this.matchId, players, bet, wins: new Map(players.map((id) => [id, 0])), kills: new Map(players.map((id) => [id, 0])), left: new Set() };
+    this.match = {
+      id: this.matchId,
+      players,
+      bet,
+      wins: new Map(players.map((id) => [id, 0])),
+      kills: new Map(players.map((id) => [id, 0])),
+      left: new Set(),
+    };
     // Someone who is no longer on the screen forfeits from the start.
     for (const id of players) if (!this.host.participants().includes(id)) this.match.left.add(id);
 
@@ -316,9 +338,14 @@ export class SnakeGame {
       if (this.ticking) return;
 
       this.ticking = true;
-      this.host.enqueue(() => this.tick()).catch((error: unknown) => logger.error("Snake tick failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) })).finally(() => {
-        this.ticking = false;
-      });
+      this.host
+        .enqueue(() => this.tick())
+        .catch((error: unknown) =>
+          logger.error("Snake tick failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }),
+        )
+        .finally(() => {
+          this.ticking = false;
+        });
     }, this.options.tickMs);
     this.loop.unref?.();
   }
@@ -417,7 +444,13 @@ export class SnakeGame {
     const split = shares(pot, ranked.top.length);
     const pay = new Map(ranked.top.map((entry, i) => [entry.memberId, split[i] ?? 0]));
 
-    this.final = order.map((entry, i) => ({ memberId: entry.memberId, rank: i + 1, wins: entry.wins, kills: entry.kills, pay: pay.get(entry.memberId) ?? 0 }));
+    this.final = order.map((entry, i) => ({
+      memberId: entry.memberId,
+      rank: i + 1,
+      wins: entry.wins,
+      kills: entry.kills,
+      pay: pay.get(entry.memberId) ?? 0,
+    }));
     this.phase = "final";
     this.round = null;
 
@@ -426,7 +459,11 @@ export class SnakeGame {
       if (payout <= 0) continue;
 
       await this.bank.pay(this.host.guildId, memberId, payout, this.key(memberId, "out")).catch((error: unknown) => {
-        logger.error("Snake payout failed", { guildId: this.host.guildId, memberId, error: error instanceof Error ? error.message : String(error) });
+        logger.error("Snake payout failed", {
+          guildId: this.host.guildId,
+          memberId,
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     }
 
@@ -447,7 +484,11 @@ export class SnakeGame {
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.deadline = null;
-      this.host.enqueue(task).catch((error: unknown) => logger.error("Snake timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }));
+      this.host
+        .enqueue(task)
+        .catch((error: unknown) =>
+          logger.error("Snake timer failed", { guildId: this.host.guildId, error: error instanceof Error ? error.message : String(error) }),
+        );
     }, delayMs);
     this.timer.unref?.();
   }
@@ -464,7 +505,14 @@ export class SnakeGame {
 
     if (!round) return;
 
-    const signature = JSON.stringify([round.snakes.map((s) => [s.cells.length, s.cells[0], s.held, s.fx.speed > 0, s.fx.slow > 0, s.fx.inv > 0]), round.items.length, this.pops.length, this.pops.at(-1)?.id, this.feed[0]?.id, Math.ceil(round.timeLeft / 1000)]);
+    const signature = JSON.stringify([
+      round.snakes.map((s) => [s.cells.length, s.cells[0], s.held, s.fx.speed > 0, s.fx.slow > 0, s.fx.inv > 0]),
+      round.items.length,
+      this.pops.length,
+      this.pops.at(-1)?.id,
+      this.feed[0]?.id,
+      Math.ceil(round.timeLeft / 1000),
+    ]);
     const moved = JSON.stringify(round.snakes.map((s) => s.cells));
 
     if (signature + moved === this.signature) return;
@@ -507,7 +555,9 @@ export class SnakeGame {
           fx: { speed: Math.ceil(snake?.fx.speed ?? 0), slow: Math.ceil(snake?.fx.slow ?? 0), inv: Math.ceil(snake?.fx.inv ?? 0) },
         };
       }),
-      snakes: (round?.snakes ?? []).filter((snake) => snake.alive).map((snake) => ({ memberId: snake.id, dir: snake.dir, cells: snake.cells.map((cell) => [cell.x, cell.y] as const) })),
+      snakes: (round?.snakes ?? [])
+        .filter((snake) => snake.alive)
+        .map((snake) => ({ memberId: snake.id, dir: snake.dir, cells: snake.cells.map((cell) => [cell.x, cell.y] as const) })),
       items: round?.items ?? [],
       pops: this.pops.map(({ at: _at, ...pop }) => pop),
       feed: this.feed,
@@ -515,7 +565,11 @@ export class SnakeGame {
       timeLeftMs: round ? Math.ceil(round.timeLeft) : ROUND_MS,
       roundResult: this.roundResult,
       final: this.final,
-      deadline: this.deadline && { kind: this.deadline.kind, remainingMs: Math.max(0, this.deadline.endsAt - Date.now()), durationMs: this.deadline.durationMs },
+      deadline: this.deadline && {
+        kind: this.deadline.kind,
+        remainingMs: Math.max(0, this.deadline.endsAt - Date.now()),
+        durationMs: this.deadline.durationMs,
+      },
       limits: this.limits,
       level: this.host.levelOf(memberId),
     };

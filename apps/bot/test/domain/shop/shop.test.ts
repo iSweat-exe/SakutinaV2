@@ -263,7 +263,12 @@ for (const [label, make] of variants) {
 
     test("coffre, remise à zéro de /work et bouclier d'impôt", async () => {
       const h = harness(make);
-      const chest = await h.shop.saveItem(h.guild, { name: "Coffre", kind: "consumable", price: 10, effect: { type: "money", min: 300, max: 300 } });
+      const chest = await h.shop.saveItem(h.guild, {
+        name: "Coffre",
+        kind: "consumable",
+        price: 10,
+        effect: { type: "money", min: 300, max: 300 },
+      });
       const reset = await h.shop.saveItem(h.guild, { name: "Réveil", kind: "consumable", price: 10, effect: { type: "work_reset" } });
       const shield = await h.shop.saveItem(h.guild, {
         name: "Bouclier",
@@ -444,7 +449,12 @@ for (const [label, make] of variants) {
         price: 5,
         effect: { type: "boost", targets: ["work"], percent: 150, durationSeconds: 3600 },
       });
-      const role = await h.shop.saveItem(h.guild, { name: "Court", kind: "role", price: 5, effect: { type: "role", roleId: ROLE, durationSeconds: 3600 } });
+      const role = await h.shop.saveItem(h.guild, {
+        name: "Court",
+        kind: "role",
+        price: 5,
+        effect: { type: "role", roleId: ROLE, durationSeconds: 3600 },
+      });
       await fund(h, "aiko", 100);
       for (const bought of [item, boost, role]) {
         await h.shop.buy(h.guild, "aiko", bought.id, 1, OUTSIDER, nextKey());
@@ -479,7 +489,12 @@ for (const [label, make] of variants) {
     test("circuit fermé : acheter, revendre et utiliser ne créent ni ne détruisent de pièces", async () => {
       const h = harness(make);
       const item = await h.shop.saveItem(h.guild, object({ price: 100, sellable: true }));
-      const chest = await h.shop.saveItem(h.guild, { name: "Coffre", kind: "consumable", price: 50, effect: { type: "money", min: 10, max: 20 } });
+      const chest = await h.shop.saveItem(h.guild, {
+        name: "Coffre",
+        kind: "consumable",
+        price: 50,
+        effect: { type: "money", min: 10, max: 20 },
+      });
       await fund(h, "aiko", 1000);
       const held = async () => {
         const pools = await h.economy.pools(h.guild);
