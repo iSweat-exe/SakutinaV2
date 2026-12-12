@@ -44,7 +44,7 @@ export const customMessages: DocPage = {
           <Callout title="Unknown variables stay as written">
             <P>
               A name the bot does not know, or a value it could not read, is left as typed so that the mistake is easy to see. The bot only
-              reads the data your reply actually uses.
+              reads the data your reply uses.
             </P>
           </Callout>
         </>
