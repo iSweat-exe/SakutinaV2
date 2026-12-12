@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Clock, MessageCircleWarning, History, ShieldX, SlidersHorizontal, TriangleAlert, UserPlus, Users, Zap } from "runeicons-react";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { askRaid, chooseAlertChannel, saveAntiRaid, type ActionError } from "@/app/servers/[guildId]/anti-raid/actions";
@@ -204,9 +204,9 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
               </span>
             </div>
             {pending ? (
-              <Pill tint="amber" dot>
+              <Status tint="amber" dot>
                 {pending.action === "start" ? "Lockdown requested" : "Ending requested"}
-              </Pill>
+              </Status>
             ) : null}
             {active ? (
               <Button variant="outline" disabled={busy || pending !== null} onClick={() => request("end")}>
@@ -373,13 +373,7 @@ export function AntiRaidView({ guildId, antiRaid }: Readonly<{ guildId: string; 
             {needs.length > 0 ? (
               <div className="flex flex-col gap-1.5 border-t pt-3">
                 <span className="text-xs text-muted-foreground">Bot needs</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {needs.map((need) => (
-                    <Pill key={need} tint="amber">
-                      {need}
-                    </Pill>
-                  ))}
-                </div>
+                <p className="text-sm text-tint-amber">{needs.join(" · ")}</p>
               </div>
             ) : null}
           </aside>

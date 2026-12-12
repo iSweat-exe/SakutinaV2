@@ -7,7 +7,7 @@ import { MemberPicker } from "@/components/balance/pay-out-form";
 import { CircleUser, Hand, History, Search, Sparkles, Wallet, Star, type IconComponent } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import type { Tint } from "@/components/kit/tint";
 import { Button } from "@/components/ui/button";
@@ -136,8 +136,8 @@ export function HistoryView({ guildId, timeline }: Readonly<{ guildId: string; t
                         {note ? ` · ${note}` : ""}
                       </span>
                     </div>
-                    {entry.coins ? <Pill tint={entry.coins > 0 ? "green" : "rose"}>{signed(entry.coins)}</Pill> : null}
-                    {entry.xp ? <Pill tint="violet">{signed(entry.xp)} XP</Pill> : null}
+                    {entry.coins ? <Status tint={entry.coins > 0 ? "green" : "rose"}>{signed(entry.coins)}</Status> : null}
+                    {entry.xp ? <Status tint="violet">{signed(entry.xp)} XP</Status> : null}
                   </li>
                 );
               })}

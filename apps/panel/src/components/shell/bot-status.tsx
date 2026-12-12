@@ -1,6 +1,5 @@
 import { getBotHealth } from "@/lib/bot-health";
 import { formatUptime } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -18,11 +17,11 @@ export async function BotStatus() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge variant="outline" className="h-9 gap-2 px-3 text-sm font-normal">
+        <span className="inline-flex h-9 items-center gap-2 px-2 text-sm">
           <span aria-hidden="true" className={`size-2 rounded-full ${look.dot}`} />
           <span className="hidden sm:inline">{look.label}</span>
           <span className="sr-only sm:hidden">{look.label}</span>
-        </Badge>
+        </span>
       </TooltipTrigger>
       <TooltipContent>
         {health.state === "unreachable"

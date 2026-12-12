@@ -3,7 +3,7 @@ import { BotStatus, BotStatusFallback } from "@/components/shell/bot-status";
 import { DeveloperGate } from "@/components/shell/developer-gate";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu, UserMenuFallback } from "@/components/shell/user-menu";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -14,7 +14,7 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
       <div className="flex min-h-svh flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-8">
           <span className="font-display text-lg font-semibold">Sakutina</span>
-          <Pill tint="violet">Developers only</Pill>
+          <Status tint="violet">Developers only</Status>
           <div className="ml-auto flex items-center gap-2">
             <Suspense fallback={<BotStatusFallback />}>
               <BotStatus />

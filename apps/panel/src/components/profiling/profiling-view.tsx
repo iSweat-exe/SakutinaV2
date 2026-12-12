@@ -5,7 +5,6 @@ import { searchMembers } from "@/app/servers/[guildId]/profiling/actions";
 import { Person } from "@/components/dashboard/person";
 import { CircleUser, MessageSquareText, Mic, TriangleAlert, Users, Wallet } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
 import { Section } from "@/components/kit/section";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { Input } from "@/components/ui/input";
@@ -78,12 +77,7 @@ function ProfileCard({ guildId, member, now }: Readonly<{ guildId: string; membe
       hint={`${handleOf(member)} · Joined ${monthYear(member.joinedAt)} · ${member.lastActiveAt ? `Active ${timeAgo(new Date(member.lastActiveAt), now)}` : "Never active"}`}
     >
       <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap gap-1.5">
-          {member.roles.length === 0 ? <span className="text-sm text-muted-foreground">No roles</span> : null}
-          {member.roles.map((role, index) => (
-            <Pill key={`${role}-${index}`}>{role}</Pill>
-          ))}
-        </div>
+        <p className="text-sm text-muted-foreground">{member.roles.length === 0 ? "No roles" : member.roles.join(" · ")}</p>
         <StatTiles
           tiles={[
             {

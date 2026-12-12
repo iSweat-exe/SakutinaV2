@@ -22,7 +22,7 @@ import {
 } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import type { Tint } from "@/components/kit/tint";
 
@@ -80,14 +80,14 @@ function ItemCard({
         />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <Pill tint="amber">
+        <Status tint="amber">
           <Wallet size={12} /> {number(item.price)}
-        </Pill>
-        <Pill tint={style.tint}>{KIND_LABELS[item.kind]}</Pill>
+        </Status>
+        <Status tint={style.tint}>{KIND_LABELS[item.kind]}</Status>
         {category ? (
-          <Pill>
+          <Status>
             <Tag size={12} /> {category}
-          </Pill>
+          </Status>
         ) : null}
       </div>
       <div className="mt-auto flex items-center justify-between border-t pt-3">
@@ -263,9 +263,9 @@ export function ShopView({
         ]}
       />
       {!shop.settings.enabled ? (
-        <Pill tint="rose" dot className="self-start">
+        <Status tint="rose" dot className="self-start">
           Shop closed: no purchases
-        </Pill>
+        </Status>
       ) : null}
       <Tabs defaultValue="catalogue" className="flex flex-col gap-4">
         <TabsList>

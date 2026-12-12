@@ -1,7 +1,6 @@
 import { CircleUser, Eye, ShieldX, Star, TriangleAlert, Zap } from "runeicons-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { ActivityChart } from "@/components/dashboard/activity-chart";
 import { Person } from "@/components/dashboard/person";
 import { ActionTag } from "@/components/dashboard/action-tag";
@@ -205,7 +204,7 @@ export async function DashboardData({
                       {tagsOf(account.flags).slice(0, 2).join(", ") || "Watched"}
                     </span>
                   </div>
-                  <Badge variant="outline">{account.score}</Badge>
+                  <span className="text-sm font-medium tabular-nums">{account.score}</span>
                 </div>
               );
             })}

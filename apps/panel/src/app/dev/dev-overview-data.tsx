@@ -1,6 +1,6 @@
 import { Layers2, Server, Tag, TriangleAlert, Users } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -87,9 +87,9 @@ function HealthRows({ health, syncedAt }: Readonly<{ health: BotHealth; syncedAt
     <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
       <dt className="text-muted-foreground">State</dt>
       <dd>
-        <Pill tint={state} dot>
+        <Status tint={state} dot>
           {label}
-        </Pill>
+        </Status>
       </dd>
       {health.state === "unreachable" ? null : (
         <>

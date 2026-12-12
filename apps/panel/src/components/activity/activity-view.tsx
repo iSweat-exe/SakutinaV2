@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { Box, Layers2, Sparkles, Star, Users, Wifi, Zap, type IconComponent } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import type { Tint } from "@/components/kit/tint";
 import { number } from "@/lib/format";
@@ -57,9 +57,9 @@ function RoomRow({ room, now }: Readonly<{ room: ActivityRoom; now: number }>) {
         </span>
         {room.spectators > 0 ? <span>{number(room.spectators)} watching</span> : null}
       </div>
-      <Pill tint={phase.tint} dot>
+      <Status tint={phase.tint} dot>
         {phase.label}
-      </Pill>
+      </Status>
     </li>
   );
 }

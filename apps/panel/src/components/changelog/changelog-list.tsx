@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Check, FileText } from "runeicons-react";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Button } from "@/components/ui/button";
 import type { ChangelogPage } from "@/lib/panel-db/changelog/changelog-schema";
 
@@ -14,17 +14,17 @@ export function ChangelogList({ data, base, showPosted = false }: Readonly<{ dat
           <IconTile icon={FileText} tint="blue" size="lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <header className="flex flex-wrap items-center gap-2">
-              <Pill tint="blue">v{entry.version}</Pill>
+              <Status tint="blue">v{entry.version}</Status>
               <h2 className="text-base font-semibold">{entry.title}</h2>
               <span className="text-xs text-muted-foreground">{entry.date}</span>
               {showPosted ? (
                 <span className="ml-auto">
                   {entry.postedAt ? (
-                    <Pill tint="green" dot>
+                    <Status tint="green" dot>
                       <Check size={12} /> Announced
-                    </Pill>
+                    </Status>
                   ) : (
-                    <Pill dot>Not announced</Pill>
+                    <Status dot>Not announced</Status>
                   )}
                 </span>
               ) : null}

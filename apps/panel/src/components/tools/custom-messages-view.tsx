@@ -6,7 +6,7 @@ import { removeCustomMessage, saveCustomMessage } from "@/app/servers/[guildId]/
 import { Section } from "@/components/kit/section";
 import { SettingRow } from "@/components/settings/setting-row";
 import { useSave } from "@/components/tools/use-save";
-import { Badge } from "@/components/ui/badge";
+import { Status } from "@/components/kit/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -151,7 +151,11 @@ export function CustomMessagesView({ guildId, data }: Readonly<{ guildId: string
           tint="blue"
           title={item.name}
           hint={`When a message ${MATCH[item.match]} "${item.trigger}"`}
-          action={<Badge variant={item.enabled ? "outline" : "secondary"}>{item.enabled ? "Active" : "Off"}</Badge>}
+          action={
+            <Status dot tint={item.enabled ? "green" : "neutral"}>
+              {item.enabled ? "Active" : "Off"}
+            </Status>
+          }
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <p className="min-w-0 flex-1 text-sm whitespace-pre-wrap text-muted-foreground">{item.response}</p>

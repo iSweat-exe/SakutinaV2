@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { changeInventory, findMembers, loadMember } from "@/app/servers/[guildId]/shop/actions";
 import { Person } from "@/components/dashboard/person";
 import { CircleUser, Users } from "runeicons-react";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ function Inventory({
                 {stack.name}
                 {stack.archived ? <span className="ml-2 text-xs font-normal text-muted-foreground">(removed from the shop)</span> : null}
               </span>
-              <Pill>{KIND_LABELS[stack.kind]}</Pill>
+              <Status>{KIND_LABELS[stack.kind]}</Status>
               <span className="w-12 text-right font-medium tabular-nums">×{number(stack.quantity)}</span>
               <Button
                 size="sm"
