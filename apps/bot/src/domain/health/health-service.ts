@@ -4,6 +4,9 @@ const COMMAND_SAMPLES = 200;
 export type HealthSnapshot = Readonly<{
   status: "ok" | "degraded";
   environment: string;
+  /** Running bot version (`apps/bot/package.json`) and deployed commit: what the developer page shows to tell what is live. */
+  version: string | null;
+  commit: string | null;
   uptimeSeconds: number;
   memoryMb: number;
   discord: Readonly<{
@@ -16,6 +19,8 @@ export type HealthSnapshot = Readonly<{
 
 export type HealthDependencies = Readonly<{
   environment: string;
+  version?: string;
+  commit?: string | null;
   isDiscordReady: () => boolean;
   discordPing: () => number;
 }>;
@@ -48,6 +53,8 @@ export class HealthService {
     return {
       status: connected ? "ok" : "degraded",
       environment: this.dependencies.environment,
+      version: this.dependencies.version ?? null,
+      commit: this.dependencies.commit ?? null,
       uptimeSeconds: Math.floor((now - this.startedAt) / 1_000),
       memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
       discord: {

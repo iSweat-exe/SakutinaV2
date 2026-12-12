@@ -11,6 +11,10 @@ export type DevOverview = Readonly<{
   guilds: number;
   members: number;
   humans: number;
+  /** Distinct people across all servers (someone on two servers counts once). */
+  uniqueUsers: number;
+  /** Servers the bot joined in the last 7 days. */
+  guildsJoined7d: number;
   developers: number;
   /** When the bot last wrote its developer list; `null` if it never did. */
   developersSyncedAt: string | null;
@@ -50,7 +54,15 @@ export function parseDevOverview(value: unknown): DevOverview | null {
 
   const v = value as Record<string, unknown>;
 
-  if (!count(v.guilds) || !count(v.members) || !count(v.humans) || !count(v.developers) || !Array.isArray(v.recent_guilds)) {
+  if (
+    !count(v.guilds) ||
+    !count(v.members) ||
+    !count(v.humans) ||
+    !count(v.unique_users) ||
+    !count(v.guilds_joined_7d) ||
+    !count(v.developers) ||
+    !Array.isArray(v.recent_guilds)
+  ) {
     return null;
   }
 
@@ -64,6 +76,8 @@ export function parseDevOverview(value: unknown): DevOverview | null {
     guilds: v.guilds,
     members: v.members,
     humans: v.humans,
+    uniqueUsers: v.unique_users,
+    guildsJoined7d: v.guilds_joined_7d,
     developers: v.developers,
     developersSyncedAt: optionalText(v.developers_synced_at),
     latestVersion: optionalText(v.latest_version),

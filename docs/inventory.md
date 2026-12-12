@@ -157,7 +157,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (52)
+## Migrations (53)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -215,6 +215,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0050_panel_invites.sql` | Panneau : Invitations. Le classement des membres qui font venir du monde, et la remise à zéro des compteurs. |
 | `0051_panel_presence.sql` | Panneau : Présence. Combien de temps les membres sont en ligne, absents, ne pas déranger ou hors ligne, jour par jour, et |
 | `0052_bot_developer.sql` | Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord, plus `DEVELOPER_IDS`. C'est le bot qui |
+| `0053_dev_overview_users.sql` | Page /dev : le nombre d'utilisateurs distincts, tous serveurs confondus (une personne présente sur deux serveurs ne |
 
 ## Tables (86)
 
@@ -1269,6 +1270,8 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | — | — |
 | `BOT_API_URL` | `https://sakutina.isweat.xyz` | Where the panel reads the bot's health (GET /api/v1/health). Server-side only. |
 | `NEXT_PUBLIC_DISCORD_APPLICATION_ID` | — | Optional. The bot's Discord application id: enables the "Add Bot" button on /servers. Without it the servers you administer are listed without a button. The panel is multi-server: a server opens to its owner and to members with Administrator or Manage Server (synced by the bot), plus manual entries in the `panel_admin` table. |
+| `RENDER_API_KEY` | — | Optional. Shows the bot's Render service (region, plan, latest deploys) on /dev, for the bot's developers only. RENDER_SERVICE_ID is the `srv-…` id in the service's Render URL. Server-side only; the panel only reads (two GET requests), but a Render API key can do more than that: keep it out of the repository and rotate it if the panel's host is ever compromised. |
+| `RENDER_SERVICE_ID` | — | — |
 
 ## Scripts (racine)
 

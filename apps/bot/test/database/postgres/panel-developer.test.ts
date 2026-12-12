@@ -25,7 +25,10 @@ beforeAll(async () => {
     INSERT INTO auth.identities VALUES ('${DEV}', 'discord', 'd-dev'), ('${ADMIN}', 'discord', 'd-admin');
     INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('g', 'd-admin', 'owner');
     INSERT INTO bot_guild (guild_id, name, owner_id, member_count, human_count, joined_at) VALUES
-      ('g1', 'Ancien', 'x', 100, 90, '2026-01-01'), ('g2', 'Récent', 'x', 50, 40, '2026-12-01');
+      ('g1', 'Ancien', 'x', 100, 90, '2026-01-01'), ('g2', 'Récent', 'x', 50, 40, now() - interval '2 days');
+    -- Une personne sur deux serveurs ne compte qu'une fois ; celle qui a quitté ne compte plus.
+    INSERT INTO member_profile (guild_id, member_id, first_seen_at, left_at) VALUES
+      ('g1', 'u1', now(), NULL), ('g2', 'u1', now(), NULL), ('g1', 'u2', now(), NULL), ('g1', 'u3', now(), now());
   `);
 });
 
@@ -52,7 +55,7 @@ test("la vue d'ensemble agrège tous les serveurs, du plus récent au plus ancie
   const overview = (await client.query<{ panel_dev_overview: Record<string, unknown> }>("SELECT panel_dev_overview()")).rows[0]!
     .panel_dev_overview;
 
-  expect(overview).toMatchObject({ guilds: 2, members: 150, humans: 130, developers: 1 });
+  expect(overview).toMatchObject({ guilds: 2, guilds_joined_7d: 1, members: 150, humans: 130, unique_users: 2, developers: 1 });
   expect((overview.recent_guilds as Array<{ id: string }>).map((guild) => guild.id)).toEqual(["g2", "g1"]);
 });
 

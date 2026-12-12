@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-12",
     title: "Un espace réservé à l'équipe du bot",
     items: [
-      "Le bot sait désormais qui le développe (l'équipe de son application Discord) : le panneau ouvre à ces personnes, et à elles seules, une page `/dev` avec l'état du bot et la liste de ses serveurs.",
+      "Le bot sait désormais qui le développe (l'équipe de son application Discord) : le panneau ouvre à ces personnes, et à elles seules, une page `/dev` avec l'état du bot (version, ping, Render), le nombre de serveurs et d'utilisateurs, et la liste des derniers serveurs.",
     ],
   },
   {

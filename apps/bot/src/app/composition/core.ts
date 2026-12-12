@@ -1,4 +1,5 @@
 import type { AppConfig } from "@sakutina/config";
+import packageJson from "../../../package.json" with { type: "json" };
 import type { Client } from "discord.js";
 
 import { createAlertPoster, createChannelPoster } from "@/discord/alerts/alert-poster.ts";
@@ -34,6 +35,8 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
     cardRenderer: createCardRenderer(),
     healthService: new HealthService({
       environment: config.environment,
+      version: packageJson.version,
+      commit: config.gitCommit,
       isDiscordReady: () => client.isReady(),
       discordPing: () => client.ws.ping,
     }),

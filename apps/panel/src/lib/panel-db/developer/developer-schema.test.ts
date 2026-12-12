@@ -5,6 +5,8 @@ const row = {
   guilds: 2,
   members: 150,
   humans: 130,
+  unique_users: 120,
+  guilds_joined_7d: 1,
   developers: 1,
   developers_synced_at: "2026-12-12T10:00:00Z",
   latest_version: "0.26.0",
@@ -16,6 +18,8 @@ test("parseDevOverview accepte la forme de la fonction SQL", () => {
     guilds: 2,
     members: 150,
     humans: 130,
+    uniqueUsers: 120,
+    guildsJoined7d: 1,
     developers: 1,
     developersSyncedAt: "2026-12-12T10:00:00Z",
     latestVersion: "0.26.0",
@@ -35,6 +39,7 @@ test("parseDevOverview refuse ce qui n'a pas la forme attendue", () => {
   expect(parseDevOverview(null)).toBeNull();
   expect(parseDevOverview({ ...row, guilds: "2" })).toBeNull();
   expect(parseDevOverview({ ...row, guilds: -1 })).toBeNull();
+  expect(parseDevOverview({ ...row, unique_users: undefined })).toBeNull();
   expect(parseDevOverview({ ...row, recent_guilds: [{ id: "../evil" }] })).toBeNull();
   expect(parseDevOverview({ ...row, recent_guilds: "x" })).toBeNull();
 });

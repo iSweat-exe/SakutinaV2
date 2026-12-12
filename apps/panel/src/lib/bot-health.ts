@@ -7,6 +7,10 @@ type HealthPayload = Readonly<{
   uptimeSeconds: number;
   memoryMb: number;
   discord: Readonly<{ connected: boolean; websocketPingMs: number | null }>;
+  /** Absent from a bot older than 0.26. */
+  version?: string | null;
+  commit?: string | null;
+  commands?: Readonly<{ p95Ms: number | null }>;
 }>;
 
 export type BotHealth =
@@ -16,10 +20,17 @@ export type BotHealth =
       memoryMb: number;
       pingMs: number | null;
       discordConnected: boolean;
+      version: string | null;
+      commit: string | null;
+      /** 95th percentile of the latest commands' handling time, in ms. */
+      commandP95Ms: number | null;
     }>
   | Readonly<{ state: "unreachable" }>;
 
 const DEFAULT_BOT_URL = "https://sakutina.isweat.xyz";
+
+/** Where the bot answers (`BOT_API_URL`), without a trailing slash. */
+export const botBaseUrl = () => (process.env.BOT_API_URL?.trim() || DEFAULT_BOT_URL).replace(/\/+$/, "");
 
 function isPayload(value: unknown): value is HealthPayload {
   if (typeof value !== "object" || value === null) {
@@ -48,7 +59,7 @@ export async function getBotHealth(): Promise<BotHealth> {
   "use cache";
   cacheLife({ stale: 15, revalidate: 30, expire: 300 });
 
-  const base = (process.env.BOT_API_URL?.trim() || DEFAULT_BOT_URL).replace(/\/+$/, "");
+  const base = botBaseUrl();
 
   try {
     const response = await fetch(`${base}/api/v1/health`, {
@@ -67,6 +78,9 @@ export async function getBotHealth(): Promise<BotHealth> {
       memoryMb: body.memoryMb,
       pingMs: body.discord.websocketPingMs,
       discordConnected: body.discord.connected,
+      version: typeof body.version === "string" ? body.version : null,
+      commit: typeof body.commit === "string" ? body.commit : null,
+      commandP95Ms: typeof body.commands?.p95Ms === "number" ? body.commands.p95Ms : null,
     };
   } catch {
     return { state: "unreachable" };
