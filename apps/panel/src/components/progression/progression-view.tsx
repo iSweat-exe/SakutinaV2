@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { saveProgress } from "@/app/servers/[guildId]/progression/actions";
 import { Sparkles, Star, Users, Wallet, Zap, ShieldX } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { TINT } from "@/components/kit/tint";
@@ -113,11 +113,11 @@ export function ProgressionView({ guildId, progress }: Readonly<{ guildId: strin
             label: "Members with XP",
             value: number(progress.xpMembers),
             note: saved.enabled ? (
-              <Pill tint="green" dot>
+              <Status tint="green" dot>
                 Auto XP on
-              </Pill>
+              </Status>
             ) : (
-              <Pill dot>Auto XP off</Pill>
+              <Status dot>Auto XP off</Status>
             ),
           },
           { icon: Wallet, tint: "amber", label: "Reserve", value: short(progress.reserve) },
@@ -203,7 +203,7 @@ export function ProgressionView({ guildId, progress }: Readonly<{ guildId: strin
             {progress.top.map((member, index) => (
               <li key={member.memberId} className="grid grid-cols-[2rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-4 py-2.5">
                 <span
-                  className={`grid size-6 place-items-center rounded-full text-xs font-semibold ${index < 3 ? TINT[index === 0 ? "amber" : index === 1 ? "neutral" : "rose"].tile : "text-muted-foreground"}`}
+                  className={`text-sm font-semibold tabular-nums ${index < 3 ? TINT[index === 0 ? "amber" : index === 1 ? "neutral" : "rose"].tile : "text-muted-foreground"}`}
                 >
                   {index + 1}
                 </span>
@@ -211,7 +211,7 @@ export function ProgressionView({ guildId, progress }: Readonly<{ guildId: strin
                   name={member.name ?? `Member …${member.memberId.slice(-4)}`}
                   avatarUrl={memberAvatarUrl(member.memberId, member.avatar)}
                 />
-                <Pill tint="teal">Lv {member.level}</Pill>
+                <Status tint="teal">Lv {member.level}</Status>
                 <span className="text-right text-sm tabular-nums">{number(member.xp)} XP</span>
               </li>
             ))}

@@ -6,7 +6,7 @@ import { useModules } from "@/components/modules/use-modules";
 import type { IconComponent } from "runeicons-react";
 import { Box, Layers2, Sparkles, Star, TrendingUp, Wallet, Zap } from "runeicons-react";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import type { Tint } from "@/components/kit/tint";
 import { Switch } from "@/components/ui/switch";
@@ -70,7 +70,7 @@ function GameCard({
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-2 font-semibold">
             {info.title}
-            {IN_ACTIVITY.has(game.game) ? <Pill tint="violet">Activity</Pill> : null}
+            {IN_ACTIVITY.has(game.game) ? <Status tint="violet">Activity</Status> : null}
           </span>
           <span className="text-xs text-muted-foreground">{info.blurb}</span>
         </div>
@@ -152,7 +152,7 @@ export function CasinoView({
       </div>
       <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
         <span className="flex items-center gap-2 font-semibold">
-          Activity table games <Pill tint="violet">Activity</Pill>
+          Activity table games <Status tint="violet">Activity</Status>
         </span>
         <p className="text-sm text-muted-foreground">
           Poker (2 to 6 players, buy-in 200 to 1,000, 5% rake from the flop) and Dice (shared 3D throw) are played at a shared table in the

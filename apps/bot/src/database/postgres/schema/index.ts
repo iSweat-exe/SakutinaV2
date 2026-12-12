@@ -70,3 +70,5 @@ export {
   ticketSettings,
 } from "./server-tools.ts";
 export { inviteJoin } from "./invite-join.ts";
+export { botDeveloper } from "./bot-developer.ts";
+export { botError, botCommandStat, botJobRun, botHeartbeat, botGrowthDaily } from "./telemetry.ts";

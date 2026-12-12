@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { loadMember } from "@/app/servers/[guildId]/shop/actions";
 import { EFFECT_LABELS, KIND_LABELS, multiplier, when } from "@/components/shop/shop-helpers";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { number } from "@/lib/format";
 import type { ShopMember } from "@/lib/panel-db/shop/shop-schema";
 
@@ -54,7 +54,7 @@ function Body({ member }: Readonly<{ member: ShopMember }>) {
             {stack.name}
             {stack.archived ? <span className="ml-2 text-xs font-normal text-muted-foreground">(removed from the shop)</span> : null}
           </span>
-          <Pill>{KIND_LABELS[stack.kind]}</Pill>
+          <Status>{KIND_LABELS[stack.kind]}</Status>
           <span className="w-12 text-right font-medium tabular-nums">×{number(stack.quantity)}</span>
         </div>
       ))}

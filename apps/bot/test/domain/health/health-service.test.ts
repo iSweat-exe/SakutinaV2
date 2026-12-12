@@ -24,6 +24,19 @@ test("signale ok avec le ping quand Discord est prêt", () => {
   expect(snapshot.discord.websocketPingMs).toBe(42);
 });
 
+test("expose la version et le commit déployés, ou rien tant qu'ils sont inconnus", () => {
+  expect(service(true, 1).snapshot()).toMatchObject({ version: null, commit: null });
+  expect(
+    new HealthService({
+      environment: "test",
+      version: "1.2.3",
+      commit: "abc1234",
+      isDiscordReady: () => true,
+      discordPing: () => 1,
+    }).snapshot(),
+  ).toMatchObject({ version: "1.2.3", commit: "abc1234" });
+});
+
 test("le p95 des commandes ne garde que les plus récentes et compte les refus", () => {
   const health = service(true, 1);
 

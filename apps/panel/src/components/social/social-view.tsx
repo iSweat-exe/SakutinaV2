@@ -11,7 +11,6 @@ import { SettingGroup, SettingRow } from "@/components/settings/setting-row";
 import { Heart as HeartIcon, Image as ImageIcon, Settings as Cog, History, Search } from "runeicons-react";
 
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
 import { Section } from "@/components/kit/section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -164,13 +163,9 @@ function MemberCounts({
           </Button>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {entries.map(([action, count]) => (
-          <Pill key={action} tint="rose">
-            {ACTION_LABELS[action]} ×{number(count)}
-          </Pill>
-        ))}
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {entries.map(([action, count]) => `${ACTION_LABELS[action]} ×${number(count)}`).join(" · ")}
+      </p>
       {notice?.tone === "error" ? <StatusLine notice={notice} /> : null}
     </li>
   );

@@ -135,7 +135,7 @@ export function BalanceView({ guildId, economy, treasury }: Readonly<{ guildId: 
                   <li key={holder.memberId} className="grid grid-cols-[2rem_minmax(0,1fr)_6rem_10rem] items-center gap-3 px-4 py-2.5">
                     <span
                       className={cn(
-                        "grid size-6 place-items-center rounded-full text-xs font-semibold tabular-nums",
+                        "text-sm font-semibold tabular-nums",
                         index < 3 ? TINT[index === 0 ? "amber" : index === 1 ? "neutral" : "rose"].tile : "text-muted-foreground",
                       )}
                     >

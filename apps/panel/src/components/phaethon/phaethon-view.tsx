@@ -8,7 +8,7 @@ import { CountUp } from "@/components/dashboard/count-up";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { CircleCheck, Eye, ShieldX, Users } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { TINT } from "@/components/kit/tint";
 
@@ -259,24 +259,20 @@ export function PhaethonView({ guildId, phaethon }: Readonly<{ guildId: string; 
                         ) : null}
                       </span>
                     </TableCell>
-                    <TableCell className="flex flex-wrap gap-1">
-                      {entity.tags.map((tag) => (
-                        <Pill key={tag}>{tag}</Pill>
-                      ))}
-                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{entity.tags.join(" · ")}</TableCell>
                     <TableCell>
                       {entity.banStatus === "pending" ? (
-                        <Pill tint="rose" dot>
+                        <Status tint="rose" dot>
                           Ban pending
-                        </Pill>
+                        </Status>
                       ) : entity.review === "watch" ? (
-                        <Pill tint="amber" dot>
+                        <Status tint="amber" dot>
                           Watching
-                        </Pill>
+                        </Status>
                       ) : entity.review === "dismissed" ? (
-                        <Pill tint="green" dot>
+                        <Status tint="green" dot>
                           Dismissed
-                        </Pill>
+                        </Status>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}

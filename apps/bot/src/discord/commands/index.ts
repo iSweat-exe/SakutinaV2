@@ -299,6 +299,11 @@ export function findCommand(section: string, subcommand: string | null): Command
   return allParts.find((part) => part.name === section)?.commands.find((command) => command.definition.name === subcommand);
 }
 
+/** Le chemin de chaque commande (« economy balance »), pour que celles que personne n'utilise apparaissent à zéro dans la page /dev. */
+export function commandPaths(): string[] {
+  return allParts.flatMap((part) => part.commands.map((command) => commandPath(part.name, command.definition.name)));
+}
+
 /** Le chemin lisible d'une commande (« economy balance »), pour les journaux. */
 export function commandPath(section: string, subcommand: string | null): string {
   return subcommand ? `${section} ${subcommand}` : section;

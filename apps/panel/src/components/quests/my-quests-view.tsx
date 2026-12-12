@@ -1,7 +1,7 @@
 import { Check, ClipboardList, Sparkles, Users, Wallet } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { Progress } from "@/components/ui/progress";
 import { number } from "@/lib/format";
@@ -26,12 +26,12 @@ function QuestCard({ quest }: Readonly<{ quest: MyQuest }>) {
         </span>
       </div>
       <div className="flex gap-1.5">
-        <Pill tint="violet">
+        <Status tint="violet">
           <Sparkles size={12} /> {number(quest.xp)} XP
-        </Pill>
-        <Pill tint="amber">
+        </Status>
+        <Status tint="amber">
           <Wallet size={12} /> {number(quest.coins)}
-        </Pill>
+        </Status>
       </div>
     </div>
   );

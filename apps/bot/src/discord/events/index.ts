@@ -68,6 +68,7 @@ export function registerEvents(client: Client, context: HandlerContext): void {
       try {
         await (event.execute as (...a: unknown[]) => unknown)(context, ...args);
       } catch (error) {
+        context.telemetry.recordError("event", event.name, error);
         logger.error("Event handler failed", {
           event: event.name,
           error: error instanceof Error ? error.message : String(error),

@@ -2,7 +2,7 @@ import { LevelTable } from "@/components/jobs/level-table";
 import { Layers2, Star } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Progress } from "@/components/ui/progress";
 import { number } from "@/lib/format";
 import type { MyJobs } from "@/lib/panel-db/jobs/jobs-schema";
@@ -17,11 +17,11 @@ export function MyJobsView({ jobs }: Readonly<{ jobs: MyJobs }>) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {jobs.active ? (
-          <Pill tint="teal" dot>
+          <Status tint="teal" dot>
             {jobs.items.find((job) => job.id === jobs.active)?.name ?? jobs.active}
-          </Pill>
+          </Status>
         ) : (
-          <Pill>No job · /me job in Discord</Pill>
+          <Status>No job · /me job in Discord</Status>
         )}
         {jobs.canSwitchAt ? (
           <span className="text-xs text-muted-foreground">Switch after {new Date(jobs.canSwitchAt).toLocaleString("en")}</span>
@@ -42,15 +42,15 @@ export function MyJobsView({ jobs }: Readonly<{ jobs: MyJobs }>) {
                   <span className="flex items-center gap-2 font-semibold">
                     {job.name}
                     {job.id === jobs.active ? (
-                      <Pill tint="teal" dot>
+                      <Status tint="teal" dot>
                         Current
-                      </Pill>
+                      </Status>
                     ) : null}
-                    {job.level >= 20 ? <Pill tint="amber">Master</Pill> : null}
+                    {job.level >= 20 ? <Status tint="amber">Master</Status> : null}
                   </span>
                   <span className="text-xs text-muted-foreground">{job.description}</span>
                 </div>
-                <Pill tint="violet">Lv {job.level}/20</Pill>
+                <Status tint="violet">Lv {job.level}/20</Status>
               </div>
               {target !== null ? (
                 <div className="flex items-center gap-2">

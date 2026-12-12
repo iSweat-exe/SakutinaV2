@@ -90,6 +90,8 @@ async function handleCommand(context: HandlerContext, interaction: ChatInputComm
   }
 
   const startedAt = Date.now();
+  const path = commandPath(interaction.commandName, interaction.options.getSubcommand(false));
+  let ok = false;
 
   try {
     await withSlowWatchdog(
@@ -97,9 +99,15 @@ async function handleCommand(context: HandlerContext, interaction: ChatInputComm
       AUTO_DEFER_AFTER_MS,
       () => deferIfSilent(interaction),
     );
+    ok = true;
+  } catch (error) {
+    context.telemetry.recordError("command", path, error, interaction.guildId);
+
+    throw error;
   } finally {
     release();
     context.healthService.recordCommand(Date.now() - startedAt);
+    context.telemetry.commandFinished(path, Date.now() - startedAt, ok);
   }
 }
 
@@ -143,7 +151,13 @@ async function handleComponent(context: HandlerContext, interaction: MessageComp
     return;
   }
 
-  await handler.handle(interaction, context, id, { role: await roleIn(context, interaction) });
+  try {
+    await handler.handle(interaction, context, id, { role: await roleIn(context, interaction) });
+  } catch (error) {
+    context.telemetry.recordError("component", id.namespace, error, interaction.guildId);
+
+    throw error;
+  }
 }
 
 /** Route commandes, boutons, menus et modales après contrôle du serveur, du rôle et du propriétaire. */

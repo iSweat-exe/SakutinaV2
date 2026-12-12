@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { saveQuestSettings } from "@/app/servers/[guildId]/quests/actions";
 import { ClipboardList, Clock, History, Star, Users, Wallet } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { SaveBar } from "@/components/settings/save-bar";
@@ -70,11 +70,11 @@ export function QuestsView({ guildId, features, quests }: Readonly<{ guildId: st
             label: "Created, 7 days",
             value: short(quests.minted7d),
             note: saved.enabled ? (
-              <Pill tint="green" dot>
+              <Status tint="green" dot>
                 Quests on
-              </Pill>
+              </Status>
             ) : (
-              <Pill dot>Quests off</Pill>
+              <Status dot>Quests off</Status>
             ),
           },
         ]}
@@ -136,13 +136,13 @@ export function QuestsView({ guildId, features, quests }: Readonly<{ guildId: st
                   <span className="text-xs text-muted-foreground">{current.description}</span>
                 </div>
                 {current.doneAt ? (
-                  <Pill tint="green" dot>
+                  <Status tint="green" dot>
                     Done +{short(current.minted)}
-                  </Pill>
+                  </Status>
                 ) : (
-                  <Pill tint="amber" dot>
+                  <Status tint="amber" dot>
                     In progress
-                  </Pill>
+                  </Status>
                 )}
               </div>
               <Progress value={Math.min(100, (current.progress / current.goal) * 100)} />
@@ -168,7 +168,7 @@ export function QuestsView({ guildId, features, quests }: Readonly<{ guildId: st
                 <span className="tabular-nums text-muted-foreground">
                   {number(Math.min(row.progress, row.goal))}/{number(row.goal)}
                 </span>
-                {row.doneAt ? <Pill tint="green">+{short(row.minted)}</Pill> : <Pill>Missed</Pill>}
+                {row.doneAt ? <Status tint="green">+{short(row.minted)}</Status> : <Status>Missed</Status>}
               </li>
             ))}
           </ul>

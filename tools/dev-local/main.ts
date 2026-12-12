@@ -38,6 +38,10 @@ if (!flag(args, "no-panel")) {
       NEXT_PUBLIC_SUPABASE_URL: supabase.url,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-local",
       BOT_API_URL: `http://localhost:${bot.port}`,
+      // The faux bot also plays the Render API, so the developer page shows its Render section.
+      RENDER_API_KEY: "dev-local",
+      RENDER_SERVICE_ID: "srv-devlocal",
+      RENDER_API_URL: `http://localhost:${bot.port}/render/v1`,
     },
   });
 }

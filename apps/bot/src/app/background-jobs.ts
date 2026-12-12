@@ -10,6 +10,7 @@ import type { AuditLog } from "@/domain/audit/audit-event.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
+import type { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 import { logger } from "@/shared/logger.ts";
 
 const FLUSH_INTERVAL_MS = 60_000;
@@ -77,43 +78,53 @@ type Dependencies = Readonly<{
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
+  /** Note chaque passage (durée, échec) pour la page /dev du panneau. */
+  telemetry: TelemetryService;
 }>;
 
 /**
  * Tâches périodiques : écriture de l'activité (toutes les minutes, avec point
  * de contrôle du vocal) et purge de rétention (au démarrage puis toutes les 6 h).
  */
-export function startBackgroundJobs({
-  activityService,
-  memberService,
-  voiceSessionTracker,
-  phaethonService,
-  moderationService,
-  presenceSessions,
-  voiceCoPresence,
-  alerts,
-  guildIds,
-  sanctionService,
-  spamWindow,
-  messageCache,
-  runPanelCommands,
-  payInterest,
-  runWeekly,
-  purgeCandles,
-  purgeRaids,
-  purgeSuggestions,
-  purgeTickets,
-  expireShopRoles,
-  celebrateAnniversaries,
-  purgeShop,
-  runRandomEvents,
-  refreshQuote,
-  runProgress,
-  runChangelog,
-  purgeProgress,
-  auditLog,
-}: Dependencies): Readonly<{ stop: () => void }> {
-  const flush = async () => {
+export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop: () => void }> {
+  const { telemetry } = dependencies;
+  const timed =
+    <T>(name: string, intervalMs: number, run: () => Promise<T>) =>
+    () =>
+      telemetry.job(name, intervalMs, run);
+  const {
+    activityService,
+    memberService,
+    voiceSessionTracker,
+    phaethonService,
+    moderationService,
+    presenceSessions,
+    voiceCoPresence,
+    alerts,
+    guildIds,
+    sanctionService,
+    spamWindow,
+    messageCache,
+    runPanelCommands,
+    payInterest,
+    runWeekly,
+    purgeCandles,
+    purgeRaids,
+    purgeSuggestions,
+    purgeTickets,
+    expireShopRoles,
+    celebrateAnniversaries,
+    purgeShop,
+    runRandomEvents,
+    refreshQuote,
+    runProgress,
+    runChangelog,
+    purgeProgress,
+    auditLog,
+  } = dependencies;
+  // The job wrapper already logged and recorded the failure.
+  const swallow = () => undefined;
+  const flush = timed("activity flush", FLUSH_INTERVAL_MS, async () => {
     const now = new Date();
     voiceSessionTracker.checkpoint(now);
     voiceCoPresence.checkpoint(now);
@@ -122,9 +133,9 @@ export function startBackgroundJobs({
     await phaethonService.flush();
     spamWindow.sweep(now.getTime());
     messageCache.sweep(now.getTime());
-  };
+  });
 
-  const evaluateAlerts = async () => {
+  const evaluateAlerts = timed("alerts", ALERT_INTERVAL_MS, async () => {
     for (const guildId of guildIds()) {
       try {
         await alerts(guildId, await phaethonService.evaluateAlerts(guildId));
@@ -135,9 +146,9 @@ export function startBackgroundJobs({
         });
       }
     }
-  };
+  });
 
-  const purge = async () => {
+  const purge = timed("retention purge", PURGE_INTERVAL_MS, async () => {
     try {
       const now = new Date();
       const activity = await activityService.purgeExpired(now);
@@ -173,12 +184,13 @@ export function startBackgroundJobs({
       logger.error("Retention purge failed", {
         error: error instanceof Error ? error.message : String(error),
       });
+      throw error;
     }
-  };
+  });
 
-  const flushTimer = setInterval(() => void flush(), FLUSH_INTERVAL_MS);
-  const purgeTimer = setInterval(() => void purge(), PURGE_INTERVAL_MS);
-  const alertTimer = setInterval(() => void evaluateAlerts(), ALERT_INTERVAL_MS);
+  const flushTimer = setInterval(() => void flush().catch(swallow), FLUSH_INTERVAL_MS);
+  const purgeTimer = setInterval(() => void purge().catch(swallow), PURGE_INTERVAL_MS);
+  const alertTimer = setInterval(() => void evaluateAlerts().catch(swallow), ALERT_INTERVAL_MS);
   let panelBusy = false;
   const panelTimer = setInterval(() => {
     // Un relevé à la fois : un relevé lent n'est pas doublé par le suivant.
@@ -187,7 +199,7 @@ export function startBackgroundJobs({
     }
 
     panelBusy = true;
-    runPanelCommands()
+    timed("panel requests", PANEL_COMMAND_INTERVAL_MS, runPanelCommands)()
       .catch((error: unknown) => {
         logger.error("Panel command run failed", { error: error instanceof Error ? error.message : String(error) });
       })
@@ -196,7 +208,9 @@ export function startBackgroundJobs({
       });
   }, PANEL_COMMAND_INTERVAL_MS);
   // Les intérêts, puis le passage du dimanche : l'un après l'autre, jamais en même temps.
-  const economyRun = () => payInterest().then(runWeekly, runWeekly);
+  const interest = timed("bank interest", INTEREST_INTERVAL_MS, payInterest);
+  const weekly = timed("weekly run", INTEREST_INTERVAL_MS, runWeekly);
+  const economyRun = () => interest().then(weekly, weekly).catch(swallow);
   let shopBusy = false;
   const shopTimer = setInterval(() => {
     if (shopBusy) {
@@ -204,7 +218,7 @@ export function startBackgroundJobs({
     }
 
     shopBusy = true;
-    expireShopRoles()
+    timed("shop roles", SHOP_INTERVAL_MS, expireShopRoles)()
       .catch((error: unknown) => {
         logger.error("Shop role expiry failed", { error: error instanceof Error ? error.message : String(error) });
       })
@@ -219,7 +233,7 @@ export function startBackgroundJobs({
     }
 
     eventBusy = true;
-    runRandomEvents()
+    timed("random events", EVENT_INTERVAL_MS, runRandomEvents)()
       .catch((error: unknown) => {
         logger.error("Random events run failed", { error: error instanceof Error ? error.message : String(error) });
       })
@@ -234,7 +248,7 @@ export function startBackgroundJobs({
     }
 
     progressBusy = true;
-    runProgress()
+    timed("voice xp", PROGRESS_INTERVAL_MS, runProgress)()
       .catch((error: unknown) => {
         logger.error("Progress run failed", { error: error instanceof Error ? error.message : String(error) });
       })
@@ -249,7 +263,7 @@ export function startBackgroundJobs({
     }
 
     changelogBusy = true;
-    runChangelog()
+    timed("changelog", CHANGELOG_INTERVAL_MS, runChangelog)()
       .catch((error: unknown) => {
         logger.error("Changelog run failed", { error: error instanceof Error ? error.message : String(error) });
       })
@@ -259,17 +273,17 @@ export function startBackgroundJobs({
   };
   const changelogTimer = setInterval(changelogRun, CHANGELOG_INTERVAL_MS);
   const quoteRun = () =>
-    refreshQuote().catch((error: unknown) => {
+    timed("market quote", QUOTE_INTERVAL_MS, refreshQuote)().catch((error: unknown) => {
       logger.error("Stock quote refresh failed", { error: error instanceof Error ? error.message : String(error) });
     });
   const quoteTimer = setInterval(() => void quoteRun(), QUOTE_INTERVAL_MS);
   const interestTimer = setInterval(() => void economyRun(), INTEREST_INTERVAL_MS);
   const anniversaryRun = () =>
-    celebrateAnniversaries().catch((error: unknown) => {
+    timed("anniversaries", ANNIVERSARY_INTERVAL_MS, celebrateAnniversaries)().catch((error: unknown) => {
       logger.error("Marriage anniversary run failed", { error: error instanceof Error ? error.message : String(error) });
     });
   const anniversaryTimer = setInterval(() => void anniversaryRun(), ANNIVERSARY_INTERVAL_MS);
-  void purge();
+  void purge().catch(swallow);
   void economyRun();
   void anniversaryRun();
   void quoteRun();

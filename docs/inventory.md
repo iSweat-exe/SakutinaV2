@@ -157,7 +157,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (51)
+## Migrations (54)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -214,8 +214,11 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0049_invites_and_more.sql` | Compteur d'invitations par membre, nombre de membres humains, et message du journal des nouveautés. |
 | `0050_panel_invites.sql` | Panneau : Invitations. Le classement des membres qui font venir du monde, et la remise à zéro des compteurs. |
 | `0051_panel_presence.sql` | Panneau : Présence. Combien de temps les membres sont en ligne, absents, ne pas déranger ou hors ligne, jour par jour, et |
+| `0052_bot_developer.sql` | Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord, plus `DEVELOPER_IDS`. C'est le bot qui |
+| `0053_dev_overview_users.sql` | Page /dev : le nombre d'utilisateurs distincts, tous serveurs confondus (une personne présente sur deux serveurs ne |
+| `0054_dev_telemetry.sql` | Télémétrie du bot pour la page /dev du panneau : erreurs, usage des commandes, tâches de fond, battement de cœur (un par |
 
-## Tables (85)
+## Tables (91)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -300,6 +303,37 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - target_id : text, nullable
 - metadata : jsonb
 
+### `bot_command_stat`
+
+- **day** : date
+- **command** : text
+- ok : integer
+- failed : integer
+- total_ms : bigint
+
+### `bot_developer`
+
+- **discord_id** : text
+- source : text
+- synced_at : timestamp with time zone
+
+### `bot_error`
+
+- **id** : bigint
+- occurred_at : timestamp with time zone
+- source : text
+- name : text
+- guild_id : text, nullable
+- message : text
+
+### `bot_growth_daily`
+
+- **day** : date
+- guilds : integer
+- members : integer
+- unique_users : integer
+- db_bytes : bigint, nullable
+
 ### `bot_guild`
 
 - **guild_id** : text
@@ -311,6 +345,24 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - joined_at : timestamp with time zone
 - updated_at : timestamp with time zone
 - human_count : integer, nullable
+
+### `bot_heartbeat`
+
+- **minute** : timestamp with time zone
+- ping_ms : integer, nullable
+- memory_mb : integer
+
+### `bot_job_run`
+
+- **job** : text
+- interval_seconds : integer
+- last_started_at : timestamp with time zone
+- last_finished_at : timestamp with time zone
+- last_duration_ms : integer
+- last_ok : boolean
+- last_error : text, nullable
+- runs : bigint
+- failures : bigint
 
 ### `casino_entry`
 
@@ -1091,7 +1143,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (85)
+## Fonctions du panneau (95)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1102,6 +1154,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |
+| `panel_assert_developer` | `` | oui |
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
 | `panel_automod` | `p_guild_id text` | oui |
@@ -1113,10 +1166,19 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_dev_commands` | `` | oui |
+| `panel_dev_database` | `` | oui |
+| `panel_dev_errors` | `` | oui |
+| `panel_dev_growth` | `` | oui |
+| `panel_dev_guilds` | `` | oui |
+| `panel_dev_jobs` | `` | oui |
+| `panel_dev_overview` | `` | oui |
+| `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
 | `panel_invites` | `p_guild_id text` | oui |
+| `panel_is_developer` | `` | oui |
 | `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
@@ -1183,7 +1245,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (38)
+## Pages du panneau (46)
 
 Routes de `apps/panel/src/app`.
 
@@ -1191,6 +1253,14 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
+| `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
+| `/dev/errors` | `apps/panel/src/app/dev/errors/page.tsx` |
+| `/dev/growth` | `apps/panel/src/app/dev/growth/page.tsx` |
+| `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
+| `/dev` | `apps/panel/src/app/dev/page.tsx` |
+| `/dev/servers` | `apps/panel/src/app/dev/servers/page.tsx` |
+| `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |
 | `/login` | `apps/panel/src/app/login/page.tsx` |
@@ -1242,6 +1312,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `ADMIN_ROLE_IDS` | — | Anciens réglages du serveur historique (IDs séparés par des virgules), repris une fois dans guild_settings puis ignorés : les réglages se font désormais par serveur. |
 | `MODERATOR_ROLE_IDS` | — | — |
 | `ALERT_CHANNEL_ID` | — | — |
+| `DEVELOPER_IDS` | — | Facultatif. Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord l'est déjà, ces identifiants (séparés par des virgules) s'y ajoutent et servent de secours si Discord ne répond pas. Ouvre l'accès à /dev du panneau. |
 | `TRACK_PRESENCE` | `false` | Suivi de la présence (statut, jeux). Active l'intention privilégiée « Presence » : l'activer d'abord dans le portail développeur Discord (Bot > Privileged Gateway Intents), sinon la connexion est refusée. Désactivé par défaut. |
 | `REGISTER_COMMANDS_ON_START` | `true` | Publie les slash commands au démarrage quand elles ont changé (false = seulement avec `bun run commands:register`). |
 | `DATABASE_URL` | — | Chaîne de connexion PostgreSQL (Supabase, mode « session pooler » ou directe). Obligatoire en production ; sans elle, stockage en mémoire (données perdues au redémarrage). |
@@ -1257,6 +1328,8 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | — | — |
 | `BOT_API_URL` | `https://sakutina.isweat.xyz` | Where the panel reads the bot's health (GET /api/v1/health). Server-side only. |
 | `NEXT_PUBLIC_DISCORD_APPLICATION_ID` | — | Optional. The bot's Discord application id: enables the "Add Bot" button on /servers. Without it the servers you administer are listed without a button. The panel is multi-server: a server opens to its owner and to members with Administrator or Manage Server (synced by the bot), plus manual entries in the `panel_admin` table. |
+| `RENDER_API_KEY` | — | Optional. Shows the bot's Render service (region, plan, latest deploys) on /dev, for the bot's developers only. RENDER_SERVICE_ID is the `srv-…` id in the service's Render URL. Server-side only; the panel only reads (two GET requests), but a Render API key can do more than that: keep it out of the repository and rotate it if the panel's host is ever compromised. |
+| `RENDER_SERVICE_ID` | — | — |
 
 ## Scripts (racine)
 

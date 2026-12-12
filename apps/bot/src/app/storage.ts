@@ -4,6 +4,12 @@ import { PostgresEventPostStore } from "@/database/postgres/repositories/postgre
 import type { ActivityRoomStore } from "@/domain/casino/activity-room-store.ts";
 import { MemoryActivityRoomStore } from "@/database/in-memory/memory-activity-room-store.ts";
 import { PostgresActivityRoomStore } from "@/database/postgres/repositories/postgres-activity-room-store.ts";
+import type { TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
+import { MemoryTelemetryStore } from "@/database/in-memory/memory-telemetry-store.ts";
+import { PostgresTelemetryStore } from "@/database/postgres/repositories/postgres-telemetry-store.ts";
+import type { DeveloperStore } from "@/domain/developers/developer-store.ts";
+import { MemoryDeveloperStore } from "@/database/in-memory/memory-developer-store.ts";
+import { PostgresDeveloperStore } from "@/database/postgres/repositories/postgres-developer-store.ts";
 import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
 import { MemoryChangelogStore } from "@/database/in-memory/memory-changelog-store.ts";
 import { PostgresChangelogStore } from "@/database/postgres/repositories/postgres-changelog-store.ts";
@@ -75,6 +81,8 @@ export type Storage = Readonly<{
   raidStore: RaidStore;
   progressStore: ProgressStore;
   changelogStore: ChangelogStore;
+  developerStore: DeveloperStore;
+  telemetryStore: TelemetryStore;
   activityRoomStore: ActivityRoomStore;
   eventPostStore: EventPostStore;
   toolsStore: ToolsStore;
@@ -109,6 +117,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       raidStore: new MemoryRaidStore(),
       progressStore: new MemoryProgressStore(),
       changelogStore: new MemoryChangelogStore(),
+      developerStore: new MemoryDeveloperStore(),
+      telemetryStore: new MemoryTelemetryStore(),
       activityRoomStore: new MemoryActivityRoomStore(),
       eventPostStore: new MemoryEventPostStore(),
       toolsStore: new MemoryToolsStore(),
@@ -137,6 +147,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     raidStore: new PostgresRaidStore(postgres.db),
     progressStore: new PostgresProgressStore(postgres.db),
     changelogStore: new PostgresChangelogStore(postgres.db),
+    developerStore: new PostgresDeveloperStore(postgres.db),
+    telemetryStore: new PostgresTelemetryStore(postgres.db),
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
     toolsStore: new PostgresToolsStore(postgres.db),

@@ -1,0 +1,46 @@
+export type ErrorSource = "command" | "component" | "event" | "job";
+
+export type ErrorRow = Readonly<{
+  occurredAt: Date;
+  source: ErrorSource;
+  /** Command path (« economy shop »), component namespace, event or job name. */
+  name: string;
+  guildId: string | null;
+  /** Already scrubbed and shortened: see `describeError`. */
+  message: string;
+}>;
+
+/** What a command did since the last write: counts and total handling time, to be added to the day's totals. */
+export type CommandStatDelta = Readonly<{ command: string; ok: number; failed: number; totalMs: number }>;
+
+export type JobRun = Readonly<{
+  job: string;
+  intervalSeconds: number;
+  startedAt: Date;
+  finishedAt: Date;
+  durationMs: number;
+  ok: boolean;
+  error: string | null;
+  /** Runs and failures since the last write, added to the stored totals. */
+  runs: number;
+  failures: number;
+}>;
+
+/** Persistence of what the developer page shows. Nothing here holds message content or a member identifier. */
+export interface TelemetryStore {
+  recordErrors(rows: readonly ErrorRow[]): Promise<void>;
+
+  /** Adds to the day's counters (`day` is a UTC `YYYY-MM-DD`). */
+  addCommandStats(day: string, deltas: readonly CommandStatDelta[]): Promise<void>;
+
+  saveJobs(runs: readonly JobRun[]): Promise<void>;
+
+  /** One row per minute while the bot runs: a missing minute is a minute the bot was not running. */
+  recordHeartbeat(minute: Date, pingMs: number | null, memoryMb: number): Promise<void>;
+
+  /** Writes (or refreshes) the day's snapshot: servers, members, distinct users and database size. */
+  snapshotGrowth(day: string): Promise<void>;
+
+  /** Retention: errors and heartbeats 30 days, command usage 90 days. */
+  purge(now: Date): Promise<void>;
+}

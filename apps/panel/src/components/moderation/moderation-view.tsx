@@ -8,7 +8,7 @@ import { CountUp } from "@/components/dashboard/count-up";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { Hand, ServerCog, ShieldCheck, TriangleAlert, Users } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 
 import { SaveBar } from "@/components/settings/save-bar";
@@ -84,9 +84,9 @@ function SanctionRow({ guildId, sanction, now }: Readonly<{ guildId: string; san
         <Person name={name} avatarUrl={memberAvatarUrl(sanction.memberId, sanction.avatar)} />
       </TableCell>
       <TableCell>
-        <Pill tint={sanction.kind === "ban" ? "rose" : sanction.kind === "mute" ? "amber" : "blue"} dot>
+        <Status tint={sanction.kind === "ban" ? "rose" : sanction.kind === "mute" ? "amber" : "blue"} dot>
           {sanction.kind}
-        </Pill>
+        </Status>
       </TableCell>
       <TableCell className="max-w-64 truncate" title={sanction.reason}>
         {sanction.reason}

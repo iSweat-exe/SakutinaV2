@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Eye, ShieldX, Star, CircleUser, Image as ImageIcon, Settings, type IconComponent } from "runeicons-react";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import type { Tint } from "@/components/kit/tint";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -75,9 +75,9 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
   return (
     <>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Pill tint={count > 0 ? "green" : "neutral"} dot>
+        <Status tint={count > 0 ? "green" : "neutral"} dot>
           {count} of {MODULE_IDS.length} on
-        </Pill>
+        </Status>
         <span>Changes apply in seconds.</span>
       </div>
       {error ? (
@@ -96,7 +96,7 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="flex items-center gap-2 font-semibold">
                     {module.name}
-                    {module.id === "nsfw" ? <Pill tint="rose">18+</Pill> : null}
+                    {module.id === "nsfw" ? <Status tint="rose">18+</Status> : null}
                   </span>
                   <span className="text-xs text-muted-foreground">{module.description}</span>
                 </div>
@@ -104,11 +104,11 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
               </div>
               <div className="mt-auto flex items-center justify-between border-t pt-3">
                 {on ? (
-                  <Pill tint="green" dot>
+                  <Status tint="green" dot>
                     On
-                  </Pill>
+                  </Status>
                 ) : (
-                  <Pill dot>Off · {module.off}</Pill>
+                  <Status dot>Off · {module.off}</Status>
                 )}
                 {module.slug ? (
                   <Button asChild variant="ghost" size="sm">

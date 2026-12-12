@@ -4,7 +4,7 @@ import { useState } from "react";
 import { loadSales } from "@/app/servers/[guildId]/shop/actions";
 import { ChartBar, Package, Star } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -104,7 +104,7 @@ export function ShopSalesPanel({ guildId, initial, unit }: Readonly<{ guildId: s
                       <span className="block text-xs text-muted-foreground">{when(order.createdAt)}</span>
                     </TableCell>
                     <TableCell>
-                      {order.quantity} × {order.itemName} {order.refunded ? <Pill tint="amber">Refunded</Pill> : null}
+                      {order.quantity} × {order.itemName} {order.refunded ? <Status tint="amber">Refunded</Status> : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{number(order.total)}</TableCell>
                   </TableRow>

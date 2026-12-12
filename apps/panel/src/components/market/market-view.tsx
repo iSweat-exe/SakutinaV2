@@ -4,7 +4,7 @@ import { StatTiles } from "@/components/kit/stat-tiles";
 import { ChartLine, Star, TrendingUp, Users, Wallet } from "runeicons-react";
 
 import { Empty } from "@/components/kit/empty";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Section } from "@/components/kit/section";
 import { Progress } from "@/components/ui/progress";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
@@ -81,9 +81,9 @@ export function MarketView({
         ]}
       />
       {market.opened ? null : (
-        <Pill tint="amber" dot className="self-start">
+        <Status tint="amber" dot className="self-start">
           Casino account not opened yet
-        </Pill>
+        </Status>
       )}
       <CandleChart title={`CASINO / ${unit.toUpperCase()}`} candles={candles} />
       <Section icon={Users} tint="violet" title="Top shareholders" hint="20% of weekly profit to holders, 30% to reserve · 1% fee">

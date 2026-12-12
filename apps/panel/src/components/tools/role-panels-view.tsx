@@ -7,7 +7,8 @@ import { Section } from "@/components/kit/section";
 import { ChannelSelect } from "@/components/settings/channel-select";
 import { SettingRow } from "@/components/settings/setting-row";
 import { useSave } from "@/components/tools/use-save";
-import { Badge } from "@/components/ui/badge";
+import { Status } from "@/components/kit/status";
+import type { Tint } from "@/components/kit/tint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,10 +17,10 @@ import type { RolePanel, RolePanelInput, RolePanels } from "@/lib/panel-db/tools
 
 const EMPTY: RolePanelInput = { id: null, title: "", description: "", channelId: "", mode: "toggle", items: [] };
 
-const STATUS: Record<RolePanel["status"], { label: string; tone: "secondary" | "outline" | "destructive" }> = {
-  pending: { label: "Publishing…", tone: "secondary" },
-  posted: { label: "Live", tone: "outline" },
-  failed: { label: "Failed: the bot cannot write in that channel", tone: "destructive" },
+const STATUS: Record<RolePanel["status"], { label: string; tint: Tint }> = {
+  pending: { label: "Publishing…", tint: "amber" },
+  posted: { label: "Live", tint: "green" },
+  failed: { label: "Failed: the bot cannot write in that channel", tint: "rose" },
 };
 
 /** Messages with buttons where members take or give back a role. The bot publishes and keeps them up to date. */
@@ -190,16 +191,16 @@ export function RolePanelsView({ guildId, data }: Readonly<{ guildId: string; da
           tint="violet"
           title={panel.title}
           hint={`#${channelName(panel.channelId)} · ${panel.mode === "single" ? "one role at a time" : "any number of roles"}`}
-          action={<Badge variant={STATUS[panel.status].tone}>{STATUS[panel.status].label}</Badge>}
+          action={
+            <Status dot tint={STATUS[panel.status].tint}>
+              {STATUS[panel.status].label}
+            </Status>
+          }
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {panel.items.map((item) => (
-                <Badge key={item.roleId} variant="outline">
-                  {item.label} · {roleName(item.roleId)}
-                </Badge>
-              ))}
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {panel.items.map((item) => `${item.label} · ${roleName(item.roleId)}`).join(", ")}
+            </p>
             <div className="flex gap-2">
               <Button
                 variant="outline"

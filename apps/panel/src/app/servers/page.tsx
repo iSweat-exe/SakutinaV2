@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronRight, LayoutGrid, Star, Users } from "runeicons-react";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,18 +69,18 @@ async function ServerList() {
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="truncate font-semibold">{name}</span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Pill tint={guild.role === "owner" ? "amber" : "blue"}>
+                  <Status tint={guild.role === "owner" ? "amber" : "blue"}>
                     {guild.role === "owner" ? <Star size={12} /> : null}
                     {guild.role}
-                  </Pill>
+                  </Status>
                   {guild.memberCount === null ? (
-                    <Pill tint="rose" dot>
+                    <Status tint="rose" dot>
                       Bot not here
-                    </Pill>
+                    </Status>
                   ) : (
-                    <Pill>
+                    <Status>
                       <Users size={12} /> {guild.memberCount.toLocaleString("en-US")}
-                    </Pill>
+                    </Status>
                   )}
                 </div>
               </div>

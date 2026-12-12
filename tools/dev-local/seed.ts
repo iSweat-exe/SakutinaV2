@@ -63,6 +63,32 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     }
   }
 
+  // Seule Mika est développeuse du bot : /dev s'ouvre pour elle, et reste introuvable pour Aiko et le Visiteur.
+  await client.query("INSERT INTO bot_developer (discord_id, source) VALUES ($1, 'application')", [DEV_USERS.owner.discordId]);
+
+  // Télémétrie de démonstration pour /dev : un mois de croissance, d'usage et de battements, quelques erreurs, des tâches.
+  await client.exec(`
+    INSERT INTO bot_growth_daily (day, guilds, members, unique_users, db_bytes)
+    SELECT current_date - g, 2 + (30 - g) / 10, 300 + (30 - g) * 7, 200 + (30 - g) * 5, (120 + (30 - g) * 2.5)::bigint * 1048576
+    FROM generate_series(0, 29) g;
+    INSERT INTO bot_command_stat (day, command, ok, failed, total_ms)
+    SELECT current_date - g, c.name, c.ok + g % 3, CASE WHEN c.name = 'casino blackjack' THEN 2 + g % 2 ELSE 0 END, (c.ok + g % 3) * c.ms
+    FROM generate_series(0, 29) g, (VALUES ('economy balance', 40, 90), ('casino blackjack', 25, 260), ('bot ping', 6, 30), ('interact hug', 12, 70), ('shop buy', 0, 0)) AS c(name, ok, ms);
+    INSERT INTO bot_heartbeat (minute, ping_ms, memory_mb)
+    SELECT date_trunc('minute', now()) - (m || ' minutes')::interval, 40 + m % 15, 180
+    FROM generate_series(0, 4000) m WHERE m NOT BETWEEN 900 AND 1000 AND m NOT BETWEEN 2500 AND 2560;
+    INSERT INTO bot_job_run (job, interval_seconds, last_started_at, last_finished_at, last_duration_ms, last_ok, runs, failures) VALUES
+      ('activity flush', 60, now() - interval '20 seconds', now() - interval '19 seconds', 85, true, 4000, 0),
+      ('bank interest', 1800, now() - interval '12 minutes', now() - interval '12 minutes', 420, true, 130, 0),
+      ('market quote', 600, now() - interval '5 hours', now() - interval '5 hours', 900, false, 300, 12),
+      ('changelog', 300, now() - interval '2 minutes', now() - interval '2 minutes', 30, true, 500, 0);
+    INSERT INTO bot_error (occurred_at, source, name, guild_id, message)
+    SELECT now() - (g * 37 || ' minutes')::interval, CASE WHEN g % 4 = 0 THEN 'job' ELSE 'command' END,
+           CASE WHEN g % 4 = 0 THEN 'market quote' ELSE 'casino blackjack' END, CASE WHEN g % 4 = 0 THEN NULL ELSE '${guildId}' END,
+           CASE WHEN g % 4 = 0 THEN 'Quote source timed out' ELSE 'Unknown interaction' END
+    FROM generate_series(1, 14) g;
+  `);
+
   // Multi-serveur : le bot est sur le serveur de démonstration (Mika propriétaire) et sur un second
   // qu'Aiko gère par ses rôles. Le Visiteur ne gère aucun des deux.
   await client.query(

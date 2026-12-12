@@ -27,6 +27,8 @@ import type { HealthService } from "@/domain/health/health-service.ts";
 import type { MemberService } from "@/domain/members/member-service.ts";
 import type { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import type { InviteService } from "@/domain/invites/invite-service.ts";
+import type { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
+import type { DeveloperService } from "@/domain/developers/developer-service.ts";
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { ToolsService } from "@/domain/tools/tools-service.ts";
@@ -48,6 +50,10 @@ export type CoreContext = Readonly<{
   inviteTracker: InviteTracker;
   /** Compteur d'invitations par membre. */
   inviteService: InviteService;
+  /** Qui est développeur du bot (équipe de l'application Discord + `DEVELOPER_IDS`) ; indépendant du rôle dans un serveur. */
+  developers: DeveloperService;
+  /** Erreurs, usage des commandes et tâches de fond, pour la page /dev du panneau. */
+  telemetry: TelemetryService;
   /** Serveurs du bot et réglages propres à chacun. */
   guildService: GuildService;
   /** Tient la fiche et les gestionnaires de chaque serveur à jour pour le panneau. */

@@ -1,7 +1,7 @@
 import { Check, CircleQuestionMark, Lock, Sparkles, Star, Wallet } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { IconTile } from "@/components/kit/icon-tile";
-import { Pill } from "@/components/kit/pill";
+import { Status } from "@/components/kit/status";
 import { Progress } from "@/components/ui/progress";
 import { number } from "@/lib/format";
 import { acquisitionPercent, type MemberAchievement } from "@/lib/panel-db/achievements/achievements-schema";
@@ -39,7 +39,7 @@ export function AchievementList({
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-center gap-2 font-medium">
                   <span className="truncate">{item.name}</span>
-                  {item.secret ? <Pill tint="violet">Secret</Pill> : null}
+                  {item.secret ? <Status tint="violet">Secret</Status> : null}
                 </span>
                 <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>
               </div>
@@ -56,12 +56,12 @@ export function AchievementList({
               <span className="text-xs text-tint-green">Unlocked {new Date(item.unlockedAt!).toLocaleDateString("en")}</span>
             ) : null}
             <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t pt-3">
-              <Pill tint="violet">
+              <Status tint="violet">
                 <Sparkles size={12} /> {number(item.xp)} XP
-              </Pill>
-              <Pill tint="amber">
+              </Status>
+              <Status tint="amber">
                 <Wallet size={12} /> {number(item.coins)}
-              </Pill>
+              </Status>
               <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                 {percent}% · {number(item.unlocked)}
               </span>
