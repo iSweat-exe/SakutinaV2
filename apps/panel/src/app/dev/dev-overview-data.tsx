@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, Layers2, Server, TriangleAlert, Users } from "runeicons-react";
 import { Empty } from "@/components/kit/empty";
 import { Status } from "@/components/kit/status";
@@ -12,6 +13,7 @@ import { formatUptime, number } from "@/lib/format";
 import { guildIconUrl } from "@/lib/discord-guilds";
 import { getDevOverview } from "@/lib/panel-db/developer/developer";
 import type { DevOverview } from "@/lib/panel-db/developer/developer-schema";
+import { megabytes } from "@/components/dev/dev-page";
 import { getRenderInfo, type RenderInfo } from "@/lib/render/render";
 import { deployState, regionLabel, type RenderDeploy } from "@/lib/render/render-schema";
 
@@ -34,7 +36,7 @@ export async function DevOverviewData() {
     );
   }
 
-  return <DevOverviewView overview={overview} health={health} pingMs={pingMs} render={render} />;
+  return <DevOverviewView overview={overview} health={health} pingMs={pingMs} render={render} now={new Date().getTime()} />;
 }
 
 function DevOverviewView({
@@ -42,9 +44,11 @@ function DevOverviewView({
   health,
   pingMs,
   render,
-}: Readonly<{ overview: DevOverview; health: BotHealth; pingMs: number | null; render: RenderInfo }>) {
+  now,
+}: Readonly<{ overview: DevOverview; health: BotHealth; pingMs: number | null; render: RenderInfo; now: number }>) {
   return (
     <div className="flex flex-col gap-4">
+      <Attention overview={overview} now={now} />
       <StatTiles
         tiles={[
           {
@@ -247,5 +251,48 @@ function DeployList({ deploys }: Readonly<{ deploys: ReadonlyArray<RenderDeploy>
         ))}
       </ul>
     </div>
+  );
+}
+
+type Concern = Readonly<{ label: string; href: string; tint: Tint }>;
+
+/** What needs a look right now, from the figures the overview already carries; links to the page that explains it. */
+function Attention({ overview, now }: Readonly<{ overview: DevOverview; now: number }>) {
+  const concerns: Concern[] = [];
+  const silentMinutes = overview.lastHeartbeatAt ? (now - new Date(overview.lastHeartbeatAt).getTime()) / 60_000 : null;
+
+  if (overview.lastHeartbeatAt !== null && silentMinutes !== null && silentMinutes > 3) {
+    concerns.push({ label: "No heartbeat for more than 3 minutes", href: "/dev/uptime", tint: "rose" });
+  }
+  if (overview.errors24h > 0) {
+    concerns.push({ label: `${number(overview.errors24h)} errors in the last 24 hours`, href: "/dev/errors", tint: "amber" });
+  }
+  if (overview.jobsLate > 0) {
+    concerns.push({ label: `${number(overview.jobsLate)} background jobs not running`, href: "/dev/jobs", tint: "rose" });
+  }
+  if (overview.dbBytes !== null && overview.dbBytes > 0.8 * 524_288_000) {
+    concerns.push({ label: `Database at ${megabytes(overview.dbBytes)} of 500 MB`, href: "/dev/database", tint: "rose" });
+  }
+
+  return (
+    <Section title="Needs attention" hint={concerns.length === 0 ? "Nothing right now" : "Open the page to see why"}>
+      {concerns.length === 0 ? (
+        <Status tint="green" dot className="text-sm">
+          All clear: no recent error, every job on time, the database has room.
+        </Status>
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {concerns.map((concern) => (
+            <li key={concern.href}>
+              <Status tint={concern.tint} dot className="text-sm">
+                <Link href={concern.href} className="underline underline-offset-2">
+                  {concern.label}
+                </Link>
+              </Status>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }

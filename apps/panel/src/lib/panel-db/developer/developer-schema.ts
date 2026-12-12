@@ -19,6 +19,11 @@ export type DevOverview = Readonly<{
   /** When the bot last wrote its developer list; `null` if it never did. */
   developersSyncedAt: string | null;
   latestVersion: string | null;
+  /** Needs-attention figures: errors in the last 24 h, background jobs that stopped running, database size, last heartbeat. */
+  errors24h: number;
+  jobsLate: number;
+  dbBytes: number | null;
+  lastHeartbeatAt: string | null;
   /** The newest servers the bot joined, newest first. */
   recentGuilds: ReadonlyArray<DevGuild>;
 }>;
@@ -81,6 +86,10 @@ export function parseDevOverview(value: unknown): DevOverview | null {
     developers: v.developers,
     developersSyncedAt: optionalText(v.developers_synced_at),
     latestVersion: optionalText(v.latest_version),
+    errors24h: count(v.errors_24h) ? v.errors_24h : 0,
+    jobsLate: count(v.jobs_late) ? v.jobs_late : 0,
+    dbBytes: count(v.db_bytes) ? v.db_bytes : null,
+    lastHeartbeatAt: optionalText(v.last_heartbeat_at),
     recentGuilds: recentGuilds as DevGuild[],
   };
 }

@@ -157,7 +157,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (53)
+## Migrations (54)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -216,8 +216,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0051_panel_presence.sql` | Panneau : Présence. Combien de temps les membres sont en ligne, absents, ne pas déranger ou hors ligne, jour par jour, et |
 | `0052_bot_developer.sql` | Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord, plus `DEVELOPER_IDS`. C'est le bot qui |
 | `0053_dev_overview_users.sql` | Page /dev : le nombre d'utilisateurs distincts, tous serveurs confondus (une personne présente sur deux serveurs ne |
+| `0054_dev_telemetry.sql` | Télémétrie du bot pour la page /dev du panneau : erreurs, usage des commandes, tâches de fond, battement de cœur (un par |
 
-## Tables (86)
+## Tables (91)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -302,11 +303,36 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - target_id : text, nullable
 - metadata : jsonb
 
+### `bot_command_stat`
+
+- **day** : date
+- **command** : text
+- ok : integer
+- failed : integer
+- total_ms : bigint
+
 ### `bot_developer`
 
 - **discord_id** : text
 - source : text
 - synced_at : timestamp with time zone
+
+### `bot_error`
+
+- **id** : bigint
+- occurred_at : timestamp with time zone
+- source : text
+- name : text
+- guild_id : text, nullable
+- message : text
+
+### `bot_growth_daily`
+
+- **day** : date
+- guilds : integer
+- members : integer
+- unique_users : integer
+- db_bytes : bigint, nullable
 
 ### `bot_guild`
 
@@ -319,6 +345,24 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - joined_at : timestamp with time zone
 - updated_at : timestamp with time zone
 - human_count : integer, nullable
+
+### `bot_heartbeat`
+
+- **minute** : timestamp with time zone
+- ping_ms : integer, nullable
+- memory_mb : integer
+
+### `bot_job_run`
+
+- **job** : text
+- interval_seconds : integer
+- last_started_at : timestamp with time zone
+- last_finished_at : timestamp with time zone
+- last_duration_ms : integer
+- last_ok : boolean
+- last_error : text, nullable
+- runs : bigint
+- failures : bigint
 
 ### `casino_entry`
 
@@ -1099,7 +1143,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (88)
+## Fonctions du panneau (95)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1122,7 +1166,14 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_dev_commands` | `` | oui |
+| `panel_dev_database` | `` | oui |
+| `panel_dev_errors` | `` | oui |
+| `panel_dev_growth` | `` | oui |
+| `panel_dev_guilds` | `` | oui |
+| `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
+| `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
@@ -1194,7 +1245,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (39)
+## Pages du panneau (46)
 
 Routes de `apps/panel/src/app`.
 
@@ -1202,7 +1253,14 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
+| `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
+| `/dev/errors` | `apps/panel/src/app/dev/errors/page.tsx` |
+| `/dev/growth` | `apps/panel/src/app/dev/growth/page.tsx` |
+| `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
 | `/dev` | `apps/panel/src/app/dev/page.tsx` |
+| `/dev/servers` | `apps/panel/src/app/dev/servers/page.tsx` |
+| `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |
 | `/login` | `apps/panel/src/app/login/page.tsx` |

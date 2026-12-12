@@ -20,6 +20,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     title: "Un espace réservé à l'équipe du bot",
     items: [
       "Le bot sait désormais qui le développe (l'équipe de son application Discord) : le panneau ouvre à ces personnes, et à elles seules, une page `/dev` avec l'état du bot (version, ping, Render), le nombre de serveurs et d'utilisateurs, et la liste des derniers serveurs.",
+      "La page `/dev` gagne un menu latéral et sept pages : erreurs du bot (les plus fréquentes en tête), tâches de fond avec alerte si l'une s'arrête, disponibilité sur 30 jours, commandes les plus utilisées et en échec, taille des serveurs, courbe de croissance et taille de la base face à la limite de 500 Mo.",
     ],
   },
   {

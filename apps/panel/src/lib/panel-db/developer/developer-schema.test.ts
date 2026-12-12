@@ -10,6 +10,10 @@ const row = {
   developers: 1,
   developers_synced_at: "2026-12-12T10:00:00Z",
   latest_version: "0.26.0",
+  errors_24h: 4,
+  jobs_late: 1,
+  db_bytes: 1000,
+  last_heartbeat_at: "2026-12-12T10:01:00Z",
   recent_guilds: [{ id: "123456", name: "Uwu", icon: null, member_count: 80, joined_at: "2026-12-01T00:00:00Z" }],
 };
 
@@ -23,6 +27,10 @@ test("parseDevOverview accepte la forme de la fonction SQL", () => {
     developers: 1,
     developersSyncedAt: "2026-12-12T10:00:00Z",
     latestVersion: "0.26.0",
+    errors24h: 4,
+    jobsLate: 1,
+    dbBytes: 1000,
+    lastHeartbeatAt: "2026-12-12T10:01:00Z",
     recentGuilds: [{ id: "123456", name: "Uwu", icon: null, memberCount: 80, joinedAt: "2026-12-01T00:00:00Z" }],
   });
 });

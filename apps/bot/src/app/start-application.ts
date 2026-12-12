@@ -9,6 +9,7 @@ import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { fetchApplicationDeveloperIds } from "@/discord/developers/application-developers.ts";
 import { createDiscordClient } from "@/discord/client.ts";
+import { commandPaths } from "@/discord/commands/index.ts";
 import { registerEvents } from "@/discord/events/index.ts";
 import { createBotStatus } from "@/discord/status/bot-status.ts";
 import { keepBotBioInSync } from "@/discord/status/bot-profile.ts";
@@ -130,6 +131,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     },
     purgeProgress: () => progressService.purgeExpired(new Date()),
     auditLog: storage.auditLog,
+    telemetry: context.telemetry,
   });
   progressService.onNotice(createNoticeAnnouncer(client, context));
   registerEvents(client, context);
@@ -140,6 +142,20 @@ export async function startApplication(config: AppConfig): Promise<void> {
   client.once(Events.ClientReady, (ready) => void keepBotBioInSync(ready, packageJson.version, config.gitCommit));
   // Les développeurs sont ceux de l'équipe de l'application Discord : relus au démarrage puis toutes les heures, pour qu'un
   // changement d'équipe se voie sans redéploiement (et retire l'accès à /dev du panneau).
+  let telemetryTimers: ReturnType<typeof setInterval>[] = [];
+  client.once(Events.ClientReady, (ready) => {
+    const telemetry = context.telemetry;
+    telemetry.declareCommands(commandPaths());
+    const beat = () =>
+      void telemetry.flush({
+        pingMs: ready.ws.ping >= 0 ? Math.round(ready.ws.ping) : null,
+        memoryMb: Math.round(process.memoryUsage.rss() / 1_048_576),
+      });
+    const daily = () => void telemetry.snapshotGrowth().then(() => telemetry.purge());
+    setTimeout(daily, 30_000).unref();
+    telemetryTimers = [setInterval(beat, 60_000), setInterval(daily, 60 * 60_000)];
+    telemetryTimers.forEach((timer) => timer.unref());
+  });
   let developerTimer: ReturnType<typeof setInterval> | undefined;
   client.once(Events.ClientReady, (ready) => {
     const refresh = () => developers.refresh(() => fetchApplicationDeveloperIds(ready));
@@ -172,6 +188,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     botStatus.stop();
     guildSync.stop();
     clearInterval(developerTimer);
+    telemetryTimers.forEach((timer) => clearInterval(timer));
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.

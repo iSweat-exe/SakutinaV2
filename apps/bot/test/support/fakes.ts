@@ -1,3 +1,5 @@
+import { MemoryTelemetryStore } from "@/database/in-memory/memory-telemetry-store.ts";
+import { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { MemoryInviteStore } from "@/database/in-memory/memory-invite-store.ts";
 import { InviteService } from "@/domain/invites/invite-service.ts";
@@ -168,6 +170,7 @@ export function createContext() {
     phaethonService,
     moderationService,
     auditLog,
+    telemetry: new TelemetryService(new MemoryTelemetryStore()),
     healthService: new HealthService({ environment: "test", isDiscordReady: () => true, discordPing: () => 1 }),
   } as unknown as HandlerContext;
 
