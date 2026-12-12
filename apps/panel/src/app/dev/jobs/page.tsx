@@ -28,7 +28,7 @@ async function JobsData() {
         <Alert variant="destructive">
           <AlertTitle>{late.length === 1 ? "A job has stopped running" : `${late.length} jobs have stopped running`}</AlertTitle>
           <AlertDescription>
-            {late.map((job) => job.job).join(" · ")} — no pass for more than three times the usual interval.
+            {late.map((job) => job.job).join(", ")}: no pass for more than three times the usual interval.
           </AlertDescription>
         </Alert>
       ) : null}

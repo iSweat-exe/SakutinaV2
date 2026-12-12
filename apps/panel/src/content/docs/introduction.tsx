@@ -13,8 +13,8 @@ export const introduction: DocPage = {
       body: (
         <>
           <P>
-            Hello and welcome to the <strong>Sakutina</strong> documentation. Sakutina is a multi-server Discord bot: every server that
-            invites it gets its own settings, its own economy and its own data, managed from slash commands and from a web dashboard.
+            Sakutina is a multi-server Discord bot: every server that invites it gets its own settings, its own economy and its own data,
+            managed from slash commands and from a web dashboard.
           </P>
           <P>
             The bot does the work inside Discord. The dashboard is where administrators set it up: turn modules on and off, write the
@@ -25,7 +25,7 @@ export const introduction: DocPage = {
     },
     {
       id: "features",
-      title: "Our top features",
+      title: "Features",
       body: (
         <Cards
           items={[
