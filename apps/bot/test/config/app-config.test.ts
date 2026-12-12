@@ -86,3 +86,12 @@ test("DATABASE_POOL_MAX règle la taille du pool et refuse les valeurs absurdes"
     expect(() => readAppConfig({ ...base, NODE_ENV: "test", DATABASE_POOL_MAX: bad })).toThrow("DATABASE_POOL_MAX");
   }
 });
+
+test("DEVELOPER_IDS est facultatif et ne contient que des identifiants Discord", () => {
+  expect(readAppConfig({ ...base }).developerIds).toEqual([]);
+  expect(readAppConfig({ ...base, DEVELOPER_IDS: "111111111111111111, 222222222222222222" }).developerIds).toEqual([
+    "111111111111111111",
+    "222222222222222222",
+  ]);
+  expect(() => readAppConfig({ ...base, DEVELOPER_IDS: "moi" })).toThrow("DEVELOPER_IDS");
+});

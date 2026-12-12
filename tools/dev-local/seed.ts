@@ -63,6 +63,9 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     }
   }
 
+  // Seule Mika est développeuse du bot : /dev s'ouvre pour elle, et reste introuvable pour Aiko et le Visiteur.
+  await client.query("INSERT INTO bot_developer (discord_id, source) VALUES ($1, 'application')", [DEV_USERS.owner.discordId]);
+
   // Multi-serveur : le bot est sur le serveur de démonstration (Mika propriétaire) et sur un second
   // qu'Aiko gère par ses rôles. Le Visiteur ne gère aucun des deux.
   await client.query(

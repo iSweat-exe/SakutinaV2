@@ -7,6 +7,7 @@ import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
+import { fetchApplicationDeveloperIds } from "@/discord/developers/application-developers.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { registerEvents } from "@/discord/events/index.ts";
 import { createBotStatus } from "@/discord/status/bot-status.ts";
@@ -34,6 +35,7 @@ import { composeTables } from "./composition/tables.ts";
 import { createStorage } from "./storage.ts";
 
 const SHUTDOWN_FLUSH_TIMEOUT_MS = 8_000;
+const DEVELOPER_REFRESH_MS = 60 * 60 * 1_000;
 
 /** Assemble les dépendances, démarre les tâches de fond puis connecte le bot à Discord. */
 export async function startApplication(config: AppConfig): Promise<void> {
@@ -53,7 +55,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const progress = composeProgress(storage, economy);
 
   const context: HandlerContext = { ...core, ...activity, ...phaethon, ...moderation, ...economy, ...community, ...progress };
-  const { guildService, guildSync, alerts, healthService } = core;
+  const { guildService, guildSync, alerts, healthService, developers } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
   const { moderationService, sanctionService, spamWindow, raidGuard } = moderation;
@@ -136,6 +138,16 @@ export async function startApplication(config: AppConfig): Promise<void> {
   client.once(Events.ClientReady, (ready) => botStatus.start(ready));
   // La bio du bot (« À propos de moi ») se termine par son numéro de version, mis à jour à chaque nouvelle version.
   client.once(Events.ClientReady, (ready) => void keepBotBioInSync(ready, packageJson.version, config.gitCommit));
+  // Les développeurs sont ceux de l'équipe de l'application Discord : relus au démarrage puis toutes les heures, pour qu'un
+  // changement d'équipe se voie sans redéploiement (et retire l'accès à /dev du panneau).
+  let developerTimer: ReturnType<typeof setInterval> | undefined;
+  client.once(Events.ClientReady, (ready) => {
+    const refresh = () => developers.refresh(() => fetchApplicationDeveloperIds(ready));
+
+    void refresh();
+    developerTimer = setInterval(() => void refresh(), DEVELOPER_REFRESH_MS);
+    developerTimer.unref();
+  });
   // Les commandes sont publiées seules quand elles ont changé : un déploiement n'attend plus un `commands:register` manuel.
   // Un échec (limite de Discord, réseau) est seulement journalisé : le bot reste utilisable avec les commandes déjà publiées.
   if (config.registerCommandsOnStart) {
@@ -159,6 +171,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     jobs.stop();
     botStatus.stop();
     guildSync.stop();
+    clearInterval(developerTimer);
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.

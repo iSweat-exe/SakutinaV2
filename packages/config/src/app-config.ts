@@ -22,6 +22,11 @@ export type AppConfig = Readonly<{
   /** Ancien réglage du serveur historique, repris une fois dans `guild_settings`. */
   alertChannelId: string | null;
   /**
+   * Développeurs ajoutés à la main (`DEVELOPER_IDS`), en plus de l'équipe ou du propriétaire de l'application Discord.
+   * Ils complètent cette source, ils ne la remplacent jamais.
+   */
+  developerIds: readonly string[];
+  /**
    * Suit la présence (statut, jeux). Exige l'intention privilégiée « Presence »
    * dans le portail développeur Discord : sans elle, la connexion est refusée.
    */
@@ -136,6 +141,7 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     adminRoleIds: readIdList(environment, "ADMIN_ROLE_IDS"),
     moderatorRoleIds: readIdList(environment, "MODERATOR_ROLE_IDS"),
     alertChannelId: readOptionalId(environment, "ALERT_CHANNEL_ID"),
+    developerIds: readIdList(environment, "DEVELOPER_IDS"),
     trackPresence: readFlag(environment, "TRACK_PRESENCE"),
     registerCommandsOnStart: readFlagOnByDefault(environment, "REGISTER_COMMANDS_ON_START"),
     gitCommit: optionalValue(environment, "RENDER_GIT_COMMIT"),

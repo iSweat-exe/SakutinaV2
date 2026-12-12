@@ -6,6 +6,7 @@ import type { CoreContext } from "@/discord/handler-context.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { InviteService } from "@/domain/invites/invite-service.ts";
+import { DeveloperService } from "@/domain/developers/developer-service.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
@@ -24,6 +25,7 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
   return {
     config,
     guildService,
+    developers: new DeveloperService(storage.developerStore, config.developerIds),
     guildSync: new GuildSync(guildService, toolsService),
     toolsService,
     alerts: createAlertPoster(client, guildService, async (guildId) => (await guildService.settings(guildId)).modules.phaethon),

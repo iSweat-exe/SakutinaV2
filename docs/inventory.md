@@ -157,7 +157,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (51)
+## Migrations (52)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -214,8 +214,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0049_invites_and_more.sql` | Compteur d'invitations par membre, nombre de membres humains, et message du journal des nouveautés. |
 | `0050_panel_invites.sql` | Panneau : Invitations. Le classement des membres qui font venir du monde, et la remise à zéro des compteurs. |
 | `0051_panel_presence.sql` | Panneau : Présence. Combien de temps les membres sont en ligne, absents, ne pas déranger ou hors ligne, jour par jour, et |
+| `0052_bot_developer.sql` | Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord, plus `DEVELOPER_IDS`. C'est le bot qui |
 
-## Tables (85)
+## Tables (86)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -299,6 +300,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - actor_id : text, nullable
 - target_id : text, nullable
 - metadata : jsonb
+
+### `bot_developer`
+
+- **discord_id** : text
+- source : text
+- synced_at : timestamp with time zone
 
 ### `bot_guild`
 
@@ -1091,7 +1098,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (85)
+## Fonctions du panneau (88)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1102,6 +1109,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |
+| `panel_assert_developer` | `` | oui |
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
 | `panel_automod` | `p_guild_id text` | oui |
@@ -1113,10 +1121,12 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_dev_overview` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
 | `panel_invites` | `p_guild_id text` | oui |
+| `panel_is_developer` | `` | oui |
 | `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
@@ -1183,7 +1193,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (38)
+## Pages du panneau (39)
 
 Routes de `apps/panel/src/app`.
 
@@ -1191,6 +1201,7 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/dev` | `apps/panel/src/app/dev/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |
 | `/login` | `apps/panel/src/app/login/page.tsx` |
@@ -1242,6 +1253,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `ADMIN_ROLE_IDS` | — | Anciens réglages du serveur historique (IDs séparés par des virgules), repris une fois dans guild_settings puis ignorés : les réglages se font désormais par serveur. |
 | `MODERATOR_ROLE_IDS` | — | — |
 | `ALERT_CHANNEL_ID` | — | — |
+| `DEVELOPER_IDS` | — | Facultatif. Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord l'est déjà, ces identifiants (séparés par des virgules) s'y ajoutent et servent de secours si Discord ne répond pas. Ouvre l'accès à /dev du panneau. |
 | `TRACK_PRESENCE` | `false` | Suivi de la présence (statut, jeux). Active l'intention privilégiée « Presence » : l'activer d'abord dans le portail développeur Discord (Bot > Privileged Gateway Intents), sinon la connexion est refusée. Désactivé par défaut. |
 | `REGISTER_COMMANDS_ON_START` | `true` | Publie les slash commands au démarrage quand elles ont changé (false = seulement avec `bun run commands:register`). |
 | `DATABASE_URL` | — | Chaîne de connexion PostgreSQL (Supabase, mode « session pooler » ou directe). Obligatoire en production ; sans elle, stockage en mémoire (données perdues au redémarrage). |

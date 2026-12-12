@@ -37,6 +37,7 @@ const config = (url: string): AppConfig => ({
   adminRoleIds: [],
   moderatorRoleIds: [],
   alertChannelId: null,
+  developerIds: [],
   trackPresence: false,
   registerCommandsOnStart: false,
   gitCommit: null,

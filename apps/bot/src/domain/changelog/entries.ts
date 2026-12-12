@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-12",
+    title: "Un espace réservé à l'équipe du bot",
+    items: [
+      "Le bot sait désormais qui le développe (l'équipe de son application Discord) : le panneau ouvre à ces personnes, et à elles seules, une page `/dev` avec l'état du bot et la liste de ses serveurs.",
+    ],
+  },
+  {
     version: "0.25.2",
     date: "2026-12-11",
     title: "Nouveaux noms de domaine",
