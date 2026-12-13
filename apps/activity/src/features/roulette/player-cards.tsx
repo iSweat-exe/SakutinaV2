@@ -1,4 +1,5 @@
 import type { RoulettePlayer } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt, signed } from "@/shared/lib/format.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { keyName } from "./layout.ts";
@@ -44,7 +45,7 @@ export function PlayerCards({ players, you, spectator, round, landed, slip, slip
             <Avatar id={player.memberId} name={player.name} size={46} font={22} />
             <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
               <b className="dsp" style={{ fontSize: 20, lineHeight: 1.1 }}>
-                {player.name}
+                <PlayerName id={player.memberId} name={player.name} />
                 {mine ? " (toi)" : ""}
               </b>
               <span

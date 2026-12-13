@@ -83,6 +83,8 @@ export type NewsEntry = Readonly<{ version: string; date: string; title: string;
 export type HallView = Readonly<{
   phase: "voting" | "launching" | "open";
   members: readonly HallMember[];
+  /** Connected members who develop the bot (Discord application team): the interface gives their name a special effect. */
+  developers: readonly string[];
   /** Votes it takes to start (a strict majority of the connected members). */
   need: number;
   /** Time left before the table opens while launching. */

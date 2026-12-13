@@ -1,0 +1,9 @@
+.devname { position: relative; display: inline-block; max-width: 100%; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; background: linear-gradient(100deg, #7c3aed 0%, #c084fc 25%, #f0abfc 50%, #a855f7 75%, #7c3aed 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.55)); animation: devflow 3.2s linear infinite; }
+.devspark { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #f5d0fe; box-shadow: 0 0 6px 2px rgba(216, 180, 254, 0.9); opacity: 0; animation: devtwinkle 2.4s ease-in-out infinite; pointer-events: none; }
+.devspark.s1 { left: 12%; top: 18%; animation-delay: 0s; }
+.devspark.s2 { left: 52%; top: 62%; animation-delay: 0.8s; }
+.devspark.s3 { left: 86%; top: 24%; animation-delay: 1.6s; }
+@keyframes devflow { to { background-position: -250% 0; } }
+@keyframes devtwinkle { 0%, 100% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1); } }
+.reduce-motion .devname, .reduce-motion .devspark { animation: none; }
+.reduce-motion .devspark { opacity: 0; }

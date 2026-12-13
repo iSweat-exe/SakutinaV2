@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import type { DiceView } from "@sakutina/activity-protocol";
 import { useSettings } from "@/features/settings/settings.ts";
 import { BIG_CONFETTI } from "@/shared/lib/confetti.ts";
@@ -186,7 +187,7 @@ function DiceBody({
               <Avatar id={player.memberId} name={player.name} size={28} font={13} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="dsp" style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {player.name}
+                  <PlayerName id={player.memberId} name={player.name} />
                 </div>
               </div>
               <div className="dsp" style={{ fontSize: 15, color: gain === null ? "#fff" : gain > 0 ? "#ffcf3f" : "#ff9ab5" }}>

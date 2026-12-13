@@ -1,4 +1,5 @@
 import type { SlotSymbol, SlotsView } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { PAY_ORDER, describe } from "./reels.ts";
@@ -24,7 +25,7 @@ export function FeedPanel({ feed, fresh }: { feed: SlotsView["feed"]; fresh: num
               className="dsp"
               style={{ fontSize: 18, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
             >
-              {entry.name}
+              <PlayerName id={entry.memberId} name={entry.name} />
             </b>
             <span style={{ fontSize: 13, color: "var(--muted)" }}>{describe(entry.reels, entry.jackpot)}</span>
           </div>

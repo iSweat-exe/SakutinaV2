@@ -13,3 +13,4 @@ import "@/features/poker/poker.css";
 import "@/features/whats-new/whats-new.css";
 import "@/styles/overrides.css";
 import "@/features/settings/settings.css";
+import "@/styles/dev-name.css";

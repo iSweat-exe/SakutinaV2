@@ -15,6 +15,7 @@ import { SnakeScreen } from "@/features/snake/snake-screen.tsx";
 import { TableScreen } from "@/features/blackjack/table-screen.tsx";
 import { readSeenVersion, writeSeenVersion } from "@/features/whats-new/seen-version.ts";
 import { WhatsNew } from "@/features/whats-new/whats-new.tsx";
+import { DevelopersProvider } from "@/shared/ui/dev-name.tsx";
 import { useMusic } from "@/shared/audio/music.ts";
 import type { Session } from "@/shared/net/discord.ts";
 import { useGame } from "@/shared/net/socket.ts";
@@ -60,48 +61,50 @@ export function GameRoot({ session }: { session: Session }) {
 
   return (
     <Stage>
-      <div className={rootClass(spectating, settings.values)}>
-        {screen === "home" && (
-          <Home
-            connection={connection}
-            onLobby={() => setScreen("lobby")}
-            onProfile={() => setScreen("profile")}
-            onSettings={() => setScreen("settings")}
-            onNews={() => setNewsOpen(true)}
-            onSolo={flow.solo}
-            onWatch={flow.watch}
-          />
-        )}
-        {screen === "lobby" && <Lobby connection={connection} onCancel={flow.cancelLobby} onJoin={flow.join} />}
-        {screen === "table" && (
-          <TableScreen
-            connection={connection}
-            equipped={equipped}
-            onBack={goHome}
-            onResults={() => setScreen("results")}
-            spectator={spectating}
-          />
-        )}
-        {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
-        {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
-        {screen === "poker" && <PokerScreen connection={connection} onBack={goHome} spectator={spectating} />}
-        {screen === "dice" && <DiceScreen connection={connection} onBack={goHome} spectator={spectating} />}
-        {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
-        {spectating && screen !== "home" && <SpectatorBar watched={watched} onJoin={flow.join} />}
-        {showNews && <WhatsNew news={hall.news} onClose={closeNews} />}
-        {screen === "results" && (
-          <Results
-            result={last}
-            ranking={table.ranking}
-            you={table.you}
-            wallet={table.balance ?? 0}
-            onLounge={goHome}
-            onNext={() => setScreen("table")}
-          />
-        )}
-        {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
-        {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={home} />}
-      </div>
+      <DevelopersProvider ids={hall.developers}>
+        <div className={rootClass(spectating, settings.values)}>
+          {screen === "home" && (
+            <Home
+              connection={connection}
+              onLobby={() => setScreen("lobby")}
+              onProfile={() => setScreen("profile")}
+              onSettings={() => setScreen("settings")}
+              onNews={() => setNewsOpen(true)}
+              onSolo={flow.solo}
+              onWatch={flow.watch}
+            />
+          )}
+          {screen === "lobby" && <Lobby connection={connection} onCancel={flow.cancelLobby} onJoin={flow.join} />}
+          {screen === "table" && (
+            <TableScreen
+              connection={connection}
+              equipped={equipped}
+              onBack={goHome}
+              onResults={() => setScreen("results")}
+              spectator={spectating}
+            />
+          )}
+          {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
+          {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
+          {screen === "poker" && <PokerScreen connection={connection} onBack={goHome} spectator={spectating} />}
+          {screen === "dice" && <DiceScreen connection={connection} onBack={goHome} spectator={spectating} />}
+          {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
+          {spectating && screen !== "home" && <SpectatorBar watched={watched} onJoin={flow.join} />}
+          {showNews && <WhatsNew news={hall.news} onClose={closeNews} />}
+          {screen === "results" && (
+            <Results
+              result={last}
+              ranking={table.ranking}
+              you={table.you}
+              wallet={table.balance ?? 0}
+              onLounge={goHome}
+              onNext={() => setScreen("table")}
+            />
+          )}
+          {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
+          {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={home} />}
+        </div>
+      </DevelopersProvider>
     </Stage>
   );
 }

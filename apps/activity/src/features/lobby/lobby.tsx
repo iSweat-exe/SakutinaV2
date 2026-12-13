@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { useTick } from "@/shared/hooks/use-tick.ts";
 import type { Connection } from "@/shared/net/socket.ts";
@@ -131,7 +132,7 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
             <span className="seatno">PLACE {index + 1}</span>
             <Avatar id={member.memberId} name={member.name} size={84} font={42} />
             <b className="dsp" style={{ fontSize: 24 }}>
-              {member.name}
+              <PlayerName id={member.memberId} name={member.name} />
               {member.memberId === hall.you ? " (toi)" : ""}
             </b>
             <CoinAmount style={{ fontSize: 15, color: "var(--muted)" }}>{member.wallet === null ? "—" : fmt(member.wallet)}</CoinAmount>

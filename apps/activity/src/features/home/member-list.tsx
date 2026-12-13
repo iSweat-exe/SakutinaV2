@@ -1,4 +1,5 @@
 import type { HallView } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { CoinAmount } from "@/shared/ui/coin.tsx";
@@ -80,7 +81,7 @@ export function MemberList({ hall, onWatch }: { hall: HallView; onWatch: (member
                 className="dsp"
                 style={{ fontSize: 18, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
               >
-                {member.name}
+                <PlayerName id={member.memberId} name={member.name} />
                 {member.memberId === hall.you ? " (toi)" : ""}
               </b>
               <CoinAmount gap={4} style={{ fontSize: 13, color: "var(--muted)" }}>

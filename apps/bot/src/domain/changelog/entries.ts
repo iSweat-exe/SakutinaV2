@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.27.0",
+    date: "2026-12-13",
+    title: "Le développeur se remarque dans l'Activity",
+    items: [
+      "Dans l'Activity, le pseudo des personnes qui développent le bot (l'équipe de son application Discord) s'affiche en dégradé violet animé, avec de petites étincelles, partout où il apparaît : salon, tables, classements.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-12",
     title: "Un espace réservé à l'équipe du bot",
