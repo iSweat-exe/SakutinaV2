@@ -72,7 +72,7 @@ export function MemberList({ hall, onWatch }: { hall: HallView; onWatch: (member
           {hall.members.length} connecté{hall.members.length > 1 ? "s" : ""}
         </span>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minHeight: 0, overflow: "hidden" }}>
+      <div className="plist" style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minHeight: 0, overflow: "hidden" }}>
         {hall.members.map((member) => (
           <div key={member.memberId} className={`prow${member.memberId === hall.you ? " me" : ""}`}>
             <Avatar id={member.memberId} name={member.name} size={44} font={20} />

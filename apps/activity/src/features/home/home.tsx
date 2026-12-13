@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { GameId } from "@sakutina/activity-protocol";
 import { fmt } from "@/shared/lib/format.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { BackIcon, NextIcon } from "@/shared/ui/icons.tsx";
+import { BackIcon, GearIcon, NextIcon } from "@/shared/ui/icons.tsx";
 import { LevelBadge } from "@/shared/ui/level-badge.tsx";
 import { outline } from "@/shared/ui/outline.ts";
 import { Pill } from "@/shared/ui/wallet-pill.tsx";
@@ -63,6 +63,7 @@ export function Home({ connection, onLobby, onProfile, onSettings, onNews, onSol
   if (!hall) return null;
 
   const me = hall.members.find((member) => member.memberId === hall.you);
+  const alone = hall.members.length <= 1;
   const myVote = me?.vote ?? null;
   const votesFor = (game: GameId) => hall.members.filter((member) => member.vote === game);
   const best = Math.max(0, ...GAMES.flatMap((game) => (game.id ? [votesFor(game.id).length] : [])));
@@ -106,8 +107,8 @@ export function Home({ connection, onLobby, onProfile, onSettings, onNews, onSol
           <button className="btn btn-g sm" onClick={onNews} aria-label="Quoi de neuf ?">
             Nouveautés
           </button>
-          <button className="btn btn-g sm" onClick={onSettings} aria-label="Réglages">
-            Réglages
+          <button className="btn btn-g sm" style={{ width: 52, padding: 0 }} onClick={onSettings} aria-label="Réglages" title="Réglages">
+            <GearIcon />
           </button>
         </div>
       </div>
@@ -156,7 +157,9 @@ export function Home({ connection, onLobby, onProfile, onSettings, onNews, onSol
         <div className="dsp" style={{ fontSize: 46, lineHeight: 1, ...outline(9), textShadow: "0 6px 0 var(--ink)" }}>
           Qu'est-ce qu'on joue ?
         </div>
-        <div style={{ marginTop: 10, fontSize: 18, color: "var(--muted)" }}>Votez : la majorité lance la partie pour tout le salon.</div>
+        <div style={{ marginTop: 10, fontSize: 18, color: "var(--muted)" }}>
+          {alone ? "Seul dans le salon : choisissez un jeu pour le lancer." : "Votez : la majorité lance la partie pour tout le salon."}
+        </div>
         <div
           className={`${dir > 0 ? "gN" : "gP"}${tick % 2}`}
           style={{ display: "flex", gap: 28, marginTop: 30, alignItems: "flex-start", justifyContent: "center", width: 842 }}
@@ -171,6 +174,7 @@ export function Home({ connection, onLobby, onProfile, onSettings, onNews, onSol
                 voters={game.id ? votesFor(game.id) : []}
                 voted={mine}
                 launched={launched}
+                alone={alone}
                 onVote={() => send(mine ? { type: "unvote" } : { type: "vote", game: game.id! })}
                 onSolo={onSolo}
               />

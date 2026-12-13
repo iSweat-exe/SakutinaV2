@@ -139,7 +139,9 @@ export type ClientMessage =
   /** Checks when there is nothing to call. */
   | Readonly<{ type: "poker_call" }>
   /** Bets or raises so that the total bet of the round becomes `to`. */
-  | Readonly<{ type: "poker_raise"; to: number }>;
+  | Readonly<{ type: "poker_raise"; to: number }>
+  /** Buys a priced cosmetic of the shop with the member's coins. */
+  | Readonly<{ type: "buy_cosmetic"; slot: string; id: string }>;
 
 export type ErrorCode =
   | "full"
@@ -158,6 +160,9 @@ export type ErrorCode =
   | "spectating"
   | "no_game"
   | "need_players"
+  | "unknown_item"
+  | "already_owned"
+  | "not_for_sale"
   | "table_full"
   | "unauthorized"
   | "internal";
@@ -171,6 +176,8 @@ export type ServerMessage =
   | Readonly<{ type: "dice"; dice: DiceView }>
   | Readonly<{ type: "poker"; poker: PokerView }>
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
+  /** What the receiver owns in the shop, as `slot:id` keys (bought items, and the developer ones for developers). */
+  | Readonly<{ type: "cosmetics"; owned: readonly string[] }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
 
 export type RoulettePhase = "bet" | "spin" | "result";

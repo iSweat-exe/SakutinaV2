@@ -70,7 +70,15 @@ export async function startApplication(config: AppConfig): Promise<void> {
     .sync()
     .catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
 
-  const tables = composeTables(config, client, economy.casinoService, communityService, economy.observeEconomy, developers);
+  const tables = composeTables(
+    config,
+    client,
+    economy.casinoService,
+    communityService,
+    economy.observeEconomy,
+    developers,
+    economy.cosmeticService,
+  );
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
   const jobs = startBackgroundJobs({

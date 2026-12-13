@@ -14,8 +14,10 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 
   if (typeof value !== "object" || value === null) return null;
 
-  const { type, amount, game, emoji, bets, bet, memberId, dir, to } = value as {
+  const { type, slot, id, amount, game, emoji, bets, bet, memberId, dir, to } = value as {
     dir?: unknown;
+    slot?: unknown;
+    id?: unknown;
     to?: unknown;
     type?: unknown;
     bet?: unknown;
@@ -78,6 +80,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return typeof amount === "number" && Number.isSafeInteger(amount) ? { type, amount } : null;
     case "poker_raise":
       return typeof to === "number" && Number.isSafeInteger(to) ? { type, to } : null;
+    case "buy_cosmetic":
+      return typeof slot === "string" && typeof id === "string" && slot.length <= 16 && id.length <= 32 ? { type, slot, id } : null;
     case "react":
       return typeof emoji === "string" && (REACTIONS as readonly string[]).includes(emoji) ? { type, emoji: emoji as Reaction } : null;
     case "bet":

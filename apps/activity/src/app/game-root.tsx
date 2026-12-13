@@ -37,7 +37,7 @@ export function GameRoot({ session }: { session: Session }) {
   const { hall, table } = connection;
   const flow = useScreenFlow(connection);
   const settings = useSettings();
-  const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0);
+  const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0, connection.owned);
   const last = useLastRound(table);
   const latest = hall?.news[0]?.version ?? null;
   // Opens by itself on the first visit after a release, and on demand from the lounge.
@@ -102,7 +102,9 @@ export function GameRoot({ session }: { session: Session }) {
             />
           )}
           {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
-          {screen === "profile" && <Profile hall={hall} equipped={equipped} equip={equip} onBack={home} />}
+          {screen === "profile" && (
+            <Profile hall={hall} owned={connection.owned} equipped={equipped} equip={equip} send={connection.send} onBack={home} />
+          )}
         </div>
       </DevelopersProvider>
     </Stage>

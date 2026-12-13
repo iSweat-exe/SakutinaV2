@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { join, normalize, sep } from "node:path";
 
 import { parseClientMessage } from "@/tables/messages.ts";
@@ -8,6 +9,8 @@ import type { ServerMessage } from "@sakutina/activity-protocol";
 
 const DISCORD_API = "https://discord.com/api";
 const DISCORD_CDN = "https://cdn.discordapp.com";
+/** The player has this long to choose a server after signing in. */
+const TICKET_TTL_MS = 10 * 60 * 1_000;
 const SNOWFLAKE = /^\d{17,20}$/;
 const AVATAR_HASH = /^(a_)?[0-9a-f]{32}$/;
 const AVATAR_PATH = /^\/api\/activity\/avatar\/(\d{17,20}|bot)$/;
@@ -49,6 +52,8 @@ export function createActivityHandler(deps: ActivityDeps) {
   // The browser never gets a Discord CDN URL (an Activity can only reach hosts it maps), so avatars are relayed from here.
   const avatarHashes = new Map<string, string>();
   const avatarCache = new Map<string, { body: ArrayBuffer; type: string }>();
+  // Sign-ins waiting for a server choice. The Discord token stays here, in memory: the browser only holds the ticket.
+  const tickets = new Map<string, { accessToken: string; expiresAt: number }>();
 
   async function avatar(id: string): Promise<Response> {
     let source: string | null = null;
@@ -84,13 +89,71 @@ export function createActivityHandler(deps: ActivityDeps) {
     if (hash && AVATAR_HASH.test(hash)) avatarHashes.set(userId, hash);
   };
 
+  /** Exchanges the OAuth code of the Discord sign-in; `null` when Discord refuses it. */
+  async function exchangeCode(code: string): Promise<string | null> {
+    const exchange = await doFetch(`${DISCORD_API}/oauth2/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: deps.clientId,
+        client_secret: deps.clientSecret,
+        grant_type: "authorization_code",
+        code,
+      }),
+    });
+
+    if (!exchange.ok) return null;
+
+    const { access_token: accessToken } = (await exchange.json()) as { access_token?: string };
+
+    return accessToken ?? null;
+  }
+
+  /** Opened outside a server (DM, group call): the player picks which of their servers the game is linked to. */
+  async function guilds(request: Request): Promise<Response> {
+    const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
+
+    if (!body || typeof body.code !== "string" || body.code.length > 256) return json({ error: "bad_request" }, 400);
+
+    const accessToken = await exchangeCode(body.code);
+
+    if (!accessToken) return json({ error: "unauthorized" }, 401);
+
+    const response = await doFetch(`${DISCORD_API}/users/@me/guilds`, { headers: { Authorization: `Bearer ${accessToken}` } });
+
+    if (!response.ok) return json({ error: "unauthorized" }, 401);
+
+    const all = (await response.json()) as readonly { id?: unknown; name?: unknown }[];
+    // Only servers where the bot is: elsewhere there is no economy to play with.
+    const known = all.flatMap((guild) =>
+      typeof guild.id === "string" && typeof guild.name === "string" && SNOWFLAKE.test(guild.id) && deps.knowsGuild(guild.id)
+        ? [{ id: guild.id, name: guild.name.slice(0, 100) }]
+        : [],
+    );
+    const at = now();
+
+    for (const [key, pending] of tickets) if (pending.expiresAt <= at) tickets.delete(key);
+
+    const ticket = randomBytes(24).toString("base64url");
+
+    tickets.set(ticket, { accessToken, expiresAt: at + TICKET_TTL_MS });
+
+    return json({ ticket, guilds: known });
+  }
+
   async function token(request: Request): Promise<Response> {
-    const body = (await request.json().catch(() => null)) as { code?: unknown; guildId?: unknown; channelId?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as {
+      code?: unknown;
+      ticket?: unknown;
+      guildId?: unknown;
+      channelId?: unknown;
+    } | null;
 
     if (
       !body ||
-      typeof body.code !== "string" ||
-      body.code.length > 256 ||
+      (body.code !== undefined && (typeof body.code !== "string" || body.code.length > 256)) ||
+      (body.ticket !== undefined && (typeof body.ticket !== "string" || body.ticket.length > 64)) ||
+      (body.code === undefined) === (body.ticket === undefined) ||
       typeof body.guildId !== "string" ||
       typeof body.channelId !== "string" ||
       !SNOWFLAKE.test(body.guildId) ||
@@ -99,20 +162,15 @@ export function createActivityHandler(deps: ActivityDeps) {
       return json({ error: "bad_request" }, 400);
     }
 
-    const exchange = await doFetch(`${DISCORD_API}/oauth2/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: deps.clientId,
-        client_secret: deps.clientSecret,
-        grant_type: "authorization_code",
-        code: body.code,
-      }),
-    });
+    let accessToken: string | null;
 
-    if (!exchange.ok) return json({ error: "unauthorized" }, 401);
+    if (typeof body.ticket === "string") {
+      const pending = tickets.get(body.ticket);
 
-    const { access_token: accessToken } = (await exchange.json()) as { access_token?: string };
+      accessToken = pending && pending.expiresAt > now() ? pending.accessToken : null;
+    } else {
+      accessToken = await exchangeCode(body.code as string);
+    }
 
     if (!accessToken) return json({ error: "unauthorized" }, 401);
 
@@ -178,6 +236,14 @@ export function createActivityHandler(deps: ActivityDeps) {
       if (url.pathname === "/api/activity/token" && request.method === "POST") {
         return token(request).catch((error: unknown) => {
           logger.error("Activity token exchange failed", { error: error instanceof Error ? error.message : String(error) });
+
+          return json({ error: "internal" }, 500);
+        });
+      }
+
+      if (url.pathname === "/api/activity/guilds" && request.method === "POST") {
+        return guilds(request).catch((error: unknown) => {
+          logger.error("Activity guild list failed", { error: error instanceof Error ? error.message : String(error) });
 
           return json({ error: "internal" }, 500);
         });

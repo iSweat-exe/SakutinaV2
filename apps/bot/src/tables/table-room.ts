@@ -22,6 +22,7 @@ import { logger } from "@/shared/logger.ts";
 import { CHANGELOG } from "@/domain/changelog/entries.ts";
 import type { ClientMessage, Deadline, ErrorCode, GameId, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
 import { DiceError, DiceGame, type DiceBank, type DiceOptions } from "./dice-game.ts";
+import { CosmeticError } from "@/domain/casino/cosmetic-service.ts";
 import { Hall, LAUNCH_MS } from "./hall.ts";
 import { PokerGame, PokerGameError, defaultPokerOptions, type PokerBank, type PokerOptions } from "./poker-game.ts";
 import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
@@ -50,6 +51,14 @@ export interface TableBank {
   dice?: DiceBank;
   /** Without it the poker is closed. */
   poker?: PokerBank;
+  /** Without it the shop is empty: nothing is owned and nothing can be bought. */
+  cosmetics?: CosmeticBank;
+}
+
+/** Ownership and purchases of the Activity shop. */
+export interface CosmeticBank {
+  owned(guildId: string, memberId: string, developer: boolean): Promise<string[]>;
+  buy(guildId: string, memberId: string, slot: string, id: string, developer: boolean): Promise<string[]>;
 }
 
 export type Client = Readonly<{ send(message: ServerMessage): void }>;
@@ -138,6 +147,7 @@ function errorCodeOf(error: unknown): ErrorCode {
     error instanceof RoomError
   )
     return error.code;
+  if (error instanceof CosmeticError) return error.code;
   if (error instanceof EconomyError && ECONOMY_CODES.has(error.code)) return error.code as ErrorCode;
 
   logger.error("Table action failed", { error: messageOf(error) });
@@ -342,6 +352,7 @@ export class TableRoom {
       this.limits = { min: limits.min, max: limits.max };
       this.balances.set(memberId, wallet);
       await this.refreshLevel(memberId);
+      await this.sendCosmetics(memberId);
       this.startWalletSync();
       this.broadcast();
     });
@@ -498,16 +509,25 @@ export class TableRoom {
 
     switch (message.type) {
       case "vote":
+        if (this.clients.size < Hall.minPlayers(message.game)) throw new RoomError("need_players");
+
         this.hall.vote(memberId, message.game);
         this.rehearseHall();
         break;
       case "unvote":
+        // Someone already on a game screen keeps the vote that opened it.
+        if (this.atTable.has(memberId)) break;
+
         this.hall.unvote(memberId);
         this.rehearseHall();
+        // Backing out of an opened lobby that nobody entered closes it instead of leaving a game nobody plays.
+        if (this.hall.voteCount === 0) await this.endIfDeserted();
+
         break;
       case "solo": {
         // The majority rule exists to agree on a game, not to forbid playing alone: anyone may open a game nobody started.
         if (this.hall.phase !== "voting") throw new TableError("wrong_phase");
+        if (this.clients.size < Hall.minPlayers(message.game)) throw new RoomError("need_players");
 
         clearTimeout(this.launchTimer);
         this.hall.launch(message.game, Date.now());
@@ -606,6 +626,21 @@ export class TableRoom {
         await this.endIfDeserted();
 
         break;
+      case "buy_cosmetic": {
+        if (!this.bank.cosmetics) throw new RoomError("game_closed");
+
+        const owned = await this.bank.cosmetics.buy(
+          this.guildId,
+          memberId,
+          message.slot,
+          message.id,
+          this.options.isDeveloper?.(memberId) ?? false,
+        );
+
+        this.clients.get(memberId)?.send({ type: "cosmetics", owned });
+        await this.refreshWallet(memberId);
+        break;
+      }
       case "react": {
         const now = Date.now();
 
@@ -709,6 +744,12 @@ export class TableRoom {
 
   private async refreshWallet(memberId: string): Promise<void> {
     this.balances.set(memberId, await this.bank.wallet(this.guildId, memberId));
+  }
+
+  private async sendCosmetics(memberId: string): Promise<void> {
+    const owned = await this.bank.cosmetics?.owned(this.guildId, memberId, this.options.isDeveloper?.(memberId) ?? false).catch(() => null);
+
+    if (owned) this.clients.get(memberId)?.send({ type: "cosmetics", owned });
   }
 
   private async refreshLevel(memberId: string): Promise<void> {

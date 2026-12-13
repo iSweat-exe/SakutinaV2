@@ -1,6 +1,9 @@
 import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import { MemoryEventPostStore } from "@/database/in-memory/memory-event-post-store.ts";
 import { PostgresEventPostStore } from "@/database/postgres/repositories/postgres-event-post-store.ts";
+import type { CosmeticStore } from "@/domain/casino/cosmetic-store.ts";
+import { MemoryCosmeticStore } from "@/database/in-memory/memory-cosmetic-store.ts";
+import { PostgresCosmeticStore } from "@/database/postgres/repositories/postgres-cosmetic-store.ts";
 import type { ActivityRoomStore } from "@/domain/casino/activity-room-store.ts";
 import { MemoryActivityRoomStore } from "@/database/in-memory/memory-activity-room-store.ts";
 import { PostgresActivityRoomStore } from "@/database/postgres/repositories/postgres-activity-room-store.ts";
@@ -84,6 +87,7 @@ export type Storage = Readonly<{
   developerStore: DeveloperStore;
   telemetryStore: TelemetryStore;
   activityRoomStore: ActivityRoomStore;
+  cosmeticStore: CosmeticStore;
   eventPostStore: EventPostStore;
   toolsStore: ToolsStore;
   inviteStore: InviteStore;
@@ -120,6 +124,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       developerStore: new MemoryDeveloperStore(),
       telemetryStore: new MemoryTelemetryStore(),
       activityRoomStore: new MemoryActivityRoomStore(),
+      cosmeticStore: new MemoryCosmeticStore(),
       eventPostStore: new MemoryEventPostStore(),
       toolsStore: new MemoryToolsStore(),
       inviteStore: new MemoryInviteStore(),
@@ -150,6 +155,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     developerStore: new PostgresDeveloperStore(postgres.db),
     telemetryStore: new PostgresTelemetryStore(postgres.db),
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
+    cosmeticStore: new PostgresCosmeticStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
     toolsStore: new PostgresToolsStore(postgres.db),
     inviteStore: new PostgresInviteStore(postgres.db),

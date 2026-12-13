@@ -66,7 +66,8 @@ async function until(condition: () => boolean, timeoutMs = 4_000): Promise<void>
   }
 }
 
-async function atTheArena(room: TableRoom, ids: string[]) {
+/** `entering` defaults to everyone: a member who is connected but has not entered the arena does not count as present. */
+async function atTheArena(room: TableRoom, ids: string[], entering: string[] = ids) {
   const players = ids.map((id) => {
     const messages: ServerMessage[] = [];
 
@@ -75,7 +76,7 @@ async function atTheArena(room: TableRoom, ids: string[]) {
 
   await Promise.all(players.map((p) => p.connected));
   await room.handle(ids[0]!, { type: "solo", game: "snake" });
-  for (const id of ids) await room.handle(id, { type: "enter" });
+  for (const id of entering) await room.handle(id, { type: "enter" });
 
   return players;
 }
@@ -85,8 +86,8 @@ const snakeOf = (messages: ServerMessage[]): SnakeView =>
 
 describe("Snake Battle", () => {
   test("seul à l'arène, on ne peut pas se mettre prêt ; rien n'est prélevé", async () => {
-    const { room, wallets } = setup({ a: 100 });
-    const [a] = await atTheArena(room, ["a"]);
+    const { room, wallets } = setup({ a: 100, b: 100 });
+    const [a] = await atTheArena(room, ["a", "b"], ["a"]);
 
     await room.handle("a", { type: "snake_ready", bet: 25 });
 

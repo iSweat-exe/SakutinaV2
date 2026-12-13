@@ -14,6 +14,7 @@ export const forgetComponents: ComponentHandler = {
       progressService,
       messageCache,
       economyService,
+      cosmeticService,
       memberService,
       phaethonService,
       shopService,
@@ -40,6 +41,8 @@ export const forgetComponents: ComponentHandler = {
         await economyService.forget(guildId, interaction.user.id);
         // Inventaire, achats, boosts et rôles temporaires de la boutique : effacés, sans remboursement.
         await shopService.forget(guildId, interaction.user.id);
+        // Cosmétiques de l'Activity achetés.
+        await cosmeticService.forget(guildId, interaction.user.id);
         // Compteurs d'interactions du serveur et mariage (global : il disparaît dès le premier passage).
         await socialService.forget(guildId, interaction.user.id);
         // Suggestions envoyées : l'auteur que le bot gardait. Le texte publié reste sur Discord, sans nom.

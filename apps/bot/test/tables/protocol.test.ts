@@ -14,6 +14,16 @@ describe("messages du client", () => {
     expect(parseClientMessage("null")).toBeNull();
   });
 
+  test("achat d'un cosmétique : un emplacement et un identifiant texte, rien d'autre", () => {
+    expect(parseClientMessage('{"type":"buy_cosmetic","slot":"backs","id":"damier"}')).toEqual({
+      type: "buy_cosmetic",
+      slot: "backs",
+      id: "damier",
+    });
+    expect(parseClientMessage('{"type":"buy_cosmetic","slot":"backs"}')).toBeNull();
+    expect(parseClientMessage('{"type":"buy_cosmetic","slot":1,"id":"x"}')).toBeNull();
+  });
+
   test("vote, retour et réaction : seuls les jeux et les emojis connus passent", () => {
     expect(parseClientMessage('{"type":"vote","game":"blackjack"}')).toEqual({ type: "vote", game: "blackjack" });
     expect(parseClientMessage('{"type":"vote","game":"pong"}')).toBeNull();

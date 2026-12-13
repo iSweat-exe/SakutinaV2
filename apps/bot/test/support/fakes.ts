@@ -12,6 +12,8 @@ import { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import { MemoryAuditLog } from "@/database/in-memory/memory-audit-log.ts";
 import { MemoryPhaethonStore } from "@/database/in-memory/memory-phaethon-store.ts";
 import { MemoryEconomyStore } from "@/database/in-memory/memory-economy-store.ts";
+import { MemoryCosmeticStore } from "@/database/in-memory/memory-cosmetic-store.ts";
+import { CosmeticService } from "@/domain/casino/cosmetic-service.ts";
 import { MemoryShopStore } from "@/database/in-memory/memory-shop-store.ts";
 import { MemorySocialStore } from "@/database/in-memory/memory-social-store.ts";
 import { MemoryProgressStore } from "@/database/in-memory/memory-progress-store.ts";
@@ -155,6 +157,7 @@ export function createContext() {
     activityService,
     memberService,
     economyService,
+    cosmeticService: new CosmeticService(new MemoryCosmeticStore(), economyService),
     quoteService,
     shopService,
     itemDrafts: new ItemDraftStore(),

@@ -15,6 +15,18 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.28.0",
+    date: "2026-12-13",
+    title: "Une boutique de cosmétiques dans l'Activity",
+    items: [
+      "Dans l'Activity, les cosmétiques de « Ma tenue » s'achètent avec les pièces du serveur, ou se débloquent à un certain niveau d'XP ; tes achats sont gardés par le bot (et effacés par `/me forget`).",
+      "Les personnes qui développent le bot ont des cosmétiques uniques dans leur boutique.",
+      "Lancée en dehors d'un serveur (messages privés, appel de groupe), l'Activity te demande à quel serveur lier ta partie.",
+      "Seul dans le salon, un jeu se lance d'un clic (« Lancer ») ; Snake et Poker, qui demandent deux joueurs, sont fermés tant que tu es seul.",
+      "Annuler le lobby après « C'est parti » ferme bien la partie au lieu de te laisser compté dedans ; le nom des joueurs ne déborde plus de sa place, la liste du salon n'est plus rognée au survol, et « Réglages » devient une icône.",
+    ],
+  },
+  {
     version: "0.27.0",
     date: "2026-12-13",
     title: "Le développeur se remarque dans l'Activity",
