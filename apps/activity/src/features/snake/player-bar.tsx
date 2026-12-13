@@ -1,4 +1,5 @@
 import type { SnakePlayer, SnakeView } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { clock } from "@/shared/lib/format.ts";
 import { outline } from "@/shared/ui/outline.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
@@ -27,7 +28,7 @@ function PlayerCard({ player, you, dead, avatar }: { player: SnakePlayer; you: b
       <Avatar id={player.memberId} name={player.name} size={avatar} font={18} style={{ background: slotColor(player.slot) }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0, flex: 1 }}>
         <div className="sn-nm">
-          {player.name}
+          <PlayerName id={player.memberId} name={player.name} />
           {you ? " (toi)" : ""}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

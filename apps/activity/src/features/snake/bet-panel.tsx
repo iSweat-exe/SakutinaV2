@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import type { SnakeView } from "@sakutina/activity-protocol";
 import { fmt, remainingMs } from "@/shared/lib/format.ts";
 import { useTick } from "@/shared/hooks/use-tick.ts";
@@ -115,7 +116,7 @@ export function BetPanel({ view, send, spectator, onBack }: Props) {
             <div key={player.memberId} className="sn-rdy">
               <Avatar id={player.memberId} name={player.name} size={38} font={17} style={{ background: slotColor(player.slot) }} />
               <b className="dsp" style={{ fontSize: 19, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {player.name}
+                <PlayerName id={player.memberId} name={player.name} />
               </b>
               <span className="dsp" style={{ fontSize: 16, color: player.ready ? "#3be07a" : "#9b8bd6" }}>
                 {player.ready ? "Prêt" : "Hésite…"}

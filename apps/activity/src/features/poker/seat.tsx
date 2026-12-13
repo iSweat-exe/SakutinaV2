@@ -1,4 +1,5 @@
 import type { PokerSeatView } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { Coin } from "@/shared/ui/coin.tsx";
@@ -47,7 +48,7 @@ export function Seat({ seat, spot, first, mine, hand, inHand, acting }: Props) {
         <Avatar id={seat.memberId} name={seat.name} size={40} font={18} />
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <div className="pk-nm">
-            {seat.name}
+            <PlayerName id={seat.memberId} name={seat.name} />
             {mine ? " (toi)" : ""}
           </div>
           <div className="pk-st">

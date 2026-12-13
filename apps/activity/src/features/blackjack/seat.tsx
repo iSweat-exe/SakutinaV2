@@ -1,4 +1,5 @@
 import type { SeatView } from "@sakutina/activity-protocol";
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { CoinAmount } from "@/shared/ui/coin.tsx";
 import { FramedAvatar } from "@/shared/ui/avatar.tsx";
@@ -87,7 +88,7 @@ export function Seat({ seat, index, me, active, settled, finished, localBet, chi
         <FramedAvatar id={seat.memberId} name={seat.name} size={44} font={20} frame={frame} ring={52} />
         <div className="pn">
           <b>
-            {seat.name}
+            <PlayerName id={seat.memberId} name={seat.name} />
             {me ? " (toi)" : ""}
           </b>
           <CoinAmount className="pw" gap={4}>

@@ -70,6 +70,8 @@ export type RoomOptions = Readonly<{
   launchMs: number;
   /** Safety-net re-read of connected members' wallets (changes are normally pushed). Off when absent. */
   walletSyncMs?: number;
+  /** Whether a Discord user develops the bot; absent in tests (nobody does). */
+  isDeveloper?: (memberId: string) => boolean;
   roulette?: Partial<RouletteOptions>;
   slots?: Partial<SlotsOptions>;
   snake?: Partial<SnakeOptions>;
@@ -858,6 +860,7 @@ export class TableRoom {
         playing: this.atTable.has(id),
         spectating: this.spectators.has(id),
       })),
+      developers: [...this.clients.keys()].filter((id) => this.options.isDeveloper?.(id) ?? false),
       need: this.hall.need(this.clients.size),
       launchInMs: this.hall.launchAt === null ? null : Math.max(0, this.hall.launchAt - Date.now()),
       game: this.hall.game,

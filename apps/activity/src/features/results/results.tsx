@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import type { LevelView, Outcome, RankingEntry } from "@sakutina/activity-protocol";
 import { RESULTS_CONFETTI } from "@/shared/lib/confetti.ts";
 import { fmt, signed } from "@/shared/lib/format.ts";
@@ -159,7 +160,7 @@ export function Results({
               <Avatar id={row.memberId} name={row.name} size={52} font={24} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                 <b className="dsp" style={{ fontSize: 22, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {row.name}
+                  <PlayerName id={row.memberId} name={row.name} />
                   {row.memberId === you ? " (toi)" : ""}
                 </b>
                 <div className="bar">
