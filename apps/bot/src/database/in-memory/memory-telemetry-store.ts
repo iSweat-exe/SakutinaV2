@@ -43,5 +43,9 @@ export class MemoryTelemetryStore implements TelemetryStore {
     this.snapshots.push(day);
   }
 
+  async databaseBytes(): Promise<number | null> {
+    return null;
+  }
+
   async purge(): Promise<void> {}
 }

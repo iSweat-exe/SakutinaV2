@@ -21,6 +21,9 @@ describe("messages du client", () => {
       id: "damier",
     });
     expect(parseClientMessage('{"type":"buy_cosmetic","slot":"backs"}')).toBeNull();
+    expect(parseClientMessage('{"type":"equip","look":{"frames":"or"}}')).toEqual({ type: "equip", look: { frames: "or" } });
+    expect(parseClientMessage('{"type":"equip","look":{"frames":3}}')).toBeNull();
+    expect(parseClientMessage('{"type":"equip"}')).toBeNull();
     expect(parseClientMessage('{"type":"buy_cosmetic","slot":1,"id":"x"}')).toBeNull();
   });
 

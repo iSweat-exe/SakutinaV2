@@ -36,6 +36,8 @@ export type Connection = Readonly<{
   errorAt: number;
   /** Shop items this player owns (`slot:id`), pushed by the server. */
   owned: readonly string[];
+  /** What each connected member wears (`slot` -> item id), as the server accepted it. */
+  looks: Readonly<Record<string, Readonly<Record<string, string>>>>;
   online: boolean;
   reactions: readonly FloatingReaction[];
   send: (message: ClientMessage) => void;
@@ -64,6 +66,7 @@ export function useGame(token: string): Connection {
   const [error, setError] = useState<ErrorCode | null>(null);
   const [errorAt, setErrorAt] = useState(0);
   const [owned, setOwned] = useState<readonly string[]>([]);
+  const [looks, setLooks] = useState<Readonly<Record<string, Readonly<Record<string, string>>>>>({});
   const [online, setOnline] = useState(false);
   const [reactions, setReactions] = useState<readonly FloatingReaction[]>([]);
   const socket = useRef<WebSocket | null>(null);
@@ -109,6 +112,8 @@ export function useGame(token: string): Connection {
           setPokerAt(Date.now());
         } else if (message.type === "cosmetics") {
           setOwned(message.owned);
+        } else if (message.type === "looks") {
+          setLooks(message.looks);
         } else if (message.type === "react") {
           const id = ++reactionId.current;
 
@@ -160,6 +165,7 @@ export function useGame(token: string): Connection {
     error,
     errorAt,
     owned,
+    looks,
     online,
     reactions,
     send,

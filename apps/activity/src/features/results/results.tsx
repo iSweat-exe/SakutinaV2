@@ -4,7 +4,7 @@ import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import type { LevelView, Outcome, RankingEntry } from "@sakutina/activity-protocol";
 import { RESULTS_CONFETTI } from "@/shared/lib/confetti.ts";
 import { fmt, signed } from "@/shared/lib/format.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { BackButton } from "@/shared/ui/back-button.tsx";
 import { Confetti } from "@/shared/ui/confetti.tsx";
 import { LevelTag } from "@/shared/ui/level-badge.tsx";
@@ -157,7 +157,7 @@ export function Results({
               style={{ animationDelay: `${(0.4 + index * 0.12).toFixed(2)}s` }}
             >
               <div className={`rank r${index + 1}`}>{index + 1}</div>
-              <Avatar id={row.memberId} name={row.name} size={52} font={24} />
+              <PlayerAvatar id={row.memberId} name={row.name} size={52} font={24} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                 <b className="dsp" style={{ fontSize: 22, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   <PlayerName id={row.memberId} name={row.name} />

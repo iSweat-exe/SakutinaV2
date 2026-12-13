@@ -1,7 +1,7 @@
 import type { RoulettePlayer } from "@sakutina/activity-protocol";
 import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt, signed } from "@/shared/lib/format.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { keyName } from "./layout.ts";
 
 type Props = Readonly<{
@@ -42,7 +42,7 @@ export function PlayerCards({ players, you, spectator, round, landed, slip, slip
 
         return (
           <div key={player.memberId} className={`pc2${mine ? " me" : ""}`}>
-            <Avatar id={player.memberId} name={player.name} size={46} font={22} />
+            <PlayerAvatar id={player.memberId} name={player.name} size={46} font={22} />
             <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
               <b className="dsp" style={{ fontSize: 20, lineHeight: 1.1 }}>
                 <PlayerName id={player.memberId} name={player.name} />

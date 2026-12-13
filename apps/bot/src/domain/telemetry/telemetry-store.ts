@@ -41,6 +41,9 @@ export interface TelemetryStore {
   /** Writes (or refreshes) the day's snapshot: servers, members, distinct users and database size. */
   snapshotGrowth(day: string): Promise<void>;
 
+  /** Current size of the database, `null` when it cannot be known (in-memory storage). */
+  databaseBytes(): Promise<number | null>;
+
   /** Retention: errors and heartbeats 30 days, command usage 90 days. */
   purge(now: Date): Promise<void>;
 }

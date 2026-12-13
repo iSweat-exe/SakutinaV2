@@ -9,7 +9,7 @@ import { ConnectionToast, Toast } from "@/shared/ui/toast.tsx";
 import { remainingMs } from "@/shared/lib/format.ts";
 import { useErrorToast } from "@/shared/hooks/use-error-toast.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { find, type Equipped } from "@/shared/lib/cosmetics.ts";
+import { find, wornBy, type Equipped } from "@/shared/lib/cosmetics.ts";
 import { Bench } from "./bench.tsx";
 import { DealerFace, DealerHand } from "./dealer.tsx";
 import { FloatingReactions, ReactionButtons } from "./reactions.tsx";
@@ -47,7 +47,7 @@ function TableBody({
   onResults,
   spectator,
 }: Omit<TableScreenProps, "spectator"> & { table: TableView; spectator: boolean }) {
-  const { tableAt, send, error, errorAt, reactions, online } = connection;
+  const { tableAt, send, error, errorAt, reactions, online, looks } = connection;
   const { seats, you, limits } = table;
   const me = seats.find((seat) => seat.memberId === you);
   const wallet = table.balance ?? 0;
@@ -65,6 +65,16 @@ function TableBody({
   const cardBack = equipped.backs === "bonbon" ? undefined : find("backs", equipped.backs).bg;
   const chipColor = equipped.chips === "rose" ? undefined : find("chips", equipped.chips).c;
   const self = spectator ? null : you;
+  // The other players' skins come from the server, which only relays what each of them may wear.
+  const skinOf = (memberId: string) => {
+    const worn = wornBy(looks[memberId]);
+
+    return {
+      chipColor: worn.chips === "rose" ? undefined : find("chips", worn.chips).c,
+      back: worn.backs === "bonbon" ? undefined : find("backs", worn.backs).bg,
+      frame: worn.frames === "none" ? null : find("frames", worn.frames),
+    };
+  };
 
   const myTurn = table.phase === "playing" && table.turn === you;
   const isBroke = !spectator && table.phase === "betting" && table.balance !== null && table.balance < limits.min && (!me || me.bet === 0);
@@ -105,9 +115,9 @@ function TableBody({
           active={table.phase === "playing" && table.turn === seat.memberId}
           settled={settled}
           localBet={seat.memberId === self && isBet ? slip.bet : null}
-          chipColor={seat.memberId === self ? chipColor : undefined}
-          back={cardBack}
-          frame={seat.memberId === self && equipped.frames !== "none" ? frame : null}
+          chipColor={seat.memberId === self ? chipColor : skinOf(seat.memberId).chipColor}
+          back={seat.memberId === self ? cardBack : skinOf(seat.memberId).back}
+          frame={seat.memberId === self ? (equipped.frames !== "none" ? frame : null) : skinOf(seat.memberId).frame}
           finished={table.phase === "finished"}
         />
       ))}

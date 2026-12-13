@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.30.0",
+    date: "2026-12-13",
+    title: "Les tenues se voient",
+    items: [
+      "Dans l'Activity, les cadres, dos de cartes et jetons que portent les autres joueurs s'affichent à leur place dans tous les jeux (cadre autour de la photo, dos des cartes au poker et au blackjack, jetons au blackjack).",
+      "L'équipe du bot reçoit un message privé quand la base approche de sa limite de 500 Mo ou qu'une erreur survient.",
+    ],
+  },
+  {
     version: "0.29.0",
     date: "2026-12-13",
     title: "Le compteur infini",

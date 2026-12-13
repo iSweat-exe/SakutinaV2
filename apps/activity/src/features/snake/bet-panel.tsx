@@ -5,7 +5,7 @@ import type { SnakeView } from "@sakutina/activity-protocol";
 import { fmt, remainingMs } from "@/shared/lib/format.ts";
 import { useTick } from "@/shared/hooks/use-tick.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { BackButton } from "@/shared/ui/back-button.tsx";
 import { Chip } from "@/shared/ui/chip.tsx";
 import { Coin } from "@/shared/ui/coin.tsx";
@@ -114,7 +114,7 @@ export function BetPanel({ view, send, spectator, onBack }: Props) {
           </div>
           {view.players.map((player) => (
             <div key={player.memberId} className="sn-rdy">
-              <Avatar id={player.memberId} name={player.name} size={38} font={17} style={{ background: slotColor(player.slot) }} />
+              <PlayerAvatar id={player.memberId} name={player.name} size={38} font={17} style={{ background: slotColor(player.slot) }} />
               <b className="dsp" style={{ fontSize: 19, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 <PlayerName id={player.memberId} name={player.name} />
               </b>

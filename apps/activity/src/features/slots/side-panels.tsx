@@ -1,7 +1,7 @@
 import type { SlotSymbol, SlotsView } from "@sakutina/activity-protocol";
 import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { PAY_ORDER, describe } from "./reels.ts";
 import { Sym } from "./symbols.tsx";
 
@@ -19,7 +19,7 @@ export function FeedPanel({ feed, fresh }: { feed: SlotsView["feed"]; fresh: num
       )}
       {feed.map((entry, index) => (
         <div key={entry.id} className={`sl-feed${index === 0 ? ` sl-fr${fresh % 2}` : ""}`}>
-          <Avatar id={entry.memberId} name={entry.name} size={40} font={18} />
+          <PlayerAvatar id={entry.memberId} name={entry.name} size={40} font={18} />
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
             <b
               className="dsp"

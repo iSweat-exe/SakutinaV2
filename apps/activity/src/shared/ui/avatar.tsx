@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 
 import { colorOf, initialOf } from "@/shared/lib/colors.ts";
+import { useSkin } from "@/shared/lib/looks.tsx";
 
 /** Discord profile picture relayed by the server; renders nothing once it failed to load, so the caller's fallback shows. */
 export function Photo({ id, className = "avimg", onFail }: { id: string; className?: string; onFail?: () => void }) {
@@ -66,6 +67,31 @@ export function FramedAvatar({
   return (
     <div className="ringav" style={{ width: ring, height: ring, background: frame.bg, boxShadow: frame.sh, flex: "none" }}>
       <Avatar id={id} name={name} size={size} font={font} />
+    </div>
+  );
+}
+
+/** The avatar of a player in a game, inside the cosmetic frame that player wears. */
+export function PlayerAvatar({
+  id,
+  name,
+  size,
+  font,
+  style,
+}: {
+  id: string;
+  name: string;
+  size: number;
+  font: number;
+  style?: CSSProperties;
+}) {
+  const { frame } = useSkin(id);
+
+  if (!frame) return <Avatar id={id} name={name} size={size} font={font} style={style} />;
+
+  return (
+    <div className="ringav" style={{ width: size + 8, height: size + 8, background: frame.bg, boxShadow: frame.sh, flex: "none" }}>
+      <Avatar id={id} name={name} size={size} font={font} style={style} />
     </div>
   );
 }

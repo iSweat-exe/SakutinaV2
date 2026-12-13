@@ -4,7 +4,7 @@ import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
 import { useTick } from "@/shared/hooks/use-tick.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { BackButton } from "@/shared/ui/back-button.tsx";
 import { CoinAmount } from "@/shared/ui/coin.tsx";
 import { Pill } from "@/shared/ui/wallet-pill.tsx";
@@ -130,7 +130,7 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
             style={{ animationDelay: `${(index * 0.12).toFixed(2)}s` }}
           >
             <span className="seatno">PLACE {index + 1}</span>
-            <Avatar id={member.memberId} name={member.name} size={84} font={42} />
+            <PlayerAvatar id={member.memberId} name={member.name} size={84} font={42} />
             <b className="dsp slotname">
               <span className="slotname-text">
                 <PlayerName id={member.memberId} name={member.name} />

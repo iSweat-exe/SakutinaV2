@@ -9,7 +9,7 @@ import { useEnterGame } from "@/shared/hooks/use-enter-game.ts";
 import { useErrorToast } from "@/shared/hooks/use-error-toast.ts";
 import { useTick } from "@/shared/hooks/use-tick.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { Chip } from "@/shared/ui/chip.tsx";
 import { Coin } from "@/shared/ui/coin.tsx";
 import { Confetti } from "@/shared/ui/confetti.tsx";
@@ -184,7 +184,7 @@ function DiceBody({
 
           return (
             <div key={player.memberId} className="dc-rw">
-              <Avatar id={player.memberId} name={player.name} size={28} font={13} />
+              <PlayerAvatar id={player.memberId} name={player.name} size={28} font={13} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="dsp" style={{ fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   <PlayerName id={player.memberId} name={player.name} />

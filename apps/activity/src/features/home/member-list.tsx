@@ -1,7 +1,7 @@
 import type { HallView } from "@sakutina/activity-protocol";
 import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { CoinAmount } from "@/shared/ui/coin.tsx";
 import { GAMES } from "./games.ts";
 
@@ -75,7 +75,7 @@ export function MemberList({ hall, onWatch }: { hall: HallView; onWatch: (member
       <div className="plist" style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minHeight: 0, overflow: "hidden" }}>
         {hall.members.map((member) => (
           <div key={member.memberId} className={`prow${member.memberId === hall.you ? " me" : ""}`}>
-            <Avatar id={member.memberId} name={member.name} size={44} font={20} />
+            <PlayerAvatar id={member.memberId} name={member.name} size={44} font={20} />
             <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
               <b
                 className="dsp"

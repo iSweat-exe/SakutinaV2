@@ -23,6 +23,7 @@ import { CHANGELOG } from "@/domain/changelog/entries.ts";
 import type { ClientMessage, Deadline, ErrorCode, GameId, HallView, LevelView, ServerMessage } from "@sakutina/activity-protocol";
 import { DiceError, DiceGame, type DiceBank, type DiceOptions } from "./dice-game.ts";
 import { CosmeticError } from "@/domain/casino/cosmetic-service.ts";
+import { canWear, cosmeticRule } from "@/domain/casino/cosmetics.ts";
 import { Hall, LAUNCH_MS } from "./hall.ts";
 import { PokerGame, PokerGameError, defaultPokerOptions, type PokerBank, type PokerOptions } from "./poker-game.ts";
 import { RouletteError, RouletteGame, type RouletteBank, type RouletteOptions } from "./roulette-game.ts";
@@ -171,6 +172,8 @@ export class TableRoom {
   private readonly names = new Map<string, string>();
   private readonly balances = new Map<string, number>();
   private readonly levels = new Map<string, LevelView>();
+  /** What each connected member wears, already checked against what they may wear. */
+  private readonly looks = new Map<string, Record<string, string>>();
   private readonly hall = new Hall();
   /** Members whose screen is the table (seated or on the bench). */
   private readonly atTable = new Set<string>();
@@ -353,6 +356,7 @@ export class TableRoom {
       this.balances.set(memberId, wallet);
       await this.refreshLevel(memberId);
       await this.sendCosmetics(memberId);
+      this.sendLooks(memberId);
       this.startWalletSync();
       this.broadcast();
     });
@@ -398,6 +402,7 @@ export class TableRoom {
       if (client && this.clients.get(memberId) !== client) return;
 
       this.clients.delete(memberId);
+      if (this.looks.delete(memberId)) this.broadcastLooks();
       this.hall.forget(memberId);
       this.atTable.delete(memberId);
       this.spectators.delete(memberId);
@@ -641,6 +646,21 @@ export class TableRoom {
         await this.refreshWallet(memberId);
         break;
       }
+      case "equip": {
+        const owned = (await this.bank.cosmetics?.owned(this.guildId, memberId, this.options.isDeveloper?.(memberId) ?? false)) ?? [];
+        const level = this.levels.get(memberId)?.level ?? 0;
+        const look: Record<string, string> = {};
+
+        for (const [slot, id] of Object.entries(message.look)) {
+          const rule = cosmeticRule(slot, id);
+
+          if (rule && canWear(rule, owned, level)) look[slot] = id;
+        }
+
+        this.looks.set(memberId, look);
+        this.broadcastLooks();
+        break;
+      }
       case "react": {
         const now = Date.now();
 
@@ -744,6 +764,20 @@ export class TableRoom {
 
   private async refreshWallet(memberId: string): Promise<void> {
     this.balances.set(memberId, await this.bank.wallet(this.guildId, memberId));
+  }
+
+  private looksOfRoom(): Record<string, Record<string, string>> {
+    return Object.fromEntries([...this.looks].filter(([id]) => this.clients.has(id)));
+  }
+
+  private sendLooks(memberId: string): void {
+    this.clients.get(memberId)?.send({ type: "looks", looks: this.looksOfRoom() });
+  }
+
+  private broadcastLooks(): void {
+    const message = { type: "looks", looks: this.looksOfRoom() } as const;
+
+    for (const client of this.clients.values()) client.send(message);
   }
 
   private async sendCosmetics(memberId: string): Promise<void> {

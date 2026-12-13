@@ -1,7 +1,8 @@
 import type { PokerSeatView } from "@sakutina/activity-protocol";
 import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { fmt } from "@/shared/lib/format.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
+import { useSkin } from "@/shared/lib/looks.tsx";
 import { Coin } from "@/shared/ui/coin.tsx";
 import { actionTag } from "./hands.ts";
 import type { SeatSpot } from "./layout.ts";
@@ -19,6 +20,7 @@ type Props = Readonly<{
 
 /** A seat: its two cards above, the pill (avatar, name, chips), the dealer button, the bet in front and the gain. */
 export function Seat({ seat, spot, first, mine, hand, inHand, acting }: Props) {
+  const { back } = useSkin(seat.memberId);
   const dealt = seat.cards.length > 0;
   const towards = spot.x < 640 ? -1 : 1;
   const out = seat.folded && inHand;
@@ -40,12 +42,19 @@ export function Seat({ seat, spot, first, mine, hand, inHand, acting }: Props) {
       >
         {dealt &&
           seat.cards.map((card, index) => (
-            <PokerCard key={`${hand}-${index}`} card={card} size={first ? "md" : "sm"} folded={seat.folded} anim={`deal${hand % 2}`} />
+            <PokerCard
+              key={`${hand}-${index}`}
+              card={card}
+              size={first ? "md" : "sm"}
+              folded={seat.folded}
+              back={back}
+              anim={`deal${hand % 2}`}
+            />
           ))}
       </div>
       <div className={`pk-seat${out ? " out" : ""}${acting ? " act" : ""}${won ? " win" : ""}`} style={{ left: spot.x, top: spot.y }}>
         {inHand && seat.last && <div className="pk-ac">{actionTag(seat.last)}</div>}
-        <Avatar id={seat.memberId} name={seat.name} size={40} font={18} />
+        <PlayerAvatar id={seat.memberId} name={seat.name} size={40} font={18} />
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <div className="pk-nm">
             <PlayerName id={seat.memberId} name={seat.name} />

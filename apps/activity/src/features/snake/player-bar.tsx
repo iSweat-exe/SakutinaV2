@@ -2,7 +2,7 @@ import type { SnakePlayer, SnakeView } from "@sakutina/activity-protocol";
 import { PlayerName } from "@/shared/ui/dev-name.tsx";
 import { clock } from "@/shared/lib/format.ts";
 import { outline } from "@/shared/ui/outline.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { slotColor } from "./constants.ts";
 
 /** Round wins as three pips; the same on the player cards and the final table. */
@@ -25,7 +25,7 @@ const EFFECTS = [
 function PlayerCard({ player, you, dead, avatar }: { player: SnakePlayer; you: boolean; dead: boolean; avatar: number }) {
   return (
     <div className={`sn-hcard${you ? " sn-me" : ""}${dead ? " sn-dead" : ""}`} style={{ borderColor: slotColor(player.slot) }}>
-      <Avatar id={player.memberId} name={player.name} size={avatar} font={18} style={{ background: slotColor(player.slot) }} />
+      <PlayerAvatar id={player.memberId} name={player.name} size={avatar} font={18} style={{ background: slotColor(player.slot) }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0, flex: 1 }}>
         <div className="sn-nm">
           <PlayerName id={player.memberId} name={player.name} />

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { LooksContext } from "@/shared/lib/looks.tsx";
 import { useCosmetics } from "@/shared/lib/cosmetics.ts";
 import { DiceScreen } from "@/features/dice/dice-screen.tsx";
 import { Home } from "@/features/home/home.tsx";
@@ -39,6 +40,15 @@ export function GameRoot({ session }: { session: Session }) {
   const settings = useSettings();
   const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0, connection.owned);
   const last = useLastRound(table);
+  const { send: sendMessage, online, owned } = connection;
+  const level = hall?.level?.level ?? 0;
+  const wearing = JSON.stringify(equipped);
+
+  // The server checks what is worn against what is owned, then shows it to the room: send again after a reconnect,
+  // a purchase or a level-up, which can make an item wearable.
+  useEffect(() => {
+    if (online) sendMessage({ type: "equip", look: JSON.parse(wearing) as Record<string, string> });
+  }, [online, sendMessage, wearing, owned, level]);
   const latest = hall?.news[0]?.version ?? null;
   // Opens by itself on the first visit after a release, and on demand from the lounge.
   const [seen, setSeen] = useState(readSeenVersion);
@@ -62,50 +72,52 @@ export function GameRoot({ session }: { session: Session }) {
   return (
     <Stage>
       <DevelopersProvider ids={hall.developers}>
-        <div className={rootClass(spectating, settings.values)}>
-          {screen === "home" && (
-            <Home
-              connection={connection}
-              onLobby={() => setScreen("lobby")}
-              onProfile={() => setScreen("profile")}
-              onSettings={() => setScreen("settings")}
-              onNews={() => setNewsOpen(true)}
-              onSolo={flow.solo}
-              onWatch={flow.watch}
-            />
-          )}
-          {screen === "lobby" && <Lobby connection={connection} onCancel={flow.cancelLobby} onJoin={flow.join} />}
-          {screen === "table" && (
-            <TableScreen
-              connection={connection}
-              equipped={equipped}
-              onBack={goHome}
-              onResults={() => setScreen("results")}
-              spectator={spectating}
-            />
-          )}
-          {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
-          {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
-          {screen === "poker" && <PokerScreen connection={connection} onBack={goHome} spectator={spectating} />}
-          {screen === "dice" && <DiceScreen connection={connection} onBack={goHome} spectator={spectating} />}
-          {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
-          {spectating && screen !== "home" && <SpectatorBar watched={watched} onJoin={flow.join} />}
-          {showNews && <WhatsNew news={hall.news} onClose={closeNews} />}
-          {screen === "results" && (
-            <Results
-              result={last}
-              ranking={table.ranking}
-              you={table.you}
-              wallet={table.balance ?? 0}
-              onLounge={goHome}
-              onNext={() => setScreen("table")}
-            />
-          )}
-          {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
-          {screen === "profile" && (
-            <Profile hall={hall} owned={connection.owned} equipped={equipped} equip={equip} send={connection.send} onBack={home} />
-          )}
-        </div>
+        <LooksContext.Provider value={connection.looks}>
+          <div className={rootClass(spectating, settings.values)}>
+            {screen === "home" && (
+              <Home
+                connection={connection}
+                onLobby={() => setScreen("lobby")}
+                onProfile={() => setScreen("profile")}
+                onSettings={() => setScreen("settings")}
+                onNews={() => setNewsOpen(true)}
+                onSolo={flow.solo}
+                onWatch={flow.watch}
+              />
+            )}
+            {screen === "lobby" && <Lobby connection={connection} onCancel={flow.cancelLobby} onJoin={flow.join} />}
+            {screen === "table" && (
+              <TableScreen
+                connection={connection}
+                equipped={equipped}
+                onBack={goHome}
+                onResults={() => setScreen("results")}
+                spectator={spectating}
+              />
+            )}
+            {screen === "roulette" && <RouletteScreen connection={connection} onBack={goHome} spectator={spectating} />}
+            {screen === "snake" && <SnakeScreen connection={connection} onBack={goHome} spectator={spectating} />}
+            {screen === "poker" && <PokerScreen connection={connection} onBack={goHome} spectator={spectating} />}
+            {screen === "dice" && <DiceScreen connection={connection} onBack={goHome} spectator={spectating} />}
+            {screen === "slots" && <SlotsScreen connection={connection} onBack={goHome} spectator={spectating} />}
+            {spectating && screen !== "home" && <SpectatorBar watched={watched} onJoin={flow.join} />}
+            {showNews && <WhatsNew news={hall.news} onClose={closeNews} />}
+            {screen === "results" && (
+              <Results
+                result={last}
+                ranking={table.ranking}
+                you={table.you}
+                wallet={table.balance ?? 0}
+                onLounge={goHome}
+                onNext={() => setScreen("table")}
+              />
+            )}
+            {screen === "settings" && <SettingsScreen settings={settings} onBack={home} />}
+            {screen === "profile" && (
+              <Profile hall={hall} owned={connection.owned} equipped={equipped} equip={equip} send={connection.send} onBack={home} />
+            )}
+          </div>
+        </LooksContext.Provider>
       </DevelopersProvider>
     </Stage>
   );

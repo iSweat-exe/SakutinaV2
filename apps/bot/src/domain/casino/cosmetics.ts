@@ -56,3 +56,10 @@ export function cosmeticRule(slot: string, id: string): CosmeticRule | undefined
 export const DEVELOPER_COSMETICS: readonly string[] = COSMETIC_RULES.filter((rule) => rule.developer).map((rule) =>
   cosmeticKey(rule.slot, rule.id),
 );
+
+/** Whether a member may wear an item: free, unlocked by level, or listed in what they own (bought or developer). */
+export function canWear(rule: CosmeticRule, owned: readonly string[], level: number): boolean {
+  if (rule.price !== undefined || rule.developer) return owned.includes(cosmeticKey(rule.slot, rule.id));
+
+  return rule.level === undefined || level >= rule.level;
+}
