@@ -13,6 +13,7 @@ import { commandPaths } from "@/discord/commands/index.ts";
 import { registerEvents } from "@/discord/events/index.ts";
 import { createBotStatus } from "@/discord/status/bot-status.ts";
 import { keepBotBioInSync } from "@/discord/status/bot-profile.ts";
+import { watchShards } from "@/discord/status/shard-report.ts";
 import packageJson from "../../package.json" with { type: "json" };
 import { publishCommands } from "@/discord/commands/publish.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -41,7 +42,8 @@ const DEVELOPER_REFRESH_MS = 60 * 60 * 1_000;
 /** Assemble les dépendances, démarre les tâches de fond puis connecte le bot à Discord. */
 export async function startApplication(config: AppConfig): Promise<void> {
   const storage = await createStorage(config);
-  const client = createDiscordClient({ trackPresence: config.trackPresence });
+  const client = createDiscordClient({ trackPresence: config.trackPresence, shardCount: config.shardCount });
+  const shards = watchShards(client);
 
   // Chaque groupe de services est assemblé dans `composition/` ; le contexte des commandes et des événements les réunit.
   const { postToChannel, ...core } = composeCore(config, storage, client);
@@ -158,6 +160,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
       void telemetry.flush({
         pingMs: ready.ws.ping >= 0 ? Math.round(ready.ws.ping) : null,
         memoryMb: Math.round(process.memoryUsage.rss() / 1_048_576),
+        shards: shards.snapshot(),
       });
     const daily = () => void telemetry.snapshotGrowth().then(() => telemetry.purge());
     setTimeout(daily, 30_000).unref();

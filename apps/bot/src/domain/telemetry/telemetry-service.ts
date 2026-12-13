@@ -1,6 +1,6 @@
 import { logger } from "@/shared/logger.ts";
 import type { StaffAlerts } from "./staff-alerts.ts";
-import type { CommandStatDelta, ErrorRow, ErrorSource, JobRun, TelemetryStore } from "./telemetry-store.ts";
+import type { CommandStatDelta, ErrorRow, ErrorSource, JobRun, ShardRow, TelemetryStore } from "./telemetry-store.ts";
 
 /** Errors kept in memory between two writes, and written at most per minute: an error storm must not become a write storm. */
 const MAX_PENDING_ERRORS = 200;
@@ -144,11 +144,18 @@ export class TelemetryService {
   }
 
   /** Writes what was gathered, then the heartbeat. Called every minute. Counters stay pending when the write fails. */
-  async flush(health: Readonly<{ pingMs: number | null; memoryMb: number }>): Promise<void> {
+  async flush(health: Readonly<{ pingMs: number | null; memoryMb: number; shards?: readonly ShardRow[] }>): Promise<void> {
     const now = this.now();
     const minute = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
 
     await this.attempt("heartbeat", () => this.store.recordHeartbeat(minute, health.pingMs, health.memoryMb));
+
+    if (health.shards && health.shards.length > 0) {
+      const shards = health.shards;
+
+      this.alerts?.shards(shards);
+      await this.attempt("shards", () => this.store.replaceShards(shards, now));
+    }
 
     if (this.errors.length > 0) {
       const batch = this.errors.slice(0, MAX_ERRORS_PER_FLUSH);

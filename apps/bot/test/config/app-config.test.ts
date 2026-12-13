@@ -15,6 +15,7 @@ test("accepte le port Render et le serveur historique", () => {
     port: 3000,
     environment: "test",
     databaseUrl: null,
+    shardCount: null,
     databasePoolMax: 10,
     discordClientSecret: null,
     alertChannelId: null,
@@ -23,6 +24,16 @@ test("accepte le port Render et le serveur historique", () => {
     adminRoleIds: [],
     moderatorRoleIds: [],
   });
+});
+
+test("lit le nombre de shards : automatique par défaut, sinon un entier valide", () => {
+  expect(readAppConfig({ ...base, NODE_ENV: "test" }).shardCount).toBeNull();
+  expect(readAppConfig({ ...base, NODE_ENV: "test", SHARD_COUNT: "auto" }).shardCount).toBeNull();
+  expect(readAppConfig({ ...base, NODE_ENV: "test", SHARD_COUNT: "3" }).shardCount).toBe(3);
+
+  for (const invalid of ["0", "-1", "2.5", "beaucoup", "9999"]) {
+    expect(() => readAppConfig({ ...base, NODE_ENV: "test", SHARD_COUNT: invalid })).toThrow("SHARD_COUNT");
+  }
 });
 
 test("exige DATABASE_URL en production", () => {

@@ -1,5 +1,5 @@
 import type { Tint } from "@/components/kit/tint";
-import { Activity, Box, Clock, Code, Server, Terminal, TrendingUp, TriangleAlert, type IconComponent } from "runeicons-react";
+import { Activity, Box, Clock, Code, Layers2, Server, Terminal, TrendingUp, TriangleAlert, type IconComponent } from "runeicons-react";
 
 export type DevNavItem = Readonly<{ name: string; href: string; icon: IconComponent }>;
 export type DevNavGroup = Readonly<{ label: string; tint: Tint; items: ReadonlyArray<DevNavItem> }>;
@@ -14,6 +14,7 @@ export const DEV_NAV: ReadonlyArray<DevNavGroup> = [
       { name: "Errors", href: "/dev/errors", icon: TriangleAlert },
       { name: "Background jobs", href: "/dev/jobs", icon: Clock },
       { name: "Availability", href: "/dev/uptime", icon: Activity },
+      { name: "Shards", href: "/dev/shards", icon: Layers2 },
     ],
   },
   {

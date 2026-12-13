@@ -1,4 +1,4 @@
-import type { CommandStatDelta, ErrorRow, JobRun, TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
+import type { CommandStatDelta, ErrorRow, JobRun, ShardRow, TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
 
 /** Stockage de développement et de test : perdu au redémarrage. */
 export class MemoryTelemetryStore implements TelemetryStore {
@@ -7,6 +7,7 @@ export class MemoryTelemetryStore implements TelemetryStore {
   readonly jobs = new Map<string, JobRun>();
   readonly heartbeats: Array<{ minute: Date; pingMs: number | null; memoryMb: number }> = [];
   readonly snapshots: string[] = [];
+  shards: readonly ShardRow[] = [];
 
   async recordErrors(rows: readonly ErrorRow[]): Promise<void> {
     this.errors.push(...rows);
@@ -37,6 +38,10 @@ export class MemoryTelemetryStore implements TelemetryStore {
     if (!this.heartbeats.some((beat) => beat.minute.getTime() === minute.getTime())) {
       this.heartbeats.push({ minute, pingMs, memoryMb });
     }
+  }
+
+  async replaceShards(rows: readonly ShardRow[]): Promise<void> {
+    this.shards = rows;
   }
 
   async snapshotGrowth(day: string): Promise<void> {

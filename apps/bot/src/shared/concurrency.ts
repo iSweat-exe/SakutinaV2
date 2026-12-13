@@ -64,3 +64,36 @@ export async function withSlowWatchdog<Result>(
     clearTimeout(timer);
   }
 }
+
+/**
+ * How many guilds a background job handles at once. Below the database pool (10 connections) so a pass over hundreds of
+ * guilds never starves the commands, yet enough that a pass stays shorter than its interval.
+ */
+export const GUILD_JOB_CONCURRENCY = 4;
+
+/**
+ * Runs `task` for every item, at most `limit` at a time. A task that throws does not stop the others: the first error is
+ * thrown once all have ended. Callers that isolate each item (a failing guild must not block the rest) catch inside `task`.
+ */
+export async function forEachConcurrent<Item>(items: readonly Item[], limit: number, task: (item: Item) => Promise<void>): Promise<void> {
+  const failures: unknown[] = [];
+  let next = 0;
+
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next++] as Item;
+
+      try {
+        await task(item);
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker));
+
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+}

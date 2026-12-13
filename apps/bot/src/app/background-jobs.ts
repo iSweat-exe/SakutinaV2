@@ -11,6 +11,7 @@ import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
+import { forEachConcurrent, GUILD_JOB_CONCURRENCY } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
 
 const FLUSH_INTERVAL_MS = 60_000;
@@ -136,7 +137,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
   });
 
   const evaluateAlerts = timed("alerts", ALERT_INTERVAL_MS, async () => {
-    for (const guildId of guildIds()) {
+    await forEachConcurrent(guildIds(), GUILD_JOB_CONCURRENCY, async (guildId) => {
       try {
         await alerts(guildId, await phaethonService.evaluateAlerts(guildId));
       } catch (error) {
@@ -145,7 +146,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
           error: error instanceof Error ? error.message : String(error),
         });
       }
-    }
+    });
   });
 
   const purge = timed("retention purge", PURGE_INTERVAL_MS, async () => {

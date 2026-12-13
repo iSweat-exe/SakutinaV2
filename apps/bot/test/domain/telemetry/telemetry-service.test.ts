@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { MemoryTelemetryStore } from "@/database/in-memory/memory-telemetry-store.ts";
+import { StaffAlerts, type StaffAlert } from "@/domain/telemetry/staff-alerts.ts";
 import { describeError, TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 
 const NOW = new Date("2026-12-12T10:00:30Z");
@@ -88,4 +89,33 @@ test("une écriture qui échoue ne lève rien et garde les compteurs pour la min
   await service.flush(health);
 
   expect(store.commandStats.get("2026-12-12|bot ping")).toEqual({ ok: 2, failed: 0, totalMs: 20 });
+});
+
+test("les shards sont écrits avec le battement de cœur, et jamais vides", async () => {
+  const { store, service } = setup();
+  const shard = { shardId: 0, status: "ready", pingMs: 40, guilds: 12, members: 3400, disconnects: 0, readyAt: NOW } as const;
+
+  await service.flush({ ...health, shards: [] });
+  expect(store.shards).toEqual([]);
+
+  await service.flush({ ...health, shards: [shard] });
+  expect(store.shards).toEqual([shard]);
+});
+
+test("un shard qui reste indisponible est signalé à l'équipe à travers les battements de cœur", async () => {
+  let now = new Date("2026-12-13T10:00:00Z");
+  const sent: StaffAlert[] = [];
+  const alerts = new StaffAlerts(() => now);
+
+  alerts.attach(async (alert) => void sent.push(alert));
+
+  const service = new TelemetryService(new MemoryTelemetryStore(), () => now, alerts);
+  const down = { shardId: 1, status: "disconnected", pingMs: null, guilds: 3, members: 9, disconnects: 2, readyAt: null } as const;
+
+  for (let minute = 0; minute < 4; minute += 1) {
+    await service.flush({ ...health, shards: [down] });
+    now = new Date(now.getTime() + 60_000);
+  }
+
+  expect(sent).toEqual([{ kind: "shard", shardId: 1, status: "disconnected", minutes: 3 }]);
 });

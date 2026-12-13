@@ -45,3 +45,28 @@ test("un serveur en échec n'empêche pas les suivants", async () => {
 
   expect(calls).toEqual(["a", "b"]);
 });
+
+test("les serveurs sont réglés quelques-uns à la fois, pas un par un ni tous ensemble", async () => {
+  const ids = Array.from({ length: 12 }, (_, index) => `g${index}`);
+  let running = 0;
+  let peak = 0;
+  const run = createInterestRunner({
+    guildIds: () => ids,
+    guildService: settingsOf(Object.fromEntries(ids.map((id) => [id, 5]))),
+    economyService: {
+      accrueInterest: async () => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        running -= 1;
+
+        return null;
+      },
+    },
+  });
+
+  await run();
+
+  expect(peak).toBeGreaterThan(1);
+  expect(peak).toBeLessThanOrEqual(4);
+});

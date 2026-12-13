@@ -1,5 +1,6 @@
 const DEFAULT_PORT = 3000;
 const DEFAULT_POOL_MAX = 10;
+const MAX_SHARD_COUNT = 512;
 
 export type AppConfig = Readonly<{
   discordToken: string;
@@ -38,6 +39,11 @@ export type AppConfig = Readonly<{
   registerCommandsOnStart: boolean;
   /** Commit déployé (variable fournie par Render), affiché avec la version dans la bio du bot. */
   gitCommit: string | null;
+  /**
+   * Nombre de shards de la passerelle Discord (`SHARD_COUNT`). Absent : Discord recommande le nombre (environ un par
+   * millier de serveurs, au moins un) et le bot s'y range seul. Tous les shards tournent dans le même processus.
+   */
+  shardCount: number | null;
   /** Chaîne PostgreSQL ; absente seulement hors production (stockage mémoire). */
   databaseUrl: string | null;
   /** Taille du pool de connexions à la base (`DATABASE_POOL_MAX`, 10 par défaut) : plafonne les requêtes en vol. */
@@ -70,6 +76,22 @@ function readPort(environment: NodeJS.ProcessEnv): number {
   }
 
   return port;
+}
+
+function readShardCount(environment: NodeJS.ProcessEnv): number | null {
+  const value = environment.SHARD_COUNT?.trim();
+
+  if (!value || value.toLowerCase() === "auto") {
+    return null;
+  }
+
+  const count = Number(value);
+
+  if (!Number.isInteger(count) || count < 1 || count > MAX_SHARD_COUNT) {
+    throw new Error(`SHARD_COUNT must be "auto" or an integer between 1 and ${MAX_SHARD_COUNT}.`);
+  }
+
+  return count;
 }
 
 function readPoolMax(environment: NodeJS.ProcessEnv): number {
@@ -146,6 +168,7 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     registerCommandsOnStart: readFlagOnByDefault(environment, "REGISTER_COMMANDS_ON_START"),
     gitCommit: optionalValue(environment, "RENDER_GIT_COMMIT"),
     databaseUrl,
+    shardCount: readShardCount(environment),
     databasePoolMax: readPoolMax(environment),
     port: readPort(environment),
     environment: nodeEnvironment,
