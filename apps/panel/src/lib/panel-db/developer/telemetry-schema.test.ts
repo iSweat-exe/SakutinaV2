@@ -5,6 +5,7 @@ import {
   parseDevErrors,
   parseDevGuilds,
   parseDevJobs,
+  parseDevShards,
   parseDevUptime,
   projectSaturation,
 } from "./telemetry-schema";
@@ -77,4 +78,23 @@ test("projectSaturation : inconnue, stable ou date de saturation", () => {
   // 120 MB today, +10 MB a day: 38 days left.
   expect(projected).toMatchObject({ kind: "projected", date: "2027-01-19" });
   expect(projected.kind === "projected" && Math.round(projected.daysLeft)).toBe(38);
+});
+
+test("parseDevShards lit les shards et refuse un état inconnu", () => {
+  const shard = { shard_id: 0, status: "ready", ping_ms: 42, guilds: 12, members: 3400, disconnects: 1, ready_at: "2026-12-13T10:00:00Z" };
+  const ok = { updated_at: "2026-12-13T10:01:00Z", stale: false, shards: [shard] };
+
+  expect(parseDevShards(ok)?.shards[0]).toEqual({
+    shardId: 0,
+    status: "ready",
+    pingMs: 42,
+    guilds: 12,
+    members: 3400,
+    disconnects: 1,
+    readyAt: "2026-12-13T10:00:00Z",
+  });
+  expect(parseDevShards({ updated_at: null, stale: false, shards: [] })).toEqual({ updatedAt: null, stale: false, shards: [] });
+  expect(parseDevShards({ ...ok, shards: [{ ...shard, status: "weird" }] })).toBeNull();
+  expect(parseDevShards({ ...ok, stale: "no" })).toBeNull();
+  expect(parseDevShards(null)).toBeNull();
 });

@@ -89,3 +89,14 @@ test("une écriture qui échoue ne lève rien et garde les compteurs pour la min
 
   expect(store.commandStats.get("2026-12-12|bot ping")).toEqual({ ok: 2, failed: 0, totalMs: 20 });
 });
+
+test("les shards sont écrits avec le battement de cœur, et jamais vides", async () => {
+  const { store, service } = setup();
+  const shard = { shardId: 0, status: "ready", pingMs: 40, guilds: 12, members: 3400, disconnects: 0, readyAt: NOW } as const;
+
+  await service.flush({ ...health, shards: [] });
+  expect(store.shards).toEqual([]);
+
+  await service.flush({ ...health, shards: [shard] });
+  expect(store.shards).toEqual([shard]);
+});

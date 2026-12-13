@@ -8,6 +8,7 @@ import {
   parseDevGrowth,
   parseDevGuilds,
   parseDevJobs,
+  parseDevShards,
   parseDevUptime,
 } from "./telemetry-schema";
 import { parseDevOverview, type DevOverview } from "./developer-schema";
@@ -34,6 +35,7 @@ export const getDevOverview = (): Promise<DevOverview> => callPanelFunction("pan
 export const getDevErrors = () => callPanelFunction("panel_dev_errors", {}, parseDevErrors);
 export const getDevCommands = () => callPanelFunction("panel_dev_commands", {}, parseDevCommands);
 export const getDevJobs = () => callPanelFunction("panel_dev_jobs", {}, parseDevJobs);
+export const getDevShards = () => callPanelFunction("panel_dev_shards", {}, parseDevShards);
 export const getDevUptime = () => callPanelFunction("panel_dev_uptime", {}, parseDevUptime);
 export const getDevDatabase = () => callPanelFunction("panel_dev_database", {}, parseDevDatabase);
 export const getDevGrowth = () => callPanelFunction("panel_dev_growth", {}, parseDevGrowth);

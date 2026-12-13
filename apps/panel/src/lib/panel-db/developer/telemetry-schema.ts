@@ -336,3 +336,46 @@ export function projectSaturation(history: DevDatabase["history"], limitBytes: n
     date: new Date(now.getTime() + daysLeft * DAY_MS).toISOString().slice(0, 10),
   };
 }
+
+export type ShardStatus = "ready" | "connecting" | "reconnecting" | "disconnected" | "idle";
+const SHARD_STATUSES: ReadonlyArray<string> = ["ready", "connecting", "reconnecting", "disconnected", "idle"];
+
+export type DevShard = Readonly<{
+  shardId: number;
+  status: ShardStatus;
+  pingMs: number | null;
+  guilds: number;
+  members: number;
+  disconnects: number;
+  readyAt: string | null;
+}>;
+export type DevShards = Readonly<{ updatedAt: string | null; stale: boolean; shards: DevShard[] }>;
+
+export function parseDevShards(value: unknown): DevShards | null {
+  const v = obj(value);
+
+  if (!v || typeof v.stale !== "boolean") {
+    return null;
+  }
+
+  const shards = list(v.shards, (shard) => {
+    const id = num(shard.shard_id);
+    const status = text(shard.status);
+    const guilds = num(shard.guilds);
+    const members = num(shard.members);
+
+    return id !== null && status !== null && SHARD_STATUSES.includes(status) && guilds !== null && members !== null
+      ? {
+          shardId: id,
+          status: status as ShardStatus,
+          pingMs: num(shard.ping_ms),
+          guilds,
+          members,
+          disconnects: num(shard.disconnects) ?? 0,
+          readyAt: text(shard.ready_at),
+        }
+      : null;
+  });
+
+  return shards ? { updatedAt: text(v.updated_at), stale: v.stale, shards } : null;
+}

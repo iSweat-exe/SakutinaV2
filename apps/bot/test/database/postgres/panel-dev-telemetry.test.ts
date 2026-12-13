@@ -127,6 +127,45 @@ test("les serveurs sont répartis par taille et les inactifs depuis 14 jours rep
   expect(guilds.inactive_count).toBe(1);
 });
 
+test("les shards : l'état courant remplace le précédent et les shards disparus sont retirés", async () => {
+  const at = new Date();
+  const shard = (shardId: number, status: "ready" | "reconnecting", guilds: number) => ({
+    shardId,
+    status,
+    pingMs: 50 + shardId,
+    guilds,
+    members: guilds * 100,
+    disconnects: shardId,
+    readyAt: at,
+  });
+
+  await telemetry.replaceShards([shard(0, "ready", 900), shard(1, "ready", 700), shard(2, "reconnecting", 10)], at);
+  await telemetry.replaceShards([shard(0, "ready", 950), shard(1, "reconnecting", 700)], at);
+
+  const shards = await call<{
+    stale: boolean;
+    shards: Array<{ shard_id: number; status: string; guilds: number; members: number; ping_ms: number | null }>;
+  }>("panel_dev_shards");
+
+  expect(shards.stale).toBe(false);
+  expect(shards.shards.map((row) => [row.shard_id, row.status, row.guilds])).toEqual([
+    [0, "ready", 950],
+    [1, "reconnecting", 700],
+  ]);
+  expect(shards.shards[0]).toMatchObject({ members: 95_000, ping_ms: 50 });
+});
+
+test("les shards sont périmés quand plus rien n'est écrit depuis plus de trois minutes", async () => {
+  const old = new Date(Date.now() - 10 * 60_000);
+
+  await telemetry.replaceShards([{ shardId: 0, status: "ready", pingMs: null, guilds: 1, members: 1, disconnects: 0, readyAt: null }], old);
+
+  const shards = await call<{ stale: boolean; shards: unknown[] }>("panel_dev_shards");
+
+  expect(shards.stale).toBe(true);
+  expect(shards.shards).toHaveLength(1);
+});
+
 test("la vue d'ensemble reprend les alertes", async () => {
   const overview = await call<{ errors_24h: number; jobs_late: number; db_bytes: number }>("panel_dev_overview");
 

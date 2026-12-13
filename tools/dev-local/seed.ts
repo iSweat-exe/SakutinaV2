@@ -77,6 +77,10 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     INSERT INTO bot_heartbeat (minute, ping_ms, memory_mb)
     SELECT date_trunc('minute', now()) - (m || ' minutes')::interval, 40 + m % 15, 180
     FROM generate_series(0, 4000) m WHERE m NOT BETWEEN 900 AND 1000 AND m NOT BETWEEN 2500 AND 2560;
+    INSERT INTO bot_shard (shard_id, status, ping_ms, guilds, members, disconnects, ready_at) VALUES
+      (0, 'ready', 42, 1840, 61200, 0, now() - interval '6 hours'),
+      (1, 'ready', 55, 2120, 70500, 1, now() - interval '40 minutes'),
+      (2, 'reconnecting', NULL, 310, 9800, 3, NULL);
     INSERT INTO bot_job_run (job, interval_seconds, last_started_at, last_finished_at, last_duration_ms, last_ok, runs, failures) VALUES
       ('activity flush', 60, now() - interval '20 seconds', now() - interval '19 seconds', 85, true, 4000, 0),
       ('bank interest', 1800, now() - interval '12 minutes', now() - interval '12 minutes', 420, true, 130, 0),

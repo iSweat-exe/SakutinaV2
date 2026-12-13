@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.31.0",
+    date: "2026-12-13",
+    title: "Prêt pour des milliers de serveurs",
+    items: [
+      "Le bot se répartit seul en plusieurs connexions à Discord (des « shards ») quand le nombre de serveurs grandit : rien ne change pour vous, mais il pourra accueillir bien plus de serveurs sans ralentir ni se couper.",
+      "La page `/dev` du panneau gagne une page « Shards » : état, ping, serveurs et membres de chaque connexion, avec une alerte si l'une d'elles décroche.",
+    ],
+  },
+  {
     version: "0.30.0",
     date: "2026-12-13",
     title: "Les tenues se voient",

@@ -1,8 +1,8 @@
-import { lt, sql } from "drizzle-orm";
+import { lt, notInArray, sql } from "drizzle-orm";
 
-import type { CommandStatDelta, ErrorRow, JobRun, TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
+import type { CommandStatDelta, ErrorRow, JobRun, ShardRow, TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
 import type { Database } from "../connection.ts";
-import { botCommandStat, botError, botHeartbeat, botJobRun } from "../schema/index.ts";
+import { botCommandStat, botError, botHeartbeat, botJobRun, botShard } from "../schema/index.ts";
 
 const DAY_MS = 86_400_000;
 
@@ -73,6 +73,36 @@ export class PostgresTelemetryStore implements TelemetryStore {
 
   async recordHeartbeat(minute: Date, pingMs: number | null, memoryMb: number): Promise<void> {
     await this.db.insert(botHeartbeat).values({ minute, pingMs, memoryMb }).onConflictDoNothing();
+  }
+
+  async replaceShards(rows: readonly ShardRow[], at: Date): Promise<void> {
+    if (rows.length === 0) {
+      return;
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(botShard)
+        .values(rows.map((row) => ({ ...row, updatedAt: at })))
+        .onConflictDoUpdate({
+          target: botShard.shardId,
+          set: {
+            status: sql`excluded.status`,
+            pingMs: sql`excluded.ping_ms`,
+            guilds: sql`excluded.guilds`,
+            members: sql`excluded.members`,
+            disconnects: sql`excluded.disconnects`,
+            readyAt: sql`excluded.ready_at`,
+            updatedAt: sql`excluded.updated_at`,
+          },
+        });
+      await tx.delete(botShard).where(
+        notInArray(
+          botShard.shardId,
+          rows.map((row) => row.shardId),
+        ),
+      );
+    });
   }
 
   async snapshotGrowth(day: string): Promise<void> {

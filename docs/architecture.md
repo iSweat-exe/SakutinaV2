@@ -295,6 +295,14 @@ Sécurité des contrôles : les droits sont **revérifiés à chaque clic** (jam
 
 Attention : `scripts/register-commands.ts` publie réellement les commandes sur le serveur configuré dès qu'il est exécuté ou importé.
 
+## Shards : tenir plusieurs milliers de serveurs
+
+Discord n'accepte plus une connexion unique au-delà de 2 500 serveurs et recommande environ un shard par millier. Le bot crée son `Client` avec `shards: "auto"` (`discord/client.ts`) : au `login`, Discord indique le nombre recommandé et `discord.js` ouvre autant de connexions. `SHARD_COUNT` force un nombre. **Tous les shards tournent dans le même processus** (ce n'est pas le `ShardingManager`, qui crée un processus par shard) : avec un seul shard, comme aujourd'hui, rien ne change, et le passage à plusieurs ne demande aucune modification du code métier.
+
+Pourquoi pas plusieurs processus tout de suite : l'état en mémoire est celui d'**un** processus (sessions vocales et de présence, fenêtre anti-spam, journal des messages, salles de casino et leur serveur WebSocket, cooldowns, tampons d'activité et de progression), et les tâches de fond (`app/background-jobs.ts`) comme le serveur de santé n'ont pas de verrou. Un processus par shard les dupliquerait ou les couperait en deux. Le passage à plusieurs processus se prépare, il ne s'active pas : avant de le faire, ranger en base ce qui doit être partagé, verrouiller les tâches de fond (une seule exécution) et assigner chaque table de casino à un seul processus.
+
+`discord/status/shard-report.ts` suit les shards (connexions, déconnexions, serveurs et membres de chacun par `guild.shardId`) ; le bot écrit leur état avec le battement de cœur (`bot_shard`, une ligne par shard, remplacée chaque minute) et la page `/dev/shards` du panneau l'affiche (`panel_dev_shards`) avec le shard le plus rempli face à la limite de 2 500.
+
 ## Rust : cartes de profil
 
 `/me card` génère un PNG (avatar rond, nom, activité, solde) avec l'addon `packages/native`. Flux : la commande lit l'activité et le compte du demandeur, télécharge son avatar (`shared/fetch-bytes.ts` : délai de 3 s, 1 Mo maximum, `null` au moindre problème), `discord/commands/profile/profile-card-content.ts` décide du contenu, puis l'addon dessine hors du thread principal (`AsyncTask`). La commande répond en différé (`deferReply`) car avatar + rendu peuvent dépasser les 3 s de Discord.

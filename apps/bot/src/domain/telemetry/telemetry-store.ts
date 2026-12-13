@@ -26,6 +26,21 @@ export type JobRun = Readonly<{
   failures: number;
 }>;
 
+export type ShardStatus = "ready" | "connecting" | "reconnecting" | "disconnected" | "idle";
+
+/** One gateway shard as the developer page shows it: counts only, never a member or a message. */
+export type ShardRow = Readonly<{
+  shardId: number;
+  status: ShardStatus;
+  pingMs: number | null;
+  guilds: number;
+  members: number;
+  /** Disconnections since the bot started. */
+  disconnects: number;
+  /** When the shard last became ready, `null` while it has not. */
+  readyAt: Date | null;
+}>;
+
 /** Persistence of what the developer page shows. Nothing here holds message content or a member identifier. */
 export interface TelemetryStore {
   recordErrors(rows: readonly ErrorRow[]): Promise<void>;
@@ -37,6 +52,9 @@ export interface TelemetryStore {
 
   /** One row per minute while the bot runs: a missing minute is a minute the bot was not running. */
   recordHeartbeat(minute: Date, pingMs: number | null, memoryMb: number): Promise<void>;
+
+  /** Replaces the current state of the shards: shards that are no longer listed are removed. */
+  replaceShards(rows: readonly ShardRow[], at: Date): Promise<void>;
 
   /** Writes (or refreshes) the day's snapshot: servers, members, distinct users and database size. */
   snapshotGrowth(day: string): Promise<void>;

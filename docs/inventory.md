@@ -159,7 +159,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (57)
+## Migrations (58)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -222,8 +222,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0055_activity_cosmetic.sql` | Cosmétiques de l'Activity achetés par un membre sur un serveur (`item` = « emplacement:identifiant »). Effacés par /me forget. |
 | `0056_counting.sql` | Compteur infini : un salon par serveur où les membres comptent 1, 2, 3… Aucun message n'est conservé : le bot relit |
 | `0057_panel_counting.sql` | Les outils d'un serveur (suggestions, vocaux temporaires, journal, compteur infini) et les salons à choisir (textuels où le bot écrit, et vocaux). Sans réglage : tout coupé. |
+| `0058_shard_health.sql` | Santé des shards pour la page /dev du panneau : une ligne par shard de la passerelle Discord (état, ping, serveurs, |
 
-## Tables (93)
+## Tables (94)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -375,6 +376,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - last_error : text, nullable
 - runs : bigint
 - failures : bigint
+
+### `bot_shard`
+
+- **shard_id** : integer
+- status : text
+- ping_ms : integer, nullable
+- guilds : integer
+- members : integer
+- disconnects : integer
+- ready_at : timestamp with time zone, nullable
+- updated_at : timestamp with time zone
 
 ### `casino_entry`
 
@@ -1161,7 +1173,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (96)
+## Fonctions du panneau (97)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1191,6 +1203,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_guilds` | `` | oui |
 | `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
+| `panel_dev_shards` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
@@ -1264,7 +1277,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (46)
+## Pages du panneau (47)
 
 Routes de `apps/panel/src/app`.
 
@@ -1279,6 +1292,7 @@ Routes de `apps/panel/src/app`.
 | `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
 | `/dev` | `apps/panel/src/app/dev/page.tsx` |
 | `/dev/servers` | `apps/panel/src/app/dev/servers/page.tsx` |
+| `/dev/shards` | `apps/panel/src/app/dev/shards/page.tsx` |
 | `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |
@@ -1336,6 +1350,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `REGISTER_COMMANDS_ON_START` | `true` | Publie les slash commands au démarrage quand elles ont changé (false = seulement avec `bun run commands:register`). |
 | `DATABASE_URL` | — | Chaîne de connexion PostgreSQL (Supabase, mode « session pooler » ou directe). Obligatoire en production ; sans elle, stockage en mémoire (données perdues au redémarrage). |
 | `DATABASE_POOL_MAX` | `10` | Taille du pool de connexions (1 à 50, 10 par défaut). Plus grand : plus de requêtes en parallèle, mais plus de connexions ouvertes sur la base. |
+| `SHARD_COUNT` | `auto` | Nombre de shards de la passerelle Discord. « auto » (défaut) : Discord recommande le nombre, environ un par millier de serveurs, et il est obligatoire au-delà de 2 500. Tous les shards tournent dans le même processus ; un entier (1 à 512) force le nombre. |
 | `PORT` | `3000` | Render supplies PORT automatically; 3000 is the local default. |
 | `NODE_ENV` | `development` | — |
 
