@@ -4,7 +4,7 @@ import type { SnakePlayer, SnakeView } from "@sakutina/activity-protocol";
 import { BIG_CONFETTI } from "@/shared/lib/confetti.ts";
 import { fmt } from "@/shared/lib/format.ts";
 import type { Connection } from "@/shared/net/socket.ts";
-import { Avatar } from "@/shared/ui/avatar.tsx";
+import { PlayerAvatar } from "@/shared/ui/avatar.tsx";
 import { Confetti } from "@/shared/ui/confetti.tsx";
 import { slotColor } from "./constants.ts";
 import { Pips } from "./player-bar.tsx";
@@ -63,7 +63,7 @@ export function FinalPanel({ view, send, spectator, onBack }: Props) {
                   <b className="dsp" style={{ fontSize: 26, width: 30, color: "var(--y)" }}>
                     {row.rank}
                   </b>
-                  <Avatar
+                  <PlayerAvatar
                     id={row.memberId}
                     name={player?.name ?? "?"}
                     size={34}
