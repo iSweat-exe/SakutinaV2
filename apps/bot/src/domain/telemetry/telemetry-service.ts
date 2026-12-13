@@ -1,4 +1,5 @@
 import { logger } from "@/shared/logger.ts";
+import type { StaffAlerts } from "./staff-alerts.ts";
 import type { CommandStatDelta, ErrorRow, ErrorSource, JobRun, TelemetryStore } from "./telemetry-store.ts";
 
 /** Errors kept in memory between two writes, and written at most per minute: an error storm must not become a write storm. */
@@ -49,6 +50,7 @@ export class TelemetryService {
   constructor(
     private readonly store: TelemetryStore,
     private readonly now: () => Date = () => new Date(),
+    private readonly alerts: StaffAlerts | null = null,
   ) {}
 
   /**
@@ -70,7 +72,10 @@ export class TelemetryService {
       return;
     }
 
-    this.errors.push({ occurredAt: this.now(), source, name, guildId, message: describeError(error) });
+    const message = describeError(error);
+
+    this.errors.push({ occurredAt: this.now(), source, name, guildId, message });
+    this.alerts?.error(source, name, message, guildId);
   }
 
   /** A command finished: `ok` is false when it threw (a refusal, such as a missing role, is not a failure). */
@@ -187,6 +192,12 @@ export class TelemetryService {
   /** Refreshes today's growth snapshot (servers, members, users, database size). Called every hour. */
   async snapshotGrowth(): Promise<void> {
     await this.attempt("growth snapshot", () => this.store.snapshotGrowth(utcDay(this.now())));
+
+    const bytes = await this.store.databaseBytes().catch(() => null);
+
+    if (bytes !== null) {
+      this.alerts?.databaseSize(bytes);
+    }
   }
 
   async purge(): Promise<void> {

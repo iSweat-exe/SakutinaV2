@@ -7,6 +7,8 @@ import type { CoreContext } from "@/discord/handler-context.ts";
 import { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import { InviteService } from "@/domain/invites/invite-service.ts";
+import { createStaffNotifier } from "@/discord/staff/staff-notifier.ts";
+import { StaffAlerts } from "@/domain/telemetry/staff-alerts.ts";
 import { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 import { DeveloperService } from "@/domain/developers/developer-service.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
@@ -24,11 +26,16 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
   const guildService = new GuildService(storage.guildStore);
   const toolsService = new ToolsService(storage.toolsStore);
 
+  const developers = new DeveloperService(storage.developerStore, config.developerIds);
+  const staffAlerts = new StaffAlerts();
+
+  staffAlerts.attach(createStaffNotifier(client, developers));
+
   return {
     config,
     guildService,
-    developers: new DeveloperService(storage.developerStore, config.developerIds),
-    telemetry: new TelemetryService(storage.telemetryStore),
+    developers,
+    telemetry: new TelemetryService(storage.telemetryStore, () => new Date(), staffAlerts),
     guildSync: new GuildSync(guildService, toolsService),
     toolsService,
     alerts: createAlertPoster(client, guildService, async (guildId) => (await guildService.settings(guildId)).modules.phaethon),

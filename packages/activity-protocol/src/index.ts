@@ -141,7 +141,9 @@ export type ClientMessage =
   /** Bets or raises so that the total bet of the round becomes `to`. */
   | Readonly<{ type: "poker_raise"; to: number }>
   /** Buys a priced cosmetic of the shop with the member's coins. */
-  | Readonly<{ type: "buy_cosmetic"; slot: string; id: string }>;
+  | Readonly<{ type: "buy_cosmetic"; slot: string; id: string }>
+  /** What the player wears (`slot` -> item id). The server keeps only what the player may wear and shows it to the room. */
+  | Readonly<{ type: "equip"; look: Readonly<Record<string, string>> }>;
 
 export type ErrorCode =
   | "full"
@@ -178,6 +180,8 @@ export type ServerMessage =
   | Readonly<{ type: "react"; memberId: string; emoji: Reaction }>
   /** What the receiver owns in the shop, as `slot:id` keys (bought items, and the developer ones for developers). */
   | Readonly<{ type: "cosmetics"; owned: readonly string[] }>
+  /** What every connected member of the room wears (`slot` -> item id), so players see each other's skins. */
+  | Readonly<{ type: "looks"; looks: Readonly<Record<string, Readonly<Record<string, string>>>> }>
   | Readonly<{ type: "error"; code: ErrorCode }>;
 
 export type RoulettePhase = "bet" | "spin" | "result";

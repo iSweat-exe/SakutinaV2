@@ -82,6 +82,17 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return typeof to === "number" && Number.isSafeInteger(to) ? { type, to } : null;
     case "buy_cosmetic":
       return typeof slot === "string" && typeof id === "string" && slot.length <= 16 && id.length <= 32 ? { type, slot, id } : null;
+    case "equip": {
+      const look = (value as { look?: unknown }).look;
+
+      if (typeof look !== "object" || look === null) return null;
+
+      const entries = Object.entries(look).slice(0, 8);
+
+      if (entries.some(([key, value]) => typeof value !== "string" || key.length > 16 || value.length > 32)) return null;
+
+      return { type, look: Object.fromEntries(entries) as Record<string, string> };
+    }
     case "react":
       return typeof emoji === "string" && (REACTIONS as readonly string[]).includes(emoji) ? { type, emoji: emoji as Reaction } : null;
     case "bet":

@@ -96,6 +96,17 @@ export type Equipped = Readonly<Record<Slot, string>>;
 const DEFAULTS: Equipped = { backs: "bonbon", chips: "rose", felt: "emeraude", frames: "none" };
 const STORAGE_KEY = "sakutina.cosmetics";
 
+/** What another player wears, as the server relayed it; anything missing or unknown shows the default. */
+export function wornBy(look: Readonly<Record<string, string>> | undefined): Equipped {
+  return Object.fromEntries(
+    (Object.keys(CATALOG) as Slot[]).map((slot) => {
+      const id = look?.[slot];
+
+      return [slot, id !== undefined && CATALOG[slot].some((item) => item.id === id) ? id : DEFAULTS[slot]];
+    }),
+  ) as Equipped;
+}
+
 /** Key of an item in `owned` (the server's `slot:id`). */
 export const keyOf = (slot: Slot, id: string): string => `${slot}:${id}`;
 

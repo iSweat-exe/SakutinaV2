@@ -92,6 +92,14 @@ export class PostgresTelemetryStore implements TelemetryStore {
     `);
   }
 
+  async databaseBytes(): Promise<number | null> {
+    const result = await this.db.execute(sql`SELECT pg_database_size(current_database())::text AS bytes`);
+    // postgres-js returns an array, PGlite an object holding `rows`.
+    const rows = (Array.isArray(result) ? result : (result as { rows: unknown[] }).rows) as Array<{ bytes: string }>;
+
+    return rows[0] ? Number(rows[0].bytes) : null;
+  }
+
   async purge(now: Date): Promise<void> {
     await this.db.delete(botError).where(lt(botError.occurredAt, new Date(now.getTime() - 30 * DAY_MS)));
     await this.db.delete(botHeartbeat).where(lt(botHeartbeat.minute, new Date(now.getTime() - 30 * DAY_MS)));

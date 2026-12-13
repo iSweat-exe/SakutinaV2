@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useCosmetics } from "@/shared/lib/cosmetics.ts";
 import { DiceScreen } from "@/features/dice/dice-screen.tsx";
@@ -39,6 +39,15 @@ export function GameRoot({ session }: { session: Session }) {
   const settings = useSettings();
   const { equipped, equip } = useCosmetics(hall?.level?.level ?? 0, connection.owned);
   const last = useLastRound(table);
+  const { send: sendMessage, online, owned } = connection;
+  const level = hall?.level?.level ?? 0;
+  const wearing = JSON.stringify(equipped);
+
+  // The server checks what is worn against what is owned, then shows it to the room: send again after a reconnect,
+  // a purchase or a level-up, which can make an item wearable.
+  useEffect(() => {
+    if (online) sendMessage({ type: "equip", look: JSON.parse(wearing) as Record<string, string> });
+  }, [online, sendMessage, wearing, owned, level]);
   const latest = hall?.news[0]?.version ?? null;
   // Opens by itself on the first visit after a release, and on demand from the lounge.
   const [seen, setSeen] = useState(readSeenVersion);
