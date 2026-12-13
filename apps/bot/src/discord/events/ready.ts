@@ -3,6 +3,7 @@ import { Events, type Guild } from "discord.js";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { defaultSettings } from "@/domain/guilds/guild-types.ts";
 import { logger } from "@/shared/logger.ts";
+import { forEachGuildByShard } from "@/discord/guilds/by-shard.ts";
 import { sweepTempVoice } from "@/discord/community/temp-voice.ts";
 import { observePresence } from "@/discord/presence.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -105,10 +106,10 @@ export const ready = defineEvent({
       .then((swept) => (swept > 0 ? logger.info("Temporary voice channels swept", { count: swept }) : undefined))
       .catch((error: unknown) => logger.warn("Could not sweep temporary voice channels", { error: errorText(error) }));
 
-    // Un serveur à la fois : `members.fetch()` passe par la passerelle, qui limite le débit.
-    for (const guild of guilds) {
-      await prepareGuild(context, guild);
-    }
+    // Un serveur à la fois par shard : `members.fetch()` passe par la passerelle, qui limite le débit de chaque shard.
+    await forEachGuildByShard(guilds, (guild) => prepareGuild(context, guild)).catch((error: unknown) =>
+      logger.warn("Could not prepare every guild", { error: errorText(error) }),
+    );
 
     try {
       const forgotten = await guildService.retain(guilds.map((guild) => guild.id));

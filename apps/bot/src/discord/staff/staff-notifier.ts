@@ -11,22 +11,34 @@ import { logger } from "@/shared/logger.ts";
 export function createStaffNotifier(client: Client, developers: DeveloperService): StaffNotifier {
   const text = messages.staffAlerts;
 
-  const panelOf = (alert: StaffAlert) =>
-    alert.kind === "database"
-      ? createPanel({
+  const panelOf = (alert: StaffAlert) => {
+    switch (alert.kind) {
+      case "database":
+        return createPanel({
           category: "admin",
           tone: "danger",
           title: text.databaseTitle,
           description: text.database(alert.usedMb, alert.limitMb),
           footer: text.footer,
-        })
-      : createPanel({
+        });
+      case "shard":
+        return createPanel({
+          category: "admin",
+          tone: "danger",
+          title: text.shardTitle,
+          description: text.shard(alert.shardId, text.shardStates[alert.status], alert.minutes),
+          footer: text.footer,
+        });
+      case "error":
+        return createPanel({
           category: "admin",
           tone: "warning",
           title: text.errorTitle,
           description: text.error(alert.source, alert.name, alert.message, alert.guildId, alert.grouped),
           footer: text.footer,
         });
+    }
+  };
 
   return async (alert) => {
     if (!client.isReady()) {

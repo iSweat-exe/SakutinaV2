@@ -1,5 +1,6 @@
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
+import { forEachConcurrent, GUILD_JOB_CONCURRENCY } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
 
 type Dependencies = Readonly<{
@@ -11,11 +12,11 @@ type Dependencies = Readonly<{
 /**
  * Passage du dimanche (UTC), serveur par serveur : impôt sur la fortune, puis dividendes et impôt du casino. Appelée
  * régulièrement : la base se souvient de chaque semaine réglée, les autres appels (et les autres jours) ne font rien.
- * Un serveur en échec n'empêche pas les autres.
+ * Un serveur en échec n'empêche pas les autres ; quelques serveurs sont traités en même temps.
  */
 export function createWeeklyRunner({ guildIds, guildService, economyService }: Dependencies): () => Promise<void> {
   return async () => {
-    for (const guildId of guildIds()) {
+    await forEachConcurrent(guildIds(), GUILD_JOB_CONCURRENCY, async (guildId) => {
       try {
         const { wealthTaxPermille, idleTaxPermille } = await guildService.settings(guildId);
         const run = await economyService.weekly(guildId, wealthTaxPermille, idleTaxPermille);
@@ -33,6 +34,6 @@ export function createWeeklyRunner({ guildIds, guildService, economyService }: D
       } catch (error) {
         logger.error("Weekly economy run failed", { guildId, error: error instanceof Error ? error.message : String(error) });
       }
-    }
+    });
   };
 }

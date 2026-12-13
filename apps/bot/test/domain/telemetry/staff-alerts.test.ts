@@ -1,8 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
 import { StaffAlerts, type StaffAlert } from "@/domain/telemetry/staff-alerts.ts";
+import type { ShardRow } from "@/domain/telemetry/telemetry-store.ts";
 
 const MB = 1_048_576;
+const shard = (shardId: number, status: ShardRow["status"]): ShardRow => ({
+  shardId,
+  status,
+  pingMs: null,
+  guilds: 1,
+  members: 1,
+  disconnects: 0,
+  readyAt: null,
+});
 
 function setup() {
   let now = new Date("2026-12-13T10:00:00Z");
@@ -53,5 +63,46 @@ describe("StaffAlerts", () => {
 
   test("sends nothing before a notifier is attached", () => {
     expect(() => new StaffAlerts().error("job", "x", "boom", null)).not.toThrow();
+  });
+
+  describe("shards", () => {
+    test("a shard that stays down for three minutes is announced, once an hour", () => {
+      const { alerts, sent, advance } = setup();
+
+      alerts.shards([shard(0, "ready"), shard(1, "reconnecting")]);
+      advance(2 * 60_000);
+      alerts.shards([shard(0, "ready"), shard(1, "reconnecting")]);
+      expect(sent).toHaveLength(0);
+
+      advance(60_000);
+      alerts.shards([shard(0, "ready"), shard(1, "reconnecting")]);
+      expect(sent).toEqual([{ kind: "shard", shardId: 1, status: "reconnecting", minutes: 3 }]);
+
+      advance(30 * 60_000);
+      alerts.shards([shard(0, "ready"), shard(1, "disconnected")]);
+      expect(sent).toHaveLength(1);
+
+      advance(31 * 60_000);
+      alerts.shards([shard(0, "ready"), shard(1, "disconnected")]);
+      expect(sent).toHaveLength(2);
+    });
+
+    test("a shard back to ready starts again from zero, and a removed shard is forgotten", () => {
+      const { alerts, sent, advance } = setup();
+
+      alerts.shards([shard(0, "connecting")]);
+      advance(2 * 60_000);
+      alerts.shards([shard(0, "ready")]);
+      advance(2 * 60_000);
+      alerts.shards([shard(0, "connecting")]);
+      advance(2 * 60_000);
+      alerts.shards([shard(0, "connecting")]);
+      expect(sent).toHaveLength(0);
+
+      alerts.shards([shard(1, "ready")]);
+      advance(5 * 60_000);
+      alerts.shards([shard(0, "connecting")]);
+      expect(sent).toHaveLength(0);
+    });
   });
 });

@@ -153,6 +153,7 @@ export class TelemetryService {
     if (health.shards && health.shards.length > 0) {
       const shards = health.shards;
 
+      this.alerts?.shards(shards);
       await this.attempt("shards", () => this.store.replaceShards(shards, now));
     }
 

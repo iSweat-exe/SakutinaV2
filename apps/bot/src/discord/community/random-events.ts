@@ -14,6 +14,7 @@ import type { CommunityService } from "@/domain/community/community-service.ts";
 import { rewardsOf, type EventKind } from "@/domain/community/random-events.ts";
 import { levelOf } from "@/domain/community/xp.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
+import { forEachConcurrent, GUILD_JOB_CONCURRENCY } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
 
 const text = messages.events;
@@ -301,12 +302,12 @@ export function createEventRunner({
     await retryFailedDeletes(client);
     await sweep();
 
-    for (const guildId of guildIds()) {
+    await forEachConcurrent(guildIds(), GUILD_JOB_CONCURRENCY, async (guildId) => {
       try {
         const { events } = await communityService.settings(guildId);
 
         if (!events.enabled || !events.channelId || events.kinds.length === 0 || !board.due(guildId, events, now())) {
-          continue;
+          return;
         }
 
         const channel = client.guilds.cache.get(guildId)?.channels.cache.get(events.channelId);
@@ -314,7 +315,7 @@ export function createEventRunner({
         if (!channel?.isSendable()) {
           logger.warn("Event channel is not available", { guildId, channelId: events.channelId });
           board.postpone(guildId, now(), events);
-          continue;
+          return;
         }
 
         const pool = events.kinds.length > 1 ? events.kinds.filter((candidate) => candidate !== lastKind.get(guildId)) : events.kinds;
@@ -346,7 +347,7 @@ export function createEventRunner({
         board.postpone(guildId, now(), { intervalMinutes: 60 });
         logger.error("Random event failed", { guildId, error: error instanceof Error ? error.message : String(error) });
       }
-    }
+    });
   };
 }
 

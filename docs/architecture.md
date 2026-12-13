@@ -301,7 +301,12 @@ Discord n'accepte plus une connexion unique au-delà de 2 500 serveurs et recomm
 
 Pourquoi pas plusieurs processus tout de suite : l'état en mémoire est celui d'**un** processus (sessions vocales et de présence, fenêtre anti-spam, journal des messages, salles de casino et leur serveur WebSocket, cooldowns, tampons d'activité et de progression), et les tâches de fond (`app/background-jobs.ts`) comme le serveur de santé n'ont pas de verrou. Un processus par shard les dupliquerait ou les couperait en deux. Le passage à plusieurs processus se prépare, il ne s'active pas : avant de le faire, ranger en base ce qui doit être partagé, verrouiller les tâches de fond (une seule exécution) et assigner chaque table de casino à un seul processus.
 
-`discord/status/shard-report.ts` suit les shards (connexions, déconnexions, serveurs et membres de chacun par `guild.shardId`) ; le bot écrit leur état avec le battement de cœur (`bot_shard`, une ligne par shard, remplacée chaque minute) et la page `/dev/shards` du panneau l'affiche (`panel_dev_shards`) avec le shard le plus rempli face à la limite de 2 500.
+`discord/status/shard-report.ts` suit les shards (connexions, déconnexions, serveurs et membres de chacun par `guild.shardId`) ; le bot écrit leur état avec le battement de cœur (`bot_shard`, une ligne par shard, remplacée chaque minute) et la page `/dev/shards` du panneau l'affiche (`panel_dev_shards`) avec le shard le plus rempli face à la limite de 2 500. Un shard qui reste hors de l'état « prêt » plus de trois minutes est signalé en message privé à l'équipe (`StaffAlerts.shards`, une fois par heure tant qu'il dure).
+
+Deux règles pour que le nombre de serveurs ne ralentisse pas le bot :
+
+- **Tâches de fond par serveur** (intérêts, passage hebdomadaire, alertes de Phaéthon, événements aléatoires) : `forEachConcurrent` (`shared/concurrency.ts`) traite `GUILD_JOB_CONCURRENCY` serveurs à la fois (4, sous la taille du pool de connexions), pour qu'un passage reste plus court que son intervalle. Chaque serveur isole ses erreurs. Toute nouvelle tâche qui boucle sur les serveurs l'utilise au lieu d'un `for … await`.
+- **Préparation au démarrage** (`discord/events/ready.ts`) : `forEachGuildByShard` prépare un serveur à la fois **par shard** et les shards en parallèle, car la passerelle limite les requêtes de membres par shard.
 
 ## Rust : cartes de profil
 
