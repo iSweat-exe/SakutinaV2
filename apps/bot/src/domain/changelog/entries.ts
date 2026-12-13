@@ -19,7 +19,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-13",
     title: "Le compteur infini",
     items: [
-      "Un administrateur choisit un salon avec `/counting set` : tout le monde y compte 1, 2, 3, 4… sans fin, et le premier message doit être 1.",
+      "Un administrateur choisit un salon avec `/counting set` ou depuis l'onglet « Counter » du panneau : tout le monde y compte 1, 2, 3, 4… sans fin, et le premier message doit être 1.",
       "Un message qui ne suit pas l'ordre, ou qui n'est pas un nombre, est supprimé aussitôt. `/counting off` éteint le compteur.",
     ],
   },
