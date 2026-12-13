@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (113)
+## Commandes Discord (115)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -117,6 +117,8 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/poll create` | member | question*: texte, option1*: texte, option2*: texte, option3: texte, option4: texte, option5: texte, option6: texte, hours: entier, multiple: booléen | `apps/bot/src/discord/commands/poll/create.ts` |
 | `/invites show` | member | member: membre | `apps/bot/src/discord/commands/invites/show.ts` |
 | `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
+| `/counting set` | admin | channel*: salon | `apps/bot/src/discord/commands/counting/set.ts` |
+| `/counting off` | admin | — | `apps/bot/src/discord/commands/counting/off.ts` |
 | `/config start` | admin | — | `apps/bot/src/discord/commands/config/start.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
@@ -157,7 +159,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (55)
+## Migrations (56)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -218,8 +220,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0053_dev_overview_users.sql` | Page /dev : le nombre d'utilisateurs distincts, tous serveurs confondus (une personne présente sur deux serveurs ne |
 | `0054_dev_telemetry.sql` | Télémétrie du bot pour la page /dev du panneau : erreurs, usage des commandes, tâches de fond, battement de cœur (un par |
 | `0055_activity_cosmetic.sql` | Cosmétiques de l'Activity achetés par un membre sur un serveur (`item` = « emplacement:identifiant »). Effacés par /me forget. |
+| `0056_counting.sql` | Compteur infini : un salon par serveur où les membres comptent 1, 2, 3… Aucun message n'est conservé : le bot relit |
 
-## Tables (92)
+## Tables (93)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -443,6 +446,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - progress : bigint
 - done_at : timestamp with time zone, nullable
 - minted : bigint
+
+### `counting_settings`
+
+- **guild_id** : text
+- channel_id : text
+- updated_at : timestamp with time zone
 
 ### `custom_message`
 

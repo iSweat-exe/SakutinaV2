@@ -5,6 +5,7 @@
 
 import { invitesMessages } from "./messages/invites.ts";
 import { statusMessages } from "./messages/status.ts";
+import { countingMessages } from "./messages/counting.ts";
 import { groupsMessages } from "./messages/groups.ts";
 import { messageLogMessages } from "./messages/message-log.ts";
 import { serverLogMessages } from "./messages/server-log.ts";
@@ -38,6 +39,7 @@ import { progressMessages } from "./messages/progress.ts";
 export const messages = {
   status: statusMessages,
   groups: groupsMessages,
+  counting: countingMessages,
   messageLog: messageLogMessages,
   serverLog: serverLogMessages,
   suggestion: suggestionMessages,

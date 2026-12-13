@@ -19,5 +19,6 @@ export const groupsMessages = {
   ticket: "Tickets : ouvrir un salon privé avec l'équipe de support, fermer, ajouter ou retirer un membre",
   poll: "Sondages : poser une question, les membres votent",
   invites: "Invitations : combien de membres chacun a fait venir, classement",
+  counting: "Compteur infini : choisir le salon où les membres comptent 1, 2, 3… (administrateurs)",
   config: "Configuration : guide pour installer et régler le bot (administrateurs)",
 } as const;

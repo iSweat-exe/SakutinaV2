@@ -1,6 +1,7 @@
 import { Events, MessageType, type Message, type User } from "discord.js";
 
 import { handleEventMessage } from "@/discord/community/random-events.ts";
+import { enforceCounting } from "@/discord/community/counting.ts";
 import { rememberMessage } from "@/discord/community/message-log.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
 import { answerCustomMessage } from "@/discord/tools/custom-messages.ts";
@@ -34,6 +35,17 @@ export const messageCreate = defineEvent({
 
     // Messages privés exclus : seuls les serveurs sont suivis.
     if (message.author.bot || !message.inGuild()) {
+      return;
+    }
+
+    // Compteur infini : un message hors ordre est supprimé et ne compte pour rien (ni activité, ni XP).
+    const removed = await enforceCounting(context, message).catch((error: unknown) => {
+      logger.warn("Counting failed", { error: error instanceof Error ? error.message : String(error) });
+
+      return false;
+    });
+
+    if (removed) {
       return;
     }
 

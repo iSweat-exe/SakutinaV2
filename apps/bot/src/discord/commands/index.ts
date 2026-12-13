@@ -78,6 +78,8 @@ import { socialStatsCommand } from "@/discord/commands/social/stats.ts";
 import { socialTopCommand } from "@/discord/commands/social/top.ts";
 import { unblockCommand } from "@/discord/commands/social/unblock.ts";
 import { nsfwCommands } from "@/discord/commands/nsfw/nsfw.ts";
+import { countingOffCommand } from "@/discord/commands/counting/off.ts";
+import { countingSetCommand } from "@/discord/commands/counting/set.ts";
 import { configStartCommand } from "@/discord/commands/config/start.ts";
 import { invitesShowCommand } from "@/discord/commands/invites/show.ts";
 import { invitesTopCommand } from "@/discord/commands/invites/top.ts";
@@ -225,6 +227,11 @@ export const groups: readonly CommandGroup[] = [
     name: "invites",
     description: messages.groups.invites,
     commands: [invitesShowCommand, invitesTopCommand],
+  },
+  {
+    name: "counting",
+    description: messages.groups.counting,
+    commands: [countingSetCommand, countingOffCommand],
   },
   {
     name: "config",
