@@ -34,6 +34,8 @@ export type Connection = Readonly<{
   error: ErrorCode | null;
   /** When `error` was received, to tell a fresh refusal from one the screen already showed. */
   errorAt: number;
+  /** Shop items this player owns (`slot:id`), pushed by the server. */
+  owned: readonly string[];
   online: boolean;
   reactions: readonly FloatingReaction[];
   send: (message: ClientMessage) => void;
@@ -61,6 +63,7 @@ export function useGame(token: string): Connection {
   const [pokerAt, setPokerAt] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [errorAt, setErrorAt] = useState(0);
+  const [owned, setOwned] = useState<readonly string[]>([]);
   const [online, setOnline] = useState(false);
   const [reactions, setReactions] = useState<readonly FloatingReaction[]>([]);
   const socket = useRef<WebSocket | null>(null);
@@ -104,6 +107,8 @@ export function useGame(token: string): Connection {
         } else if (message.type === "poker") {
           setPoker(message.poker);
           setPokerAt(Date.now());
+        } else if (message.type === "cosmetics") {
+          setOwned(message.owned);
         } else if (message.type === "react") {
           const id = ++reactionId.current;
 
@@ -154,6 +159,7 @@ export function useGame(token: string): Connection {
     pokerAt,
     error,
     errorAt,
+    owned,
     online,
     reactions,
     send,

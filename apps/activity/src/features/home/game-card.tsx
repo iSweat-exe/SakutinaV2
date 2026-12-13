@@ -10,13 +10,16 @@ type Props = Readonly<{
   voted: boolean;
   /** A game is already launched: voting and solo play are closed. */
   launched: boolean;
+  /** Nobody else is in the lounge: "vote" becomes "launch", and the games that need 2 players are closed. */
+  alone: boolean;
   onVote: () => void;
   onSolo: (game: GameId) => void;
 }>;
 
 /** One game of the lounge: its art, who voted for it, and the vote / solo buttons. A game without an id is « Bientôt ». */
-export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Props) {
+export function GameCard({ game, voters, voted, launched, alone, onVote, onSolo }: Props) {
   const playable = game.id !== null;
+  const needsCrowd = alone && game.minPlayers > 1;
 
   return (
     <div
@@ -45,7 +48,7 @@ export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Prop
           {(!playable || voters.length === 0) && (
             <span style={{ fontSize: 14, color: "var(--muted)" }}>{playable ? (game.hint ?? "") : "Arrive bientôt"}</span>
           )}
-          {playable && game.id !== "snake" && game.id !== "poker" && (
+          {playable && game.minPlayers <= 1 && !alone && (
             <button
               className="btn btn-g sm"
               style={{ marginLeft: "auto", height: 34, fontSize: 15, padding: "0 12px" }}
@@ -58,8 +61,13 @@ export function GameCard({ game, voters, voted, launched, onVote, onSolo }: Prop
           )}
         </div>
         {playable ? (
-          <button className={`btn ${voted ? "voted" : "btn-y"}`} style={{ width: "100%" }} disabled={launched} onClick={onVote}>
-            {voted ? "VOTÉ ✓" : "VOTER"}
+          <button
+            className={`btn ${voted ? "voted" : "btn-y"}`}
+            style={{ width: "100%" }}
+            disabled={launched || needsCrowd}
+            onClick={onVote}
+          >
+            {needsCrowd ? `${game.minPlayers} JOUEURS MIN.` : voted ? "VOTÉ ✓" : alone ? "LANCER" : "VOTER"}
           </button>
         ) : (
           <button className="btn btn-g" style={{ width: "100%" }} disabled>

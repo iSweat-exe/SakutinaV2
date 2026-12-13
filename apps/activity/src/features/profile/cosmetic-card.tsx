@@ -1,15 +1,26 @@
+import { fmt } from "@/shared/lib/format.ts";
 import { chipRing } from "@/shared/lib/colors.ts";
 import { Avatar } from "@/shared/ui/avatar.tsx";
 import { isOwned, type Cosmetic, type Slot } from "@/shared/lib/cosmetics.ts";
 
 type Action = Readonly<{ text: string; cls: string; off: boolean }>;
 
-function actionOf(item: Cosmetic, equipped: boolean, level: number): Action {
-  if (equipped) return { text: "Équipé ✓", cls: "btn-c", off: false };
-  if (isOwned(item, level)) return { text: "Équiper", cls: "btn-y", off: false };
-  if (item.lvl !== undefined) return { text: `Niveau ${item.lvl}`, cls: "btn-g", off: true };
+type Mode = "equip" | "buy" | "none";
 
-  return { text: "Bientôt", cls: "btn-g", off: true };
+function actionOf(
+  slot: Slot,
+  item: Cosmetic,
+  equipped: boolean,
+  level: number,
+  owned: readonly string[],
+  wallet: number,
+): Action & { mode: Mode } {
+  if (equipped) return { text: "Équipé ✓", cls: "btn-c", off: false, mode: "equip" };
+  if (isOwned(slot, item, level, owned)) return { text: "Équiper", cls: "btn-y", off: false, mode: "equip" };
+  if (item.price !== undefined) return { text: `Acheter · ${fmt(item.price)}`, cls: "btn-y", off: wallet < item.price, mode: "buy" };
+  if (item.lvl !== undefined) return { text: `Niveau ${item.lvl}`, cls: "btn-g", off: true, mode: "none" };
+
+  return { text: "Indisponible", cls: "btn-g", off: true, mode: "none" };
 }
 
 function Swatch({ slot, item, you, name }: { slot: Slot; item: Cosmetic; you: string; name: string }) {
@@ -50,15 +61,18 @@ type Props = Readonly<{
   index: number;
   equipped: boolean;
   level: number;
+  owned: readonly string[];
+  wallet: number;
   you: string;
   name: string;
   onEquip: () => void;
+  onBuy: () => void;
 }>;
 
 /** One cosmetic of the shop grid: a swatch, its name, and the equip / locked button. */
-export function CosmeticCard({ slot, item, index, equipped, level, you, name, onEquip }: Props) {
-  const action = actionOf(item, equipped, level);
-  const locked = !isOwned(item, level) && item.lvl !== undefined;
+export function CosmeticCard({ slot, item, index, equipped, level, owned, wallet, you, name, onEquip, onBuy }: Props) {
+  const action = actionOf(slot, item, equipped, level, owned, wallet);
+  const locked = !isOwned(slot, item, level, owned);
 
   return (
     <div className={`item${equipped ? " eq" : ""}`} style={{ animationDelay: `${(index * 0.05).toFixed(2)}s` }}>
@@ -69,7 +83,12 @@ export function CosmeticCard({ slot, item, index, equipped, level, you, name, on
       <b className="dsp" style={{ fontSize: 22, lineHeight: 1 }}>
         {item.name}
       </b>
-      <button className={`btn sm ${action.cls}`} style={{ width: "100%", height: 44 }} disabled={action.off} onClick={onEquip}>
+      <button
+        className={`btn sm ${action.cls}`}
+        style={{ width: "100%", height: 44 }}
+        disabled={action.off}
+        onClick={action.mode === "buy" ? onBuy : onEquip}
+      >
         {action.text}
       </button>
     </div>

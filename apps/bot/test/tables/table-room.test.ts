@@ -440,6 +440,34 @@ describe("une table partagée", () => {
       await room.abort();
     });
 
+    test("annuler le lobby une fois « C'est parti » affiché ferme la partie : le joueur n'y est plus compté", async () => {
+      const { bank } = fakeBank({ a: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+
+      await a.connected;
+      await room.handle("a", { type: "vote", game: "blackjack" });
+      await until(() => hallOf(a.messages).phase === "open");
+
+      await room.handle("a", { type: "unvote" });
+      expect(hallOf(a.messages)).toMatchObject({ phase: "voting", game: null });
+      expect(hallOf(a.messages).members[0]).toMatchObject({ vote: null, playing: false });
+      await room.abort();
+    });
+
+    test("seul dans le salon, Snake et Poker (2 joueurs minimum) ne se lancent pas", async () => {
+      const { bank } = fakeBank({ a: 100 });
+      const room = new TableRoom("g", "v", bank, options);
+      const a = player(room, "a");
+
+      await a.connected;
+      await room.handle("a", { type: "vote", game: "snake" });
+      await room.handle("a", { type: "solo", game: "poker" });
+      expect(a.errors()).toEqual(["need_players", "need_players"]);
+      expect(hallOf(a.messages).phase).toBe("voting");
+      await room.abort();
+    });
+
     test("les réactions sont diffusées à tous, et rien d'autre que les emojis connus", async () => {
       const { bank } = fakeBank({ a: 100, b: 100 });
       const room = new TableRoom("g", "v", bank, options);

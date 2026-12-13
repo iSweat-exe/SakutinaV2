@@ -24,6 +24,11 @@ export class Hall {
     return Math.floor(connected / 2) + 1;
   }
 
+  /** Games that cannot start with fewer players than this (the others can be played alone). */
+  static minPlayers(game: GameId): number {
+    return game === "snake" || game === "poker" ? 2 : 1;
+  }
+
   vote(memberId: string, game: GameId): void {
     if (this.phase !== "voting") return;
 
@@ -31,9 +36,11 @@ export class Hall {
   }
 
   unvote(memberId: string): void {
-    if (this.phase === "open") return;
-
     this.votes.delete(memberId);
+  }
+
+  get voteCount(): number {
+    return this.votes.size;
   }
 
   forget(memberId: string): void {

@@ -131,9 +131,11 @@ export function Lobby({ connection, onCancel, onJoin }: { connection: Connection
           >
             <span className="seatno">PLACE {index + 1}</span>
             <Avatar id={member.memberId} name={member.name} size={84} font={42} />
-            <b className="dsp" style={{ fontSize: 24 }}>
-              <PlayerName id={member.memberId} name={member.name} />
-              {member.memberId === hall.you ? " (toi)" : ""}
+            <b className="dsp slotname">
+              <span className="slotname-text">
+                <PlayerName id={member.memberId} name={member.name} />
+              </span>
+              {member.memberId === hall.you && <small>(toi)</small>}
             </b>
             <CoinAmount style={{ fontSize: 15, color: "var(--muted)" }}>{member.wallet === null ? "—" : fmt(member.wallet)}</CoinAmount>
             <div className="chk" style={{ animationDelay: `${(0.7 + index * 0.35).toFixed(2)}s` }}>

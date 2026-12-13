@@ -81,12 +81,20 @@ Dés (craps simplifié, `tables/dice-game.ts` + `domain/casino/dice-table.ts`) :
 
 Jouer seul et regarder : `solo {game}` ouvre un jeu sans vote (seulement quand le salon vote encore) ; les autres rejoignent par la bannière « Une partie est en cours ». `watch {memberId?}` met le membre en **spectateur** (`TableRoom.spectators`) : il reçoit les vues du joueur suivi (`viewerOf`, pour la machine à sous : n'importe quel joueur à la machine), toute intention de jeu est refusée (`spectating`), `enter` le fait jouer, `back` le fait sortir. Quand le dernier joueur part, la partie se ferme et les spectateurs retournent au vote (`endIfDeserted`). Un joueur qui ne peut pas couvrir la mise minimale n'est pas attendu : la manche part dès que les autres ont misé (blackjack `readyToDeal`, roulette `waitingFor`). Les réglages du joueur (volumes général, musique et effets avec leur muet ; secousses, confettis, animations réduites ; langue) sont dans `apps/activity/src/features/settings/settings.ts` (valeurs, `effectiveVolume`) et `settings-screen.tsx` (design « 10 · Réglages », styles `settings.css` préfixés `st-`), gardés dans le navigateur. Les trois interrupteurs d'affichage agissent par classes sur la racine (`no-shake`, `no-confetti`, `reduce-motion`) ; la musique de fond (`music.ts`) suit le volume général × Musique ; les effets sonores ne sont pas encore branchés.
 
-Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques à
-acheter (les gratuits et ceux d'un niveau se portent, mais restent locaux au navigateur : personne d'autre ne les voit), les effets sonores, et le
+Pas encore branché côté serveur : les autres jeux de la page d'accueil (« Bientôt »), les cosmétiques portés par les
+autres joueurs (les choix restent locaux au navigateur : personne d'autre ne les voit), les effets sonores, et le
 gain d'XP en jouant (le niveau affiché est celui de `/me xp`).
 
 Développement sans Discord : `bun run --cwd apps/activity dev` puis ouvrir `/?devToken=<jeton>&devUser=<id>&devName=<nom>` (option
 absente de la version de production). Le jeton se fabrique avec `issueToken` (`tables/session-token.ts`) et le secret du serveur local.
+
+## Boutique de cosmétiques
+
+`domain/casino/cosmetics.ts` fixe pour chaque article son prix (pièces), son niveau ou sa réserve aux développeurs ; l'interface (`shared/lib/cosmetics.ts`) ne garde que l'aspect et **doit rester alignée** sur ces règles. `CosmeticService` débite le prix vers la réserve du serveur (`EconomyService.spendToReserve`, clé `cos:<serveur>:<membre>:<article>`) puis écrit l'achat dans `activity_cosmetic` (`slot:id`, par serveur et membre, effacé par `/me forget`). Le serveur pousse `cosmetics {owned}` à l'arrivée et après chaque `buy_cosmetic {slot,id}` ; les articles à niveau se calculent côté client, ceux des développeurs (`dev-*`) sont possédés d'office par eux et invisibles aux autres. Le choix porté reste dans le navigateur.
+
+## Ouverture hors d'un serveur
+
+Lancée depuis un message privé ou un appel de groupe, l'Activity n'a pas de `guildId` : `connect` demande aussi le scope `guilds`, envoie le code à `POST /api/activity/guilds` (le serveur garde le jeton Discord en mémoire 10 min, derrière un ticket) et reçoit les serveurs de l'utilisateur **où le bot est présent**. `app/guild-picker.tsx` les propose ; le choix part à `POST /api/activity/token` avec `{ticket, guildId, channelId}` (adhésion revérifiée avec le jeton du joueur). Le salon est ensuite celui du couple (serveur, salon du message privé).
 
 ## Déroulement d'une manche
 

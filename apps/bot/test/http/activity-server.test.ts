@@ -51,7 +51,7 @@ beforeAll(() => {
 });
 
 /** A fake Discord: canned answers per endpoint, and the calls it received. */
-function discord(overrides: { exchange?: Response; member?: Response } = {}) {
+function discord(overrides: { exchange?: Response; member?: Response; guilds?: Response } = {}) {
   const calls: { url: string; body: string; auth: string }[] = [];
   const fetchLike = (async (url: string | URL | Request, init?: RequestInit) => {
     const target = String(url);
@@ -59,18 +59,28 @@ function discord(overrides: { exchange?: Response; member?: Response } = {}) {
 
     if (target.endsWith("/oauth2/token")) return overrides.exchange ?? Response.json({ access_token: "user-access" });
 
+    if (target.endsWith("/users/@me/guilds")) {
+      return (
+        overrides.guilds ??
+        Response.json([
+          { id: GUILD, name: "Uwu" },
+          { id: "999999999999999999", name: "Ailleurs" },
+        ])
+      );
+    }
+
     return overrides.member ?? Response.json({ nick: "Ana", user: { id: USER, username: "ana42", global_name: "Ana G" } });
   }) as unknown as typeof fetch;
 
   return { fetchLike, calls };
 }
 
-function handler(fake: ReturnType<typeof discord>, knowsGuild = true) {
+function handler(fake: ReturnType<typeof discord>, knowsGuild: boolean | ((guildId: string) => boolean) = true) {
   return createActivityHandler({
     clientId: "app",
     clientSecret: SECRET,
     registry: new TableRegistry(bank, options),
-    knowsGuild: () => knowsGuild,
+    knowsGuild: typeof knowsGuild === "function" ? knowsGuild : () => knowsGuild,
     distDirectory: dist,
     fetch: fake.fetchLike,
     now: () => 1_000,
@@ -296,5 +306,43 @@ describe("WebSocket", () => {
       expect(last.table.seats).toMatchObject([{ memberId: USER, name: "Ana", status: "betting" }]);
       socket.close();
     });
+  });
+});
+
+describe("lancée hors d'un serveur (conversation privée)", () => {
+  const guilds = (code = "abc") => request("/api/activity/guilds", { method: "POST", body: JSON.stringify({ code }) });
+
+  test("le joueur ne se voit proposer que les serveurs où le bot est, puis choisit avec un ticket à usage de session", async () => {
+    const fake = discord();
+    const h = handler(fake, (id) => id === GUILD);
+    const listed = (await (await h.handle(guilds(), server))!.json()) as { ticket: string; guilds: { id: string; name: string }[] };
+
+    expect(listed.guilds).toEqual([{ id: GUILD, name: "Uwu" }]);
+    // The browser gets a ticket, never the Discord access token.
+    expect(JSON.stringify(listed)).not.toContain("user-access");
+
+    const linked = (await h.handle(post({ ticket: listed.ticket, guildId: GUILD, channelId: CHANNEL }), server))!;
+    const body = (await linked.json()) as { token: string };
+
+    expect(linked.status).toBe(200);
+    expect(verifyToken(body.token, SECRET, 1_000)).toMatchObject({ userId: USER, guildId: GUILD, channelId: CHANNEL });
+  });
+
+  test("un ticket inconnu ou un serveur où le joueur n'est pas membre est refusé", async () => {
+    const fake = discord({ member: new Response("{}", { status: 404 }) });
+    const h = handler(fake);
+
+    expect((await h.handle(post({ ticket: "inconnu", guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(401);
+
+    const listed = (await (await h.handle(guilds(), server))!.json()) as { ticket: string };
+
+    expect((await h.handle(post({ ticket: listed.ticket, guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(403);
+  });
+
+  test("un code ou un ticket, jamais les deux ni aucun", async () => {
+    const h = handler(discord());
+
+    expect((await h.handle(post({ guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(400);
+    expect((await h.handle(post({ code: "a", ticket: "b", guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(400);
   });
 });

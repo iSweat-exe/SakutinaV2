@@ -142,6 +142,37 @@ export abstract class EconomyCasino extends EconomyCore {
     });
   }
 
+  /** Dépense sans contrepartie de jeu (cosmétique de l'Activity) : les pièces retournent à la réserve du serveur. */
+  async spendToReserve(
+    guildId: string,
+    memberId: string,
+    amount: number,
+    reason: string,
+    idempotencyKey: string,
+  ): Promise<TransactionResult> {
+    assertAmount(amount);
+    const now = this.clock();
+
+    return this.transact(guildId, memberId, idempotencyKey, (account) => {
+      if (amount > account.wallet) {
+        throw new EconomyError("insufficient_funds", { available: account.wallet });
+      }
+
+      return this.mutation(
+        account,
+        "spend",
+        amount,
+        reason,
+        idempotencyKey,
+        now,
+        { wallet: account.wallet - amount },
+        {
+          moves: [{ pool: "reserve", amount, reason }],
+        },
+      );
+    });
+  }
+
   /**
    * Fin d'une main en plusieurs temps (blackjack) : `payout` (mise comprise) revient au joueur depuis le casino, puis
    * la réserve s'il le fallait, jamais au-delà de ce qu'elles contiennent. Une main perdue n'écrit rien : la mise est

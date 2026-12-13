@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { connect, type Session } from "@/shared/net/discord.ts";
+import { connect, isPick, type GuildPick, type Session } from "@/shared/net/discord.ts";
 import { GameRoot } from "./game-root.tsx";
+import { GuildPicker } from "./guild-picker.tsx";
 import { Loading } from "./loading.tsx";
 
 // The client id is public; the secret never reaches the browser.
@@ -10,6 +11,7 @@ const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 /** Signs the player in with Discord, then hands over to the game. */
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [pick, setPick] = useState<GuildPick | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,7 +21,10 @@ export function App() {
       return;
     }
 
-    connect(CLIENT_ID).then(setSession, (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+    connect(CLIENT_ID).then(
+      (connected) => (isPick(connected) ? setPick(connected) : setSession(connected)),
+      (reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)),
+    );
   }, []);
 
   if (error)
@@ -28,6 +33,7 @@ export function App() {
         {error}
       </p>
     );
+  if (pick && !session) return <GuildPicker pick={pick} onLinked={setSession} />;
   if (!session) return <Loading />;
 
   return <GameRoot session={session} />;

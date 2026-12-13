@@ -28,6 +28,7 @@ import type { MemberService } from "@/domain/members/member-service.ts";
 import type { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import type { InviteService } from "@/domain/invites/invite-service.ts";
 import type { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
+import type { CosmeticService } from "@/domain/casino/cosmetic-service.ts";
 import type { DeveloperService } from "@/domain/developers/developer-service.ts";
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
@@ -96,6 +97,8 @@ export type ModerationContext = Readonly<{
 /** Argent : économie, bourse, boutique, social (mariage), jeux d'argent. */
 export type EconomyContext = Readonly<{
   economyService: EconomyService;
+  /** Cosmétiques de l'Activity achetés avec les pièces du serveur. */
+  cosmeticService: CosmeticService;
   /** Écoute chaque écriture réussie du grand livre (la progression y compte ses métriques). */
   observeEconomy: (listener: (entry: LedgerEntry, account: Account) => void) => void;
   /** Cours de l'action Nasdaq : lu sur plusieurs sources gratuites, dernier cours gardé. */

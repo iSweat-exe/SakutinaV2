@@ -1,10 +1,15 @@
+import type { CosmeticService } from "@/domain/casino/cosmetic-service.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import { TRIPLE, TWO_CHERRIES } from "@/domain/casino/slots.ts";
 import { progressOf } from "@/domain/community/xp.ts";
 import type { TableBank } from "./table-room.ts";
 
 /** Same limits and same ledger as `/casino blackjack`: a table gives no edge the solo game does not. */
-export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, memberId: string) => Promise<number>): TableBank {
+export function casinoBank(
+  casino: CasinoService,
+  xpOf?: (guildId: string, memberId: string) => Promise<number>,
+  cosmetics?: CosmeticService,
+): TableBank {
   return {
     limits: (guildId) => casino.blackjackLimits(guildId),
     wallet: (guildId, memberId) => casino.walletOf(guildId, memberId),
@@ -44,6 +49,10 @@ export function casinoBank(casino: CasinoService, xpOf?: (guildId: string, membe
     poker: {
       buyIn: (guildId, memberId, amount, key) => casino.buyInPoker(guildId, memberId, amount, key),
       cashOut: (guildId, memberId, amount, key) => casino.cashOutPoker(guildId, memberId, amount, key),
+    },
+    cosmetics: cosmetics && {
+      owned: (guildId, memberId, developer) => cosmetics.owned(guildId, memberId, developer),
+      buy: (guildId, memberId, slot, id, developer) => cosmetics.buy(guildId, memberId, slot, id, developer),
     },
     progress:
       xpOf &&

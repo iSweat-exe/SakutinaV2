@@ -4,6 +4,7 @@ import { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { CoreContext, EconomyContext } from "@/discord/handler-context.ts";
 import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
 import { closeAllGames, secureRandom } from "@/domain/casino/casino-rules.ts";
+import { CosmeticService } from "@/domain/casino/cosmetic-service.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { ObservedEconomyStore, type EntryListener } from "@/domain/economy/observed-store.ts";
@@ -33,6 +34,7 @@ export function composeEconomy(storage: Storage, client: Client, { guildService 
 
   return {
     economyService,
+    cosmeticService: new CosmeticService(storage.cosmeticStore, economyService),
     observeEconomy: (listener: EntryListener) => observed.listen(listener),
     shopService,
     itemDrafts: new ItemDraftStore(),
