@@ -4,6 +4,9 @@ import type { CommunitySettings, SuggestionRecord, TempVoiceChannel } from "@/do
 export interface CommunityStore {
   settings(guildId: string): Promise<CommunitySettings>;
 
+  /** Choisit le salon du compteur infini (`null` l'éteint). */
+  setCountingChannel(guildId: string, channelId: string | null): Promise<void>;
+
   addSuggestion(record: SuggestionRecord): Promise<void>;
 
   /** La dernière suggestion de ce membre sur ce serveur (pour le délai entre deux envois). */

@@ -41,6 +41,7 @@ test("sans réglage : les valeurs par défaut ; réglé par le panneau (écrit e
   `);
 
   expect(await store.settings("g")).toEqual({
+    counting: { channelId: null },
     suggestions: { enabled: true, channelId: "c1" },
     voice: { enabled: true, hubChannelId: "v1", nameTemplate: "Salon de {user}", userLimit: 4 },
     messageLog: { enabled: true, channelId: "c2", events: ["message_delete", "voice_join"] },
@@ -102,4 +103,16 @@ test("XP : s'ajoute, se plafonne, se classe par serveur et s'efface", async () =
   // Un autre serveur et un autre membre ne sont pas touchés.
   expect(await store.xpOf("h", "a")).toEqual({ xp: 999, rank: 1 });
   expect(await store.xpOf("g", "b")).not.toBeNull();
+});
+
+test("compteur infini : un salon par serveur, remplacé puis éteint", async () => {
+  await store.setCountingChannel("compteur", "c1");
+  expect((await store.settings("compteur")).counting).toEqual({ channelId: "c1" });
+
+  await store.setCountingChannel("compteur", "c2");
+  expect((await store.settings("compteur")).counting).toEqual({ channelId: "c2" });
+  expect((await store.settings("autre")).counting).toEqual({ channelId: null });
+
+  await store.setCountingChannel("compteur", null);
+  expect((await store.settings("compteur")).counting).toEqual({ channelId: null });
 });

@@ -121,7 +121,11 @@ export const orderedEvents = (events: Iterable<LogEvent>): LogEvent[] => {
   return LOG_EVENTS.filter((event) => chosen.has(event));
 };
 
+/** The infinite counter: on when it has a channel (the bot reads the previous message there, nothing is stored). */
+export type CountingSettings = Readonly<{ enabled: boolean; channelId: string | null }>;
+
 export type Community = Readonly<{
+  counting: CountingSettings;
   suggestions: SuggestionsSettings;
   voice: TempVoiceSettings;
   messageLog: MessageLogSettings;
@@ -158,18 +162,29 @@ export function parseChannels(value: unknown): CommunityChannel[] | null {
 
 /** Validates the JSON of `panel_community`; `null` for any other shape. */
 export function parseCommunity(value: unknown): Community | null {
-  if (!isObject(value) || !isObject(value.suggestions) || !isObject(value.voice) || !isObject(value.message_log)) return null;
+  if (
+    !isObject(value) ||
+    !isObject(value.suggestions) ||
+    !isObject(value.voice) ||
+    !isObject(value.message_log) ||
+    !isObject(value.counting)
+  )
+    return null;
 
   const s = value.suggestions;
   const v = value.voice;
   const m = value.message_log;
+  const k = value.counting;
   const textChannels = parseChannels(value.text_channels);
   const voiceChannels = parseChannels(value.voice_channels);
   const suggestionChannel = idOrNull(s.channel_id);
   const hub = idOrNull(v.hub_channel_id);
   const logChannel = idOrNull(m.channel_id);
+  const countingChannel = idOrNull(k.channel_id);
 
   if (
+    typeof k.enabled !== "boolean" ||
+    countingChannel === undefined ||
     !textChannels ||
     !voiceChannels ||
     typeof s.enabled !== "boolean" ||
@@ -190,6 +205,7 @@ export function parseCommunity(value: unknown): Community | null {
   }
 
   return {
+    counting: { enabled: k.enabled, channelId: countingChannel },
     suggestions: { enabled: s.enabled, channelId: suggestionChannel, sent30d: s.sent_30d },
     voice: { enabled: v.enabled, hubChannelId: hub, nameTemplate: v.name_template, userLimit: v.user_limit, active: v.active },
     messageLog: { enabled: m.enabled, channelId: logChannel, events: orderedEvents(m.events) },

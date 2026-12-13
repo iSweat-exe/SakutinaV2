@@ -18,6 +18,11 @@ export class MemoryCommunityStore implements CommunityStore {
     return this.configured.get(guildId) ?? DEFAULT_COMMUNITY_SETTINGS;
   }
 
+  async setCountingChannel(guildId: string, channelId: string | null): Promise<void> {
+    const current = this.configured.get(guildId) ?? DEFAULT_COMMUNITY_SETTINGS;
+    this.configured.set(guildId, { ...current, counting: { channelId } });
+  }
+
   async addSuggestion(record: SuggestionRecord): Promise<void> {
     this.suggestions.push(record);
   }

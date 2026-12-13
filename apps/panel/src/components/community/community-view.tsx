@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveMessageLog, saveSuggestions, saveTempVoice, type CommunityResult } from "@/app/servers/[guildId]/community/actions";
+import {
+  saveCounting,
+  saveMessageLog,
+  saveSuggestions,
+  saveTempVoice,
+  type CommunityResult,
+} from "@/app/servers/[guildId]/community/actions";
 import { CountUp } from "@/components/dashboard/count-up";
 import { StatTiles } from "@/components/kit/stat-tiles";
 import { History, Mic, MessageSquareText, Zap } from "runeicons-react";
@@ -94,6 +100,50 @@ function Suggestions({ guildId, community, onCommunity }: Props) {
       </SettingGroup>
       <p className="text-xs text-muted-foreground">
         {number(suggestions.sent30d)} in the last 30 days. <StatusLine notice={notice} />
+      </p>
+    </div>
+  );
+}
+
+function Counting({ guildId, community, onCommunity }: Props) {
+  const { counting } = community;
+  const { pending, notice, run } = useCommunityAction(onCommunity);
+  const [channelId, setChannelId] = useState(counting.channelId);
+  const save = (enabled: boolean, channel: string | null, done: string) =>
+    !pending &&
+    run(
+      () => saveCounting(guildId, { enabled, channelId: channel }),
+      done,
+      () => setChannelId(counting.channelId),
+    );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <SettingGroup title="Infinite counter" icon={Zap} tint="violet" description="Members count 1, 2, 3… and a wrong number is deleted">
+        <SettingRow label="Counter on" htmlFor="counting-enabled" hint="The first message must be 1">
+          <Switch
+            id="counting-enabled"
+            checked={counting.enabled}
+            disabled={pending}
+            onCheckedChange={(next) => save(next, channelId, next ? "The counter is on." : "The counter is off.")}
+          />
+        </SettingRow>
+        <ChannelSelect
+          id="counting-channel"
+          label="Counter channel"
+          value={channelId}
+          channels={community.textChannels}
+          required={counting.enabled}
+          disabled={pending}
+          onChange={(next) => {
+            setChannelId(next);
+            save(counting.enabled, next, "Channel saved.");
+          }}
+          hint="Needs Read message history, Manage messages"
+        />
+      </SettingGroup>
+      <p className="text-xs text-muted-foreground">
+        <StatusLine notice={notice} />
       </p>
     </div>
   );
@@ -290,13 +340,15 @@ function ServerLog({ guildId, community, onCommunity }: Props) {
 
 export function CommunityView({ guildId, community: initial }: Readonly<{ guildId: string; community: Community }>) {
   const [community, setCommunity] = useState(initial);
-  const on = [community.suggestions.enabled, community.voice.enabled, community.messageLog.enabled].filter(Boolean).length;
+  const on = [community.suggestions.enabled, community.voice.enabled, community.messageLog.enabled, community.counting.enabled].filter(
+    Boolean,
+  ).length;
 
   return (
     <>
       <StatTiles
         tiles={[
-          { icon: Zap, tint: "violet", label: "Tools on", value: <CountUp value={on} />, note: "of 3" },
+          { icon: Zap, tint: "violet", label: "Tools on", value: <CountUp value={on} />, note: "of 4" },
           {
             icon: MessageSquareText,
             tint: "blue",
@@ -318,12 +370,18 @@ export function CommunityView({ guildId, community: initial }: Readonly<{ guildI
           <TabsTrigger value="log">
             <History size={14} /> Server log
           </TabsTrigger>
+          <TabsTrigger value="counting">
+            <Zap size={14} /> Counter
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="suggestions">
           <Suggestions guildId={guildId} community={community} onCommunity={setCommunity} />
         </TabsContent>
         <TabsContent value="voice">
           <TempVoice guildId={guildId} community={community} onCommunity={setCommunity} />
+        </TabsContent>
+        <TabsContent value="counting">
+          <Counting guildId={guildId} community={community} onCommunity={setCommunity} />
         </TabsContent>
         <TabsContent value="log">
           <ServerLog guildId={guildId} community={community} onCommunity={setCommunity} />

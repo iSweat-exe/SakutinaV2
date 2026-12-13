@@ -4,6 +4,7 @@ import { COMMUNITY_LIMITS, LOG_EVENTS, LOG_GROUPS, nameTemplateProblem, orderedE
 const log = { enabled: false, channel_id: null, events: LOG_EVENTS as readonly string[] };
 
 const community = (extra: Record<string, unknown> = {}) => ({
+  counting: { enabled: true, channel_id: "t1" },
   suggestions: { enabled: true, channel_id: "t1", sent_30d: 4 },
   voice: { enabled: false, hub_channel_id: null, name_template: "{user}", user_limit: 0, active: 2 },
   message_log: { enabled: true, channel_id: "t2", events: ["voice_join", "message_delete"] },
@@ -17,6 +18,7 @@ const community = (extra: Record<string, unknown> = {}) => ({
 
 test("parseCommunity accepte la forme de la fonction SQL", () => {
   expect(parseCommunity(community())).toEqual({
+    counting: { enabled: true, channelId: "t1" },
     suggestions: { enabled: true, channelId: "t1", sent30d: 4 },
     voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0, active: 2 },
     messageLog: { enabled: true, channelId: "t2", events: ["message_delete", "voice_join"] },
@@ -67,4 +69,10 @@ test("nameTemplateProblem applique les règles de la base", () => {
   expect(nameTemplateProblem("")).not.toBeNull();
   expect(nameTemplateProblem("x".repeat(COMMUNITY_LIMITS.nameTemplateMax + 1))).not.toBeNull();
   expect(nameTemplateProblem("a\nb")).not.toBeNull();
+});
+
+test("parseCommunity refuse un compteur mal formé ou absent", () => {
+  expect(parseCommunity(community({ counting: { enabled: "yes", channel_id: null } }))).toBeNull();
+  expect(parseCommunity(community({ counting: { enabled: true, channel_id: 3 } }))).toBeNull();
+  expect(parseCommunity(community({ counting: undefined }))).toBeNull();
 });

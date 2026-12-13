@@ -1,12 +1,13 @@
 "use server";
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { setMessageLog, setSuggestions, setTempVoice } from "@/lib/panel-db/community/community";
+import { setCounting, setMessageLog, setSuggestions, setTempVoice } from "@/lib/panel-db/community/community";
 import {
   COMMUNITY_LIMITS,
   LOG_EVENTS,
   nameTemplateProblem,
   type Community,
+  type CountingSettings,
   type MessageLogSettings,
   type SuggestionsSettings,
   type TempVoiceSettings,
@@ -94,4 +95,13 @@ export async function saveMessageLog(guildId: string, change: MessageLogSettings
   }
 
   return change.enabled && change.events.length === 0 ? invalid("Choose at least one event to log.") : run(() => setMessageLog(id, change));
+}
+
+/** Opens or closes the infinite counter and sets its channel. */
+export async function saveCounting(guildId: string, change: CountingSettings): Promise<CommunityResult<Community>> {
+  const id = guildIdOrNotFound(guildId);
+
+  return typeof change?.enabled === "boolean" && isChannel(change.channelId)
+    ? run(() => setCounting(id, change))
+    : invalid("That value is out of range.");
 }

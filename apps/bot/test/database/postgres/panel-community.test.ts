@@ -167,3 +167,20 @@ test("journal du serveur : l'ancienne signature n'existe plus, la colonne ne sor
 
   expect(message).toContain("message_log_events_known");
 });
+
+test("compteur infini : éteint par défaut, salon exigé, écrit côté bot, journalisé, isolé par serveur", async () => {
+  expect((await call("panel_community", "g")).counting).toEqual({ enabled: false, channel_id: null });
+  expect(await refused("panel_set_counting", "g", true, null)).toContain("channel required");
+  expect(await refused("panel_set_counting", "g", true, "t9")).toContain("invalid channel");
+  expect(await refused("panel_set_counting", "g", null, "t1")).toContain("invalid enabled");
+
+  const on = await call("panel_set_counting", "g", true, "t1");
+
+  expect(on.counting).toEqual({ enabled: true, channel_id: "t1" });
+  expect((await client.query("SELECT channel_id FROM counting_settings WHERE guild_id = 'g'")).rows).toEqual([{ channel_id: "t1" }]);
+  expect((await call("panel_community", "h")).counting).toEqual({ enabled: false, channel_id: null });
+
+  expect((await call("panel_set_counting", "g", true, "t2")).counting).toEqual({ enabled: true, channel_id: "t2" });
+  expect((await call("panel_set_counting", "g", false, null)).counting).toEqual({ enabled: false, channel_id: null });
+  expect(await audit("settings.counting")).toHaveLength(3);
+});

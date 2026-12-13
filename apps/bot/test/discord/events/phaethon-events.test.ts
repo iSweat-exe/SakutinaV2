@@ -74,10 +74,10 @@ function message(options: {
   } as never;
 }
 
-test("un message enregistre l'heure, la réponse et les mentions, jamais le contenu", () => {
+test("un message enregistre l'heure, la réponse et les mentions, jamais le contenu", async () => {
   const { context: ctx, phaethonTracker } = context();
 
-  messageCreate.execute(
+  await messageCreate.execute(
     ctx,
     message({
       type: MessageType.Reply,
@@ -93,11 +93,11 @@ test("un message enregistre l'heure, la réponse et les mentions, jamais le cont
   expect(JSON.stringify(batch)).not.toContain("secret");
 });
 
-test("les bots et les messages privés sont ignorés", () => {
+test("les bots et les messages privés sont ignorés", async () => {
   const { context: ctx, phaethonTracker } = context();
 
-  messageCreate.execute(ctx, message({ author: person("robot", true) }));
-  messageCreate.execute(ctx, message({ guildId: null }));
+  await messageCreate.execute(ctx, message({ author: person("robot", true) }));
+  await messageCreate.execute(ctx, message({ guildId: null }));
 
   expect(phaethonTracker.drain().hours).toEqual([]);
 });

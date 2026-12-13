@@ -51,7 +51,11 @@ export const logs = (settings: Pick<MessageLogSettings, "events">, event: LogEve
 
 import { DEFAULT_EVENT_SETTINGS, type RandomEventSettings } from "@/domain/community/random-events.ts";
 
+/** Le salon du compteur infini ; `null` = éteint. Réglé par `/counting`. */
+export type CountingSettings = Readonly<{ channelId: string | null }>;
+
 export type CommunitySettings = Readonly<{
+  counting: CountingSettings;
   suggestions: SuggestionSettings;
   voice: TempVoiceSettings;
   messageLog: MessageLogSettings;
@@ -59,6 +63,7 @@ export type CommunitySettings = Readonly<{
 }>;
 
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
+  counting: { channelId: null },
   suggestions: { enabled: false, channelId: null },
   voice: { enabled: false, hubChannelId: null, nameTemplate: "{user}", userLimit: 0 },
   messageLog: { enabled: false, channelId: null, events: LOG_EVENTS },

@@ -3,6 +3,7 @@ import { callGuildFunction } from "../rpc";
 import {
   parseCommunity,
   type Community,
+  type CountingSettings,
   type MessageLogSettings,
   type SuggestionsSettings,
   type TempVoiceSettings,
@@ -49,5 +50,13 @@ export const setMessageLog = (guildId: string, change: MessageLogSettings): Prom
       p_events: [...change.events],
       ...(change.channelId ? { p_channel_id: change.channelId } : {}),
     },
+    parseCommunity,
+  );
+
+export const setCounting = (guildId: string, change: CountingSettings): Promise<Community> =>
+  callGuildFunction(
+    "panel_set_counting",
+    guildId,
+    { p_enabled: change.enabled, ...(change.channelId ? { p_channel_id: change.channelId } : {}) },
     parseCommunity,
   );

@@ -29,6 +29,12 @@ export class CommunityService {
     return this.cache.peek(guildId) ?? this.cache.get(guildId, () => this.store.settings(guildId));
   }
 
+  /** `/counting` : choisit le salon du compteur (`null` l'éteint). Le cache est vidé pour que le changement soit immédiat. */
+  async setCountingChannel(guildId: string, channelId: string | null): Promise<void> {
+    await this.store.setCountingChannel(guildId, channelId);
+    this.cache.delete(guildId);
+  }
+
   /** Les suggestions sont-elles ouvertes, et ce membre peut-il en envoyer une maintenant ? Sinon `CommunityError`. */
   async assertCanSuggest(guildId: string, authorId: string): Promise<SuggestionSettings & { channelId: string }> {
     const { suggestions } = await this.settings(guildId);

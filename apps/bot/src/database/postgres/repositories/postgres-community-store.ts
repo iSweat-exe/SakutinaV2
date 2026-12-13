@@ -2,6 +2,7 @@ import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
 import {
+  countingSettings,
   memberXp,
   messageLogSettings,
   randomEventSettings,
@@ -46,8 +47,10 @@ export class PostgresCommunityStore implements CommunityStore {
     const [voice] = await this.db.select().from(tempVoiceSettings).where(eq(tempVoiceSettings.guildId, guildId));
     const [messageLog] = await this.db.select().from(messageLogSettings).where(eq(messageLogSettings.guildId, guildId));
     const [events] = await this.db.select().from(randomEventSettings).where(eq(randomEventSettings.guildId, guildId));
+    const [counting] = await this.db.select().from(countingSettings).where(eq(countingSettings.guildId, guildId));
 
     return {
+      counting: { channelId: counting?.channelId ?? null },
       suggestions: suggestions
         ? { enabled: suggestions.enabled, channelId: suggestions.channelId }
         : DEFAULT_COMMUNITY_SETTINGS.suggestions,
@@ -72,6 +75,18 @@ export class PostgresCommunityStore implements CommunityStore {
           }
         : DEFAULT_COMMUNITY_SETTINGS.events,
     };
+  }
+
+  async setCountingChannel(guildId: string, channelId: string | null): Promise<void> {
+    if (channelId === null) {
+      await this.db.delete(countingSettings).where(eq(countingSettings.guildId, guildId));
+      return;
+    }
+
+    await this.db
+      .insert(countingSettings)
+      .values({ guildId, channelId })
+      .onConflictDoUpdate({ target: countingSettings.guildId, set: { channelId, updatedAt: sql`now()` } });
   }
 
   async addSuggestion(record: SuggestionRecord): Promise<void> {
