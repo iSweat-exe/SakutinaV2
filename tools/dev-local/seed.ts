@@ -63,8 +63,11 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     }
   }
 
-  // Seule Mika est développeuse du bot : /dev s'ouvre pour elle, et reste introuvable pour Aiko et le Visiteur.
-  await client.query("INSERT INTO bot_developer (discord_id, source) VALUES ($1, 'application')", [DEV_USERS.owner.discordId]);
+  // Mika et Reika (l'administratrice suprême) sont développeuses du bot : /dev s'ouvre pour elles, et reste introuvable pour Aiko et le Visiteur.
+  await client.query("INSERT INTO bot_developer (discord_id, source) VALUES ($1, 'application'), ($2, 'application')", [
+    DEV_USERS.owner.discordId,
+    DEV_USERS.supreme.discordId,
+  ]);
 
   // Télémétrie de démonstration pour /dev : un mois de croissance, d'usage et de battements, quelques erreurs, des tâches.
   await client.exec(`
@@ -91,6 +94,20 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
            CASE WHEN g % 4 = 0 THEN 'market quote' ELSE 'casino blackjack' END, CASE WHEN g % 4 = 0 THEN NULL ELSE '${guildId}' END,
            CASE WHEN g % 4 = 0 THEN 'Quote source timed out' ELSE 'Unknown interaction' END
     FROM generate_series(1, 14) g;
+  `);
+
+  // Page /dev « Bug reports » et « TODO » : quelques rapports (ouverts et résolus, sur les deux serveurs) et des tâches.
+  await client.exec(`
+    INSERT INTO bug_report (id, guild_id, user_id, area, title, description, steps, app_version, status, created_at, resolved_at, resolved_by) VALUES
+      (gen_random_uuid(), '${guildId}', '${memberId(3)}', 'professions', 'La canne à pêche ne mord jamais', 'Après /job play fishing, le message reste sur « Rien ne mord » pendant plusieurs minutes.', '1. /job choose fishing' || E'\n' || '2. /job play', '0.6.0', 'open', now() - interval '3 hours', NULL, NULL),
+      (gen_random_uuid(), '${SECOND_GUILD_ID}', '${memberId(9)}', 'casino', 'Mise refusée au blackjack', 'Le bot répond que la mise est trop haute alors que mon solde est de 5 000.', NULL, '0.6.0', 'open', now() - interval '1 day', NULL, NULL),
+      (gen_random_uuid(), '${guildId}', '${memberId(14)}', 'economy', 'Solde affiché en double', 'Dans l''Activity, le solde saute à deux valeurs successives après une partie.', '1. Lancer une machine à sous' || E'\n' || '2. Regarder le solde', '0.5.2', 'resolved', now() - interval '4 days', now() - interval '2 days', '${DEV_USERS.owner.discordId}'),
+      (gen_random_uuid(), '${guildId}', '${memberId(21)}', 'other', 'Faute dans le message d''accueil', 'Il manque un accent dans le texte de bienvenue.', NULL, NULL, 'open', now() - interval '6 days', NULL, NULL);
+    INSERT INTO dev_todo (id, title, description, status, priority, created_by, updated_by, updated_at) VALUES
+      (gen_random_uuid(), 'Vérifier les prix de marché des récoltes', 'L''offre et la demande doivent remonter le prix quand personne ne vend.', 'doing', 'high', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '2 hours'),
+      (gen_random_uuid(), 'Purger les rapports de bug résolus', NULL, 'todo', 'normal', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '1 day'),
+      (gen_random_uuid(), 'Corriger le décalage du solde en temps réel', 'Voir le rapport « Solde affiché en double ».', 'todo', 'urgent', '${DEV_USERS.supreme.discordId}', '${DEV_USERS.supreme.discordId}', now() - interval '3 hours'),
+      (gen_random_uuid(), 'Mettre à jour le guide des commandes', NULL, 'done', 'low', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '5 days');
   `);
 
   // Multi-serveur : le bot est sur le serveur de démonstration (Mika propriétaire) et sur un second
@@ -243,6 +260,38 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   await client.query(
     "UPDATE casino_fund SET balance = $2, jackpot = 1840, server_shares = shares - $3, week_net = 3260 WHERE guild_id = $1",
     [guildId, Math.round((priceCents * 1000) / 100), holdings.reduce((sum, shares) => sum + shares, 0)],
+  );
+
+  // Action Nasdaq : le cours de l'ETF QQQ (public, commun aux serveurs) et trois semaines de bougies de 15 min et du jour,
+  // comme le bot les écrit à chaque lecture.
+  let qqq = 43_800;
+  const qqqDays = new Map<number, { o: number; h: number; l: number; c: number }>();
+  const qqqFirst = Math.floor((now - 21 * 24 * hour) / quarter) * quarter;
+  for (let t = qqqFirst; t <= now; t += quarter) {
+    const open = qqq;
+    qqq = Math.round(open * (1 + (random() - 0.49) * 0.003));
+    const high = Math.max(open, qqq) + Math.round(random() * 25);
+    const low = Math.min(open, qqq) - Math.round(random() * 25);
+    await client.query(
+      "INSERT INTO market_quote_candle (symbol, period, bucket, open, high, low, close) VALUES ('QQQ', '15m', $1, $2, $3, $4, $5)",
+      [new Date(t), open, high, low, qqq],
+    );
+    const dayStart = Math.floor(t / (24 * hour)) * 24 * hour;
+    const day = qqqDays.get(dayStart);
+    qqqDays.set(
+      dayStart,
+      day ? { ...day, h: Math.max(day.h, high), l: Math.min(day.l, low), c: qqq } : { o: open, h: high, l: low, c: qqq },
+    );
+  }
+  for (const [dayStart, day] of qqqDays) {
+    await client.query(
+      "INSERT INTO market_quote_candle (symbol, period, bucket, open, high, low, close) VALUES ('QQQ', '1d', $1, $2, $3, $4, $5)",
+      [new Date(dayStart), day.o, day.h, day.l, day.c],
+    );
+  }
+  await client.query(
+    "INSERT INTO market_quote (symbol, price_cents, previous_close_cents, source, fetched_at) VALUES ('QQQ', $1, $2, 'yahoo', now() - interval '4 minutes')",
+    [qqq, Math.round(qqq * 0.992)],
   );
 
   // Modération : sanctions réussies et une tentative refusée, étalées sur trois jours.

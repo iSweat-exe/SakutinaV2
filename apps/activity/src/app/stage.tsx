@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
+import { VersionBadge } from "./version-badge.tsx";
+
 const WIDTH = 1280;
 const HEIGHT = 720;
 
@@ -22,6 +24,7 @@ export function Stage({ children }: { children: ReactNode }) {
     <div className="stage-wrap">
       <div className="stage" style={{ width: WIDTH, height: HEIGHT, transform: `translate(-50%, -50%) scale(${scale})` }}>
         {children}
+        <VersionBadge />
       </div>
     </div>
   );

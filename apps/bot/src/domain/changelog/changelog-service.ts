@@ -9,7 +9,7 @@ export const MAX_CATCH_UP = 3;
 export type SendResult = boolean | Readonly<{ channelId: string; messageId: string }>;
 
 /**
- * Annonce les nouveautés. Un serveur qui vient d'ouvrir l'annonce ne reçoit que la version courante ; ensuite, chaque
+ * Annonce les nouveautés (l'ancienne annonce est supprimée avant la nouvelle). Un serveur qui vient d'ouvrir l'annonce ne reçoit que la version courante ; ensuite, chaque
  * version manquante, une seule fois (réservation atomique avant l'envoi). Une erreur d'envoi rend la réservation : le
  * prochain passage réessaie.
  */
@@ -40,29 +40,55 @@ export class ChangelogService {
   }
 
   /**
-   * Seule la dernière annonce reste affichée : les messages des versions précédentes sont supprimés. Un message déjà parti
-   * (supprimé à la main, salon disparu) n'est pas une erreur ; un message qu'on n'a pas pu retirer sera repris au prochain tour.
+   * Seule la dernière annonce reste affichée : les messages des versions précédentes sont supprimés AVANT d'en poster
+   * une nouvelle. Un message déjà parti (supprimé à la main, salon disparu) n'est pas une erreur ; un message qu'on n'a
+   * pas pu retirer (permission manquante) est signalé puis repris au prochain tour, sans jamais bloquer l'annonce.
+   * Sans aucun message suivi, les annonces d'avant le suivi sont cherchées dans le salon (`findLegacy`).
    */
   private async retireOlder(
     guildId: string,
+    channelId: string,
     keepVersion: string,
     remove?: (guildId: string, channelId: string, messageId: string) => Promise<void>,
+    findLegacy?: (guildId: string, channelId: string) => Promise<readonly string[]>,
   ): Promise<void> {
     if (!remove) {
       return;
     }
 
-    for (const stale of await this.store.staleMessages(guildId, keepVersion)) {
+    const stale = await this.store.staleMessages(guildId, keepVersion);
+
+    for (const message of stale) {
       try {
-        await remove(guildId, stale.channelId, stale.messageId);
-        await this.store.forgetMessage(guildId, stale.version);
+        await remove(guildId, message.channelId, message.messageId);
+        await this.store.forgetMessage(guildId, message.version);
       } catch (error) {
         logger.warn("Could not remove the previous changelog message", {
           guildId,
-          version: stale.version,
+          version: message.version,
           error: error instanceof Error ? error.message : String(error),
         });
       }
+    }
+
+    if (stale.length > 0 || !findLegacy) {
+      return;
+    }
+
+    try {
+      for (const messageId of await findLegacy(guildId, channelId)) {
+        await remove(guildId, channelId, messageId).catch((error: unknown) => {
+          logger.warn("Could not remove an untracked changelog message", {
+            guildId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+    } catch (error) {
+      logger.warn("Could not look for untracked changelog messages", {
+        guildId,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
@@ -74,6 +100,7 @@ export class ChangelogService {
     send: (guildId: string, channelId: string, entry: ChangelogEntry) => Promise<SendResult>,
     now: Date = new Date(),
     remove?: (guildId: string, channelId: string, messageId: string) => Promise<void>,
+    findLegacy?: (guildId: string, channelId: string) => Promise<readonly string[]>,
   ): Promise<number> {
     let sent = 0;
 
@@ -84,6 +111,8 @@ export class ChangelogService {
             continue;
           }
 
+          await this.retireOlder(guildId, channelId, entry.version, remove, findLegacy);
+
           const result = await send(guildId, channelId, entry).catch(() => false);
 
           if (result) {
@@ -91,7 +120,6 @@ export class ChangelogService {
 
             if (typeof result === "object") {
               await this.store.rememberMessage(guildId, entry.version, result.channelId, result.messageId);
-              await this.retireOlder(guildId, entry.version, remove);
             }
           } else {
             await this.store.release(guildId, entry.version);

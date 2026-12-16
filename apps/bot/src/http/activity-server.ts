@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { join, normalize, sep } from "node:path";
 
+import type { AdventureApi } from "@/adventure/adventure-api.ts";
+import { parseAdventureAction } from "@/adventure/parse.ts";
 import { parseClientMessage } from "@/tables/messages.ts";
 import { SESSION_TTL_MS, issueToken, verifyToken, type SessionClaims } from "@/tables/session-token.ts";
 import type { Client, TableRegistry } from "@/tables/table-room.ts";
 import { logger } from "@/shared/logger.ts";
-import type { ServerMessage } from "@sakutina/activity-protocol";
+import type { AdventureErrorCode, AdventureFailure, ServerMessage } from "@sakutina/activity-protocol";
 
 const DISCORD_API = "https://discord.com/api";
 const DISCORD_CDN = "https://cdn.discordapp.com";
@@ -18,6 +20,17 @@ const AVATAR_PATH = /^\/api\/activity\/avatar\/(\d{17,20}|bot)$/;
 const AVATAR_CACHE_MAX = 500;
 /** A client message is a few bytes of intent; anything larger is not one. */
 const MAX_MESSAGE_BYTES = 2_048;
+/** Same for an Adventure request body. */
+const MAX_ADVENTURE_BYTES = 1_024;
+
+/** HTTP status of a refusal: the body always carries the precise code. */
+const STATUS: Readonly<Partial<Record<AdventureErrorCode, number>>> = {
+  bad_request: 400,
+  unauthorized: 401,
+  rate_limited: 429,
+  unavailable: 503,
+  internal: 500,
+};
 
 export type SocketData = { claims: SessionClaims; client?: Client };
 
@@ -27,10 +40,14 @@ export type ActivityDeps = Readonly<{
   registry: TableRegistry;
   /** Without the bot in the guild there is no economy, hence no casino. */
   knowsGuild: (guildId: string) => boolean;
+  /** Adventure mode (account screens); without it the endpoint answers `unavailable`. */
+  adventure?: Pick<AdventureApi, "handle">;
   /** Built interface (`apps/activity/dist`). */
   distDirectory: string;
   /** The bot's own avatar, shown for the dealer. */
   botAvatarUrl?: () => string | null;
+  /** Version of the running bot and the commit it was deployed from, shown discreetly in the interface. */
+  build?: Readonly<{ version: string; commit: string | null }>;
   fetch?: typeof fetch;
   now?: () => number;
 }>;
@@ -205,6 +222,52 @@ export function createActivityHandler(deps: ActivityDeps) {
     return json({ token: issueToken(claims, deps.clientSecret), userId, username: name });
   }
 
+  const refuse = (error: AdventureErrorCode, status?: number, details?: AdventureFailure["details"]): Response => {
+    const failure: AdventureFailure = details ? { ok: false, error, details } : { ok: false, error };
+    const headers = new Headers({ "Cache-Control": "no-store" });
+
+    if (details?.remainingMs !== undefined && error === "rate_limited")
+      headers.set("Retry-After", String(Math.ceil(details.remainingMs / 1_000)));
+
+    return Response.json(failure, { status: status ?? STATUS[error] ?? 422, headers });
+  };
+
+  /**
+   * Adventure mode. Who the player is and which server it is come from the signed session token only; the body is an
+   * action, validated here, and the economy rules, cooldowns and ledger are those of the slash commands (`AdventureApi`).
+   */
+  async function adventure(request: Request): Promise<Response> {
+    if (!deps.adventure) return refuse("unavailable");
+
+    const bearer = /^Bearer (\S+)$/.exec(request.headers.get("authorization") ?? "");
+    const claims = bearer ? verifyToken(bearer[1]!, deps.clientSecret, now()) : null;
+
+    if (!claims) return refuse("unauthorized");
+
+    // The bot may have left the server since the token was issued: no economy there any more.
+    if (!deps.knowsGuild(claims.guildId)) return refuse("unauthorized", 403);
+
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_ADVENTURE_BYTES) return refuse("bad_request", 413);
+
+    const text = await request.text();
+
+    if (text.length > MAX_ADVENTURE_BYTES) return refuse("bad_request", 413);
+
+    const action = (() => {
+      try {
+        return parseAdventureAction(JSON.parse(text));
+      } catch {
+        return null;
+      }
+    })();
+
+    if (!action) return refuse("bad_request");
+
+    const reply = await deps.adventure.handle({ guildId: claims.guildId, memberId: claims.userId }, action);
+
+    return reply.ok ? Response.json(reply, { headers: { "Cache-Control": "no-store" } }) : refuse(reply.error, undefined, reply.details);
+  }
+
   async function asset(url: URL): Promise<Response | undefined> {
     // Discord always opens the Activity with `frame_id`. Without it the root stays the bot's status page, since this
     // service and its domains are shared with the bot.
@@ -239,6 +302,23 @@ export function createActivityHandler(deps: ActivityDeps) {
 
           return json({ error: "internal" }, 500);
         });
+      }
+
+      if (url.pathname === "/api/activity/adventure" && request.method === "POST") {
+        return adventure(request).catch((error: unknown) => {
+          logger.error("Activity adventure request failed", { error: error instanceof Error ? error.message : String(error) });
+
+          return refuse("internal");
+        });
+      }
+
+      if (url.pathname === "/api/activity/version" && request.method === "GET") {
+        const commit = deps.build?.commit ?? null;
+
+        return Response.json(
+          { version: deps.build?.version ?? null, commit: commit ? commit.slice(0, 7) : null },
+          { headers: { "Cache-Control": "no-cache" } },
+        );
       }
 
       if (url.pathname === "/api/activity/guilds" && request.method === "POST") {

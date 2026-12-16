@@ -8,6 +8,11 @@ import type { QuoteService } from "@/domain/market/quote-service.ts";
 import type { EventBoard } from "@/domain/community/event-board.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
+import type { ProfessionService } from "@/domain/professions/profession-service.ts";
+import type { FarmingService } from "@/domain/professions/farming-service.ts";
+import type { FishingService } from "@/domain/professions/fishing-service.ts";
+import type { FishingBoard } from "@/discord/professions/fishing-board.ts";
+import type { BugService } from "@/domain/bugs/bug-service.ts";
 import type { ProgressService } from "@/domain/progress/progress-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
@@ -128,6 +133,18 @@ export type ProgressContext = Readonly<{
   progressService: ProgressService;
 }>;
 
+/** Métiers interactifs (ferme, pêche) et rapports de bug des utilisateurs. */
+export type ProfessionContext = Readonly<{
+  /** Accès, inventaire, intrants, ventes au marché du serveur : commun à tous les métiers. */
+  professionService: ProfessionService;
+  farmingService: FarmingService;
+  fishingService: FishingService;
+  /** Lignes de pêche à l'eau dans ce processus (minuteurs et messages) ; l'état durable est en base. */
+  fishingBoard: FishingBoard;
+  /** `/bug report` : rapports lus dans la page /dev du panneau. */
+  bugService: BugService;
+}>;
+
 /**
  * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
  * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
@@ -138,4 +155,5 @@ export type HandlerContext = CoreContext &
   ModerationContext &
   EconomyContext &
   CommunityContext &
-  ProgressContext;
+  ProgressContext &
+  ProfessionContext;

@@ -171,6 +171,9 @@ export class TableRoom {
   private readonly clients = new Map<string, Client>();
   private readonly names = new Map<string, string>();
   private readonly balances = new Map<string, number>();
+  /** Revision of each member's balance: the ordering stamp of the source that last set it. */
+  private readonly balanceRevs = new Map<string, number>();
+  private revClock = 0;
   private readonly levels = new Map<string, LevelView>();
   /** What each connected member wears, already checked against what they may wear. */
   private readonly looks = new Map<string, Record<string, string>>();
@@ -235,13 +238,14 @@ export class TableRoom {
             guildId,
             nameOf: (id) => this.names.get(id) ?? "Joueur",
             walletOf: (id) => this.balances.get(id) ?? null,
+            walletRevOf: (id) => this.balanceRevs.get(id) ?? 0,
             levelOf: (id) => this.levels.get(id) ?? null,
             refreshWallet: (id) => this.refreshWallet(id),
             enqueue: (task) => this.run(task),
             broadcast: () => this.broadcast(),
           },
           bank.slots,
-          { revealMs: 4_400, lockMs: 2_600, newId: options.newId, ...options.slots },
+          { revealMs: 1_600, lockMs: 250, newId: options.newId, ...options.slots },
         )
       : null;
     this.snake = bank.snake
@@ -329,13 +333,38 @@ export class TableRoom {
   walletChanged(memberId: string, wallet: number): void {
     if (!this.clients.has(memberId)) return;
 
-    void this.run(async () => {
-      if (!this.clients.has(memberId) || this.balances.get(memberId) === wallet) return;
+    // Stamped now, not when the queue gets to it: a read made by an action queued in between is newer than this push
+    // and must not be overwritten by it.
+    const stamp = this.tick();
 
-      this.balances.set(memberId, wallet);
+    void this.run(async () => {
+      if (!this.clients.has(memberId) || !this.setBalance(memberId, wallet, stamp)) return;
 
       if (!this.isEmpty) this.broadcast();
     });
+  }
+
+  /** Strictly increasing, and never below the clock: a room recreated later still numbers above its predecessor. */
+  private tick(): number {
+    this.revClock = Math.max(this.revClock + 1, Date.now());
+
+    return this.revClock;
+  }
+
+  /**
+   * Stores a balance unless a source stamped later has already set it (an old push arriving after a newer read).
+   * Returns whether the value changed, which is what decides to tell the clients.
+   */
+  private setBalance(memberId: string, wallet: number, stamp: number): boolean {
+    if (stamp <= (this.balanceRevs.get(memberId) ?? 0)) return false;
+
+    this.balanceRevs.set(memberId, stamp);
+
+    if (this.balances.get(memberId) === wallet) return false;
+
+    this.balances.set(memberId, wallet);
+
+    return true;
   }
 
   /** A failing task must not block the ones queued behind it. */
@@ -350,10 +379,11 @@ export class TableRoom {
     return this.run(async () => {
       this.clients.set(memberId, client);
       this.names.set(memberId, name);
+      const stamp = this.tick();
       const [limits, wallet] = await Promise.all([this.bank.limits(this.guildId), this.bank.wallet(this.guildId, memberId)]);
 
       this.limits = { min: limits.min, max: limits.max };
-      this.balances.set(memberId, wallet);
+      this.setBalance(memberId, wallet, stamp);
       await this.refreshLevel(memberId);
       await this.sendCosmetics(memberId);
       this.sendLooks(memberId);
@@ -374,12 +404,10 @@ export class TableRoom {
 
         await Promise.all(
           [...this.clients.keys()].map(async (memberId) => {
+            const stamp = this.tick();
             const wallet = await this.bank.wallet(this.guildId, memberId).catch(() => undefined);
 
-            if (wallet !== undefined && wallet !== this.balances.get(memberId)) {
-              this.balances.set(memberId, wallet);
-              changed = true;
-            }
+            if (wallet !== undefined && this.setBalance(memberId, wallet, stamp)) changed = true;
           }),
         );
 
@@ -427,11 +455,22 @@ export class TableRoom {
   }
 
   handle(memberId: string, message: ClientMessage): Promise<void> {
+    const spinning = message.type === "slots_spin";
+
+    // Claimed before queueing: two quick lever pulls would otherwise both wait their turn and both play.
+    if (spinning && this.slots && !this.slots.claim(memberId)) {
+      this.clients.get(memberId)?.send({ type: "error", code: "wrong_phase" });
+
+      return Promise.resolve();
+    }
+
     return this.run(async () => {
       try {
         await this.dispatch(memberId, message);
       } catch (error) {
         this.clients.get(memberId)?.send({ type: "error", code: errorCodeOf(error) });
+      } finally {
+        if (spinning) this.slots?.release(memberId);
       }
     });
   }
@@ -763,7 +802,9 @@ export class TableRoom {
   }
 
   private async refreshWallet(memberId: string): Promise<void> {
-    this.balances.set(memberId, await this.bank.wallet(this.guildId, memberId));
+    const stamp = this.tick();
+
+    this.setBalance(memberId, await this.bank.wallet(this.guildId, memberId), stamp);
   }
 
   private looksOfRoom(): Record<string, Record<string, string>> {
@@ -844,6 +885,7 @@ export class TableRoom {
       if (!this.clients.has(seat.memberId)) {
         this.names.delete(seat.memberId);
         this.balances.delete(seat.memberId);
+        this.balanceRevs.delete(seat.memberId);
       }
     }
 

@@ -246,8 +246,13 @@ export type SlotsFeedEntry = Readonly<{
 /** The slot machine as one player sees it. The pay table comes from the bot's rules, never from the interface. */
 export type SlotsView = Readonly<{
   you: string;
-  /** Already includes the last spin: the interface holds it back until the reels have stopped. */
+  /** Already includes the last spin, win included: the interface hides the win until the reels have stopped. */
   balance: number | null;
+  /**
+   * Revision of `balance`: only grows, one step per change the server accepted. A view carrying an older revision
+   * than one already shown is stale and must be ignored.
+   */
+  balanceRev: number;
   limits: Readonly<{ min: number; max: number }>;
   level: LevelView | null;
   /** The pot of the server (5 % of every loss), won by three 7s. */
@@ -431,3 +436,4 @@ export type PokerView = Readonly<{
   rakeTaken: number | null;
   level: LevelView | null;
 }>;
+export * from "./adventure.ts";

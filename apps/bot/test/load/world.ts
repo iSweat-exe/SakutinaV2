@@ -8,6 +8,7 @@ import { composeCore } from "@/app/composition/core.ts";
 import { composeEconomy } from "@/app/composition/economy.ts";
 import { composeModeration } from "@/app/composition/moderation.ts";
 import { composePhaethon } from "@/app/composition/phaethon.ts";
+import { composeProfessions } from "@/app/composition/professions.ts";
 import { composeProgress } from "@/app/composition/progress.ts";
 import { createStorage } from "@/app/storage.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -67,7 +68,17 @@ export async function createWorld(rttMs: number): Promise<World> {
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage);
   const progress = composeProgress(storage, economy);
-  const context: HandlerContext = { ...core, ...activity, ...phaethon, ...moderation, ...economy, ...community, ...progress };
+  const professions = composeProfessions(storage);
+  const context: HandlerContext = {
+    ...core,
+    ...activity,
+    ...phaethon,
+    ...moderation,
+    ...economy,
+    ...community,
+    ...progress,
+    ...professions,
+  };
   proxy.setRttMs(rttMs);
   const { activityService, phaethonService, progressService, guildService } = context;
   const guilds = { ids: [] as string[] };

@@ -2,7 +2,8 @@ import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
 import { createEventRunner } from "@/discord/community/random-events.ts";
-import { createChangelogRemover, createChangelogSender } from "@/discord/changelog/post.ts";
+import { createChangelogFinder, createChangelogRemover, createChangelogSender } from "@/discord/changelog/post.ts";
+import { settleStale } from "@/discord/professions/fishing-flow.ts";
 import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
@@ -26,11 +27,13 @@ import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
 import { syncRolePanels } from "@/discord/tools/role-panels.ts";
 import { composeActivity } from "./composition/activity.ts";
+import { composeAdventure } from "./composition/adventure.ts";
 import { composeCommunity } from "./composition/community.ts";
 import { composeCore } from "./composition/core.ts";
 import { composeEconomy } from "./composition/economy.ts";
 import { composeModeration } from "./composition/moderation.ts";
 import { composePhaethon } from "./composition/phaethon.ts";
+import { composeProfessions } from "./composition/professions.ts";
 import { composeProgress } from "./composition/progress.ts";
 import { startRoomSnapshots } from "@/tables/room-snapshots.ts";
 import { composeTables } from "./composition/tables.ts";
@@ -56,8 +59,18 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage);
   const progress = composeProgress(storage, economy);
+  const professions = composeProfessions(storage);
 
-  const context: HandlerContext = { ...core, ...activity, ...phaethon, ...moderation, ...economy, ...community, ...progress };
+  const context: HandlerContext = {
+    ...core,
+    ...activity,
+    ...phaethon,
+    ...moderation,
+    ...economy,
+    ...community,
+    ...progress,
+    ...professions,
+  };
   const { guildService, guildSync, alerts, healthService, developers } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
@@ -65,6 +78,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { economyService, shopService, socialService, quoteService } = economy;
   const { communityService, messageCache, eventBoard } = community;
   const { progressService } = progress;
+  const { fishingService, fishingBoard, professionService, bugService } = professions;
 
   const changelogService = new ChangelogService(storage.changelogStore, packageJson.version);
 
@@ -80,6 +94,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     economy.observeEconomy,
     developers,
     economy.cosmeticService,
+    composeAdventure(client, context),
   );
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
@@ -136,14 +151,41 @@ export async function startApplication(config: AppConfig): Promise<void> {
     // Toutes les 5 minutes : les nouveautés manquantes, une seule fois par serveur et par version.
     runChangelog: async () => {
       if (client.isReady()) {
-        await changelogService.publish(createChangelogSender(client), new Date(), createChangelogRemover(client));
+        await changelogService.publish(
+          createChangelogSender(client),
+          new Date(),
+          createChangelogRemover(client),
+          createChangelogFinder(client),
+        );
       }
     },
     purgeProgress: () => progressService.purgeExpired(new Date()),
+    // Toutes les 30 s : les lignes de pêche dont le minuteur a été perdu sont reprises (appât rendu ou poisson échappé).
+    sweepProfessions: async () => {
+      if (client.isReady()) {
+        await settleStale(client, context, await fishingService.sweep());
+      }
+    },
+    // Lignes de pêche terminées depuis plus d'un jour, rapports de bug résolus depuis 90 jours.
+    purgeProfessions: async () => {
+      const now = new Date();
+
+      return (await professionService.purgeFinished(new Date(now.getTime() - 24 * 3_600_000))) + (await bugService.purgeResolved(now));
+    },
     auditLog: storage.auditLog,
     telemetry: context.telemetry,
   });
   progressService.onNotice(createNoticeAnnouncer(client, context));
+  // Au démarrage, toute ligne de pêche encore à l'eau est abandonnée (les minuteurs ont disparu avec l'ancien processus) :
+  // l'appât est rendu et le message du salon est mis à jour.
+  client.once(Events.ClientReady, (ready) => {
+    void fishingService
+      .recover()
+      .then((settled) => settleStale(ready, context, settled))
+      .catch((error: unknown) =>
+        logger.warn("Could not recover the fishing lines", { error: error instanceof Error ? error.message : String(error) }),
+      );
+  });
   registerEvents(client, context);
   // Pastille « en ligne » et activité « Regarde … » qui tourne, dès que le client est prêt.
   const botStatus = createBotStatus();
@@ -196,6 +238,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     shuttingDown = true;
     logger.info("Shutdown signal received", { signal });
     jobs.stop();
+    fishingBoard.clear();
     botStatus.stop();
     guildSync.stop();
     clearInterval(developerTimer);
@@ -204,6 +247,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.
     await roomSnapshots?.stop();
+    tables?.adventure.dispose();
     await tables?.registry.abortAll().catch(() => undefined);
     const closedAt = new Date();
     voiceSessionTracker.closeAll(closedAt);

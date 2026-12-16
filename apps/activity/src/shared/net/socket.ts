@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { keepNewestBalance } from "@/shared/lib/balance.ts";
 import type {
   ClientMessage,
   DiceView,
@@ -100,7 +101,7 @@ export function useGame(token: string): Connection {
           setRoulette(message.roulette);
           setRouletteAt(Date.now());
         } else if (message.type === "slots") {
-          setSlots(message.slots);
+          setSlots((shown) => keepNewestBalance(shown, message.slots));
           setSlotsAt(Date.now());
         } else if (message.type === "snake") {
           setSnake(message.snake);

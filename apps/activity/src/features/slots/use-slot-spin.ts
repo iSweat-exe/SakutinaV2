@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { SlotsView } from "@sakutina/activity-protocol";
+import type { SlotsSpin, SlotsView } from "@sakutina/activity-protocol";
 import { useTimeouts } from "@/shared/hooks/use-timeouts.ts";
+import { shownWallet } from "@/shared/lib/balance.ts";
 import {
-  SETTLE_MS,
-  STOP_MS,
-  TEASE_MS,
+  NORMAL_TIMING,
+  TURBO_TIMING,
   columnsFor,
   isNearMiss,
   tierOf,
@@ -17,14 +17,19 @@ import {
 
 type Phase = "idle" | "spin" | "result";
 
+/** How long a lever pull waits for the server before the screen lets the player try again. */
+const ANSWER_MS = 4_000;
+
 /**
- * Plays a settled spin on screen. The server has already settled the money: the stake leaves the wallet now and the win
- * only shows once the reels stop. A spin already on the server when the screen opens was seen before, so only those
- * that arrive afterwards animate. While nothing turns, wallet and pot follow the server (a /work done elsewhere, other
- * players' losses).
+ * Plays a settled spin on screen. The server has already settled the money and its balance holds the stake taken and
+ * the win paid; the screen only hides the win until the reels stop (`shownWallet`), so the wallet never depends on
+ * what was displayed before and a credit that lands mid-spin shows at once. A spin already on the server when the
+ * screen opens was seen before: only those that arrive afterwards animate. A new spin can start as soon as the reels
+ * have stopped, and a click on a turning machine stops it short.
  */
-export function useSlotSpin(view: SlotsView) {
+export function useSlotSpin(view: SlotsView, turbo: boolean, errorAt: number) {
   const [phase, setPhase] = useState<Phase>("idle");
+  const [awaiting, setAwaiting] = useState(false);
   const [reels, setReels] = useState<readonly ReelState[]>(["rest", "rest", "rest"]);
   const [columns, setColumns] = useState<Column[]>(() => columnsFor(["lemon", "plum", "cherry"]));
   const [winCells, setWinCells] = useState<ReadonlySet<number>>(new Set());
@@ -34,21 +39,40 @@ export function useSlotSpin(view: SlotsView) {
   const [tier, setTier] = useState<Tier>("none");
   const [won, setWon] = useState(0);
   const [wonShown, setWonShown] = useState(0);
-  const [wallet, setWallet] = useState(view.balance ?? 0);
-  const [pot, setPot] = useState(view.pot);
+  const [hidden, setHidden] = useState<Readonly<{ win: number; jackpot: number }>>({ win: 0, jackpot: 0 });
   const [shake, setShake] = useState(0);
   const { later, cancel } = useTimeouts();
   const seen = useRef(view.spin?.id ?? 0);
-  const shownWallet = useRef(wallet);
+  const playing = useRef<SlotsSpin | null>(null);
+  const answer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  shownWallet.current = wallet;
+  const settle = useCallback(
+    (spin: SlotsSpin, ramp: boolean) => {
+      const total = spin.payout + spin.jackpot;
+      const level = tierOf(spin);
 
-  useEffect(() => {
-    if (phase !== "idle") return;
+      playing.current = null;
+      setReels(["stop", "stop", "stop"]);
+      setTease(false);
+      setFast(false);
+      setPhase("result");
+      setWinCells(winningCells(spin.reels));
+      setWon(total);
+      setTier(level);
+      setHidden({ win: 0, jackpot: 0 });
 
-    setWallet(view.balance ?? 0);
-    setPot(view.pot);
-  }, [phase, view.balance, view.pot]);
+      if (level === "jp") setShake((n) => (n % 2) + 1);
+
+      if (!(total > 0)) return;
+
+      if (!ramp) return setWonShown(total);
+
+      const steps = 12;
+
+      for (let i = 1; i <= steps; i += 1) later(() => setWonShown(Math.round(total * (i / steps))), i * 25);
+    },
+    [later],
+  );
 
   useEffect(() => {
     const spin = view.spin;
@@ -56,15 +80,16 @@ export function useSlotSpin(view: SlotsView) {
     if (!spin || spin.id === seen.current) return;
 
     seen.current = spin.id;
+    clearTimeout(answer.current);
+    setAwaiting(false);
     cancel();
 
-    const outcome = winningCells(spin.reels);
-    const near = isNearMiss(spin.reels);
-    const total = spin.payout + spin.jackpot;
-    const level = tierOf(spin);
-    const stops = [STOP_MS[0], STOP_MS[1], STOP_MS[2] + (near ? TEASE_MS : 0)] as const;
+    const timing = turbo ? TURBO_TIMING : NORMAL_TIMING;
+    const near = !turbo && isNearMiss(spin.reels);
+    const last = timing.stops[2] + (near ? timing.tease : 0);
 
-    setWallet(shownWallet.current - spin.bet);
+    playing.current = spin;
+    setHidden({ win: spin.payout + spin.jackpot, jackpot: spin.jackpot });
     setPhase("spin");
     setLever((n) => n + 1);
     setColumns(columnsFor(spin.reels));
@@ -76,38 +101,66 @@ export function useSlotSpin(view: SlotsView) {
     setFast(true);
     setTease(false);
 
-    if (near) later(() => setTease(true), 1_700);
+    if (near) later(() => setTease(true), timing.stops[1] + 100);
 
-    stops.forEach((ms, index) =>
-      later(() => {
-        setReels((current) => current.map((state, i) => (i === index ? "stop" : state)));
-
-        if (index === 2) {
-          setTease(false);
-          setFast(false);
-        }
-      }, ms),
+    timing.stops.forEach((ms, index) =>
+      later(
+        () => {
+          setReels((current) => current.map((state, i) => (i === index ? "stop" : state)));
+        },
+        index === 2 ? last : ms,
+      ),
     );
 
-    later(() => {
-      setPhase("result");
-      setWinCells(outcome);
-      setWon(total);
-      setTier(level);
-      setWallet(view.balance ?? 0);
-      setPot(view.pot);
+    later(() => settle(spin, true), last + timing.settle);
+    later(() => setPhase("idle"), last + timing.settle + (tierOf(spin) === "big" || tierOf(spin) === "jp" ? 2_400 : 500));
+  }, [view.spin, turbo, later, cancel, settle]);
 
-      if (level === "jp") setShake((n) => (n % 2) + 1);
+  // A refusal means no spin is coming: free the lever.
+  useEffect(() => {
+    if (errorAt === 0) return;
 
-      if (total > 0) {
-        const steps = 22;
+    clearTimeout(answer.current);
+    setAwaiting(false);
+  }, [errorAt]);
 
-        for (let i = 1; i <= steps; i += 1) later(() => setWonShown(Math.round(total * (i / steps))), i * 30);
-      }
-    }, stops[2] + SETTLE_MS);
+  useEffect(() => () => clearTimeout(answer.current), []);
 
-    later(() => setPhase("idle"), stops[2] + SETTLE_MS + (level === "big" || level === "jp" ? 3_600 : 900));
-  }, [view.spin, view.balance, view.pot, later, cancel]);
+  /** The lever was pulled: no second pull until the server answers (it would only be refused). */
+  const sent = useCallback(() => {
+    setAwaiting(true);
+    clearTimeout(answer.current);
+    answer.current = setTimeout(() => setAwaiting(false), ANSWER_MS);
+  }, []);
 
-  return { phase, reels, columns, winCells, tease, fast, lever, tier, won, wonShown, wallet, pot, shake };
+  /** Click on a turning machine: the reels stop now and the result shows. */
+  const skip = useCallback(() => {
+    const spin = playing.current;
+
+    if (!spin) return;
+
+    cancel();
+    settle(spin, false);
+    later(() => setPhase("idle"), 400);
+  }, [cancel, settle, later]);
+
+  return {
+    phase,
+    awaiting,
+    reels,
+    columns,
+    winCells,
+    tease,
+    fast,
+    lever,
+    tier,
+    won,
+    wonShown,
+    wallet: shownWallet(view.balance, hidden.win),
+    // The server's pot already lost the jackpot that this spin takes: put it back until the reels say so.
+    pot: view.pot + hidden.jackpot,
+    shake,
+    sent,
+    skip,
+  };
 }

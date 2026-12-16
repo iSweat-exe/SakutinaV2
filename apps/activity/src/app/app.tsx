@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 
 import { connect, isPick, type GuildPick, type Session } from "@/shared/net/discord.ts";
-import { GameRoot } from "./game-root.tsx";
 import { GuildPicker } from "./guild-picker.tsx";
 import { Loading } from "./loading.tsx";
+import { ModeRoot } from "./mode-root.tsx";
 
 // The client id is public; the secret never reaches the browser.
 const CLIENT_ID = import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined;
 
-/** Signs the player in with Discord, then hands over to the game. */
+/** Signs the player in with Discord, then hands over to the mode menu. */
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [pick, setPick] = useState<GuildPick | null>(null);
@@ -36,5 +36,5 @@ export function App() {
   if (pick && !session) return <GuildPicker pick={pick} onLinked={setSession} />;
   if (!session) return <Loading />;
 
-  return <GameRoot session={session} />;
+  return <ModeRoot session={session} />;
 }

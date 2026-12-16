@@ -2,6 +2,8 @@ import type { AppConfig } from "@sakutina/config";
 import type { Client } from "discord.js";
 import { fileURLToPath } from "node:url";
 
+import packageJson from "../../../package.json" with { type: "json" };
+import type { AdventureApi } from "@/adventure/adventure-api.ts";
 import { createActivityHandler, type ActivityHandler } from "@/http/activity-server.ts";
 import { secureRandom } from "@/domain/casino/casino-rules.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
@@ -13,7 +15,7 @@ import { casinoBank } from "@/tables/casino-bank.ts";
 import { TableRegistry, defaultRoomOptions } from "@/tables/table-room.ts";
 import { logger } from "@/shared/logger.ts";
 
-export type TablesContext = Readonly<{ registry: TableRegistry; handler: ActivityHandler }>;
+export type TablesContext = Readonly<{ registry: TableRegistry; handler: ActivityHandler; adventure: AdventureApi }>;
 
 /** Shared tables of the Activity; `null` while the OAuth secret or the application id is missing. */
 export function composeTables(
@@ -24,6 +26,7 @@ export function composeTables(
   observeEconomy: EconomyContext["observeEconomy"],
   developers: DeveloperService,
   cosmetics: CosmeticService,
+  adventure: AdventureApi,
 ): TablesContext | null {
   const { discordClientSecret: clientSecret, discordApplicationId: clientId } = config;
 
@@ -45,7 +48,9 @@ export function composeTables(
     clientId,
     clientSecret,
     registry,
+    adventure,
     botAvatarUrl: () => client.user?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
+    build: { version: packageJson.version, commit: config.gitCommit },
     knowsGuild: (guildId) => client.guilds.cache.has(guildId),
     // The Dockerfile builds the interface into apps/activity/dist, next to the bot.
     distDirectory: fileURLToPath(new URL("../../../../activity/dist", import.meta.url)).replace(/\/$/, ""),
@@ -53,5 +58,5 @@ export function composeTables(
 
   logger.info("Activity enabled", { clientId });
 
-  return { registry, handler };
+  return { registry, handler, adventure };
 }

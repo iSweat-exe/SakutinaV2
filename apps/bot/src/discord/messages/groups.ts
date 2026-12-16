@@ -20,5 +20,7 @@ export const groupsMessages = {
   poll: "Sondages : poser une question, les membres votent",
   invites: "Invitations : combien de membres chacun a fait venir, classement",
   counting: "Compteur infini : choisir le salon où les membres comptent 1, 2, 3… (administrateurs)",
+  job: "Métiers : ferme, pêche, inventaire et marché pour gagner des pièces en jouant",
+  bug: "Signaler un bug à l'équipe du bot",
   config: "Configuration : guide pour installer et régler le bot (administrateurs)",
 } as const;

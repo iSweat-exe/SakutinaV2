@@ -21,6 +21,9 @@ export const forgetComponents: ComponentHandler = {
       socialService,
       toolsService,
       inviteService,
+      professionService,
+      fishingBoard,
+      bugService,
     },
     id,
   ) {
@@ -53,7 +56,12 @@ export const forgetComponents: ComponentHandler = {
         await toolsService.forget(guildId, interaction.user.id);
         // Son arrivée par invitation, et son nom sur les invitations qu'il a faites (les compteurs des autres restent).
         await inviteService.forget(guildId, interaction.user.id);
+        // Métiers : niveaux, stocks, parcelles, ligne à l'eau et prix de marché ne sont pas à lui ; ses données le sont.
+        fishingBoard.release(guildId, interaction.user.id);
+        await professionService.forget(guildId, interaction.user.id);
       }
+      // Rapports de bug envoyés (tous serveurs).
+      await bugService.forget(interaction.user.id);
       // Compteurs d'interactions des conversations privées : une seule fois, ils ne dépendent d'aucun serveur.
       await socialService.forgetDirectMessages(interaction.user.id);
       // Ses messages gardés en mémoire pour le journal de messages (tous serveurs).

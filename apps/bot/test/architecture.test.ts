@@ -30,6 +30,8 @@ const forbidden: Record<string, readonly string[]> = {
   domain: ["discord.js", "@/discord/", "@/database/", "@/http/", "@/tables/", "@/app/", "drizzle-orm", "postgres"],
   // Shared-table server (Discord Activity): talks to the domain and the protocol, never to Discord, the database or other layers.
   tables: ["discord.js", "@/discord/", "@/database/", "@/http/", "@/app/", "drizzle-orm", "postgres"],
+  // Adventure mode of the Activity: services and the protocol only; the app layer injects Discord-side wording and lookups.
+  adventure: ["discord.js", "@/discord/", "@/database/", "@/http/", "@/tables/", "@/app/", "drizzle-orm", "postgres"],
   database: ["discord.js", "@/discord/", "@/http/", "@/app/"],
   http: ["discord.js", "@/discord/", "@/database/", "@/app/"],
   discord: ["@/database/", "@/http/", "@/app/"],

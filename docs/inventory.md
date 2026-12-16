@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (115)
+## Commandes Discord (122)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -119,6 +119,13 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
 | `/counting set` | admin | channel*: salon | `apps/bot/src/discord/commands/counting/set.ts` |
 | `/counting off` | admin | — | `apps/bot/src/discord/commands/counting/off.ts` |
+| `/job list` | member | — | `apps/bot/src/discord/commands/job/list.ts` |
+| `/job choose` | member | profession*: texte | `apps/bot/src/discord/commands/job/choose.ts` |
+| `/job play` | member | profession: texte | `apps/bot/src/discord/commands/job/play.ts` |
+| `/job inventory` | member | — | `apps/bot/src/discord/commands/job/inventory.ts` |
+| `/job market` | member | — | `apps/bot/src/discord/commands/job/market.ts` |
+| `/job sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/job/sell.ts` |
+| `/bug report` | member | — | `apps/bot/src/discord/commands/bug/report.ts` |
 | `/config start` | admin | — | `apps/bot/src/discord/commands/config/start.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
@@ -159,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (58)
+## Migrations (65)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -223,8 +230,15 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0056_counting.sql` | Compteur infini : un salon par serveur où les membres comptent 1, 2, 3… Aucun message n'est conservé : le bot relit |
 | `0057_panel_counting.sql` | Les outils d'un serveur (suggestions, vocaux temporaires, journal, compteur infini) et les salons à choisir (textuels où le bot écrit, et vocaux). Sans réglage : tout coupé. |
 | `0058_shard_health.sql` | Santé des shards pour la page /dev du panneau : une ligne par shard de la passerelle Discord (état, ping, serveurs, |
+| `0059_professions.sql` | Métiers interactifs (ferme, pêche, et ceux à venir) : un membre débloque un métier (accès), joue pour obtenir des |
+| `0060_bug_report.sql` | Rapports de bug envoyés par `/bug report` : une donnée soumise volontairement par l'utilisateur (titre, description, |
+| `0061_panel_dev_bugs.sql` | Page /dev du panneau : les rapports de bug envoyés par `/bug report`. Réservé aux développeurs du bot (équipe de |
+| `0062_nasdaq_candles.sql` | Historique du cours de l'action Nasdaq (page Market du panneau, même graphique en bougies que l'action Casino). |
+| `0063_panel_permissions.sql` | Permissions du panneau, par administrateur. L'administrateur suprême (identifiant Discord ci-dessous) donne ou retire à |
+| `0064_dev_todo.sql` | Page /dev « TODO » : le carnet de bugs et de tâches des développeurs du bot. Notes internes, tous serveurs confondus : aucune |
+| `0065_supreme_dev_access.sql` | L'administrateur suprême a toujours accès à /dev, même s'il ne figure pas (encore) dans `bot_developer`. Le reste de |
 
-## Tables (94)
+## Tables (104)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -388,6 +402,21 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - ready_at : timestamp with time zone, nullable
 - updated_at : timestamp with time zone
 
+### `bug_report`
+
+- **id** : uuid
+- guild_id : text
+- user_id : text
+- area : text
+- title : text
+- description : text
+- steps : text, nullable
+- app_version : text, nullable
+- status : text
+- created_at : timestamp with time zone
+- resolved_at : timestamp with time zone, nullable
+- resolved_by : text, nullable
+
 ### `casino_entry`
 
 - seq : bigint
@@ -477,6 +506,18 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - enabled : boolean
 - cooldown_seconds : integer
 - created_at : timestamp with time zone
+
+### `dev_todo`
+
+- **id** : uuid
+- title : text
+- description : text, nullable
+- status : text
+- priority : text
+- created_by : text
+- updated_by : text
+- created_at : timestamp with time zone
+- updated_at : timestamp with time zone
 
 ### `economy_account`
 
@@ -664,6 +705,16 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - source : text
 - fetched_at : timestamp with time zone
 
+### `market_quote_candle`
+
+- **symbol** : text
+- **period** : text
+- **bucket** : timestamp with time zone
+- open : bigint
+- high : bigint
+- low : bigint
+- close : bigint
+
 ### `marriage`
 
 - **id** : uuid
@@ -814,6 +865,20 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - role : text
 - created_at : timestamp with time zone
 
+### `panel_admin_permission`
+
+- **guild_id** : text
+- **discord_id** : text
+- permissions : ARRAY
+- updated_by : text
+- updated_at : timestamp with time zone
+
+### `panel_function_area`
+
+- **function_name** : text
+- area : text
+- manage : boolean
+
 ### `phaethon_alert`
 
 - **guild_id** : text
@@ -845,6 +910,50 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **day** : date
 - **status** : text
 - seconds : integer
+
+### `profession_cast`
+
+- **guild_id** : text
+- **member_id** : text
+- state : text
+- channel_id : text, nullable
+- message_id : text, nullable
+- started_at : timestamp with time zone
+- bite_at : timestamp with time zone
+- expires_at : timestamp with time zone, nullable
+- finished_at : timestamp with time zone, nullable
+
+### `profession_inventory`
+
+- **guild_id** : text
+- **member_id** : text
+- **item_id** : text
+- quantity : integer
+- updated_at : timestamp with time zone
+
+### `profession_market`
+
+- **guild_id** : text
+- **item_id** : text
+- pressure_milli : integer
+- updated_at : timestamp with time zone
+
+### `profession_membership`
+
+- **guild_id** : text
+- **member_id** : text
+- **profession_id** : text
+- xp : integer
+- unlocked_at : timestamp with time zone
+
+### `profession_plot`
+
+- **guild_id** : text
+- **member_id** : text
+- **slot** : integer
+- crop_id : text
+- planted_at : timestamp with time zone
+- ready_at : timestamp with time zone
 
 ### `progress_event`
 
@@ -1173,7 +1282,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (97)
+## Fonctions du panneau (108)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1187,6 +1296,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_assert_developer` | `` | oui |
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
+| `panel_assert_supreme` | `` | oui |
 | `panel_automod` | `p_guild_id text` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
@@ -1196,6 +1306,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_dev_bugs` | `` | oui |
 | `panel_dev_commands` | `` | oui |
 | `panel_dev_database` | `` | oui |
 | `panel_dev_errors` | `` | oui |
@@ -1203,13 +1314,17 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_guilds` | `` | oui |
 | `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
+| `panel_dev_set_bug_status` | `p_id uuid, p_status text` | oui |
+| `panel_dev_set_todo` | `p_id uuid DEFAULT NULL::uuid, p_action text DEFAULT 'save'::text, p_title text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text` | oui |
 | `panel_dev_shards` | `` | oui |
+| `panel_dev_todos` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
 | `panel_invites` | `p_guild_id text` | oui |
 | `panel_is_developer` | `` | oui |
+| `panel_is_supreme` | `` | oui |
 | `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
@@ -1221,8 +1336,11 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_my_jobs` | `p_guild_id text` | oui |
 | `panel_my_quests` | `p_guild_id text` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
+| `panel_nasdaq_candles` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_onboarding` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
+| `panel_permission_level` | `p_guild_id text, p_area text` | oui |
+| `panel_permissions` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
@@ -1273,11 +1391,13 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_shop_sales` | `p_guild_id text, p_days integer DEFAULT 30` | oui |
 | `panel_social` | `p_guild_id text` | oui |
 | `panel_social_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
+| `panel_supreme_permissions` | `p_guild_id text DEFAULT NULL::text` | oui |
+| `panel_supreme_set_permissions` | `p_guild_id text, p_discord_id text, p_permissions text[] DEFAULT NULL::text[]` | oui |
 | `panel_tickets` | `p_guild_id text` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (47)
+## Pages du panneau (50)
 
 Routes de `apps/panel/src/app`.
 
@@ -1285,14 +1405,17 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/dev/bugs` | `apps/panel/src/app/dev/bugs/page.tsx` |
 | `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
 | `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
 | `/dev/errors` | `apps/panel/src/app/dev/errors/page.tsx` |
 | `/dev/growth` | `apps/panel/src/app/dev/growth/page.tsx` |
 | `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
 | `/dev` | `apps/panel/src/app/dev/page.tsx` |
+| `/dev/permissions` | `apps/panel/src/app/dev/permissions/page.tsx` |
 | `/dev/servers` | `apps/panel/src/app/dev/servers/page.tsx` |
 | `/dev/shards` | `apps/panel/src/app/dev/shards/page.tsx` |
+| `/dev/todo` | `apps/panel/src/app/dev/todo/page.tsx` |
 | `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |

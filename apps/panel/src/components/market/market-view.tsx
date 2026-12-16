@@ -58,8 +58,15 @@ export function MarketView({
   market,
   candles,
   nasdaq,
+  nasdaqCandles,
   now,
-}: Readonly<{ market: Market; candles: Readonly<Record<Period, ReadonlyArray<Candle>>>; nasdaq: Nasdaq | null; now: number }>) {
+}: Readonly<{
+  market: Market;
+  candles: Readonly<Record<Period, ReadonlyArray<Candle>>>;
+  nasdaq: Nasdaq | null;
+  nasdaqCandles: Readonly<Record<Period, ReadonlyArray<Candle>>> | null;
+  now: number;
+}>) {
   const unit = market.currencyName;
   const sold = market.shares - market.serverShares;
   const biggest = market.holders[0]?.shares ?? 1;
@@ -108,6 +115,9 @@ export function MarketView({
         )}
       </Section>
       {nasdaq ? <NasdaqCard nasdaq={nasdaq} unit={unit} now={now} /> : null}
+      {nasdaq && nasdaqCandles ? (
+        <CandleChart title={`NASDAQ 100 (${nasdaq.symbol}) / ${unit.toUpperCase()}`} candles={nasdaqCandles} />
+      ) : null}
     </>
   );
 }

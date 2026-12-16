@@ -16,7 +16,7 @@ export interface SlotsBank {
 export type SlotsOptions = Readonly<{
   /** How long the reels turn on the player's screen: the room only hears about the spin after that. */
   revealMs: number;
-  /** Minimum gap between two spins of one member: shorter than the animation, only to stop lever spam. */
+  /** Minimum gap between two spins of one member, counted from the end of the previous one: only a guard against scripted spam. */
   lockMs: number;
   newId: () => string;
 }>;
@@ -32,6 +32,8 @@ export interface SlotsHost {
   readonly guildId: string;
   nameOf(memberId: string): string;
   walletOf(memberId: string): number | null;
+  /** Revision of the wallet last published for the member (grows with every accepted change). */
+  walletRevOf(memberId: string): number;
   levelOf(memberId: string): LevelView | null;
   refreshWallet(memberId: string): Promise<void>;
   enqueue(task: () => Promise<void>): Promise<void>;
@@ -52,6 +54,8 @@ export class SlotsGame {
   private limits = { min: 10, max: 500 };
   private readonly spins = new Map<string, SlotsSpin>();
   private readonly busyUntil = new Map<string, number>();
+  /** Members whose spin was received and is not finished: a second one cannot queue behind it. */
+  private readonly inflight = new Set<string>();
   private feed: SlotsFeedEntry[] = [];
 
   constructor(
@@ -65,17 +69,32 @@ export class SlotsGame {
     await this.refresh();
   }
 
+  /**
+   * Called synchronously when the intent is received, before it waits in the room's queue: a lever pulled again before
+   * the previous spin settled is refused instead of becoming a second spin right behind the first.
+   */
+  claim(memberId: string): boolean {
+    if (this.inflight.has(memberId)) return false;
+
+    this.inflight.add(memberId);
+
+    return true;
+  }
+
+  release(memberId: string): void {
+    this.inflight.delete(memberId);
+  }
+
   async spin(memberId: string, bet: number): Promise<void> {
-    // The previous spin is still turning on this player's screen: one lever pull at a time.
     if ((this.busyUntil.get(memberId) ?? 0) > Date.now()) throw new SlotsError("wrong_phase");
 
     const result = await this.bank.spin(this.host.guildId, memberId, bet, `slt:${this.options.newId()}:${memberId}`);
     const spin: SlotsSpin = { id: ++this.seq, bet, reels: result.reels, payout: result.payout, jackpot: result.jackpot };
 
     this.spins.set(memberId, spin);
+    // The wallet and the pot are independent reads: no reason to wait for one before asking the other.
+    await Promise.all([this.host.refreshWallet(memberId), this.refresh()]);
     this.busyUntil.set(memberId, Date.now() + this.options.lockMs);
-    await this.host.refreshWallet(memberId);
-    await this.refresh();
 
     if (spin.payout > 0 || spin.jackpot > 0) {
       const timer = setTimeout(() => {
@@ -118,6 +137,7 @@ export class SlotsGame {
     return {
       you: memberId,
       balance: this.host.walletOf(memberId),
+      balanceRev: this.host.walletRevOf(memberId),
       limits: this.limits,
       level: this.host.levelOf(memberId),
       pot: this.pot,

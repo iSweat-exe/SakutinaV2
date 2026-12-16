@@ -1,4 +1,5 @@
-/** Shape returned by `panel_nasdaq` and its validation (no I/O). */
+/** Shape returned by `panel_nasdaq` and `panel_nasdaq_candles`, and their validation (no I/O). */
+import { isPeriod, parseCandles, type Candle, type Period } from "../market/market-schema";
 
 /** The Nasdaq-100 share of one server: the quote the bot last read and what members hold at that price. */
 export type Nasdaq = Readonly<{
@@ -62,3 +63,22 @@ export function nasdaqChange(nasdaq: Pick<Nasdaq, "priceCents" | "previousCloseC
 
 /** Past this age the bot no longer lets members trade: the card flags the quote as stale. */
 export const NASDAQ_TRADE_MAX_AGE_MS = 15 * 60_000;
+
+/** The Nasdaq-100 share's candles for one period (hundredths of a coin, no volume: the price comes from the exchange). */
+export type NasdaqCandles = Readonly<{ symbol: string; period: Period; candles: ReadonlyArray<Candle> }>;
+
+/** Validates the JSON of `panel_nasdaq_candles`; `null` for anything that does not have the expected shape. */
+export function parseNasdaqCandles(value: unknown): NasdaqCandles | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+
+  const v = value as Record<string, unknown>;
+  const candles = parseCandles(v.candles);
+
+  if (typeof v.symbol !== "string" || !v.symbol || !isPeriod(v.period) || !candles) {
+    return null;
+  }
+
+  return { symbol: v.symbol, period: v.period, candles };
+}

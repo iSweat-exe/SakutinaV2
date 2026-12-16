@@ -79,3 +79,71 @@ test("la base refuse un cours nul ou négatif et une position négative", async 
   ).rejects.toThrow();
   await expect(client.exec("UPDATE economy_account SET nasdaq_shares = -1 WHERE guild_id = 'g' AND member_id = 'a'")).rejects.toThrow();
 });
+
+const candles = async (guild: string, period: string): Promise<Json> =>
+  (await client.query<{ result: Json }>("SELECT panel_nasdaq_candles($1, $2) AS result", [guild, period])).rows[0]!.result;
+
+test("chaque lecture alimente les bougies : ouverture, plus haut, plus bas et clôture du quart d'heure et du jour", async () => {
+  // Les deux lectures du test précédent tombent dans la même bougie de 15 minutes et le même jour.
+  await store.save({
+    symbol: "QQQ",
+    priceCents: 44_000,
+    previousCloseCents: null,
+    source: "yahoo",
+    fetchedAt: new Date("2026-12-04T15:12:00Z"),
+  });
+  await store.save({
+    symbol: "QQQ",
+    priceCents: 44_800,
+    previousCloseCents: null,
+    source: "yahoo",
+    fetchedAt: new Date("2026-12-04T15:20:00Z"),
+  });
+
+  const quarter = await candles("g", "15m");
+
+  expect(quarter).toMatchObject({ symbol: "QQQ", period: "15m" });
+  expect(quarter.candles).toEqual([
+    { t: "2026-12-04T15:00:00+00:00", o: 44_190, h: 44_500, l: 44_000, c: 44_000, v: 0 },
+    { t: "2026-12-04T15:15:00+00:00", o: 44_800, h: 44_800, l: 44_800, c: 44_800, v: 0 },
+  ]);
+  expect((await candles("g", "1D")).candles).toEqual([
+    { t: "2026-12-04T00:00:00+00:00", o: 44_190, h: 44_800, l: 44_000, c: 44_800, v: 0 },
+  ]);
+  // Une heure regroupe ses quarts d'heure ; les bougies sont communes aux serveurs (donnée de marché).
+  expect((await candles("h", "1H")).candles).toEqual([
+    { t: "2026-12-04T15:00:00+00:00", o: 44_190, h: 44_800, l: 44_000, c: 44_800, v: 0 },
+  ]);
+});
+
+test("les bougies de 15 minutes de plus de 30 jours sont purgées, celles du jour restent", async () => {
+  await store.save({
+    symbol: "QQQ",
+    priceCents: 40_000,
+    previousCloseCents: null,
+    source: "yahoo",
+    fetchedAt: new Date("2026-10-01T10:00:00Z"),
+  });
+  await store.save({
+    symbol: "QQQ",
+    priceCents: 44_900,
+    previousCloseCents: null,
+    source: "yahoo",
+    fetchedAt: new Date("2026-12-04T15:30:00Z"),
+  });
+
+  const counts = (
+    await client.query<{ period: string; n: number }>(
+      "SELECT period, count(*)::int AS n FROM market_quote_candle GROUP BY period ORDER BY period",
+    )
+  ).rows;
+
+  expect(counts).toEqual([
+    { period: "15m", n: 3 },
+    { period: "1d", n: 2 },
+  ]);
+});
+
+test("une période inconnue est refusée", async () => {
+  await expect(candles("g", "5m")).rejects.toThrow(/invalid period/);
+});

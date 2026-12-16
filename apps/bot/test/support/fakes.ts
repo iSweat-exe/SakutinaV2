@@ -1,3 +1,10 @@
+import { MemoryProfessionStore } from "@/database/in-memory/memory-profession-store.ts";
+import { MemoryBugStore } from "@/database/in-memory/memory-bug-store.ts";
+import { ProfessionService } from "@/domain/professions/profession-service.ts";
+import { FarmingService } from "@/domain/professions/farming-service.ts";
+import { FishingService } from "@/domain/professions/fishing-service.ts";
+import { FishingBoard } from "@/discord/professions/fishing-board.ts";
+import { BugService } from "@/domain/bugs/bug-service.ts";
 import { MemoryTelemetryStore } from "@/database/in-memory/memory-telemetry-store.ts";
 import { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
@@ -142,6 +149,8 @@ export function createContext() {
   const eventBoard = new EventBoard(() => 0.5);
   /** Les images de `/nsfw` : les tests fixent `nsfw.next` (`null` = aucune source ne répond) et lisent `nsfw.asked`. */
   const nsfw = { next: { url: "https://img.example/nsfw.png", source: "nekobot" } as NsfwImage | null, asked: [] as string[] };
+  const professionStore = new MemoryProfessionStore(economyStore);
+  const bugStore = new MemoryBugStore();
   const context = {
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
     guildService,
@@ -167,6 +176,11 @@ export function createContext() {
     progressService,
     toolsService,
     inviteService: new InviteService(new MemoryInviteStore()),
+    professionService: new ProfessionService(professionStore),
+    farmingService: new FarmingService(professionStore),
+    fishingService: new FishingService(professionStore),
+    fishingBoard: new FishingBoard(),
+    bugService: new BugService(bugStore, "0.0.0-test"),
     eventBoard,
     messageCache: new MessageCache(),
     phaethonTracker,
@@ -189,6 +203,8 @@ export function createContext() {
     sanctionStore,
     tracker,
     economyService,
+    professionStore,
+    bugStore,
     shopService,
     socialService,
     socialStore,

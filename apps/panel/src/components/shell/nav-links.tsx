@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Lock } from "runeicons-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TINT } from "@/components/kit/tint";
+import { SLUG_AREA } from "@/lib/panel-db/permissions/areas";
+import type { Levels } from "@/lib/panel-db/permissions/areas";
 import { NAV } from "./nav";
 
-/** Menu de gauche : un `Button` ghost par page, la page courante en `secondary`. */
-export function NavLinks({ guildId }: Readonly<{ guildId: string }>) {
+/**
+ * Menu de gauche : un `Button` ghost par page, la page courante en `secondary`. Une page dont la zone est verrouillée pour
+ * l'administrateur (`levels`) reste visible, grisée avec un cadenas : la base refuse de toute façon ses données.
+ */
+export function NavLinks({ guildId, levels }: Readonly<{ guildId: string; levels?: Levels | null }>) {
   const pathname = usePathname();
 
   return (
@@ -20,6 +26,24 @@ export function NavLinks({ guildId }: Readonly<{ guildId: string }>) {
             const href = `/servers/${guildId}/${item.slug}`;
             const active = pathname === href;
             const Icon = item.icon;
+
+            const area = SLUG_AREA[item.slug];
+
+            if (area && levels?.[area] === "none") {
+              return (
+                <Button
+                  key={item.slug}
+                  variant="ghost"
+                  className="justify-start"
+                  disabled
+                  title="Locked: ask the supreme administrator for access"
+                >
+                  <Icon />
+                  <span className="flex-1 text-left">{item.name}</span>
+                  <Lock size={14} aria-label="Locked" />
+                </Button>
+              );
+            }
 
             if (!item.ready) {
               return (

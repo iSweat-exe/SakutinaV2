@@ -12,6 +12,8 @@ import {
   parseDevUptime,
 } from "./telemetry-schema";
 import { parseDevOverview, type DevOverview } from "./developer-schema";
+import { parseBugReports, type BugReports } from "./bugs-schema";
+import { parseTodos, type TodoPriority, type TodoStatus, type Todos } from "./todos-schema";
 
 export type DeveloperAccess = Readonly<{ state: "granted" | "denied" | "unavailable" }>;
 
@@ -40,3 +42,37 @@ export const getDevUptime = () => callPanelFunction("panel_dev_uptime", {}, pars
 export const getDevDatabase = () => callPanelFunction("panel_dev_database", {}, parseDevDatabase);
 export const getDevGrowth = () => callPanelFunction("panel_dev_growth", {}, parseDevGrowth);
 export const getDevGuilds = () => callPanelFunction("panel_dev_guilds", {}, parseDevGuilds);
+
+/** The reports sent with `/bug report`, newest open first (200 at most). */
+export const getDevBugs = (): Promise<BugReports> => callPanelFunction("panel_dev_bugs", {}, parseBugReports);
+
+/** Opens or resolves a report; returns the updated list. */
+export const setDevBugStatus = (id: string, status: "open" | "resolved"): Promise<BugReports> =>
+  callPanelFunction("panel_dev_set_bug_status", { p_id: id, p_status: status }, parseBugReports);
+
+/** The developers' task list. */
+export const getDevTodos = (): Promise<Todos> => callPanelFunction("panel_dev_todos", {}, parseTodos);
+
+/** Creates a task (no `id`) or changes one (`undefined` = unchanged); returns the updated list. */
+export const saveDevTodo = (task: {
+  id?: string;
+  title?: string;
+  description?: string;
+  status?: TodoStatus;
+  priority?: TodoPriority;
+}): Promise<Todos> =>
+  callPanelFunction(
+    "panel_dev_set_todo",
+    {
+      ...(task.id === undefined ? {} : { p_id: task.id }),
+      ...(task.title === undefined ? {} : { p_title: task.title }),
+      ...(task.description === undefined ? {} : { p_description: task.description }),
+      ...(task.status === undefined ? {} : { p_status: task.status }),
+      ...(task.priority === undefined ? {} : { p_priority: task.priority }),
+    },
+    parseTodos,
+  );
+
+/** Deletes a task; returns the updated list. */
+export const deleteDevTodo = (id: string): Promise<Todos> =>
+  callPanelFunction("panel_dev_set_todo", { p_id: id, p_action: "delete" }, parseTodos);

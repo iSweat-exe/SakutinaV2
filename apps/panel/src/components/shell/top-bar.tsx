@@ -11,6 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
+import { getPermissions } from "@/lib/panel-db/permissions/permissions";
 import { BotStatus, BotStatusFallback } from "./bot-status";
 import { CommandPalette } from "./command-palette";
 import { MobileNav } from "./mobile-nav";
@@ -21,13 +22,13 @@ import { ThemeToggle } from "./theme-toggle";
 /** Barre du haut : menu (mobile), fil d'Ariane, recherche (Ctrl K) et état du bot. Lit la session : à rendre dans un <Suspense>. */
 export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
   const guildId = guildIdOrNotFound((await params).guildId);
-  const guilds = (await getMyGuilds().catch(() => null)) ?? [];
-  const name = guilds.find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
+  const [guilds, permissions] = await Promise.all([getMyGuilds().catch(() => null), getPermissions(guildId).catch(() => null)]);
+  const name = (guilds ?? []).find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-8">
       <MobileNav>
-        <NavLinks guildId={guildId} />
+        <NavLinks guildId={guildId} levels={permissions?.levels ?? null} />
       </MobileNav>
       <Separator orientation="vertical" className="h-5 md:hidden" />
       <Breadcrumb className="min-w-0 flex-1">
@@ -47,7 +48,10 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <CommandPalette guildId={guildId} servers={guilds.map((guild) => ({ id: guild.id, name: guild.name ?? `Server ${guild.id}` }))} />
+      <CommandPalette
+        guildId={guildId}
+        servers={(guilds ?? []).map((guild) => ({ id: guild.id, name: guild.name ?? `Server ${guild.id}` }))}
+      />
       <Suspense fallback={<BotStatusFallback />}>
         <BotStatus />
       </Suspense>

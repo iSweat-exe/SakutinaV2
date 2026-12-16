@@ -17,6 +17,10 @@ import { marryComponents } from "@/discord/components/marry.ts";
 import { rolePanelComponents } from "@/discord/components/role-panels.ts";
 import { ticketComponents } from "@/discord/components/tickets.ts";
 import { statsComponents } from "@/discord/components/stats.ts";
+import { bugComponents } from "@/discord/components/bug.ts";
+import { farmComponents } from "@/discord/components/farm.ts";
+import { fishingComponents } from "@/discord/components/fishing.ts";
+import { jobComponents } from "@/discord/components/job.ts";
 
 /** Seule liste des gestionnaires de composants : un par espace de noms d'identifiant. */
 export const componentHandlers: readonly ComponentHandler[] = [
@@ -38,6 +42,10 @@ export const componentHandlers: readonly ComponentHandler[] = [
   changelogComponents,
   ticketComponents,
   rolePanelComponents,
+  jobComponents,
+  farmComponents,
+  fishingComponents,
+  bugComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

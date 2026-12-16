@@ -6,6 +6,7 @@ import { DeveloperGate } from "@/components/shell/developer-gate";
 import { MobileNav } from "@/components/shell/mobile-nav";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UserMenu, UserMenuFallback } from "@/components/shell/user-menu";
+import { getIsSupreme } from "@/lib/panel-db/permissions/permissions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,7 +24,9 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
           </div>
           <Separator />
           <ScrollArea className="min-h-0 flex-1">
-            <DevNavLinks />
+            <Suspense fallback={<DevNavLinks />}>
+              <DevNav />
+            </Suspense>
           </ScrollArea>
           <Suspense fallback={<UserMenuFallback />}>
             <UserMenu />
@@ -32,7 +35,9 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 border-b px-4 py-3 md:px-8">
             <MobileNav>
-              <DevNavLinks />
+              <Suspense fallback={<DevNavLinks />}>
+                <DevNav />
+              </Suspense>
             </MobileNav>
             <span className="font-display text-lg font-semibold md:hidden">Developers</span>
             <div className="ml-auto flex items-center gap-2">
@@ -51,4 +56,9 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
       </div>
     </TooltipProvider>
   );
+}
+
+/** The menu, with the pages only the supreme administrator sees. Reads cookies: rendered inside a <Suspense>. */
+async function DevNav() {
+  return <DevNavLinks supreme={await getIsSupreme()} />;
 }

@@ -15,6 +15,22 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.32.0",
+    date: "2026-12-16",
+    title: "Economy & Interactive Professions Update",
+    items: [
+      "Les métiers arrivent avec `/job` : choisissez Fermier ou Pêcheur, remplissez votre inventaire et revendez plus cher que ce que ça vous coûte.",
+      "Fermier : achetez des graines (blé, maïs, orge…), plantez, attendez la pousse, récoltez et vendez.",
+      "Pêcheur : lancez la ligne, attendez qu'un poisson morde puis cliquez vite pour le remonter ; neuf poissons de cinq raretés.",
+      "Les prix varient selon l'offre et la demande de votre serveur : si tout le monde vend la même chose, son prix baisse et les autres montent.",
+      "Nouvelle commande `/bug report` pour signaler un bug à l'équipe en quelques secondes.",
+      "L'Activity s'ouvre sur un menu : Casino ou Aventure, où daily, work, quêtes, boutique, inventaire, bourse et métiers se gèrent sans commande.",
+      "Machine à sous plus rapide et solde plus fiable dans l'Activity ; la version s'affiche discrètement en bas à droite.",
+      "Le bot remplace l'ancienne annonce des nouveautés au lieu d'en empiler une nouvelle à chaque version.",
+      "Panneau : courbe du NASDAQ sur la page Market, et le propriétaire du bot peut limiter les zones accessibles à chaque administrateur.",
+    ],
+  },
+  {
     version: "0.31.0",
     date: "2026-12-13",
     title: "Prêt pour des milliers de serveurs",

@@ -30,6 +30,8 @@ const EVENT_INTERVAL_MS = 30_000;
 /** Délai entre deux passages de la progression (XP du vocal). */
 const PROGRESS_INTERVAL_MS = 60_000;
 const CHANGELOG_INTERVAL_MS = 5 * 60_000;
+/** Délai entre deux balayages des lignes de pêche perdues. */
+const PROFESSION_INTERVAL_MS = 30_000;
 /** Délai entre deux relectures du cours de l'action Nasdaq. */
 const QUOTE_INTERVAL_MS = 10 * 60_000;
 
@@ -70,6 +72,10 @@ type Dependencies = Readonly<{
   runChangelog: () => Promise<void>;
   /** Efface l'XP par heure de plus de 30 jours et les budgets de récompenses passés. */
   purgeProgress: () => Promise<number>;
+  /** Reprend les lignes de pêche dont le minuteur a été perdu. */
+  sweepProfessions: () => Promise<void>;
+  /** Efface les lignes de pêche terminées et les rapports de bug résolus depuis longtemps. */
+  purgeProfessions: () => Promise<number>;
   /** Efface les boosts de la boutique expirés depuis plus d'un jour. */
   purgeShop: () => Promise<number>;
   /** Suggestions de plus de 30 jours (l'auteur gardé côté bot pour le délai et les abus). */
@@ -121,6 +127,8 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     runProgress,
     runChangelog,
     purgeProgress,
+    sweepProfessions,
+    purgeProfessions,
     auditLog,
   } = dependencies;
   // The job wrapper already logged and recorded the failure.
@@ -166,6 +174,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       const tickets = await purgeTickets();
       const shopEffects = await purgeShop();
       const progress = await purgeProgress();
+      const professions = await purgeProfessions();
       logger.info("Retention purge done", {
         activityRows: activity,
         auditEvents: audit,
@@ -180,6 +189,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         tickets,
         shopEffects,
         progress,
+        professions,
       });
     } catch (error) {
       logger.error("Retention purge failed", {
@@ -257,6 +267,21 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         progressBusy = false;
       });
   }, PROGRESS_INTERVAL_MS);
+  let professionBusy = false;
+  const professionTimer = setInterval(() => {
+    if (professionBusy) {
+      return;
+    }
+
+    professionBusy = true;
+    timed("fishing sweep", PROFESSION_INTERVAL_MS, sweepProfessions)()
+      .catch((error: unknown) => {
+        logger.error("Fishing sweep failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        professionBusy = false;
+      });
+  }, PROFESSION_INTERVAL_MS);
   let changelogBusy = false;
   const changelogRun = () => {
     if (changelogBusy) {
@@ -302,6 +327,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       clearInterval(eventTimer);
       clearInterval(progressTimer);
       clearInterval(changelogTimer);
+      clearInterval(professionTimer);
       clearInterval(quoteTimer);
       clearInterval(anniversaryTimer);
     },

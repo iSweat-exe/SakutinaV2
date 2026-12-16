@@ -9,12 +9,27 @@ import type { Connection } from "@/shared/net/socket.ts";
 import { Confetti } from "@/shared/ui/confetti.tsx";
 import { GameHeader } from "@/shared/ui/game-header.tsx";
 import { ConnectionToast, Toast } from "@/shared/ui/toast.tsx";
+import { readJson, writeJson } from "@/shared/lib/storage.ts";
 import { BetBar, Lever } from "./bet-bar.tsx";
 import { Cabinet } from "./cabinet.tsx";
 import { FeedPanel, PayTable } from "./side-panels.tsx";
 import { useSlotSpin } from "./use-slot-spin.ts";
 
 const BETS = [10, 25, 50, 100, 250, 500];
+const TURBO_KEY = "sakutina.slots-turbo";
+
+/** Turbo is a taste of the player, kept in this browser like the other settings. */
+function useTurbo(): readonly [boolean, () => void] {
+  const [turbo, setTurbo] = useState(() => (readJson(TURBO_KEY) as { on?: unknown }).on === true);
+
+  return [
+    turbo,
+    () => {
+      writeJson(TURBO_KEY, { on: !turbo });
+      setTurbo(!turbo);
+    },
+  ];
+}
 
 type Props = Readonly<{ connection: Connection; onBack: () => void; spectator?: boolean }>;
 
@@ -41,7 +56,8 @@ function SlotsBody({ view, connection, onBack }: { view: SlotsView; connection: 
   const [bet, setBet] = useState(() => bets.find((value) => value >= 25) ?? bets[0]!);
   const [fresh, setFresh] = useState(0);
   const feedHead = useRef(view.feed[0]?.id ?? 0);
-  const machine = useSlotSpin(view);
+  const [turbo, toggleTurbo] = useTurbo();
+  const machine = useSlotSpin(view, turbo, errorAt);
   const shownError = useErrorToast(error, errorAt);
 
   // A new head of the feed replays the entry animation of its row.
@@ -54,22 +70,29 @@ function SlotsBody({ view, connection, onBack }: { view: SlotsView; connection: 
     }
   }, [view.feed]);
 
-  const busy = machine.phase !== "idle";
+  const turning = machine.phase === "spin";
+  // The reels stopped: the next pull can go right away, the win animation is only decoration.
+  const busy = turning || machine.awaiting;
   const poor = (view.balance ?? 0) < bet;
   const bigWin = machine.phase === "result" && (machine.tier === "big" || machine.tier === "jp");
 
   const step = (direction: number) => {
-    if (!busy) setBet(bets[Math.max(0, Math.min(bets.length - 1, bets.indexOf(bet) + direction))]!);
+    if (!turning) setBet(bets[Math.max(0, Math.min(bets.length - 1, bets.indexOf(bet) + direction))]!);
   };
   const max = () => {
-    if (!busy) setBet(bets.filter((value) => value <= (view.balance ?? 0)).at(-1) ?? bets[0]!);
+    if (!turning) setBet(bets.filter((value) => value <= (view.balance ?? 0)).at(-1) ?? bets[0]!);
   };
   const spin = () => {
-    if (!busy && !poor) send({ type: "slots_spin", bet });
+    if (turning) return machine.skip();
+
+    if (busy || poor || !online) return;
+
+    machine.sent();
+    send({ type: "slots_spin", bet });
   };
 
   return (
-    <div className={machine.shake ? `shk${machine.shake}` : ""} style={{ position: "absolute", inset: 0 }}>
+    <div className={`${turbo ? "sl-turbo " : ""}${machine.shake ? `shk${machine.shake}` : ""}`} style={{ position: "absolute", inset: 0 }}>
       <GameHeader title="MACHINE À SOUS" level={view.level} wallet={machine.wallet} onBack={onBack} />
       <ConnectionToast online={online} />
       {shownError && (
@@ -90,9 +113,20 @@ function SlotsBody({ view, connection, onBack }: { view: SlotsView; connection: 
         wonShown={machine.wonShown}
         small={machine.phase === "result" && machine.tier === "small" ? { amount: machine.won } : null}
       />
-      <Lever pulls={machine.lever} onPull={spin} disabled={busy || poor} />
+      <Lever pulls={machine.lever} onPull={spin} disabled={(busy && !turning) || poor} />
       <PayTable pays={view.pays} />
-      <BetBar bet={bet} busy={busy} spinning={machine.phase === "spin"} poor={poor} onStep={step} onMax={max} onSpin={spin} />
+      <BetBar
+        bet={bet}
+        locked={turning}
+        waiting={machine.awaiting && !turning}
+        spinning={turning}
+        poor={poor}
+        turbo={turbo}
+        onStep={step}
+        onMax={max}
+        onSpin={spin}
+        onTurbo={toggleTurbo}
+      />
 
       {bigWin && (
         <div key={`big-${view.spin?.id}`}>

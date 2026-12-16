@@ -1,7 +1,22 @@
 import type { Tint } from "@/components/kit/tint";
-import { Activity, Box, Clock, Code, Layers2, Server, Terminal, TrendingUp, TriangleAlert, type IconComponent } from "runeicons-react";
+import {
+  Activity,
+  Box,
+  ClipboardList,
+  Clock,
+  Code,
+  Layers2,
+  Lock,
+  MessageCircleWarning,
+  Server,
+  Terminal,
+  TrendingUp,
+  TriangleAlert,
+  type IconComponent,
+} from "runeicons-react";
 
-export type DevNavItem = Readonly<{ name: string; href: string; icon: IconComponent }>;
+/** `supremeOnly`: shown only to the panel's supreme administrator (the page and the database refuse anyone else anyway). */
+export type DevNavItem = Readonly<{ name: string; href: string; icon: IconComponent; supremeOnly?: boolean }>;
 export type DevNavGroup = Readonly<{ label: string; tint: Tint; items: ReadonlyArray<DevNavItem> }>;
 
 /** The pages of the developer area, grouped like the server menu so the two shells feel the same. */
@@ -26,5 +41,14 @@ export const DEV_NAV: ReadonlyArray<DevNavGroup> = [
       { name: "Growth", href: "/dev/growth", icon: TrendingUp },
     ],
   },
+  {
+    label: "Product",
+    tint: "green",
+    items: [
+      { name: "Bug reports", href: "/dev/bugs", icon: MessageCircleWarning },
+      { name: "TODO", href: "/dev/todo", icon: ClipboardList },
+    ],
+  },
   { label: "Data", tint: "amber", items: [{ name: "Database", href: "/dev/database", icon: Box }] },
+  { label: "Access", tint: "violet", items: [{ name: "Permissions", href: "/dev/permissions", icon: Lock, supremeOnly: true }] },
 ];
