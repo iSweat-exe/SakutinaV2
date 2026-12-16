@@ -15,6 +15,12 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.32.1",
+    date: "2026-12-16",
+    title: "Correctif de `/bug report`",
+    items: ["`/bug report` fonctionne de nouveau : l'envoi d'un rapport échouait à cause d'une erreur interne."],
+  },
+  {
     version: "0.32.0",
     date: "2026-12-16",
     title: "Economy & Interactive Professions Update",
