@@ -8,7 +8,6 @@ import { professionName, replyOnProfessionError } from "@/discord/professions/sh
 import { successPanel, warningPanel } from "@/discord/ui/panels.ts";
 import { respondPrivately, update } from "@/discord/ui/replies.ts";
 import { professionOf } from "@/domain/professions/catalog.ts";
-import { ProfessionError } from "@/domain/professions/profession-error.ts";
 
 const text = messages.job;
 
@@ -55,25 +54,7 @@ export const jobComponents: ComponentHandler = {
           await handler.play(interaction, context);
         }
       } else if (id.action === "sellAll") {
-        const inventory = await context.professionService.inventory(guildId, ownerId);
-        let total = 0;
-        let wallet = 0;
-
-        for (const stack of inventory.stacks.filter((entry) => entry.item.kind === "product")) {
-          try {
-            const run = await context.professionService.sell(guildId, ownerId, stack.item.id, "all", `${interaction.id}:${stack.item.id}`);
-
-            if (!run.replayed) {
-              total += run.result.quote.total;
-              wallet = run.result.walletAfter;
-            }
-          } catch (error) {
-            // Une ressource que la réserve ne peut pas payer n'empêche pas de vendre les autres.
-            if (!(error instanceof ProfessionError)) {
-              throw error;
-            }
-          }
-        }
+        const { total, walletAfter: wallet } = await context.professionService.sellAll(guildId, ownerId, interaction.id);
 
         if (total === 0) {
           await respondPrivately(

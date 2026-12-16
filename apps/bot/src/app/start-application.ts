@@ -27,6 +27,7 @@ import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
 import { syncRolePanels } from "@/discord/tools/role-panels.ts";
 import { composeActivity } from "./composition/activity.ts";
+import { composeAdventure } from "./composition/adventure.ts";
 import { composeCommunity } from "./composition/community.ts";
 import { composeCore } from "./composition/core.ts";
 import { composeEconomy } from "./composition/economy.ts";
@@ -93,6 +94,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     economy.observeEconomy,
     developers,
     economy.cosmeticService,
+    composeAdventure(client, context),
   );
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
@@ -245,6 +247,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.
     await roomSnapshots?.stop();
+    tables?.adventure.dispose();
     await tables?.registry.abortAll().catch(() => undefined);
     const closedAt = new Date();
     voiceSessionTracker.closeAll(closedAt);

@@ -1,0 +1,12 @@
+.hm-title{position:absolute;left:0;right:0;top:118px;text-align:center;font:400 40px/1 'Lilita One',sans-serif;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
+.hm-sub{position:absolute;left:0;right:0;top:176px;text-align:center;font-size:20px;color:var(--muted)}
+.hm-cards{position:absolute;left:0;right:0;top:238px;display:flex;justify-content:center;gap:48px}
+.hm-card{position:relative;width:420px;height:380px;border-radius:34px;border:5px solid var(--ink);background:#2d1a6e;box-shadow:0 12px 0 var(--ink),inset 0 5px 0 rgba(255,255,255,.18);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;padding:0;color:#fff;text-align:left;font-family:inherit;transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.hm-card:hover{transform:translateY(-12px) rotate(-1deg)}
+.hm-card:focus-visible{outline:5px solid #fff;outline-offset:6px}
+.hm-art{height:210px;display:grid;place-items:center;border-bottom:5px solid var(--ink)}
+.hm-art.casino{background:radial-gradient(circle at 50% 120%,#ff4f8b,#8b1f55 70%)}
+.hm-art.adventure{background:radial-gradient(circle at 50% 120%,#3fd8ff,#0d6a8c 70%)}
+.hm-body{padding:18px 24px;display:flex;flex-direction:column;gap:8px}
+.hm-name{margin:0;font:400 38px/1 'Lilita One',sans-serif;color:var(--y);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.hm-text{margin:0;font-size:17px;line-height:1.35;color:#efe9ff}

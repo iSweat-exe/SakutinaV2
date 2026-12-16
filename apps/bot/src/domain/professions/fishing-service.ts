@@ -7,15 +7,19 @@ import {
   planReel,
   staleKind,
   FISHING_ID,
+  BAIT_ID,
   type CastResult,
   type ReelOutcome,
 } from "@/domain/professions/fishing.ts";
 import type { Clock } from "@/domain/professions/profession-service.ts";
 import type { ProfessionStore } from "@/domain/professions/profession-store.ts";
-import type { CastRef } from "@/domain/professions/profession-types.ts";
+import type { CastRef, CastRow } from "@/domain/professions/profession-types.ts";
 import { levelOf } from "@/domain/professions/profession-rules.ts";
 
 export type Random = () => number;
+
+/** La pêche d'un membre : niveau, appâts et ligne brute (`biteAt` ne se transmet jamais à un client : la touche doit rester une surprise). */
+export type FishingStatus = Readonly<{ level: number; xp: number; bait: number; cast: CastRow | null }>;
 
 /** Une ligne reprise par le balayage : où est son message, pour le mettre à jour. */
 export type SettledCast = Readonly<{
@@ -42,6 +46,14 @@ export class FishingService {
     const xp = (await this.store.state(guildId, memberId)).memberships.get(FISHING_ID);
 
     return xp === undefined ? null : levelOf(xp);
+  }
+
+  /** Lecture seule de la pêche d'un membre ; `null` si le métier n'est pas débloqué. */
+  async status(guildId: string, memberId: string): Promise<FishingStatus | null> {
+    const state = await this.store.state(guildId, memberId);
+    const xp = state.memberships.get(FISHING_ID);
+
+    return xp === undefined ? null : { level: levelOf(xp), xp, bait: state.inventory.get(BAIT_ID) ?? 0, cast: state.cast };
   }
 
   /** Lance la ligne : consomme un appât et programme la touche. */

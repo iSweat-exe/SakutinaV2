@@ -166,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (61)
+## Migrations (64)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -233,8 +233,11 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0059_professions.sql` | Métiers interactifs (ferme, pêche, et ceux à venir) : un membre débloque un métier (accès), joue pour obtenir des |
 | `0060_bug_report.sql` | Rapports de bug envoyés par `/bug report` : une donnée soumise volontairement par l'utilisateur (titre, description, |
 | `0061_panel_dev_bugs.sql` | Page /dev du panneau : les rapports de bug envoyés par `/bug report`. Réservé aux développeurs du bot (équipe de |
+| `0062_nasdaq_candles.sql` | Historique du cours de l'action Nasdaq (page Market du panneau, même graphique en bougies que l'action Casino). |
+| `0063_panel_permissions.sql` | Permissions du panneau, par administrateur. L'administrateur suprême (identifiant Discord ci-dessous) donne ou retire à |
+| `0064_dev_todo.sql` | Table dev_todo : à décrire. |
 
-## Tables (100)
+## Tables (104)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -503,6 +506,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - cooldown_seconds : integer
 - created_at : timestamp with time zone
 
+### `dev_todo`
+
+- **guild_id** : text
+- **member_id** : text
+- created_at : timestamp with time zone
+
 ### `economy_account`
 
 - **guild_id** : text
@@ -689,6 +698,16 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - source : text
 - fetched_at : timestamp with time zone
 
+### `market_quote_candle`
+
+- **symbol** : text
+- **period** : text
+- **bucket** : timestamp with time zone
+- open : bigint
+- high : bigint
+- low : bigint
+- close : bigint
+
 ### `marriage`
 
 - **id** : uuid
@@ -838,6 +857,20 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **discord_id** : text
 - role : text
 - created_at : timestamp with time zone
+
+### `panel_admin_permission`
+
+- **guild_id** : text
+- **discord_id** : text
+- permissions : ARRAY
+- updated_by : text
+- updated_at : timestamp with time zone
+
+### `panel_function_area`
+
+- **function_name** : text
+- area : text
+- manage : boolean
 
 ### `phaethon_alert`
 
@@ -1242,7 +1275,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (99)
+## Fonctions du panneau (106)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1256,6 +1289,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_assert_developer` | `` | oui |
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
+| `panel_assert_supreme` | `` | oui |
 | `panel_automod` | `p_guild_id text` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
@@ -1281,6 +1315,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_guild` | `p_guild_id text` | oui |
 | `panel_invites` | `p_guild_id text` | oui |
 | `panel_is_developer` | `` | oui |
+| `panel_is_supreme` | `` | oui |
 | `panel_jobs` | `p_guild_id text` | oui |
 | `panel_market` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_member_timeline` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50` | oui |
@@ -1292,8 +1327,11 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_my_jobs` | `p_guild_id text` | oui |
 | `panel_my_quests` | `p_guild_id text` | oui |
 | `panel_nasdaq` | `p_guild_id text` | oui |
+| `panel_nasdaq_candles` | `p_guild_id text, p_period text DEFAULT '1H'::text` | oui |
 | `panel_onboarding` | `p_guild_id text` | oui |
 | `panel_overview` | `p_guild_id text` | oui |
+| `panel_permission_level` | `p_guild_id text, p_area text` | oui |
+| `panel_permissions` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
@@ -1344,6 +1382,8 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_shop_sales` | `p_guild_id text, p_days integer DEFAULT 30` | oui |
 | `panel_social` | `p_guild_id text` | oui |
 | `panel_social_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
+| `panel_supreme_permissions` | `p_guild_id text DEFAULT NULL::text` | oui |
+| `panel_supreme_set_permissions` | `p_guild_id text, p_discord_id text, p_permissions text[] DEFAULT NULL::text[]` | oui |
 | `panel_tickets` | `p_guild_id text` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |

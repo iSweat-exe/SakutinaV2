@@ -20,6 +20,9 @@ export type ProfessionStatus = Readonly<{ professionId: string; unlocked: boolea
 
 export type SaleResult = Readonly<{ item: ProfessionItem; quote: SaleQuote; requested: number; walletAfter: number }>;
 
+/** Ce que rapporte « tout vendre » : les ventes réellement faites, leur total et le portefeuille après la dernière. */
+export type SellAllResult = Readonly<{ sales: readonly SaleResult[]; total: number; walletAfter: number }>;
+
 export type BuyResult = Readonly<{ item: ProfessionItem; quantity: number; cost: number; walletAfter: number }>;
 
 export type UnlockResult = Readonly<{ professionId: string; price: number; walletAfter: number }>;
@@ -265,6 +268,31 @@ export class ProfessionService {
         };
       },
     );
+  }
+
+  /**
+   * Vend tous les produits du membre, un par un : une denrée que la réserve ne peut pas payer n'empêche pas de vendre les
+   * autres. Chaque vente a sa clé (`<key>:<denrée>`), donc rejouer l'ensemble ne repaie rien.
+   */
+  async sellAll(guildId: string, memberId: string, key: string): Promise<SellAllResult> {
+    const inventory = await this.inventory(guildId, memberId);
+    const sales: SaleResult[] = [];
+
+    for (const stack of inventory.stacks.filter((entry) => entry.item.kind === "product")) {
+      try {
+        const run = await this.sell(guildId, memberId, stack.item.id, "all", `${key}:${stack.item.id}`);
+
+        if (!run.replayed) {
+          sales.push(run.result);
+        }
+      } catch (error) {
+        if (!(error instanceof ProfessionError)) {
+          throw error;
+        }
+      }
+    }
+
+    return { sales, total: sales.reduce((sum, sale) => sum + sale.quote.total, 0), walletAfter: sales.at(-1)?.walletAfter ?? 0 };
   }
 
   /** `/me forget` : accès, inventaire, parcelles et ligne de pêche du membre. L'argent déjà gagné reste dans son compte (effacé par l'économie). */

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createActivityHandler, type SocketData } from "@/http/activity-server.ts";
-import { verifyToken } from "@/tables/session-token.ts";
+import { issueToken, verifyToken } from "@/tables/session-token.ts";
 import { TableRegistry, type TableBank } from "@/tables/table-room.ts";
 import type { ServerMessage } from "@sakutina/activity-protocol";
 
@@ -364,5 +364,83 @@ describe("lancée hors d'un serveur (conversation privée)", () => {
 
     expect((await h.handle(post({ guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(400);
     expect((await h.handle(post({ code: "a", ticket: "b", guildId: GUILD, channelId: CHANNEL }), server))!.status).toBe(400);
+  });
+});
+
+describe("mode Aventure", () => {
+  const seen: { identity: unknown; action: unknown }[] = [];
+  const adventure = {
+    handle: async (identity: unknown, action: { type: string }) => {
+      seen.push({ identity, action });
+
+      return action.type === "work"
+        ? ({ ok: false, error: "rate_limited", details: { remainingMs: 2_500 } } as const)
+        : ({ ok: true, data: { echo: action.type }, balance: { wallet: 5, bank: 0, currency: "pièces" } } as const);
+    },
+  } as unknown as NonNullable<Parameters<typeof createActivityHandler>[0]["adventure"]>;
+  const h = createActivityHandler({
+    clientId: "app",
+    clientSecret: SECRET,
+    registry: new TableRegistry(bank, options),
+    knowsGuild: (guildId) => guildId === GUILD,
+    distDirectory: dist,
+    now: () => 1_000,
+    adventure,
+  });
+  const signed = (claims: Partial<Parameters<typeof issueToken>[0]> = {}) =>
+    issueToken({ userId: USER, name: "Ana", guildId: GUILD, channelId: CHANNEL, expiresAt: 10_000, ...claims }, SECRET);
+  const act = (body: unknown, token: string | null = signed()) =>
+    request("/api/activity/adventure", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+
+  test("le joueur et le serveur viennent du jeton signé, jamais du corps", async () => {
+    seen.length = 0;
+    const response = (await h.handle(act({ type: "overview", guildId: "999999999999999999", memberId: "1", userId: "1" }), server))!;
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({ ok: true, data: { echo: "overview" }, balance: { wallet: 5 } });
+    expect(seen).toEqual([{ identity: { guildId: GUILD, memberId: USER }, action: { type: "overview" } }]);
+  });
+
+  test("sans jeton, avec un jeton falsifié ou expiré : 401", async () => {
+    for (const token of [null, "abc.def", signed({ expiresAt: 500 }), `${signed()}x`]) {
+      const response = (await h.handle(act({ type: "overview" }, token), server))!;
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ ok: false, error: "unauthorized" });
+    }
+  });
+
+  test("le bot a quitté le serveur : 403", async () => {
+    expect((await h.handle(act({ type: "overview" }, signed({ guildId: "999999999999999999" })), server))!.status).toBe(403);
+  });
+
+  test("corps invalide, trop gros ou action inconnue : 400 ou 413, rien n'est exécuté", async () => {
+    seen.length = 0;
+
+    expect((await h.handle(act("pas du json"), server))!.status).toBe(400);
+    expect((await h.handle(act({ type: "daily" }), server))!.status).toBe(400);
+    expect((await h.handle(act({ type: "format_disk" }), server))!.status).toBe(400);
+    expect((await h.handle(act({ type: "overview", filler: "x".repeat(2_000) }), server))!.status).toBe(413);
+    expect(seen).toEqual([]);
+  });
+
+  test("un refus de débit donne 429 et Retry-After ; seule la méthode POST existe", async () => {
+    const limited = (await h.handle(act({ type: "work", requestId: "abcdefgh" }), server))!;
+
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("3");
+    expect(await limited.json()).toMatchObject({ ok: false, error: "rate_limited" });
+    expect((await h.handle(request("/api/activity/adventure"), server))!.status).toBe(404);
+  });
+
+  test("sans le service, le mode est indisponible", async () => {
+    const bare = handler(discord());
+
+    expect((await bare.handle(act({ type: "overview" }), server))!.status).toBe(503);
   });
 });

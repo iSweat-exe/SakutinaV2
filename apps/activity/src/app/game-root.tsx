@@ -33,7 +33,7 @@ const rootClass = (spectating: boolean, values: ReturnType<typeof useSettings>["
     .join(" ");
 
 /** The signed-in player's session: one socket, one screen at a time. */
-export function GameRoot({ session }: { session: Session }) {
+export function GameRoot({ session, onMenu }: { session: Session; onMenu: () => void }) {
   const connection = useGame(session.token);
   const { hall, table } = connection;
   const flow = useScreenFlow(connection);
@@ -81,6 +81,7 @@ export function GameRoot({ session }: { session: Session }) {
                 onProfile={() => setScreen("profile")}
                 onSettings={() => setScreen("settings")}
                 onNews={() => setNewsOpen(true)}
+                onMenu={onMenu}
                 onSolo={flow.solo}
                 onWatch={flow.watch}
               />
