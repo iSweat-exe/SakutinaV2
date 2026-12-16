@@ -166,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (64)
+## Migrations (65)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -236,6 +236,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0062_nasdaq_candles.sql` | Historique du cours de l'action Nasdaq (page Market du panneau, même graphique en bougies que l'action Casino). |
 | `0063_panel_permissions.sql` | Permissions du panneau, par administrateur. L'administrateur suprême (identifiant Discord ci-dessous) donne ou retire à |
 | `0064_dev_todo.sql` | Page /dev « TODO » : le carnet de bugs et de tâches des développeurs du bot. Notes internes, tous serveurs confondus : aucune |
+| `0065_supreme_dev_access.sql` | L'administrateur suprême a toujours accès à /dev, même s'il ne figure pas (encore) dans `bot_developer`. Le reste de |
 
 ## Tables (104)
 
