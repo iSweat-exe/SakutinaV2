@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { actAs, installFakeSupabaseAuth, isForbidden } from "../../support/fake-supabase.ts";
-import type { Json } from "../../support/json.ts";
+import { list, type Json } from "../../support/json.ts";
 
 const SUPREME = "11111111-1111-1111-1111-111111111111";
 const ADMIN = "22222222-2222-2222-2222-222222222222";
@@ -76,10 +76,7 @@ test("une restriction ouvre la lecture ou la modification zone par zone, dans la
 test("`zone.manage` inclut la lecture et ouvre les écritures de la zone", async () => {
   const result = await set(["shop.manage"]);
 
-  expect((result.admins as Array<Record<string, Json>>).find((admin) => admin.discord_id === "90000000000000002")?.permissions).toEqual([
-    "shop",
-    "shop.manage",
-  ]);
+  expect(list(result.admins).find((admin) => admin.discord_id === "90000000000000002")?.permissions).toEqual(["shop", "shop.manage"]);
 
   await actAs(client, ADMIN);
   expect(await isForbidden(client, "SELECT panel_shop('g')")).toBe(false);
@@ -112,11 +109,11 @@ test("le propriétaire du serveur et un gestionnaire synchronisé se restreignen
 });
 
 test("la liste montre chaque administrateur du serveur, son rôle et ses permissions", async () => {
-  const list = await call(SUPREME, "panel_supreme_permissions('g')");
-  const admins = list.admins as Array<Record<string, Json>>;
+  const listed = await call(SUPREME, "panel_supreme_permissions('g')");
+  const admins = list(listed.admins);
 
-  expect(list.areas).toEqual(["community", "economy", "moderation", "progression", "settings", "shop"]);
-  expect((list.guilds as unknown[]).length).toBe(2);
+  expect(listed.areas).toEqual(["community", "economy", "moderation", "progression", "settings", "shop"]);
+  expect(list(listed.guilds).length).toBe(2);
   expect(admins.map((admin) => [admin.discord_id, admin.role, admin.permissions])).toEqual([
     ["90000000000000003", "owner", []],
     ["90000000000000002", "admin", ["shop", "shop.manage"]],
