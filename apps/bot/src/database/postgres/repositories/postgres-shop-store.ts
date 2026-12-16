@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, lt, sql } from "drizzle-orm";
 
 import type { BoostTarget } from "@/domain/economy/economy-effects.ts";
 import { ShopError } from "@/domain/shop/shop-error.ts";
@@ -325,7 +325,7 @@ export class PostgresShopStore implements ShopStore {
   }
 
   async sales(guildId: string, since: Date): Promise<ShopSales> {
-    const live = and(eq(shopPurchase.guildId, guildId), isNull(shopPurchase.refundedAt), sql`${shopPurchase.createdAt} >= ${since}`);
+    const live = and(eq(shopPurchase.guildId, guildId), isNull(shopPurchase.refundedAt), gte(shopPurchase.createdAt, since));
     const [totals] = await this.db
       .select({
         revenue: sql<number>`coalesce(sum(${shopPurchase.total}), 0)::bigint`,

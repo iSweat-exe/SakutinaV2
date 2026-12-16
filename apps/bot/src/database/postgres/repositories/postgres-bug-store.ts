@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, gte, lt, sql } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
 import { bugReport } from "@/database/postgres/schema/index.ts";
@@ -16,7 +16,7 @@ export class PostgresBugStore implements BugStore {
       const [recent] = await tx
         .select({ count: sql<number>`count(*)::int` })
         .from(bugReport)
-        .where(and(eq(bugReport.userId, report.userId), sql`${bugReport.createdAt} >= ${since}`));
+        .where(and(eq(bugReport.userId, report.userId), gte(bugReport.createdAt, since)));
 
       if ((recent?.count ?? 0) >= max) {
         return false;
