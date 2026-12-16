@@ -75,7 +75,10 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
     );
   }
 
-  const columns = (["todo", "doing", "done"] as const).map((status) => ({ status, items: todos.items.filter((item) => item.status === status) }));
+  const columns = (["todo", "doing", "done"] as const).map((status) => ({
+    status,
+    items: todos.items.filter((item) => item.status === status),
+  }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,7 +132,12 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
       </Section>
       <div className="grid gap-4 xl:grid-cols-3">
         {columns.map(({ status, items }) => (
-          <Section key={status} title={STATUS_LABEL[status]} hint={`${number(items.length)} ${items.length === 1 ? "task" : "tasks"}`} flush>
+          <Section
+            key={status}
+            title={STATUS_LABEL[status]}
+            hint={`${number(items.length)} ${items.length === 1 ? "task" : "tasks"}`}
+            flush
+          >
             {items.length === 0 ? (
               <Empty icon={ClipboardList} title="Nothing here" />
             ) : (
@@ -154,14 +162,20 @@ function TodoRow({
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
       <div className="flex items-start gap-2">
-        <span className={`min-w-0 flex-1 text-sm font-medium ${item.status === "done" ? "text-muted-foreground line-through" : ""}`}>{item.title}</span>
+        <span className={`min-w-0 flex-1 text-sm font-medium ${item.status === "done" ? "text-muted-foreground line-through" : ""}`}>
+          {item.title}
+        </span>
         <Status tint={PRIORITY_TINT[item.priority]} dot>
           {PRIORITY_LABEL[item.priority]}
         </Status>
       </div>
       {item.description ? <p className="text-xs whitespace-pre-wrap text-muted-foreground">{item.description}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={item.status} disabled={busy} onValueChange={(value) => run(() => updateTodo(item.id, { status: value as TodoStatus }))}>
+        <Select
+          value={item.status}
+          disabled={busy}
+          onValueChange={(value) => run(() => updateTodo(item.id, { status: value as TodoStatus }))}
+        >
           <SelectTrigger className="h-8 w-36" aria-label={`Status of ${item.title}`}>
             <SelectValue />
           </SelectTrigger>
@@ -173,7 +187,11 @@ function TodoRow({
             ))}
           </SelectContent>
         </Select>
-        <Select value={item.priority} disabled={busy} onValueChange={(value) => run(() => updateTodo(item.id, { priority: value as TodoPriority }))}>
+        <Select
+          value={item.priority}
+          disabled={busy}
+          onValueChange={(value) => run(() => updateTodo(item.id, { priority: value as TodoPriority }))}
+        >
           <SelectTrigger className="h-8 w-28" aria-label={`Priority of ${item.title}`}>
             <SelectValue />
           </SelectTrigger>
@@ -185,7 +203,13 @@ function TodoRow({
             ))}
           </SelectContent>
         </Select>
-        <Button variant="ghost" size="icon" disabled={busy} aria-label={`Delete ${item.title}`} onClick={() => run(() => removeTodo(item.id))}>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={busy}
+          aria-label={`Delete ${item.title}`}
+          onClick={() => run(() => removeTodo(item.id))}
+        >
           <Trash2 />
         </Button>
         <span className="ml-auto text-xs text-muted-foreground">{utc(item.updatedAt)}</span>

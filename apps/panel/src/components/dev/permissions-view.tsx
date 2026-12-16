@@ -87,7 +87,13 @@ export function PermissionsView({ initial }: Readonly<{ initial: SupremePermissi
         ) : (
           <ul className="divide-y">
             {data.admins.map((admin) => (
-              <AdminRow key={`${admin.discordId}:${JSON.stringify(admin.permissions)}`} admin={admin} areas={data.areas} saving={savingId === admin.discordId} onSave={save} />
+              <AdminRow
+                key={`${admin.discordId}:${JSON.stringify(admin.permissions)}`}
+                admin={admin}
+                areas={data.areas}
+                saving={savingId === admin.discordId}
+                onSave={save}
+              />
             ))}
           </ul>
         )}

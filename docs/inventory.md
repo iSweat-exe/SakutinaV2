@@ -1396,7 +1396,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (47)
+## Pages du panneau (50)
 
 Routes de `apps/panel/src/app`.
 
@@ -1404,14 +1404,17 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/dev/bugs` | `apps/panel/src/app/dev/bugs/page.tsx` |
 | `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
 | `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
 | `/dev/errors` | `apps/panel/src/app/dev/errors/page.tsx` |
 | `/dev/growth` | `apps/panel/src/app/dev/growth/page.tsx` |
 | `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
 | `/dev` | `apps/panel/src/app/dev/page.tsx` |
+| `/dev/permissions` | `apps/panel/src/app/dev/permissions/page.tsx` |
 | `/dev/servers` | `apps/panel/src/app/dev/servers/page.tsx` |
 | `/dev/shards` | `apps/panel/src/app/dev/shards/page.tsx` |
+| `/dev/todo` | `apps/panel/src/app/dev/todo/page.tsx` |
 | `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |

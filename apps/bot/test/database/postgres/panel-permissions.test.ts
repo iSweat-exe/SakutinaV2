@@ -133,7 +133,9 @@ test("remettre NULL rend l'accès complet, et chaque changement est journalisé 
   await set(null);
   await actAs(client, ADMIN);
   expect(await isForbidden(client, "SELECT panel_moderation('g')")).toBe(false);
-  expect((await client.query("SELECT 1 FROM panel_admin_permission WHERE guild_id = 'g' AND discord_id = '90000000000000002'")).rows).toEqual([]);
+  expect(
+    (await client.query("SELECT 1 FROM panel_admin_permission WHERE guild_id = 'g' AND discord_id = '90000000000000002'")).rows,
+  ).toEqual([]);
 
   const audit = (
     await client.query<{ actor_id: string; target_id: string; metadata: Json }>(
@@ -152,9 +154,19 @@ test("seul le suprême écrit : un administrateur, même propriétaire, est refu
   }
 
   await actAs(client, SUPREME);
-  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000002', '{casino}')")).rejects.toThrow(/unknown permission/);
-  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000002', '{economy.write}')")).rejects.toThrow(/unknown permission/);
-  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000999', '{economy}')")).rejects.toThrow(/not an administrator/);
-  await expect(client.query(`SELECT panel_supreme_set_permissions('g', '${SUPREME_ID}', '{economy}')`)).rejects.toThrow(/invalid administrator/);
-  await expect(client.query("SELECT panel_supreme_set_permissions('g', 'pas-un-id', '{economy}')")).rejects.toThrow(/invalid administrator/);
+  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000002', '{casino}')")).rejects.toThrow(
+    /unknown permission/,
+  );
+  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000002', '{economy.write}')")).rejects.toThrow(
+    /unknown permission/,
+  );
+  await expect(client.query("SELECT panel_supreme_set_permissions('g', '90000000000000999', '{economy}')")).rejects.toThrow(
+    /not an administrator/,
+  );
+  await expect(client.query(`SELECT panel_supreme_set_permissions('g', '${SUPREME_ID}', '{economy}')`)).rejects.toThrow(
+    /invalid administrator/,
+  );
+  await expect(client.query("SELECT panel_supreme_set_permissions('g', 'pas-un-id', '{economy}')")).rejects.toThrow(
+    /invalid administrator/,
+  );
 });

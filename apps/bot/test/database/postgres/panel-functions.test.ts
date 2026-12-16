@@ -307,16 +307,25 @@ test("toute fonction de serveur qui appelle panel_assert_admin a une zone dans p
      WHERE pronamespace = 'public'::regnamespace AND proname LIKE 'panel\\_%' AND prosrc LIKE '%panel_assert_admin(%'
        AND proname <> 'panel_assert_admin'`,
   );
-  const mapped = new Set((await client.query<{ function_name: string }>("SELECT function_name FROM panel_function_area")).rows.map((row) => row.function_name));
+  const mapped = new Set(
+    (await client.query<{ function_name: string }>("SELECT function_name FROM panel_function_area")).rows.map((row) => row.function_name),
+  );
 
   expect(functions.rows.length).toBeGreaterThan(0);
 
   for (const fn of functions.rows) {
-    expect(mapped.has(fn.name), `${fn.name} : ajouter une ligne à panel_function_area (nouvelle migration), sinon un administrateur restreint est refusé`).toBe(true);
+    expect(
+      mapped.has(fn.name),
+      `${fn.name} : ajouter une ligne à panel_function_area (nouvelle migration), sinon un administrateur restreint est refusé`,
+    ).toBe(true);
   }
 
   // Et inversement : une zone ne désigne pas une fonction qui n'existe plus.
-  const existing = new Set((await client.query<{ name: string }>("SELECT proname AS name FROM pg_proc WHERE pronamespace = 'public'::regnamespace")).rows.map((row) => row.name));
+  const existing = new Set(
+    (await client.query<{ name: string }>("SELECT proname AS name FROM pg_proc WHERE pronamespace = 'public'::regnamespace")).rows.map(
+      (row) => row.name,
+    ),
+  );
 
   for (const name of mapped) {
     expect(existing.has(name), `${name} : zone d'une fonction inexistante`).toBe(true);

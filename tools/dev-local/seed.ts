@@ -278,16 +278,16 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     );
     const dayStart = Math.floor(t / (24 * hour)) * 24 * hour;
     const day = qqqDays.get(dayStart);
-    qqqDays.set(dayStart, day ? { ...day, h: Math.max(day.h, high), l: Math.min(day.l, low), c: qqq } : { o: open, h: high, l: low, c: qqq });
+    qqqDays.set(
+      dayStart,
+      day ? { ...day, h: Math.max(day.h, high), l: Math.min(day.l, low), c: qqq } : { o: open, h: high, l: low, c: qqq },
+    );
   }
   for (const [dayStart, day] of qqqDays) {
-    await client.query("INSERT INTO market_quote_candle (symbol, period, bucket, open, high, low, close) VALUES ('QQQ', '1d', $1, $2, $3, $4, $5)", [
-      new Date(dayStart),
-      day.o,
-      day.h,
-      day.l,
-      day.c,
-    ]);
+    await client.query(
+      "INSERT INTO market_quote_candle (symbol, period, bucket, open, high, low, close) VALUES ('QQQ', '1d', $1, $2, $3, $4, $5)",
+      [new Date(dayStart), day.o, day.h, day.l, day.c],
+    );
   }
   await client.query(
     "INSERT INTO market_quote (symbol, price_cents, previous_close_cents, source, fetched_at) VALUES ('QQQ', $1, $2, 'yahoo', now() - interval '4 minutes')",

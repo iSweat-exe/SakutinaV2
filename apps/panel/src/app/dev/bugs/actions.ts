@@ -22,6 +22,9 @@ export async function changeBugStatus(id: string, status: "open" | "resolved"): 
       return { ok: false, error: "forbidden" };
     }
 
-    return { ok: false, error: error instanceof PanelDataError && /unknown bug report|invalid/.test(error.message) ? "invalid" : "unavailable" };
+    return {
+      ok: false,
+      error: error instanceof PanelDataError && /unknown bug report|invalid/.test(error.message) ? "invalid" : "unavailable",
+    };
   }
 }

@@ -40,11 +40,9 @@ test("levelOf et permissionList font l'aller-retour avec la liste stockée en ba
   expect(levelOf(["economy"], "economy")).toBe("view");
   expect(levelOf(["shop", "shop.manage"], "shop")).toBe("manage");
   expect(levelOf(["shop"], "economy")).toBe("none");
-  expect(permissionList({ moderation: "none", economy: "view", shop: "manage", community: "none", progression: "none", settings: "none" })).toEqual([
-    "economy",
-    "shop",
-    "shop.manage",
-  ]);
+  expect(
+    permissionList({ moderation: "none", economy: "view", shop: "manage", community: "none", progression: "none", settings: "none" }),
+  ).toEqual(["economy", "shop", "shop.manage"]);
 });
 
 test("parseSupremePermissions accepte la forme de la fonction SQL", () => {
@@ -63,5 +61,12 @@ test("parseSupremePermissions accepte la forme de la fonction SQL", () => {
     ["900000000000000002", ["shop", "shop.manage"]],
   ]);
   expect(parseSupremePermissions({ areas: ["casino"], guilds: [], guild_id: null, admins: [] })).toBeNull();
-  expect(parseSupremePermissions({ areas: [], guilds: [], guild_id: null, admins: [{ discord_id: "x", role: "admin", supreme: false, permissions: null }] })).toBeNull();
+  expect(
+    parseSupremePermissions({
+      areas: [],
+      guilds: [],
+      guild_id: null,
+      admins: [{ discord_id: "x", role: "admin", supreme: false, permissions: null }],
+    }),
+  ).toBeNull();
 });

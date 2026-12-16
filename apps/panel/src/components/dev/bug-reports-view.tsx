@@ -33,9 +33,9 @@ export function BugReportsView({ initial }: Readonly<{ initial: BugReports }>) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [, start] = useTransition();
 
-  const servers = [...new Map(bugs.reports.map((report) => [report.guildId, report.guildName ?? `Server ${report.guildId}`])).entries()].sort(
-    (a, b) => a[1].localeCompare(b[1]),
-  );
+  const servers = [
+    ...new Map(bugs.reports.map((report) => [report.guildId, report.guildName ?? `Server ${report.guildId}`])).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
   const shown = bugs.reports.filter(
     (report) => (status === "all" || report.status === status) && (server === ALL_SERVERS || report.guildId === server),
   );
@@ -61,7 +61,13 @@ export function BugReportsView({ initial }: Readonly<{ initial: BugReports }>) {
     <div className="flex flex-col gap-4">
       <StatTiles
         tiles={[
-          { icon: MessageCircleWarning, tint: bugs.open > 0 ? "amber" : "green", label: "Open", value: number(bugs.open), note: "Waiting for a fix" },
+          {
+            icon: MessageCircleWarning,
+            tint: bugs.open > 0 ? "amber" : "green",
+            label: "Open",
+            value: number(bugs.open),
+            note: "Waiting for a fix",
+          },
           { icon: CircleCheck, tint: "green", label: "Resolved", value: number(bugs.resolved), note: "Deleted after 90 days" },
         ]}
       />
@@ -119,8 +125,8 @@ export function BugReportsView({ initial }: Readonly<{ initial: BugReports }>) {
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-medium">{report.title}</span>
                     <span className="text-xs text-muted-foreground">
-                      {report.guildName ?? `Server ${report.guildId}`} · {report.area} · {report.appVersion ? `v${report.appVersion}` : "version unknown"} ·{" "}
-                      {utc(report.createdAt)} · user {report.userId}
+                      {report.guildName ?? `Server ${report.guildId}`} · {report.area} ·{" "}
+                      {report.appVersion ? `v${report.appVersion}` : "version unknown"} · {utc(report.createdAt)} · user {report.userId}
                     </span>
                   </div>
                   <Status tint={report.status === "open" ? "amber" : "green"} dot>

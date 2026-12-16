@@ -40,7 +40,13 @@ test("le développeur crée une tâche : statut et priorité par défaut, auteur
   const todos = await call(DEV, "panel_dev_set_todo(p_title => $1, p_description => $2)", ["Corriger la pêche", "La canne se casse"]);
 
   expect(todos).toMatchObject({ todo: 1, doing: 0, done: 0 });
-  expect(todos.items[0]).toMatchObject({ title: "Corriger la pêche", description: "La canne se casse", status: "todo", priority: "normal", updated_by: "d-dev" });
+  expect(todos.items[0]).toMatchObject({
+    title: "Corriger la pêche",
+    description: "La canne se casse",
+    status: "todo",
+    priority: "normal",
+    updated_by: "d-dev",
+  });
 });
 
 test("on change le statut et la priorité sans toucher au reste ; l'ordre suit la priorité, les terminées en dernier", async () => {
@@ -62,7 +68,9 @@ test("on change le statut et la priorité sans toucher au reste ; l'ordre suit l
 test("une description envoyée vide l'efface, un titre vide ou une valeur inconnue est refusé", async () => {
   const id = (await call(DEV, "panel_dev_todos()")).items.find((item) => item.title === "Basse")!.id;
 
-  expect((await call(DEV, "panel_dev_set_todo(p_id => $1, p_description => '')", [id])).items.find((item) => item.id === id)?.description).toBeNull();
+  expect(
+    (await call(DEV, "panel_dev_set_todo(p_id => $1, p_description => '')", [id])).items.find((item) => item.id === id)?.description,
+  ).toBeNull();
 
   await expect(client.query("SELECT panel_dev_set_todo(p_title => '   ')")).rejects.toThrow(/invalid task/);
   await expect(client.query("SELECT panel_dev_set_todo(p_title => 'x', p_status => 'blocked')")).rejects.toThrow(/invalid task/);

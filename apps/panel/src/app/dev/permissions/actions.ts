@@ -37,6 +37,9 @@ export async function saveAdminPermissions(
       return { ok: false, error: "forbidden" };
     }
 
-    return { ok: false, error: error instanceof PanelDataError && /invalid|unknown|not an administrator/.test(error.message) ? "invalid" : "unavailable" };
+    return {
+      ok: false,
+      error: error instanceof PanelDataError && /invalid|unknown|not an administrator/.test(error.message) ? "invalid" : "unavailable",
+    };
   }
 }

@@ -115,7 +115,9 @@ export function MarketView({
         )}
       </Section>
       {nasdaq ? <NasdaqCard nasdaq={nasdaq} unit={unit} now={now} /> : null}
-      {nasdaq && nasdaqCandles ? <CandleChart title={`NASDAQ 100 (${nasdaq.symbol}) / ${unit.toUpperCase()}`} candles={nasdaqCandles} /> : null}
+      {nasdaq && nasdaqCandles ? (
+        <CandleChart title={`NASDAQ 100 (${nasdaq.symbol}) / ${unit.toUpperCase()}`} candles={nasdaqCandles} />
+      ) : null}
     </>
   );
 }

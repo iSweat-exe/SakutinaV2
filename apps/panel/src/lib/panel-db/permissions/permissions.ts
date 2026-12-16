@@ -7,7 +7,9 @@ import { parsePermissions, parseSupremePermissions, type Permissions, type Supre
  * What the signed-in administrator may do in each area of one server, from `panel_permissions`. Cached for the request:
  * the menu, the top bar and the page lock all ask for it. Throws PanelForbiddenError / PanelDataError.
  */
-export const getPermissions = cache((guildId: string): Promise<Permissions> => callGuildFunction("panel_permissions", guildId, {}, parsePermissions));
+export const getPermissions = cache((guildId: string): Promise<Permissions> =>
+  callGuildFunction("panel_permissions", guildId, {}, parsePermissions),
+);
 
 /** Whether the signed-in user is the panel's supreme administrator (`panel_is_supreme`). Never throws. */
 export async function getIsSupreme(): Promise<boolean> {
@@ -33,6 +35,8 @@ export const setSupremePermissions = (
 ): Promise<SupremePermissions> =>
   callPanelFunction(
     "panel_supreme_set_permissions",
-    permissions === null ? { p_guild_id: guildId, p_discord_id: discordId } : { p_guild_id: guildId, p_discord_id: discordId, p_permissions: permissions },
+    permissions === null
+      ? { p_guild_id: guildId, p_discord_id: discordId }
+      : { p_guild_id: guildId, p_discord_id: discordId, p_permissions: permissions },
     parseSupremePermissions,
   );

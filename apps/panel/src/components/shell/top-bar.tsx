@@ -48,7 +48,10 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      <CommandPalette guildId={guildId} servers={(guilds ?? []).map((guild) => ({ id: guild.id, name: guild.name ?? `Server ${guild.id}` }))} />
+      <CommandPalette
+        guildId={guildId}
+        servers={(guilds ?? []).map((guild) => ({ id: guild.id, name: guild.name ?? `Server ${guild.id}` }))}
+      />
       <Suspense fallback={<BotStatusFallback />}>
         <BotStatus />
       </Suspense>

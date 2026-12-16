@@ -31,7 +31,13 @@ export function NavLinks({ guildId, levels }: Readonly<{ guildId: string; levels
 
             if (area && levels?.[area] === "none") {
               return (
-                <Button key={item.slug} variant="ghost" className="justify-start" disabled title="Locked: ask the supreme administrator for access">
+                <Button
+                  key={item.slug}
+                  variant="ghost"
+                  className="justify-start"
+                  disabled
+                  title="Locked: ask the supreme administrator for access"
+                >
                   <Icon />
                   <span className="flex-1 text-left">{item.name}</span>
                   <Lock size={14} aria-label="Locked" />
