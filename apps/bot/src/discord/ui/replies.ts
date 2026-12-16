@@ -108,6 +108,33 @@ export async function replyTo(message: Message, panel: Panel): Promise<Message> 
   });
 }
 
+/**
+ * Répond publiquement à l'interaction et renvoie le message publié (une réaction ne se pose pas sur une réponse privée).
+ * Une réponse déjà différée en privé est remplacée par un message public.
+ */
+export async function respondPublic(interaction: Repliable, panel: Panel): Promise<Message> {
+  const payload = { components: [...panel.components], flags: MessageFlags.IsComponentsV2 as const, allowedMentions: { parse: [] } };
+
+  if (interaction.deferred) {
+    await interaction.deleteReply().catch(() => undefined);
+
+    return interaction.followUp(payload);
+  }
+
+  if (interaction.replied) {
+    return interaction.followUp(payload);
+  }
+
+  await interaction.reply(payload);
+
+  return interaction.fetchReply();
+}
+
+/** Modifie une réponse publiée avec le jeton de l'interaction (valable 15 min, sans permission dans le salon). */
+export async function editViaInteraction(interaction: Repliable, messageId: string, panel: Panel): Promise<void> {
+  await interaction.webhook.editMessage(messageId, { components: [...panel.components], flags: MessageFlags.IsComponentsV2 });
+}
+
 /** Remplace le contenu d'un message déjà publié (un événement qui avance ou se termine), sans rien notifier. */
 export async function editPosted(
   channel: Readonly<{ messages: Readonly<{ edit: (id: string, options: MessageEditOptions) => Promise<unknown> }> }>,

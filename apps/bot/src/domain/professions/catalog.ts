@@ -7,7 +7,9 @@ export const PROFESSIONS: readonly ProfessionDefinition[] = [FARMING, FISHING];
 
 export const professionOf = (id: string): ProfessionDefinition | undefined => PROFESSIONS.find((profession) => profession.id === id);
 
-const itemsById = new Map<string, ProfessionItem>(PROFESSIONS.flatMap((profession) => profession.items.map((item) => [item.id, item] as const)));
+const itemsById = new Map<string, ProfessionItem>(
+  PROFESSIONS.flatMap((profession) => profession.items.map((item) => [item.id, item] as const)),
+);
 
 export const itemOf = (id: string): ProfessionItem | undefined => itemsById.get(id);
 

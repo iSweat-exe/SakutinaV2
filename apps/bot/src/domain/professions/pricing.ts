@@ -61,25 +61,35 @@ export type SaleQuote = Readonly<{
 
 /**
  * Ce que rapporte la vente de `quantity` unités : chaque unité se vend au prix du moment, puis ajoute sa pression, donc
- * vendre d'un coup un gros stock ne rapporte pas plus que le vendre au fil du temps.
+ * vendre d'un coup un gros stock ne rapporte pas plus que le vendre au fil du temps. `maxTotal` borne le total : la vente
+ * s'arrête avant l'unité qui le dépasserait (`quantity` du résultat est alors la quantité vendue).
  */
 export function quoteSale(
   basePrice: number,
   ownPressureMilli: number,
   neighbourPressuresMilli: readonly number[],
   quantity: number,
+  maxTotal = Number.POSITIVE_INFINITY,
 ): SaleQuote {
   let pressure = ownPressureMilli;
   let total = 0;
+  let sold = 0;
   let firstUnit = 0;
   let lastUnit = 0;
 
   for (let unit = 0; unit < quantity; unit += 1) {
-    lastUnit = unitPrice(basePrice, pricePercent(pressure, neighbourPressuresMilli));
-    firstUnit = unit === 0 ? lastUnit : firstUnit;
-    total += lastUnit;
+    const price = unitPrice(basePrice, pricePercent(pressure, neighbourPressuresMilli));
+
+    if (total + price > maxTotal) {
+      break;
+    }
+
+    lastUnit = price;
+    firstUnit = sold === 0 ? price : firstUnit;
+    total += price;
+    sold += 1;
     pressure += PRESSURE_PER_UNIT_MILLI;
   }
 
-  return { quantity, total, firstUnit, lastUnit, pressureAfterMilli: pressure };
+  return { quantity: sold, total, firstUnit, lastUnit, pressureAfterMilli: pressure };
 }

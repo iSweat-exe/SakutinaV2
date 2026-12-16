@@ -3,7 +3,9 @@
  * libellés et des phrases : la mise en forme (embeds, couleurs) est dans `ui/`.
  */
 
+import { bugMessages } from "./messages/bug.ts";
 import { invitesMessages } from "./messages/invites.ts";
+import { jobMessages } from "./messages/job.ts";
 import { statusMessages } from "./messages/status.ts";
 import { countingMessages } from "./messages/counting.ts";
 import { groupsMessages } from "./messages/groups.ts";
@@ -75,4 +77,6 @@ export const messages = {
   poll: pollMessages,
   invites: invitesMessages,
   config: configMessages,
+  job: jobMessages,
+  bug: bugMessages,
 } as const;

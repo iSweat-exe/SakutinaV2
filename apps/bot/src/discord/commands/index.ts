@@ -2,6 +2,7 @@ import { ApplicationIntegrationType, InteractionContextType, type RESTPostAPICha
 
 import { activityCommand } from "@/discord/commands/administration/activity.ts";
 import { healthCommand } from "@/discord/commands/administration/health.ts";
+import { bugReportCommand } from "@/discord/commands/bug/report.ts";
 import type { Command, CommandGroup } from "@/discord/commands/command.ts";
 import { balanceCommand } from "@/discord/commands/economy/balance.ts";
 import { dailyCommand } from "@/discord/commands/economy/daily.ts";
@@ -27,6 +28,12 @@ import { serverInfoCommand } from "@/discord/commands/general/serverinfo.ts";
 import { treasuryCommand } from "@/discord/commands/general/treasury.ts";
 import { unlockCommand } from "@/discord/commands/anti-raid/unlock.ts";
 import { userInfoCommand } from "@/discord/commands/general/userinfo.ts";
+import { jobChooseCommand } from "@/discord/commands/job/choose.ts";
+import { jobInventoryCommand } from "@/discord/commands/job/inventory.ts";
+import { jobListCommand } from "@/discord/commands/job/list.ts";
+import { jobMarketCommand } from "@/discord/commands/job/market.ts";
+import { jobPlayCommand } from "@/discord/commands/job/play.ts";
+import { jobSellCommand } from "@/discord/commands/job/sell.ts";
 import { buyCommand } from "@/discord/commands/market/buy.ts";
 import { nasdaqBuyCommand, nasdaqCommand, nasdaqSellCommand } from "@/discord/commands/market/nasdaq.ts";
 import { sellCommand } from "@/discord/commands/market/sell.ts";
@@ -232,6 +239,16 @@ export const groups: readonly CommandGroup[] = [
     name: "counting",
     description: messages.groups.counting,
     commands: [countingSetCommand, countingOffCommand],
+  },
+  {
+    name: "job",
+    description: messages.groups.job,
+    commands: [jobListCommand, jobChooseCommand, jobPlayCommand, jobInventoryCommand, jobMarketCommand, jobSellCommand],
+  },
+  {
+    name: "bug",
+    description: messages.groups.bug,
+    commands: [bugReportCommand],
   },
   {
     name: "config",

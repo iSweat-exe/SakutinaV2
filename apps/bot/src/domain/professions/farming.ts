@@ -45,7 +45,14 @@ export const CROPS: readonly Crop[] = [
 export const cropOf = (cropId: string): Crop | undefined => CROPS.find((crop) => crop.id === cropId);
 
 const items: readonly ProfessionItem[] = CROPS.flatMap((crop): ProfessionItem[] => [
-  { id: seedIdOf(crop.id), professionId: FARMING_ID, kind: "input", basePrice: crop.seedPrice, rarity: crop.rarity, minLevel: crop.minLevel },
+  {
+    id: seedIdOf(crop.id),
+    professionId: FARMING_ID,
+    kind: "input",
+    basePrice: crop.seedPrice,
+    rarity: crop.rarity,
+    minLevel: crop.minLevel,
+  },
   { id: crop.id, professionId: FARMING_ID, kind: "product", basePrice: crop.price, rarity: crop.rarity, minLevel: 1 },
 ]);
 

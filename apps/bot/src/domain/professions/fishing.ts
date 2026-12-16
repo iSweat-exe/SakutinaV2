@@ -45,7 +45,14 @@ const BAIT_PRICE = 9;
 
 const items: readonly ProfessionItem[] = [
   { id: BAIT_ID, professionId: FISHING_ID, kind: "input", basePrice: BAIT_PRICE, rarity: "common", minLevel: 1 },
-  ...FISH.map((fish): ProfessionItem => ({ id: fish.id, professionId: FISHING_ID, kind: "product", basePrice: fish.price, rarity: fish.rarity, minLevel: 1 })),
+  ...FISH.map((fish): ProfessionItem => ({
+    id: fish.id,
+    professionId: FISHING_ID,
+    kind: "product",
+    basePrice: fish.price,
+    rarity: fish.rarity,
+    minLevel: 1,
+  })),
 ];
 
 export const FISHING: ProfessionDefinition = { id: FISHING_ID, unlockPrice: 400, items };
@@ -106,12 +113,14 @@ export function planCast(now: Date, random: () => number) {
   return (state: ProfessionState): ProfessionPlan<CastResult> => {
     levelIn(state);
 
-    if (isActive(state.cast)) {
+    const previous: CastRow | null = state.cast;
+
+    if (previous !== null && (previous.state === "waiting" || previous.state === "biting")) {
       throw new ProfessionError("cast_active");
     }
 
-    if (state.cast?.finishedAt) {
-      const remainingMs = state.cast.finishedAt.getTime() + CAST_COOLDOWN_MS - now.getTime();
+    if (previous?.finishedAt) {
+      const remainingMs = previous.finishedAt.getTime() + CAST_COOLDOWN_MS - now.getTime();
 
       if (remainingMs > 0) {
         throw new ProfessionError("cooldown", { remainingMs });
@@ -139,11 +148,13 @@ export function planCast(now: Date, random: () => number) {
 /** Retient où le message de la pêche est publié, pour retrouver la ligne depuis la réaction. */
 export function planAttach(channelId: string, messageId: string) {
   return (state: ProfessionState): ProfessionPlan<boolean> => {
-    if (!state.cast || !isActive(state.cast)) {
+    const cast = state.cast;
+
+    if (!isActive(cast)) {
       return { writes: {}, result: false };
     }
 
-    return { writes: { cast: { ...state.cast, channelId, messageId } }, result: true };
+    return { writes: { cast: { ...cast, channelId, messageId } }, result: true };
   };
 }
 

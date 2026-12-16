@@ -1,3 +1,9 @@
+import type { ProfessionStore } from "@/domain/professions/profession-store.ts";
+import { MemoryProfessionStore } from "@/database/in-memory/memory-profession-store.ts";
+import { PostgresProfessionStore } from "@/database/postgres/repositories/postgres-profession-store.ts";
+import type { BugStore } from "@/domain/bugs/bug-store.ts";
+import { MemoryBugStore } from "@/database/in-memory/memory-bug-store.ts";
+import { PostgresBugStore } from "@/database/postgres/repositories/postgres-bug-store.ts";
 import type { EventPostStore } from "@/domain/community/event-post-store.ts";
 import { MemoryEventPostStore } from "@/database/in-memory/memory-event-post-store.ts";
 import { PostgresEventPostStore } from "@/database/postgres/repositories/postgres-event-post-store.ts";
@@ -79,6 +85,9 @@ export type Storage = Readonly<{
   economyStore: EconomyStore;
   guildStore: GuildStore;
   shopStore: ShopStore;
+  /** Métiers interactifs (ferme, pêche) : accès, inventaire, parcelles, marché du serveur. */
+  professionStore: ProfessionStore;
+  bugStore: BugStore;
   socialStore: SocialStore;
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
@@ -115,6 +124,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       quoteStore: new MemoryQuoteStore(),
       economyStore,
       shopStore: new MemoryShopStore(economyStore),
+      professionStore: new MemoryProfessionStore(economyStore),
+      bugStore: new MemoryBugStore(),
       socialStore: new MemorySocialStore(),
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
@@ -146,6 +157,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     quoteStore: new PostgresQuoteStore(postgres.db),
     economyStore: new PostgresEconomyStore(postgres.db),
     shopStore: new PostgresShopStore(postgres.db),
+    professionStore: new PostgresProfessionStore(postgres.db),
+    bugStore: new PostgresBugStore(postgres.db),
     socialStore: new PostgresSocialStore(postgres.db),
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),

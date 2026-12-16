@@ -56,15 +56,19 @@ test("chaque espace de noms a exactement un gestionnaire", () => {
   expect(namespaces.sort()).toEqual([
     "ach",
     "ba",
+    "bg",
     "bj",
     "cl",
     "cr",
     "ev",
     "fg",
+    "fm",
+    "fs",
     "hi",
     "ia",
     "ie",
     "iv",
+    "jb",
     "lb",
     "mr",
     "ps",
@@ -381,4 +385,17 @@ test("« Annuler » ne supprime rien ; « Effacer » supprime les données de su
   expect(dossier.contacts).toEqual([]);
   expect(dossier.games).toEqual([]);
   expect((await phaethonService.dossier(GUILD, OTHER)).contacts).toEqual([]);
+});
+
+test("/me forget efface aussi les métiers et les rapports de bug", async () => {
+  const { context, economyService } = createContext();
+
+  await economyService.grantStartingBalance(GUILD, ME, 2_000);
+  await context.professionService.unlock(GUILD, ME, "farming", "unlock");
+  await context.bugService.submit({ guildId: GUILD, userId: ME, area: "other", title: "Titre", description: "Texte", steps: null });
+
+  await press(forgetComponents, buttonInteraction({}).fake, context, `fg:confirm:${ME}`);
+
+  expect((await context.professionService.overview(GUILD, ME)).every((entry) => !entry.unlocked)).toBe(true);
+  expect(await context.bugService.forget(ME)).toBe(0);
 });

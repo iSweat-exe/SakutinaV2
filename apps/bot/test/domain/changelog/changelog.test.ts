@@ -183,3 +183,82 @@ test("seule la dernière annonce reste : la précédente est supprimée quand la
   );
   expect([...store.messages.keys()].sort()).toEqual(["g:0.5.0", "g:0.6.0"]);
 });
+
+test("l'ancienne annonce est supprimée AVANT que la nouvelle soit postée", async () => {
+  const store = new MemoryChangelogStore();
+  store.enabled.set("g", "c1");
+  const events: string[] = [];
+  const remove = async (_guildId: string, _channelId: string, messageId: string) => void events.push(`remove ${messageId}`);
+  const send = async (_guildId: string, channelId: string, item: { version: string }) => {
+    events.push(`send ${item.version}`);
+
+    return { channelId, messageId: `m-${item.version}` };
+  };
+
+  await new ChangelogService(store, "0.4.0", entries).publish(send, new Date(), remove);
+  await new ChangelogService(store, "0.5.0", entries).publish(send, new Date(), remove);
+
+  expect(events).toEqual(["send 0.4.0", "remove m-0.4.0", "send 0.5.0"]);
+});
+
+test("une ancienne annonce déjà supprimée ou impossible à retirer n'empêche pas la nouvelle", async () => {
+  const store = new MemoryChangelogStore();
+  store.enabled.set("g", "c1");
+  const send = async (_guildId: string, channelId: string, item: { version: string }) => ({ channelId, messageId: `m-${item.version}` });
+
+  await new ChangelogService(store, "0.4.0", entries).publish(send, new Date(), async () => undefined);
+
+  const denied = async () => {
+    throw new Error("Missing Permissions");
+  };
+
+  expect(await new ChangelogService(store, "0.5.0", entries).publish(send, new Date(), denied)).toBe(1);
+  expect(store.messages.has("g:0.5.0")).toBe(true);
+});
+
+test("sans message suivi, les annonces d'avant le suivi sont retrouvées dans le salon et supprimées", async () => {
+  const store = new MemoryChangelogStore();
+  store.enabled.set("g", "c1");
+  const removed: string[] = [];
+  const service = new ChangelogService(store, "0.4.0", entries);
+
+  await service.publish(
+    async (_guildId, channelId, item) => ({ channelId, messageId: `m-${item.version}` }),
+    new Date(),
+    async (_guildId, _channelId, messageId) => void removed.push(messageId),
+    async () => ["old-1", "old-2"],
+  );
+
+  expect(removed).toEqual(["old-1", "old-2"]);
+
+  // Un message déjà suivi suffit : la recherche dans le salon n'a pas lieu une seconde fois.
+  let searched = 0;
+
+  await new ChangelogService(store, "0.5.0", entries).publish(
+    async (_guildId, channelId, item) => ({ channelId, messageId: `m-${item.version}` }),
+    new Date(),
+    async () => undefined,
+    async () => {
+      searched += 1;
+
+      return [];
+    },
+  );
+  expect(searched).toBe(0);
+});
+
+test("une recherche d'annonces qui échoue n'empêche pas la publication", async () => {
+  const store = new MemoryChangelogStore();
+  store.enabled.set("g", "c1");
+
+  expect(
+    await new ChangelogService(store, "0.4.0", entries).publish(
+      async (_guildId, channelId, item) => ({ channelId, messageId: `m-${item.version}` }),
+      new Date(),
+      async () => undefined,
+      async () => {
+        throw new Error("Missing Access");
+      },
+    ),
+  ).toBe(1);
+});

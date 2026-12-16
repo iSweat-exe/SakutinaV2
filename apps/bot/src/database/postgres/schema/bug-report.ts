@@ -17,5 +17,8 @@ export const bugReport = pgTable(
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     resolvedBy: text("resolved_by"),
   },
-  (table) => [index("bug_report_status_idx").on(table.status, table.createdAt), index("bug_report_user_idx").on(table.userId, table.createdAt)],
+  (table) => [
+    index("bug_report_status_idx").on(table.status, table.createdAt),
+    index("bug_report_user_idx").on(table.userId, table.createdAt),
+  ],
 );

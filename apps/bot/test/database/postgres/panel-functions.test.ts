@@ -215,9 +215,13 @@ test("chaque fonction de l'appelant est sans argument et refuse un anonyme", asy
   }
 });
 
-test("chaque fonction du développeur est sans argument, refuse un anonyme, un inconnu et un administrateur, et sert un développeur", async () => {
-  const signatures = await client.query<{ name: string; args: number }>(
-    `SELECT proname AS name, pronargs AS args FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname LIKE 'panel\\_dev\\_%'`,
+/** Valeur factice d'un type d'argument : les fonctions du développeur refusent avant de lire l'argument. */
+const dummyFor = (type: string): string => (type === "uuid" ? "'00000000-0000-0000-0000-000000000000'" : "'x'");
+
+test("chaque fonction du développeur refuse un anonyme, un inconnu et un administrateur, et sert un développeur", async () => {
+  const signatures = await client.query<{ name: string; args: string; count: number }>(
+    `SELECT proname AS name, pg_get_function_arguments(oid) AS args, pronargs AS count FROM pg_proc
+     WHERE pronamespace = 'public'::regnamespace AND proname LIKE 'panel\\_dev\\_%'`,
   );
   const functions = signatures.rows.filter((row) => isDeveloperFunction(row.name));
 
@@ -226,15 +230,24 @@ test("chaque fonction du développeur est sans argument, refuse un anonyme, un i
   await client.exec(`INSERT INTO bot_developer (discord_id, source) VALUES ('d-dev', 'application')`);
 
   for (const fn of functions) {
-    expect(fn.args, `${fn.name} : une fonction du développeur ne prend aucun argument`).toBe(0);
+    // Une lecture ne prend aucun argument ; seules les écritures `panel_dev_set_*` en prennent (validés en base).
+    if (fn.count > 0) {
+      expect(fn.name.startsWith("panel_dev_set_"), `${fn.name} : seule une écriture « panel_dev_set_ » prend des arguments`).toBe(true);
+    }
+
+    const call = `SELECT ${fn.name}(${fn.args
+      .split(",")
+      .filter((argument) => argument.trim() !== "")
+      .map((argument) => dummyFor(argument.trim().split(" ")[1] ?? "text"))
+      .join(", ")})`;
 
     // Être propriétaire ou administrateur d'un serveur ne donne aucun droit sur le bot lui-même.
     for (const user of [STRANGER, null, ELSEWHERE, OWNER]) {
       await actAs(client, user);
-      expect(await isForbidden(client, `SELECT ${fn.name}()`), `${fn.name} ouvert à ${user ?? "un anonyme"}`).toBe(true);
+      expect(await isForbidden(client, call), `${fn.name} ouvert à ${user ?? "un anonyme"}`).toBe(true);
     }
 
     await actAs(client, DEVELOPER);
-    expect(await isForbidden(client, `SELECT ${fn.name}()`), `${fn.name} refuse un développeur`).toBe(false);
+    expect(await isForbidden(client, call), `${fn.name} refuse un développeur`).toBe(false);
   }
 });

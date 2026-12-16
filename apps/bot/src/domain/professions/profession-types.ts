@@ -22,7 +22,7 @@ export type ProfessionItem = Readonly<{
 /**
  * Définition déclarative d'un métier. Ajouter un métier = un fichier de définition (`domain/professions/<id>.ts`)
  * déclaré dans `catalog.ts`, plus un gestionnaire de jeu dans `discord/professions/` : l'accès, l'inventaire, la vente,
- * les prix et les commandes `/job` sont communs. Les textes français sont dans `discord/messages/professions.ts`.
+ * les prix et les commandes `/job` sont communs. Les textes français sont dans `discord/messages/job.ts`.
  */
 export type ProfessionDefinition = Readonly<{
   id: string;

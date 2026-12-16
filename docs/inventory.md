@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (115)
+## Commandes Discord (122)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -119,6 +119,13 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
 | `/counting set` | admin | channel*: salon | `apps/bot/src/discord/commands/counting/set.ts` |
 | `/counting off` | admin | — | `apps/bot/src/discord/commands/counting/off.ts` |
+| `/job list` | member | — | `apps/bot/src/discord/commands/job/list.ts` |
+| `/job choose` | member | profession*: texte | `apps/bot/src/discord/commands/job/choose.ts` |
+| `/job play` | member | profession: texte | `apps/bot/src/discord/commands/job/play.ts` |
+| `/job inventory` | member | — | `apps/bot/src/discord/commands/job/inventory.ts` |
+| `/job market` | member | — | `apps/bot/src/discord/commands/job/market.ts` |
+| `/job sell` | member | item*: texte, quantity: entier | `apps/bot/src/discord/commands/job/sell.ts` |
+| `/bug report` | member | — | `apps/bot/src/discord/commands/bug/report.ts` |
 | `/config start` | admin | — | `apps/bot/src/discord/commands/config/start.ts` |
 | `/phaethon profile` | admin | member*: membre | `apps/bot/src/discord/commands/phaethon/profile.ts` |
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
