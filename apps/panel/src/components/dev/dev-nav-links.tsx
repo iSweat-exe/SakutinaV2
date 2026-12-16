@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 import { DEV_NAV } from "./dev-nav";
 
 /** Left menu of /dev: same look as the server menu, the current page in `secondary`. */
-export function DevNavLinks() {
+export function DevNavLinks({ supreme = false }: Readonly<{ supreme?: boolean }>) {
   const pathname = usePathname();
+  const groups = DEV_NAV.map((group) => ({ ...group, items: group.items.filter((item) => supreme || !item.supremeOnly) })).filter(
+    (group) => group.items.length > 0,
+  );
 
   return (
     <nav aria-label="Developer" className="flex flex-col gap-4">
-      {DEV_NAV.map((group) => (
+      {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-1">
           <p className="px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
           {group.items.map((item) => {

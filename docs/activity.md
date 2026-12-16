@@ -1,14 +1,29 @@
-# Activity Discord : casino à plusieurs
+# Activity Discord : casino à plusieurs et mode Aventure
 
 Une Activity est une web app que Discord ouvre dans une iframe, au-dessus d'un salon vocal. Ici : des tables de casino
-partagées (blackjack d'abord), avec les pièces du bot.
+partagées (blackjack d'abord), avec les pièces du bot, et le mode **Aventure** (le compte du joueur en interface graphique).
+
+## Accueil : Casino ou Aventure
+
+L'Activity s'ouvre sur un **menu** (`features/home-menu/`, `app/mode-root.tsx`) qui demande au joueur ce qu'il veut faire :
+
+| Mode | Contenu | Réseau |
+| --- | --- | --- |
+| **Casino** | Le mode historique : le salon (vote), les tables et les jeux (voir plus bas). `app/game-root.tsx` | WebSocket `/ws` (une table par salon vocal) |
+| **Aventure** | Daily, travail, quêtes, métiers (ferme, pêche), boutique, inventaire, bourse : le même compte que les commandes, sans slash command (`features/adventure/`, voir « Mode Aventure ») | HTTP `POST /api/activity/adventure` |
+
+« Aventure » est le nom du second mode (le brief disait « Histoire ») : le mode ne raconte pas d'histoire, il fait *vivre son compte*
+(gagner, jouer un métier, dépenser, investir) ; le nom reste valable quand s'y ajouteront des activités. Chaque mode a un bouton
+« Accueil » qui revient au menu. Quitter le casino ferme son WebSocket (le joueur quitte la table du salon) ; Aventure n'ouvre aucun socket.
+Le badge de version (`app/version-badge.tsx`, dans `Stage`) reste visible dans les trois écrans.
 
 ## Séparation (à respecter)
 
 | Zone | Rôle | Peut importer |
 | --- | --- | --- |
 | `apps/activity/` | Interface seule (Vite + React + SDK Discord), servie en fichiers statiques | `@sakutina/activity-protocol` uniquement. **Jamais** `apps/bot`. |
-| `packages/activity-protocol/` | Types des messages entre l'interface et le serveur. Aucun code exécutable, aucune dépendance | rien |
+| `packages/activity-protocol/` | Types des messages entre l'interface et le serveur (`index.ts` : tables, `adventure.ts` : mode Aventure). Aucun code exécutable, aucune dépendance | rien |
+| `apps/bot/src/adventure/` | Serveur du mode Aventure : une action = un appel au service que la commande appelle | `domain/`, `shared/`, le protocole. Ni `discord.js`, ni `discord/`, `database/`, `http/`, `tables/`, `app/` (`architecture.test.ts`). |
 | `apps/bot/src/tables/` | Serveur de tables : état en mémoire, vue par joueur, WebSocket | `domain/`, `shared/`, le protocole. Ni `discord.js`, ni base, ni `http/`, ni `app/` (`architecture.test.ts`). |
 | `apps/bot/src/domain/casino/` | Règles du jeu, **partagées avec le solo** (`blackjack.ts`) ; `blackjack-table.ts` est le moteur multi-mains pur | rien d'extérieur |
 
@@ -23,7 +38,60 @@ partagées (blackjack d'abord), avec les pièces du bot.
 - Les jeux ont les mêmes tirages et limites que le bot (`assertPlayable`, `WORST_NET`) : aucun avantage côté web.
 - Le Client Secret Discord n'existe que dans l'environnement du serveur (Render), jamais dans le navigateur.
 
-## Écrans (design « Sakutina - Activity Discord »)
+## Mode Aventure
+
+Le joueur gère son compte sur le serveur sans slash command. **Aucune règle n'est dans l'interface ni dans `adventure/`** : chaque
+action appelle le service que la commande appelle (délais, grand livre, idempotence, plafonds de la réserve compris), pour le
+serveur et le membre **du jeton de session** (jamais du corps de la requête, jamais d'un `guildId` choisi par le client).
+
+| Écran | Dossier (`features/adventure/`) | Action (`AdventureAction`) | Service appelé (comme…) |
+| --- | --- | --- | --- |
+| Accueil (daily, travail, métiers) | `hub/` | `overview`, `daily`, `work` | `EconomyService.daily/work` (`/economy daily`, `/economy work`) |
+| Quêtes (lecture seule) | `quests/` | `quests` | `ProgressService.questBoard` (`/me quests`) |
+| Métiers : choix, ressources, marché | `jobs/` | `jobs`, `job_unlock`, `job_buy`, `job_sell`, `job_sell_all` | `ProfessionService` (`/job choose`, `/job sell`, `/job inventory`, `/job market`) |
+| Ferme | `jobs/farm-screen.tsx` | `job_view`/`job_move` (`farming`) | `FarmingService` (`/job play farming`) |
+| Pêche | `jobs/fishing-screen.tsx` | `job_view`/`job_move` (`fishing`) | `FishingService` (`/job play fishing`) |
+| Boutique | `shop/` | `shop`, `shop_buy` | `ShopService.buy` (`/shop buy`) + compteur de quêtes `shop_buys` |
+| Inventaire | `inventory/` | `inventory`, `inventory_use`, `inventory_sell` | `ShopService.use/sell` (`/player use`, `/shop sell`) |
+| Bourse | `market/` | `market`, `market_trade` | `EconomyService.buy/sellShares`, `buy/sellNasdaq` (`/market`) |
+
+**Protocole** (`packages/activity-protocol/src/adventure.ts`) : une seule route, `POST /api/activity/adventure`, en-tête
+`Authorization: Bearer <jeton de session>`, corps `{ type, … }` (`AdventureAction`), réponse `{ ok: true, data, balance }` ou
+`{ ok: false, error, details? }` (`AdventureErrorCode`). Le portefeuille (`balance`) accompagne chaque réponse : la pastille de
+l'interface se met à jour sans appel de plus. Les textes français sont dans l'interface (`shared/failures.ts` pour les refus) ; les
+noms de métiers, de ressources et de quêtes sont ceux des messages du bot (`discord/messages/job.ts`, `progress.ts`), injectés par
+`app/composition/adventure.ts` : `adventure/` n'importe pas `discord/`.
+
+**Sécurité et robustesse** (`http/activity-server.ts`, `adventure/`) :
+- jeton absent, falsifié ou expiré : 401 ; le bot a quitté le serveur : 403 ; corps de plus de 1 Kio : 413 ; corps ou action invalides : 400
+  (`adventure/parse.ts` ne retient que les champs attendus, bornes comprises) ;
+- limitation de débit **par joueur et par serveur** (`adventure/rate-limit.ts`) : 20 requêtes d'un coup puis 6/s, et pour les actions qui
+  changent quelque chose 6 d'un coup puis 1,5/s en plus ; refus 429 avec `Retry-After` ;
+- chaque action qui bouge de l'argent porte un `requestId` choisi par le client, qui devient la clé d'idempotence du grand livre
+  (`adv:<action>:<membre>:<requestId>`) : un nouvel essai après une coupure réseau (le client réessaie une fois, avec le même
+  identifiant) ne paie jamais deux fois, et deux joueurs ne peuvent pas se heurter ;
+- aucune donnée de jeu n'est gardée côté `adventure/` hors les minuteurs de pêche ; tout est par `guild_id` (multi-serveur).
+
+**Pêche** : le service ne dort jamais, `adventure/professions/fishing-lines.ts` porte les deux minuteurs (la touche, puis la fin de la
+fenêtre, avec les mêmes délais que Discord). L'heure de la touche **n'est jamais envoyée** au navigateur : l'écran interroge
+`job_view` toutes les 450 ms tant qu'une ligne est à l'eau (`phase` : `waiting`, puis `biting` avec `remainingMs`), le bouton
+« Remonter ! » n'existe qu'une fois la touche faite, et le service refuse une réaction avant la touche, plus rapide qu'un humain ou
+après la fenêtre. Une ligne lancée depuis Discord (message public, réaction) n'est pas remontable depuis l'Activity
+(`cast_elsewhere`, phase `elsewhere`) : c'est son message qui doit changer. Au redémarrage, les lignes à l'eau sont abandonnées et
+l'appât rendu (comme pour Discord, `FishingService.recover`).
+
+**Ajouter un métier à l'interface** : (1) sa définition dans `domain/professions/` et son gestionnaire Discord (voir `/job`) ;
+(2) un membre dans `JobAction`, `JobView` et `JobMoveResult` du protocole ; (3) `adventure/professions/<id>.ts` (`view`, `move`) et un
+`case` dans `adventure/jobs.ts` ; (4) `features/adventure/jobs/<id>-screen.tsx` et une ligne dans `jobs/job-games.ts`. L'accès,
+l'inventaire, la vente et les prix du marché sont déjà communs. **Ajouter un écran** : un dossier dans `features/adventure/`, une ligne
+dans `adventure-screens.ts`, une action dans le protocole et un gestionnaire dans `adventure/` (le type `Handlers` oblige à les
+écrire tous).
+
+Limites : les écrans lisent leurs données à l'ouverture et après chaque action (pas de poussée serveur, hors le portefeuille renvoyé
+à chaque réponse) ; la progression « Jobs » du bot (`/me job`), les cadeaux d'objets, les actions de la boutique réservées aux administrateurs et l'historique
+du compte restent aux commandes.
+
+## Écrans du casino (design « Sakutina - Activity Discord »)
 
 Le design fait 1280×720 ; `app/stage.tsx` le met à l'échelle de la fenêtre. Les feuilles de style du design sont reprises telles quelles
 (une règle par ligne) : `styles/base.css` pour ce que tous les écrans partagent, un fichier `.css` par fonctionnalité à côté de son code,
@@ -33,12 +101,12 @@ Le design fait 1280×720 ; `app/stage.tsx` le met à l'échelle de la fenêtre. 
 
 | Dossier | Contenu |
 | --- | --- |
-| `app/` | Démarrage : connexion Discord (`app.tsx`), choix de l'écran (`game-root.tsx`, `use-screen-flow.ts`), mise à l'échelle (`stage.tsx`), feuilles de style (`styles.ts`) |
-| `features/<écran>/` | Un dossier par écran ou jeu (`home`, `lobby`, `blackjack`, `roulette`, `slots`, `snake`, `poker`, `dice`, `whats-new`, `results`, `profile`, `settings`) : l'écran (`*-screen.tsx`), ses sous-composants, ses hooks (`use-*.ts`), ses règles pures et son CSS |
+| `app/` | Démarrage : connexion Discord (`app.tsx`), choix du mode (`mode-root.tsx`), choix de l'écran du casino (`game-root.tsx`, `use-screen-flow.ts`), mise à l'échelle (`stage.tsx`), feuilles de style (`styles.ts`) |
+| `features/<écran>/` | Un dossier par écran ou jeu (`home-menu`, `home` (le salon du casino), `adventure`, `lobby`, `blackjack`, `roulette`, `slots`, `snake`, `poker`, `dice`, `whats-new`, `results`, `profile`, `settings`) : l'écran (`*-screen.tsx`), ses sous-composants, ses hooks (`use-*.ts`), ses règles pures et son CSS |
 | `shared/ui/` | Composants réutilisables : `Avatar`, `Chip`, `Coin`, `WalletPill`, `LevelBadge`, `GameHeader`, `BackButton`, `Toast`, `Confetti`… |
 | `shared/hooks/` | Hooks réutilisables : `useErrorToast`, `useEnterGame`, `useTick`, `useTimeouts` |
 | `shared/lib/` | Fonctions pures : formats (`format.ts`), couleurs et jetons (`colors.ts`), confettis (`confetti.ts`), stockage navigateur (`storage.ts`) |
-| `shared/net/` | Socket du serveur de tables (`socket.ts`), connexion Discord (`discord.ts`), textes d'erreur (`messages.ts`) |
+| `shared/net/` | Socket du serveur de tables (`socket.ts`), client HTTP d'Aventure (`adventure.ts`), connexion Discord (`discord.ts`), textes d'erreur (`messages.ts`) |
 | `shared/audio/` | Musique de fond (`music.ts`) et ses pistes (`tracks/`) |
 
 Règles : une fonctionnalité n'importe pas une autre fonctionnalité (sauf le type `RoundResult` de `results`, lu par `app/`) ;
@@ -129,7 +197,7 @@ Chaque écriture d'argent a une clé d'idempotence (`bjt:<manche>:<joueur>:<bet|
 
 ## Limites connues
 
-- Pas de limitation de débit sur `/api/activity/token` ni sur les messages WebSocket (au plus 1 Kio par message).
+- Pas de limitation de débit sur `/api/activity/token` ni sur les messages WebSocket (au plus 2 Kio par message) ; le mode Aventure, lui, en a une (voir plus haut).
 - Une seule table de blackjack par salon vocal, 4 places ; pas de division, d'assurance ni de reddition.
 - L'état des tables est en mémoire : un redémarrage du bot interrompt les manches (mises rendues à l'arrêt propre).
 

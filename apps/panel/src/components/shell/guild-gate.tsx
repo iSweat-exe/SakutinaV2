@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
+import { PanelForbiddenError } from "@/lib/panel-db/errors";
 
 /**
  * Resolves the server from the route and checks the caller manages it, then renders the page body with the guild id.
@@ -27,7 +28,12 @@ export async function GuildGate({
 
   try {
     return await children(guildId);
-  } catch {
+  } catch (error) {
+    // The database refuses an area the supreme administrator has locked (the layout shows the notice around this).
+    if (error instanceof PanelForbiddenError) {
+      return <Problem title="Access denied" text={`You do not have access to ${label}.`} />;
+    }
+
     return <Problem title="Data unavailable" text={`${label} could not be loaded.`} />;
   }
 }

@@ -86,6 +86,7 @@ Les tests de `apps/bot/test/` reproduisent cette arborescence : `test/domain/eco
 | `database` | `domain`, `shared` | `discord.js`, `discord`, `http`, `app` |
 | `discord` | `domain`, `shared` | `database`, `http`, `app` |
 | `http` | `domain`, `shared` | `discord.js`, `discord`, `database`, `app` |
+| `adventure` | `domain`, `shared` | `discord.js`, `discord`, `database`, `http`, `app` |
 | `shared` | lui-même | tous les autres dossiers |
 | `app` | tout | — (c'est la seule couche qui assemble) |
 

@@ -226,7 +226,8 @@ export function createActivityHandler(deps: ActivityDeps) {
     const failure: AdventureFailure = details ? { ok: false, error, details } : { ok: false, error };
     const headers = new Headers({ "Cache-Control": "no-store" });
 
-    if (details?.remainingMs !== undefined && error === "rate_limited") headers.set("Retry-After", String(Math.ceil(details.remainingMs / 1_000)));
+    if (details?.remainingMs !== undefined && error === "rate_limited")
+      headers.set("Retry-After", String(Math.ceil(details.remainingMs / 1_000)));
 
     return Response.json(failure, { status: status ?? STATUS[error] ?? 422, headers });
   };

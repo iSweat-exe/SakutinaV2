@@ -1,4 +1,7 @@
 import { Suspense, type ReactNode } from "react";
+import { PermissionShield } from "@/components/shell/permission-shield";
+import { guildIdOrNotFound } from "@/lib/guild-id";
+import { getPermissions } from "@/lib/panel-db/permissions/permissions";
 import { GuildSwitcher, GuildSwitcherFallback } from "@/components/shell/guild-switcher";
 import { NavLinks } from "@/components/shell/nav-links";
 import { TopBar } from "@/components/shell/top-bar";
@@ -36,7 +39,11 @@ export default function GuildLayout({ children, params }: LayoutProps<"/servers/
           <Suspense fallback={<Skeleton className="h-14 rounded-none" />}>
             <TopBar params={params} />
           </Suspense>
-          <div className="flex-1 p-4 md:px-8 md:py-6">{children}</div>
+          <div className="flex-1 p-4 md:px-8 md:py-6">
+            <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+              <PermissionLoader params={params}>{children}</PermissionLoader>
+            </Suspense>
+          </div>
         </div>
       </div>
     </TooltipProvider>
@@ -44,5 +51,23 @@ export default function GuildLayout({ children, params }: LayoutProps<"/servers/
 }
 
 async function SidebarNav({ params }: Readonly<{ params: Params }>): Promise<ReactNode> {
-  return <NavLinks guildId={(await params).guildId} />;
+  const guildId = (await params).guildId;
+  const permissions = await getPermissions(guildIdOrNotFound(guildId)).catch(() => null);
+
+  return <NavLinks guildId={guildId} levels={permissions?.levels ?? null} />;
+}
+
+/**
+ * Starts loading the administrator's permissions without waiting for them: the page renders (and loads its own data) in
+ * parallel, and the shield only decides whether to show it. Reads cookies: rendered inside a <Suspense>.
+ */
+async function PermissionLoader({ params, children }: Readonly<{ params: Params; children: ReactNode }>): Promise<ReactNode> {
+  const guildId = guildIdOrNotFound((await params).guildId);
+  const permissions = getPermissions(guildId).catch(() => null);
+
+  return (
+    <PermissionShield guildId={guildId} permissions={permissions}>
+      {children}
+    </PermissionShield>
+  );
 }

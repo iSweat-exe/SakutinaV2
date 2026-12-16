@@ -235,7 +235,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0061_panel_dev_bugs.sql` | Page /dev du panneau : les rapports de bug envoyés par `/bug report`. Réservé aux développeurs du bot (équipe de |
 | `0062_nasdaq_candles.sql` | Historique du cours de l'action Nasdaq (page Market du panneau, même graphique en bougies que l'action Casino). |
 | `0063_panel_permissions.sql` | Permissions du panneau, par administrateur. L'administrateur suprême (identifiant Discord ci-dessous) donne ou retire à |
-| `0064_dev_todo.sql` | Table dev_todo : à décrire. |
+| `0064_dev_todo.sql` | Page /dev « TODO » : le carnet de bugs et de tâches des développeurs du bot. Notes internes, tous serveurs confondus : aucune |
 
 ## Tables (104)
 
@@ -508,9 +508,15 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 
 ### `dev_todo`
 
-- **guild_id** : text
-- **member_id** : text
+- **id** : uuid
+- title : text
+- description : text, nullable
+- status : text
+- priority : text
+- created_by : text
+- updated_by : text
 - created_at : timestamp with time zone
+- updated_at : timestamp with time zone
 
 ### `economy_account`
 
@@ -1275,7 +1281,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (106)
+## Fonctions du panneau (108)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1308,7 +1314,9 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
 | `panel_dev_set_bug_status` | `p_id uuid, p_status text` | oui |
+| `panel_dev_set_todo` | `p_id uuid DEFAULT NULL::uuid, p_action text DEFAULT 'save'::text, p_title text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text` | oui |
 | `panel_dev_shards` | `` | oui |
+| `panel_dev_todos` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |

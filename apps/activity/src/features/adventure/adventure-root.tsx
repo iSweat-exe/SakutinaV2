@@ -49,7 +49,7 @@ export function AdventureRoot({ session, onMenu }: { session: Session; onMenu: (
 
   return (
     <AdventureContext.Provider value={api}>
-      <div className="g av">
+      <div className="g adv">
         <div className="game-header">
           <BackButton onClick={onMenu} label="Accueil" />
           <div className="logo" style={{ fontSize: 34 }}>

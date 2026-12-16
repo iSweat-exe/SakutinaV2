@@ -1,9 +1,9 @@
-.av .av-nav{position:absolute;left:24px;top:84px;width:208px;display:flex;flex-direction:column;gap:12px;z-index:5}
-.av .av-nav-b{height:54px;border-radius:18px;border:3px solid var(--ink);background:#2d1a6e;color:#fff;font:400 22px/1 'Lilita One',sans-serif;letter-spacing:.03em;text-align:left;padding:0 20px;cursor:pointer;box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.14);transition:transform .14s cubic-bezier(.3,1.7,.5,1)}
-.av .av-nav-b:hover{transform:translateX(4px)}
-.av .av-nav-b.on{background:var(--y);color:var(--ink);box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.5)}
-.av .av-nav-b:focus-visible{outline:4px solid #fff;outline-offset:3px}
-.av .av-main{position:absolute;left:252px;right:24px;top:84px;bottom:28px;overflow:hidden;display:flex;flex-direction:column}
+.adv .av-nav{position:absolute;left:24px;top:84px;width:208px;display:flex;flex-direction:column;gap:12px;z-index:5}
+.adv .av-nav-b{height:54px;border-radius:18px;border:3px solid var(--ink);background:#2d1a6e;color:#fff;font:400 22px/1 'Lilita One',sans-serif;letter-spacing:.03em;text-align:left;padding:0 20px;cursor:pointer;box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.14);transition:transform .14s cubic-bezier(.3,1.7,.5,1)}
+.adv .av-nav-b:hover{transform:translateX(4px)}
+.adv .av-nav-b.on{background:var(--y);color:var(--ink);box-shadow:0 5px 0 var(--ink),inset 0 3px 0 rgba(255,255,255,.5)}
+.adv .av-nav-b:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.adv .av-main{position:absolute;left:252px;right:24px;top:84px;bottom:28px;overflow:hidden;display:flex;flex-direction:column}
 .av-screen{display:flex;flex-direction:column;min-height:0;flex:1;padding:18px 22px 6px}
 .av-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
 .av-title{margin:0;font-size:34px;line-height:1.05;color:var(--y);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
@@ -59,8 +59,11 @@
 .av-bite{color:var(--y);font-size:36px!important}
 .av-window{width:70%}
 .av-window>i{background:var(--y);transition:none}
-.av-reel{width:100%;margin-bottom:6px}
+.av-reel{width:calc(100% - 6px);margin-bottom:10px}
 .av-outcome{margin:10px 0 0;padding:12px 16px;border-radius:16px;font-size:18px;background:rgba(255,255,255,.08)}
 .av-outcome.good{border:3px solid #6ee7a8}
 .av-outcome.bad{border:3px solid #ff7a9e}
 .av-price{gap:6px}
+.av-job .btn{align-self:flex-start}
+.av-hint .av-cost{font-size:16px}
+.adv .toast{top:auto;bottom:44px;font-size:24px}

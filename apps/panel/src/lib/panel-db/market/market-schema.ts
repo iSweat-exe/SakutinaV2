@@ -39,9 +39,9 @@ export type Market = Readonly<{
 }>;
 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
-const isPeriod = (value: unknown): value is Period => typeof value === "string" && (PERIODS as readonly string[]).includes(value);
+export const isPeriod = (value: unknown): value is Period => typeof value === "string" && (PERIODS as readonly string[]).includes(value);
 
-function parseCandles(value: unknown): Candle[] | null {
+export function parseCandles(value: unknown): Candle[] | null {
   if (!Array.isArray(value)) {
     return null;
   }
