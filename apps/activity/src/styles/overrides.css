@@ -12,3 +12,4 @@ html, body, #root { margin: 0; height: 100%; background: #120a2b; overflow: hidd
 .spectator-bar { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; background: #2d1a6e; }
 .level-tag { background: var(--c); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 9px; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
 .game-header { position: absolute; left: 24px; top: 16px; right: 24px; display: flex; align-items: center; justify-content: space-between; z-index: 40; }
+.version-badge { position: absolute; right: 10px; bottom: 6px; z-index: 200; font-size: 11px; font-weight: 600; line-height: 1; color: #fff; opacity: .3; letter-spacing: .02em; pointer-events: none; user-select: none; }

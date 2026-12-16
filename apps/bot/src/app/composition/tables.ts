@@ -2,6 +2,7 @@ import type { AppConfig } from "@sakutina/config";
 import type { Client } from "discord.js";
 import { fileURLToPath } from "node:url";
 
+import packageJson from "../../../package.json" with { type: "json" };
 import { createActivityHandler, type ActivityHandler } from "@/http/activity-server.ts";
 import { secureRandom } from "@/domain/casino/casino-rules.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
@@ -46,6 +47,7 @@ export function composeTables(
     clientSecret,
     registry,
     botAvatarUrl: () => client.user?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
+    build: { version: packageJson.version, commit: config.gitCommit },
     knowsGuild: (guildId) => client.guilds.cache.has(guildId),
     // The Dockerfile builds the interface into apps/activity/dist, next to the bot.
     distDirectory: fileURLToPath(new URL("../../../../activity/dist", import.meta.url)).replace(/\/$/, ""),

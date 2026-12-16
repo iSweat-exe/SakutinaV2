@@ -103,6 +103,45 @@ describe("machine à sous partagée", () => {
     await room.abort();
   });
 
+  test("le solde publié est numéroté, et une poussée plus ancienne qu'une lecture ne l'écrase pas", async () => {
+    const { room, economy, view } = await scene(() => 0);
+    const before = view("a").balanceRev;
+
+    // The push was stamped before the spin read the wallet: it is older, whatever the order the queue runs them in.
+    const spinning = room.handle("a", { type: "slots_spin", bet: 100 });
+
+    room.walletChanged("a", 12_345);
+    await spinning;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const real = (await economy.getAccount(GUILD, "a")).wallet;
+
+    expect(view("a").balance).toBe(real);
+    expect(view("a").balanceRev).toBeGreaterThan(before);
+
+    // A later push is newer than everything: it applies, with a higher revision.
+    const revision = view("a").balanceRev;
+
+    room.walletChanged("a", real + 50);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(view("a").balance).toBe(real + 50);
+    expect(view("a").balanceRev).toBeGreaterThan(revision);
+    await room.abort();
+  });
+
+  test("deux tirages envoyés d'affilée sans attendre : le second est refusé, un seul est joué", async () => {
+    const { room, economy, seen } = await scene(() => 0);
+
+    await Promise.all([room.handle("a", { type: "slots_spin", bet: 100 }), room.handle("a", { type: "slots_spin", bet: 100 })]);
+
+    const errors = seen.a!.filter((m) => m.type === "error").map((m) => (m as { code: string }).code);
+
+    expect(errors).toEqual(["wrong_phase"]);
+    // 600 comes back from the first spin only (three cherries pay 6x).
+    expect((await economy.getAccount(GUILD, "a")).wallet).toBe(1_000 - 100 + 600);
+    await room.abort();
+  });
+
   test("la table de gains envoyée est celle des règles, et le rendement théorique reste celui de la commande", async () => {
     const { room, view } = await scene(() => 0);
 

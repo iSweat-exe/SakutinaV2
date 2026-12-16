@@ -31,6 +31,8 @@ export type ActivityDeps = Readonly<{
   distDirectory: string;
   /** The bot's own avatar, shown for the dealer. */
   botAvatarUrl?: () => string | null;
+  /** Version of the running bot and the commit it was deployed from, shown discreetly in the interface. */
+  build?: Readonly<{ version: string; commit: string | null }>;
   fetch?: typeof fetch;
   now?: () => number;
 }>;
@@ -239,6 +241,15 @@ export function createActivityHandler(deps: ActivityDeps) {
 
           return json({ error: "internal" }, 500);
         });
+      }
+
+      if (url.pathname === "/api/activity/version" && request.method === "GET") {
+        const commit = deps.build?.commit ?? null;
+
+        return Response.json(
+          { version: deps.build?.version ?? null, commit: commit ? commit.slice(0, 7) : null },
+          { headers: { "Cache-Control": "no-cache" } },
+        );
       }
 
       if (url.pathname === "/api/activity/guilds" && request.method === "POST") {

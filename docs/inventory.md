@@ -159,7 +159,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (58)
+## Migrations (61)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -223,8 +223,11 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0056_counting.sql` | Compteur infini : un salon par serveur où les membres comptent 1, 2, 3… Aucun message n'est conservé : le bot relit |
 | `0057_panel_counting.sql` | Les outils d'un serveur (suggestions, vocaux temporaires, journal, compteur infini) et les salons à choisir (textuels où le bot écrit, et vocaux). Sans réglage : tout coupé. |
 | `0058_shard_health.sql` | Santé des shards pour la page /dev du panneau : une ligne par shard de la passerelle Discord (état, ping, serveurs, |
+| `0059_professions.sql` | Métiers interactifs (ferme, pêche, et ceux à venir) : un membre débloque un métier (accès), joue pour obtenir des |
+| `0060_bug_report.sql` | Rapports de bug envoyés par `/bug report` : une donnée soumise volontairement par l'utilisateur (titre, description, |
+| `0061_panel_dev_bugs.sql` | Page /dev du panneau : les rapports de bug envoyés par `/bug report`. Réservé aux développeurs du bot (équipe de |
 
-## Tables (94)
+## Tables (100)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -387,6 +390,21 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - disconnects : integer
 - ready_at : timestamp with time zone, nullable
 - updated_at : timestamp with time zone
+
+### `bug_report`
+
+- **id** : uuid
+- guild_id : text
+- user_id : text
+- area : text
+- title : text
+- description : text
+- steps : text, nullable
+- app_version : text, nullable
+- status : text
+- created_at : timestamp with time zone
+- resolved_at : timestamp with time zone, nullable
+- resolved_by : text, nullable
 
 ### `casino_entry`
 
@@ -846,6 +864,50 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **status** : text
 - seconds : integer
 
+### `profession_cast`
+
+- **guild_id** : text
+- **member_id** : text
+- state : text
+- channel_id : text, nullable
+- message_id : text, nullable
+- started_at : timestamp with time zone
+- bite_at : timestamp with time zone
+- expires_at : timestamp with time zone, nullable
+- finished_at : timestamp with time zone, nullable
+
+### `profession_inventory`
+
+- **guild_id** : text
+- **member_id** : text
+- **item_id** : text
+- quantity : integer
+- updated_at : timestamp with time zone
+
+### `profession_market`
+
+- **guild_id** : text
+- **item_id** : text
+- pressure_milli : integer
+- updated_at : timestamp with time zone
+
+### `profession_membership`
+
+- **guild_id** : text
+- **member_id** : text
+- **profession_id** : text
+- xp : integer
+- unlocked_at : timestamp with time zone
+
+### `profession_plot`
+
+- **guild_id** : text
+- **member_id** : text
+- **slot** : integer
+- crop_id : text
+- planted_at : timestamp with time zone
+- ready_at : timestamp with time zone
+
 ### `progress_event`
 
 - seq : bigint
@@ -1173,7 +1235,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (97)
+## Fonctions du panneau (99)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1196,6 +1258,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_dev_bugs` | `` | oui |
 | `panel_dev_commands` | `` | oui |
 | `panel_dev_database` | `` | oui |
 | `panel_dev_errors` | `` | oui |
@@ -1203,6 +1266,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_guilds` | `` | oui |
 | `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
+| `panel_dev_set_bug_status` | `p_id uuid, p_status text` | oui |
 | `panel_dev_shards` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |

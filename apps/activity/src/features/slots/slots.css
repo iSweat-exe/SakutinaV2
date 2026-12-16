@@ -16,7 +16,8 @@
 .sl-strip{position:absolute;left:0;top:0;width:168px}
 .sl-strip.rest{transform:translateY(-324px)}
 .sl-strip.spin{animation:slRspin .45s linear infinite;filter:blur(2.5px)}
-.sl-strip.stop{animation:slRstop .6s cubic-bezier(.3,1,.5,1) both}
+.sl-strip.stop{animation:slRstop .35s cubic-bezier(.3,1,.5,1) both}
+.sl-turbo .sl-strip.spin{animation-duration:.25s}.sl-turbo .sl-strip.stop{animation-duration:.15s}
 @keyframes slRspin{from{transform:translateY(-1080px)}to{transform:translateY(0)}}
 @keyframes slRstop{0%{transform:translateY(-1080px)}70%{transform:translateY(-296px)}100%{transform:translateY(-324px)}}
 .sl-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(23,11,56,.32),transparent 22%,transparent 78%,rgba(23,11,56,.32))}

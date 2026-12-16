@@ -11,10 +11,13 @@ export const NAMES: Readonly<Record<SlotSymbol, string>> = {
 /** Pay table order, best first. */
 export const PAY_ORDER: readonly SlotSymbol[] = ["seven", "bell", "plum", "lemon", "cherry"];
 
-/** Reels stop one after another; a near miss on the rare symbols makes the last one wait. */
-export const STOP_MS = [1_000, 1_550, 2_100] as const;
-export const TEASE_MS = 1_300;
-export const SETTLE_MS = 650;
+/** When the reels stop (one after another), how long a near miss makes the last one wait, and the pause before the result shows. */
+export type SpinTiming = Readonly<{ stops: readonly [number, number, number]; tease: number; settle: number }>;
+
+/** A spin is over in about a second: the player is spamming a casino, not watching a film. */
+export const NORMAL_TIMING: SpinTiming = { stops: [420, 700, 980], tease: 650, settle: 330 };
+/** Turbo: the reels only have time to be seen, and a near miss is not milked. */
+export const TURBO_TIMING: SpinTiming = { stops: [140, 240, 340], tease: 0, settle: 150 };
 
 type Row = readonly [SlotSymbol, SlotSymbol, SlotSymbol];
 export type Column = Readonly<{ cells: readonly SlotSymbol[]; fin: Row }>;

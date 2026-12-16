@@ -119,6 +119,26 @@ describe("routage par chemin", () => {
   });
 });
 
+describe("version affichée dans l'interface", () => {
+  test("le serveur donne la version et le commit court déployés, sans en faire une page", async () => {
+    const h = createActivityHandler({
+      clientId: "app",
+      clientSecret: SECRET,
+      registry: new TableRegistry(bank, options),
+      knowsGuild: () => true,
+      distDirectory: dist,
+      build: { version: "1.2.3", commit: "0123456789abcdef" },
+    });
+    const response = (await h.handle(request("/api/activity/version"), server))!;
+
+    expect(await response.json()).toEqual({ version: "1.2.3", commit: "0123456" });
+    expect(await (await handler(discord()).handle(request("/api/activity/version"), server))!.json()).toEqual({
+      version: null,
+      commit: null,
+    });
+  });
+});
+
 describe("échange du code Discord", () => {
   test("un joueur membre du serveur reçoit un jeton signé, sans jamais voir le secret", async () => {
     const fake = discord();

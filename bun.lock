@@ -33,7 +33,7 @@
     },
     "apps/bot": {
       "name": "@sakutina/bot",
-      "version": "0.27.0",
+      "version": "0.31.0",
       "dependencies": {
         "@sakutina/activity-protocol": "workspace:*",
         "@sakutina/config": "workspace:*",
