@@ -39,7 +39,7 @@ export default function GuildLayout({ children, params }: LayoutProps<"/servers/
           <Suspense fallback={<Skeleton className="h-14 rounded-none" />}>
             <TopBar params={params} />
           </Suspense>
-          <div className="flex-1 p-4 md:px-8 md:py-6">
+          <div className="min-w-0 flex-1 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 md:px-8 md:py-6">
             <Suspense fallback={<Skeleton className="h-72 w-full" />}>
               <PermissionLoader params={params}>{children}</PermissionLoader>
             </Suspense>

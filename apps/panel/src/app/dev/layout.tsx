@@ -33,21 +33,27 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
           </Suspense>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-3 border-b px-4 py-3 md:px-8">
-            <MobileNav>
+          <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-4 md:px-8 md:py-3">
+            <MobileNav
+              bottom={
+                <Suspense fallback={<UserMenuFallback />}>
+                  <UserMenu />
+                </Suspense>
+              }
+            >
               <Suspense fallback={<DevNavFallback />}>
                 <DevNav />
               </Suspense>
             </MobileNav>
-            <span className="font-display text-lg font-semibold md:hidden">Developers</span>
-            <div className="ml-auto flex items-center gap-2">
+            <span className="min-w-0 truncate font-display text-lg font-semibold md:hidden">Developers</span>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <Suspense fallback={<BotStatusFallback />}>
                 <BotStatus />
               </Suspense>
               <ThemeToggle />
             </div>
           </header>
-          <main className="flex w-full flex-1 flex-col gap-6 p-4 md:px-8 md:py-6">
+          <main className="flex w-full flex-1 flex-col gap-6 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 md:px-8 md:py-6">
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
               <DeveloperGate>{children}</DeveloperGate>
             </Suspense>
