@@ -89,6 +89,7 @@ Les fiches de [`docs/playbooks/`](./playbooks) sont des Markdown avec un en-têt
 bun run embed render profile-card [--out /tmp/carte.png]   # PNG, ou GIF si le design est animé
 bun run embed list
 bun run embed variables
+bun run embed fonts-update       # rafraîchit le catalogue Google Fonts (clone creux de google/fonts, quelques secondes)
 ```
 
 Dessine `apps/bot/assets/embeds/<nom>.json` avec des valeurs d'exemple du catalogue de `@sakutina/embed-design`, sans lancer le bot ni le panneau (exige `bun run native:build`). L'éditeur graphique est la page `/dev/embeds` de `bun run dev:local` (qui lance aussi le serveur d'aperçu, port 3997, `--engine-port`) ; tout est décrit dans [embed-editor.md](embed-editor.md).

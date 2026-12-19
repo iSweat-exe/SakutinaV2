@@ -7,6 +7,7 @@ import { seedAntiRaid } from "./seed/anti-raid.ts";
 import { seedPhaethon } from "./seed/phaethon.ts";
 import { seedShop } from "./seed/shop.ts";
 import { seedSocial } from "./seed/social.ts";
+import { seedDeveloperProfile } from "./seed/developer-profile.ts";
 
 export { DEV_USERS, type DevUserKey } from "./seed/shared.ts";
 
@@ -362,6 +363,7 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   );
   await seedShop(client, guildId);
   await seedSocial(client, guildId);
+  await seedDeveloperProfile(client, guildId, SECOND_GUILD_ID);
   await seedAntiRaid(client, guildId, now);
   await seedActivityRooms(client, guildId, now);
   await seedTools(client, guildId);

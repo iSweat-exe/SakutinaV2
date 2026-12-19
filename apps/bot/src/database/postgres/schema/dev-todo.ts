@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-/** Doit rester identique à `migrations/0064_dev_todo.sql, 0066_dev_todo_links.sql et 0069_dev_todo_assignee_size_deadline.sql` (les migrations font foi). */
+/** Doit rester identique à `migrations/0064_dev_todo.sql, 0066_dev_todo_links.sql et 0070_dev_todo_assignee_size_deadline.sql` (les migrations font foi). */
 export const devTodo = pgTable(
   "dev_todo",
   {

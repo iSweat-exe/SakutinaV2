@@ -54,6 +54,13 @@ export const VARIABLES: readonly Variable[] = [
   { name: "server.memberCount", label: "Member count", group: "Server & professions", type: "number", example: "1 842" },
   { name: "server.currency", label: "Currency name", group: "Server & professions", type: "text", example: "coins" },
   { name: "inventory.count", label: "Inventory items", group: "Server & professions", type: "number", example: "23" },
+  {
+    name: "social.partnerLine",
+    label: "Partner (empty when single)",
+    group: "Server & professions",
+    type: "text",
+    example: "Partenaire : Aiko",
+  },
   ...professionVariables,
 ];
 

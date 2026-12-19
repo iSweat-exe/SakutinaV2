@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import type { Database } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 
-const MIGRATION = "0069_dev_todo_assignee_size_deadline.sql";
+const MIGRATION = "0070_dev_todo_assignee_size_deadline.sql";
 let client: PGlite;
 
 afterAll(async () => {

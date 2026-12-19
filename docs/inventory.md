@@ -166,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (69)
+## Migrations (70)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -240,7 +240,8 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0066_dev_todo_links.sql` | TODO des développeurs : dépendances entre tâches et développeur assigné (texte libre, facultatif). Notes internes : aucune |
 | `0067_automations.sql` | Automatisations par serveur : le personnel d'un serveur compose, depuis le panneau, des flux « quand ceci, si cela, alors |
 | `0068_automation_layout.sql` | Éditeur d'automatisations en canvas libre : chaque nœud garde sa position (`x`, `y`) et le déclencheur la sienne |
-| `0069_dev_todo_assignee_size_deadline.sql` | TODO des développeurs : l'assigné devient un vrai compte Discord de l'équipe (`assignee_discord_id`), chaque tâche a une |
+| `0069_panel_dev_embed_samples.sql` | Éditeur d'embeds (/dev/embeds) : les données de l'appelant lui-même, serveur par serveur, pour que l'aperçu montre son |
+| `0070_dev_todo_assignee_size_deadline.sql` | TODO des développeurs : l'assigné devient un vrai compte Discord de l'équipe (`assignee_discord_id`), chaque tâche a une |
 
 ## Tables (106)
 
@@ -1325,7 +1326,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (112)
+## Fonctions du panneau (113)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1354,6 +1355,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_bugs` | `` | oui |
 | `panel_dev_commands` | `` | oui |
 | `panel_dev_database` | `` | oui |
+| `panel_dev_embed_samples` | `` | oui |
 | `panel_dev_errors` | `` | oui |
 | `panel_dev_growth` | `` | oui |
 | `panel_dev_guilds` | `` | oui |
@@ -1526,6 +1528,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `DEVELOPER_IDS` | — | Facultatif. Développeurs du bot : l'équipe (ou le propriétaire) de l'application Discord l'est déjà, ces identifiants (séparés par des virgules) s'y ajoutent et servent de secours si Discord ne répond pas. Ouvre l'accès à /dev du panneau. |
 | `TRACK_PRESENCE` | `false` | Suivi de la présence (statut, jeux). Active l'intention privilégiée « Presence » : l'activer d'abord dans le portail développeur Discord (Bot > Privileged Gateway Intents), sinon la connexion est refusée. Désactivé par défaut. |
 | `REGISTER_COMMANDS_ON_START` | `true` | Publie les slash commands au démarrage quand elles ont changé (false = seulement avec `bun run commands:register`). |
+| `FONT_CACHE_DIR` | — | Facultatif. Dossier du cache disque des polices Google Fonts utilisées par les images (téléchargées à la demande). Par défaut : apps/bot/.cache/fonts. Sur Render, sans disque persistant, le cache se reconstruit après chaque déploiement. |
 | `DATABASE_URL` | — | Chaîne de connexion PostgreSQL (Supabase, mode « session pooler » ou directe). Obligatoire en production ; sans elle, stockage en mémoire (données perdues au redémarrage). |
 | `DATABASE_POOL_MAX` | `10` | Taille du pool de connexions (1 à 50, 10 par défaut). Plus grand : plus de requêtes en parallèle, mais plus de connexions ouvertes sur la base. |
 | `SHARD_COUNT` | `auto` | Nombre de shards de la passerelle Discord. « auto » (défaut) : Discord recommande le nombre, environ un par millier de serveurs, et il est obligatoire au-delà de 2 500. Tous les shards tournent dans le même processus ; un entier (1 à 512) force le nombre. |

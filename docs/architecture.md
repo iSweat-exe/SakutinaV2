@@ -16,12 +16,13 @@ apps/bot/src/
     start-application.ts          Orchestre le démarrage et l'arrêt propre
     composition/                  Assemble les services par groupe (core, activity, phaethon, moderation, economy, community) ; les types des groupes sont dans `discord/handler-context.ts`
     storage.ts                    Choisit PostgreSQL ou la mémoire pour tous les stockages
-    card-renderer.ts              Branche l'addon Rust (ou désactive /me card s'il manque)
+    scene-renderer.ts             Branche l'addon Rust (ou désactive les images, dont /me card, s'il manque)
+    embed-library.ts, font-loader.ts   Designs d'images (JSON validés, cache) et polices Google Fonts (téléchargées à la demande, cache disque)
     background-jobs.ts            Tâches périodiques : écriture de l'activité, purge à 30 jours
   domain/                       Règles métier pures : ni Discord, ni SQL, ni HTTP
     activity/                     Compteurs (11), tampon, suivi vocal par salon, analyses (classements, totaux)
     audit/                        Événements d'audit et interface de journal
-    cards/                        Interface CardRenderer (le dessin est fait ailleurs)
+    images/                       Interfaces du moteur d'images (SceneRenderer, EmbedLibrary, FontLoader) et dessin pur d'un design
     economy/                      Comptes, grand livre, règles (/economy work, dépôt, retrait, dépense)
     shop/                         Boutique : catalogue, achats, inventaire, effets, planificateurs purs (voir « Boutique »)
     social/                       Interactions, mariage, GIF : actions, service, effets du mariage (voir « Social »)
@@ -47,7 +48,7 @@ apps/bot/src/
       general/                      /info ping, /info user, /server info, /info avatar
       tracking/                     /me stats, /server leaderboard, /server inactive, /server channels, /server stats, /me forget
       phaethon/                     /phaethon profile, /phaethon search, /phaethon compare (admin et owner) et leurs panneaux
-      profile/                      /me card et le contenu de la carte
+      profile/                      /me card (design `profile-card` via `renderEmbed`)
       shop/                         /shop view, buy, sell et le catalogue interactif
       player/                       /player inventory, use, gift
       shop-admin/                   /shop-admin add, edit, remove, stock, give, take (admin)
@@ -73,7 +74,7 @@ apps/bot/src/
 tools/                          Outils internes : verify, new, dev:local, inventory, doctor (voir dev-tools.md)
 packages/
   config/                       Configuration validée (variables d'environnement)
-  native/                       Addon Rust : rendu des cartes et des scènes, GIF animés (voir son README)
+  native/                       Addon Rust : rendu des scènes (cartes, images des designs), GIF animés, polices personnalisées (voir son README)
   embed-design/                 Format des designs d'embeds, validation, catalogue de variables, composition (TypeScript pur, partagé bot et panneau ; voir embed-editor.md)
 ```
 
@@ -313,11 +314,13 @@ Deux règles pour que le nombre de serveurs ne ralentisse pas le bot :
 - **Tâches de fond par serveur** (intérêts, passage hebdomadaire, alertes de Phaéthon, événements aléatoires) : `forEachConcurrent` (`shared/concurrency.ts`) traite `GUILD_JOB_CONCURRENCY` serveurs à la fois (4, sous la taille du pool de connexions), pour qu'un passage reste plus court que son intervalle. Chaque serveur isole ses erreurs. Toute nouvelle tâche qui boucle sur les serveurs l'utilise au lieu d'un `for … await`.
 - **Préparation au démarrage** (`discord/events/ready.ts`) : `forEachGuildByShard` prépare un serveur à la fois **par shard** et les shards en parallèle, car la passerelle limite les requêtes de membres par shard.
 
-## Rust : cartes de profil
+## Rust : le moteur d'images (dont `/me card`)
 
-`/me card` génère un PNG (avatar rond, nom, activité, solde) avec l'addon `packages/native`. Flux : la commande lit l'activité et le compte du demandeur, télécharge son avatar (`shared/fetch-bytes.ts` : délai de 3 s, 1 Mo maximum, `null` au moindre problème), `discord/commands/profile/profile-card-content.ts` décide du contenu, puis l'addon dessine hors du thread principal (`AsyncTask`). La commande répond en différé (`deferReply`) car avatar + rendu peuvent dépasser les 3 s de Discord.
+`/me card` n'a plus de moteur à part : c'est le design `profile-card` (`apps/bot/assets/embeds/profile-card.json`, modifiable dans `/dev/embeds`) dessiné par le moteur de scènes de `packages/native`, branché par `renderEmbed(context, "profile-card", { member })`. Flux : la commande répond en différé (`deferReply`, avatar + polices + rendu peuvent dépasser les 3 s de Discord), `renderEmbed` résout **seulement** les variables que le design lit depuis les vrais services (`discord/embeds/resolvers.ts` : avatar téléchargé par `shared/fetch-bytes.ts`, délai de 3 s, 2 Mo, jamais d'échec bloquant) et les polices qu'il utilise, puis l'addon dessine hors du thread principal (`AsyncTask`). Le partenaire (mariage ouvert sur le serveur) est la variable `social.partnerLine`, vide sinon. Le moteur historique (`renderProfileCard`, module Rust `card/`, `CardRenderer`) a été supprimé (décision du 2026-12-19) ; ses primitives de texte et de formes vivent dans `packages/native/src/draw/`.
 
-Mode dégradé : `loadNativeAddon()` ne lève jamais. Sans addon compilé, `HandlerContext.cardRenderer` vaut `null`, le bot démarre avec un avertissement et `/me card` répond que la génération d'images est indisponible. Une carte ne montre que l'activité du demandeur : celle des autres membres reste réservée aux administrateurs.
+Mode dégradé : `loadNativeAddon()` ne lève jamais. Sans addon compilé, `HandlerContext.sceneRenderer` vaut `null`, le bot démarre avec un avertissement et `/me card` répond que la génération d'images est indisponible. Une carte ne montre que l'activité du demandeur : celle des autres membres reste réservée aux administrateurs.
+
+**Polices (Google Fonts).** Un calque texte peut demander une famille Google Fonts (`font`, `weight`, `italic`) ; sans, c'est Geist, embarquée. Le catalogue (noms, catégories, graisses : `packages/embed-design/src/google-fonts.json`, rafraîchi par `bun run embed fonts-update` depuis le dépôt `google/fonts`) est figé dans le dépôt : ni l'éditeur ni le bot n'appellent de service pour lister les familles. Au rendu, `app/font-loader.ts` résout (famille, graisse, italique) → TTF : mémoire (16 polices), cache disque (`FONT_CACHE_DIR`, défaut `apps/bot/.cache/fonts`, borné à 300 fichiers et 128 Mo, les moins récemment utilisés d'abord supprimés), sinon téléchargement par l'API CSS2 de Google (avec un User-Agent qui renvoie du TTF) puis le fichier sur `fonts.gstatic.com` (seul hôte accepté), 8 s au plus, 2 Mo au plus, contrôle de l'en-tête TrueType/OpenType, un seul téléchargement par police à la fois, 3 en parallèle au plus, un échec n'est pas retenté pendant 5 min. Toute défaillance (réseau, police trop grosse comme Noto Sans JP, fichier invalide) retombe sur Geist : le rendu ne casse jamais. Le moteur Rust met en cache les polices analysées par contenu (32 au plus) et ignore une police de plus de 2 Mo ou illisible. Sur Render sans disque persistant le cache disparaît à chaque déploiement : les polices se retéléchargent à la première demande.
 
 Le `Dockerfile` compile l'addon dans une étape Rust dédiée ; la CI exécute `cargo clippy`, `cargo test` puis compile l'addon avant les tests du bot pour que les tests natifs ne soient pas ignorés.
 

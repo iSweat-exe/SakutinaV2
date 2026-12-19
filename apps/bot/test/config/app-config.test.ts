@@ -21,6 +21,7 @@ test("accepte le port Render et le serveur historique", () => {
     alertChannelId: null,
     trackPresence: false,
     registerCommandsOnStart: true,
+    fontCacheDirectory: null,
     adminRoleIds: [],
     moderatorRoleIds: [],
   });
