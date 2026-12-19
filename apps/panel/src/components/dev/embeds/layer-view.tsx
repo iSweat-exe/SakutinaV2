@@ -78,47 +78,75 @@ function body(layer: Layer, values: DesignValues, media: MediaResolver) {
       );
     }
     case "progress": {
-      const ratio = layer.value.kind === "fixed" ? layer.value.value : (values.ratios[layer.value.name] ?? 0);
+      const ratio = Math.min(1, Math.max(0, layer.value.kind === "fixed" ? layer.value.value : (values.ratios[layer.value.name] ?? 0)));
 
       return (
-        <div className="size-full overflow-hidden" style={{ background: layer.track, borderRadius: radiusOf(layer) }}>
+        <div
+          className="size-full"
+          style={{
+            background: layer.track,
+            borderRadius: radiusOf({ ...layer, radius: layer.trackRadius }),
+            boxShadow: layer.borderWidth > 0 ? `0 0 0 ${layer.borderWidth}px ${layer.borderColor}` : undefined,
+          }}
+        >
           <div
             style={{
-              width: `${Math.min(1, Math.max(0, ratio)) * 100}%`,
+              width: `${ratio * 100}%`,
               height: "100%",
-              background: layer.color,
+              background: layer.gradient
+                ? `linear-gradient(${layer.gradient.direction === "vertical" ? "to bottom" : "to right"}, ${layer.color}, ${layer.gradient.to})`
+                : layer.color,
               borderRadius: radiusOf(layer),
             }}
           />
         </div>
       );
     }
+    case "group":
+      return null;
   }
+}
+
+function LayerNode({
+  layer,
+  values,
+  media,
+  inert,
+}: Readonly<{ layer: Layer; values: DesignValues; media: MediaResolver; inert: boolean }>) {
+  if (!layer.visible) {
+    return null;
+  }
+
+  const blocked = inert || layer.locked;
+
+  return (
+    <div
+      data-layer-id={layer.id}
+      className="absolute"
+      style={{
+        left: layer.x,
+        top: layer.y,
+        width: layer.w,
+        height: layer.h,
+        transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
+        // A locked layer (or one in a locked group) lets clicks through to what is below; a group itself is only its children.
+        pointerEvents: layer.type === "group" ? "none" : blocked ? "none" : "auto",
+      }}
+    >
+      {layer.type === "group"
+        ? layer.children.map((child) => <LayerNode key={child.id} layer={child} values={values} media={media} inert={blocked} />)
+        : body(layer, values, media)}
+    </div>
+  );
 }
 
 /** Draws the design in the browser. A quick stand-in for the engine: same boxes, colors and font, not pixel-identical. */
 export function DesignView({ design, values, media }: Readonly<{ design: EmbedDesign; values: DesignValues; media: MediaResolver }>) {
   return (
     <>
-      {design.layers.map((layer) =>
-        layer.visible ? (
-          <div
-            key={layer.id}
-            data-layer-id={layer.id}
-            className="absolute"
-            style={{
-              left: layer.x,
-              top: layer.y,
-              width: layer.w,
-              height: layer.h,
-              transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
-              pointerEvents: layer.locked ? "none" : "auto",
-            }}
-          >
-            {body(layer, values, media)}
-          </div>
-        ) : null,
-      )}
+      {design.layers.map((layer) => (
+        <LayerNode key={layer.id} layer={layer} values={values} media={media} inert={false} />
+      ))}
     </>
   );
 }

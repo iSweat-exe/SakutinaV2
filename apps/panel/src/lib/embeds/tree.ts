@@ -807,3 +807,37 @@ export function rangeBetween(rows: readonly LayerRow[], from: string, to: string
 
   return rows.slice(Math.min(a, b), Math.max(a, b) + 1).map((row) => row.layer.id);
 }
+
+/** Canvas bounds of every drawn layer that can attract a moving one: leaves not inside `excluded` (nor groups, whose edges their children already give). */
+export function snapTargets(design: EmbedDesign, excluded: readonly string[]): readonly Rect[] {
+  const skip = new Set(excluded);
+  const out: Rect[] = [];
+  const walk = (layers: readonly Layer[], frame: Frame) => {
+    for (const layer of layers) {
+      if (!layer.visible || skip.has(layer.id)) {
+        continue;
+      }
+
+      if (layer.type === "group") {
+        walk(layer.children, childFrame(frame, layer));
+      } else {
+        const bounds = boundsOf([placeBox(frame, layer)]);
+
+        if (bounds) {
+          out.push(bounds);
+        }
+      }
+    }
+  };
+
+  walk(design.layers, IDENTITY_FRAME);
+
+  return out;
+}
+
+/** Frame of the groups around layer `id`: maps the space its own box lives in onto the canvas. */
+export function parentFrame(design: EmbedDesign, id: string): Frame {
+  const found = locate(design, id);
+
+  return found ? frameOf(found.ancestors) : IDENTITY_FRAME;
+}

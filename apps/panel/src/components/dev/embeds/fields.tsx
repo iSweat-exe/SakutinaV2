@@ -25,9 +25,26 @@ export function Group({ title, children }: Readonly<{ title: string; children: R
   );
 }
 
+/** Parses what the user typed: decimals with a dot or a comma ("1.10", "1,5", ".5"); null when it is not a number yet. */
+export function parseNumber(text: string): number | null {
+  const cleaned = text.trim().replace(",", ".");
+
+  if (cleaned === "" || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(cleaned)) {
+    return null;
+  }
+
+  const value = Number(cleaned);
+
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Shown value: at most two decimals, no trailing zeros (1.1, not 1.10). */
+export const formatNumber = (value: number): string => String(Math.round(value * 100) / 100);
+
 /**
- * A number that can be typed freely: the value is committed when it parses and is in range, and the text snaps back to the
- * real value on blur, so the user is never fighting the input.
+ * A number that can be typed freely, decimals included. The text is local state: nothing is rejected while typing ("1.",
+ * "-", "1.10" are all fine); a valid value is applied as it is typed, and on blur or Enter the value is clamped into range
+ * and the text snaps back to the real value. Arrow keys step by 1 (Shift 10, Alt 0.1).
  */
 export function NumberField({
   label,
@@ -37,6 +54,7 @@ export function NumberField({
   max = 10_000,
   step = 1,
   suffix,
+  integer = false,
 }: Readonly<{
   label: string;
   value: number;
@@ -45,13 +63,23 @@ export function NumberField({
   max?: number;
   step?: number;
   suffix?: string;
+  integer?: boolean;
 }>) {
-  const shown = String(Math.round(value * 100) / 100);
-  const [typed, setTyped] = useState<string | null>(null);
-  const text = typed ?? shown;
-  const setText = setTyped;
-
+  const [typing, setTyping] = useState<Readonly<{ text: string; expect: number }> | null>(null);
   const id = `num-${label.replace(/\W+/g, "-").toLowerCase()}`;
+  const clamp = (next: number) => Math.min(max, Math.max(min, integer ? Math.round(next) : next));
+  // While typing, keep the user's text unless the value changed from elsewhere (a drag on the canvas, an undo).
+  const typed = typing !== null && Math.abs(typing.expect - value) < 0.001 ? typing.text : null;
+  const parsed = typed === null ? null : parseNumber(typed);
+  const text = typed ?? formatNumber(value);
+
+  function finish() {
+    if (parsed !== null && Math.abs(clamp(parsed) - value) >= 0.0005) {
+      onChange(clamp(parsed));
+    }
+
+    setTyping(null);
+  }
 
   return (
     <Field label={label} htmlFor={id}>
@@ -59,26 +87,34 @@ export function NumberField({
         <Input
           id={id}
           inputMode="decimal"
+          autoComplete="off"
           value={text}
           className="h-9 pr-7 tabular-nums"
-          onBlur={() => setTyped(null)}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={finish}
           onChange={(event) => {
-            setText(event.target.value);
-            const parsed = Number(event.target.value);
+            const next = parseNumber(event.target.value);
+            const valid = next !== null && next >= min && next <= max && (!integer || Number.isInteger(next));
 
-            if (event.target.value.trim() !== "" && Number.isFinite(parsed) && parsed >= min && parsed <= max) {
-              onChange(parsed);
+            setTyping({ text: event.target.value, expect: valid ? next : value });
+
+            if (valid) {
+              onChange(next);
             }
           }}
           onKeyDown={(event) => {
-            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            if (event.key === "Enter") {
+              finish();
+              event.currentTarget.blur();
+            } else if (event.key === "Escape") {
+              setTyping(null);
+              event.currentTarget.blur();
+            } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
               event.preventDefault();
-              const next = Math.min(
-                max,
-                Math.max(min, Number(text || 0) + (event.key === "ArrowUp" ? step : -step) * (event.shiftKey ? 10 : 1)),
-              );
+              const size = integer ? Math.max(1, step) : event.altKey ? 0.1 : step * (event.shiftKey ? 10 : 1);
+              const next = clamp(Math.round(((parsed ?? value) + (event.key === "ArrowUp" ? size : -size)) * 1000) / 1000);
 
-              setText(String(next));
+              setTyping({ text: formatNumber(next), expect: next });
               onChange(next);
             }
           }}

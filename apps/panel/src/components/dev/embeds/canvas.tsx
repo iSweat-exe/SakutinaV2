@@ -2,9 +2,29 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Minus, Plus } from "runeicons-react";
-import type { DesignValues, EmbedDesign, Layer } from "@sakutina/embed-design";
+import { unplaceBox, placeBox, type DesignValues, type EmbedDesign } from "@sakutina/embed-design";
 import { Button } from "@/components/ui/button";
-import { boundsOf, moveLayers, resizeBox, rotationFrom, snapMove, patchLayers, type Guides, type Handle } from "@/lib/embeds/model";
+import {
+  boundsOf,
+  guidesFor,
+  locate,
+  moveLayers,
+  isLockedDeep,
+  parentFrame,
+  patchLayers,
+  resizeBox,
+  rotationFrom,
+  round,
+  selectableId,
+  snapMove,
+  snapResizePointer,
+  snapTargets,
+  withBox,
+  worldBox,
+  type Box,
+  type Handle,
+  type Snapped,
+} from "@/lib/embeds/model";
 import { BackgroundView, DesignView, type MediaResolver } from "./layer-view";
 import { geist } from "./embed-font";
 
@@ -38,15 +58,26 @@ const HANDLES: ReadonlyArray<Readonly<{ handle: Handle; x: number; y: number; cu
 const SNAP_PX = 6;
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
+/** Guide color, the same pink design tools use so it stands out from selection blue. */
+const GUIDE = "#ff2d87";
+const NO_GUIDES: Snapped = { guides: [], gaps: [] };
 
 const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+const trim = (value: number) => String(round(Math.round(value * 100) / 100));
+
+export type ContextTarget = Readonly<{ layerId: string | null; point: Readonly<{ x: number; y: number }> | null }>;
 
 export type CanvasProps = Readonly<{
   design: EmbedDesign;
   selection: readonly string[];
-  onSelect: (ids: readonly string[]) => void;
+  /** The group being edited from the inside (double-click), or null at the top level. */
+  scope: string | null;
+  onSelect: (ids: readonly string[], scope?: string | null) => void;
+  onScope: (scope: string | null) => void;
   /** `gesture: "start"` begins one undo step, `"continue"` updates it, `null` is an ordinary change. */
   onChange: (design: EmbedDesign, gesture: "start" | "continue") => void;
+  /** Right-click: what is under the pointer, for the context menu. */
+  onContextTarget: (target: ContextTarget) => void;
   values: DesignValues;
   media: MediaResolver;
   /** Picture drawn by the real engine; replaces the browser rendering while it is set. */
@@ -56,12 +87,12 @@ export type CanvasProps = Readonly<{
   snap: boolean;
 }>;
 
-/** The drawing surface: zoom and pan, selection, move, resize, rotate, snapping guides and marquee. */
+/** The drawing surface: zoom and pan, selection, groups, move, resize, rotate, smart guides and marquee. */
 export function EmbedCanvas(props: CanvasProps) {
-  const { design, selection, engineImage } = props;
+  const { design, selection, scope, engineImage } = props;
   const viewport = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 });
-  const [guides, setGuides] = useState<Guides>({ x: [], y: [] });
+  const [snapped, setSnapped] = useState<Snapped>(NO_GUIDES);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [panning, setPanning] = useState(false);
   const latest = useRef({ props, view });
@@ -200,6 +231,9 @@ export function EmbedCanvas(props: CanvasProps) {
       }
 
       const point = toCanvas(event);
+      const zoom = latest.current.view.zoom;
+      // Snapping is switched off by the toggle, or while Ctrl/Cmd is held during a move (Ctrl means "keep ratio" when resizing).
+      const threshold = SNAP_PX / zoom;
 
       if (current.kind === "marquee") {
         const rect = {
@@ -208,10 +242,12 @@ export function EmbedCanvas(props: CanvasProps) {
           w: Math.abs(point.x - current.start.x),
           h: Math.abs(point.y - current.start.y),
         };
-        const hit = p.design.layers
+        const siblings = p.scope ? locate(p.design, p.scope)?.layer : null;
+        const candidates = siblings && siblings.type === "group" ? siblings.children : p.design.layers;
+        const hit = candidates
           .filter((layer) => layer.visible && !layer.locked)
           .filter((layer) => {
-            const bounds = boundsOf([layer])!;
+            const bounds = boundsOf([worldBox(p.design, layer.id)!])!;
 
             return bounds.x < rect.x + rect.w && bounds.x + bounds.w > rect.x && bounds.y < rect.y + rect.h && bounds.y + bounds.h > rect.y;
           })
@@ -229,46 +265,63 @@ export function EmbedCanvas(props: CanvasProps) {
         const dx = point.x - current.start.x;
         const dy = point.y - current.start.y;
 
-        if (!current.moved && Math.hypot(dx, dy) * latest.current.view.zoom < 3) {
+        if (!current.moved && Math.hypot(dx, dy) * zoom < 3) {
           return;
         }
 
         const moved = moveLayers(current.original, current.ids, dx, dy);
-        const targets = moved.layers.filter((layer) => current.ids.includes(layer.id));
-        const bounds = boundsOf(targets);
-        const others = moved.layers.filter((layer) => layer.visible && !current.ids.includes(layer.id)).map((layer) => boundsOf([layer])!);
-        const snapped =
-          bounds && p.snap
-            ? snapMove(bounds, others, p.design, { threshold: SNAP_PX / latest.current.view.zoom, grid: event.altKey ? null : p.grid })
-            : null;
+        const boxes = current.ids.flatMap((id) => {
+          const box = worldBox(moved, id);
 
-        setGuides(snapped?.guides ?? { x: [], y: [] });
+          return box ? [box] : [];
+        });
+        const bounds = boundsOf(boxes);
+        const others = snapTargets(moved, current.ids);
+        const useSnap = bounds && p.snap && !event.ctrlKey && !event.metaKey;
+        const result = useSnap ? snapMove(bounds, others, p.design, { threshold, grid: event.altKey ? null : p.grid }) : null;
+
+        setSnapped(result ?? NO_GUIDES);
         gesture.current = { ...current, moved: true };
-        p.onChange(snapped ? moveLayers(current.original, current.ids, dx + snapped.dx, dy + snapped.dy) : moved, mode);
+        p.onChange(result ? moveLayers(current.original, current.ids, dx + result.dx, dy + result.dy) : moved, mode);
 
         return;
       }
 
-      const layer = current.original.layers.find((candidate) => candidate.id === current.id);
+      const found = locate(current.original, current.id);
 
-      if (!layer) {
+      if (!found) {
         return;
       }
 
       gesture.current = { ...current, moved: true };
 
-      if (current.kind === "resize") {
-        const box = resizeBox(layer, current.handle, point, { keepAspect: event.shiftKey });
+      const frame = parentFrame(current.original, current.id);
+      const world: Box = placeBox(frame, found.layer);
 
+      if (current.kind === "resize") {
+        const unrotated = Math.abs(world.rotation) < 0.001;
+        const others = snapTargets(current.original, [current.id]);
+        const aim =
+          p.snap && unrotated ? snapResizePointer(world, current.handle, point, others, p.design, { threshold, grid: p.grid }) : point;
+        const next = resizeBox(world, current.handle, aim, {
+          keepAspect: (event.shiftKey || event.ctrlKey || event.metaKey) && found.layer.type !== "text",
+          fromCenter: event.altKey,
+        });
+        const local = unplaceBox(frame, next);
+
+        setSnapped(p.snap && unrotated ? guidesFor(boundsOf([next])!, others, p.design) : NO_GUIDES);
         p.onChange(
-          patchLayers(current.original, [current.id], (target) => ({ ...target, ...box })),
+          patchLayers(current.original, [current.id], (target) =>
+            withBox(target, { x: round(local.x), y: round(local.y), w: round(local.w), h: round(local.h), rotation: target.rotation }),
+          ),
           mode,
         );
       } else {
-        const rotation = rotationFrom(layer, point, event.shiftKey ? 15 : undefined);
+        const rotation = rotationFrom(world, point, event.shiftKey ? 15 : undefined);
+        const local = round(((((rotation - frame.rotation + 180) % 360) + 360) % 360) - 180);
 
         p.onChange(
-          patchLayers(current.original, [current.id], (target) => ({ ...target, rotation })),
+          patchLayers(current.original, [current.id], (target) => ({ ...target, rotation: local })),
           mode,
         );
       }
@@ -282,7 +335,7 @@ export function EmbedCanvas(props: CanvasProps) {
       }
 
       gesture.current = null;
-      setGuides({ x: [], y: [] });
+      setSnapped(NO_GUIDES);
       setMarquee(null);
       setPanning(false);
     };
@@ -298,9 +351,12 @@ export function EmbedCanvas(props: CanvasProps) {
     };
   }, [toCanvas]);
 
+  function layerIdAt(event: { target: EventTarget }): string | null {
+    return (event.target as HTMLElement).closest<HTMLElement>("[data-layer-id]")?.dataset.layerId ?? null;
+  }
+
   function onViewportPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement;
-    const layerId = target.closest<HTMLElement>("[data-layer-id]")?.dataset.layerId;
+    const layerId = layerIdAt(event);
 
     if (event.button === 1 || (event.button === 0 && space.current)) {
       event.preventDefault();
@@ -315,25 +371,26 @@ export function EmbedCanvas(props: CanvasProps) {
     }
 
     if (layerId) {
+      const target = selectableId(design, scope, layerId);
       const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-      const selected = selection.includes(layerId);
+      const selected = selection.includes(target.id);
       const ids = additive
         ? selected
-          ? selection.filter((id) => id !== layerId)
-          : [...selection, layerId]
+          ? selection.filter((id) => id !== target.id)
+          : [...selection, target.id]
         : selected
           ? selection
-          : [layerId];
+          : [target.id];
 
-      props.onSelect(ids);
+      props.onSelect(ids, target.scope);
 
-      if (ids.includes(layerId)) {
+      if (ids.includes(target.id)) {
         gesture.current = {
           kind: "move",
           start: toCanvas(event),
           original: design,
           ids,
-          collapseTo: !additive && selected && selection.length > 1 ? layerId : null,
+          collapseTo: !additive && selected && selection.length > 1 ? target.id : null,
           moved: false,
         };
       }
@@ -350,8 +407,51 @@ export function EmbedCanvas(props: CanvasProps) {
     gesture.current = { kind: "marquee", start: toCanvas(event), base: additive ? selection : [] };
   }
 
-  const selected = design.layers.filter((layer) => selection.includes(layer.id));
-  const single = selected.length === 1 && !selected[0]!.locked ? selected[0]! : null;
+  // Double-click on a group steps inside it and selects the child that was hit; elsewhere it does nothing.
+  function onViewportDoubleClick(event: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
+    const layerId = layerIdAt(event);
+
+    if (!layerId) {
+      return;
+    }
+
+    const outer = selectableId(design, scope, layerId);
+    const found = locate(design, outer.id);
+
+    if (found?.layer.type === "group") {
+      const inner = selectableId(design, found.layer.id, layerId);
+
+      props.onSelect([inner.id], inner.scope);
+    }
+  }
+
+  function onViewportContextMenu(event: React.MouseEvent<HTMLDivElement>) {
+    const layerId = layerIdAt(event);
+    const point = toCanvas(event);
+
+    if (!layerId) {
+      props.onContextTarget({ layerId: null, point });
+
+      return;
+    }
+
+    const target = selectableId(design, scope, layerId);
+
+    if (!selection.includes(target.id)) {
+      props.onSelect([target.id], target.scope);
+    }
+
+    props.onContextTarget({ layerId: target.id, point });
+  }
+
+  const selected = selection.flatMap((id) => {
+    const box = worldBox(design, id);
+
+    return box ? [{ id, box }] : [];
+  });
+  const single = selected.length === 1 && !isLockedDeep(design, selected[0]!.id) ? selected[0]! : null;
+  const singleLayer = single ? locate(design, single.id)!.layer : null;
+  const scopeBox = scope ? worldBox(design, scope) : null;
   const unit = 1 / view.zoom;
   const gridOn = props.showGrid && props.grid * view.zoom >= 6;
 
@@ -366,6 +466,8 @@ export function EmbedCanvas(props: CanvasProps) {
           backgroundSize: "20px 20px",
         }}
         onPointerDown={onViewportPointerDown}
+        onDoubleClick={onViewportDoubleClick}
+        onContextMenu={onViewportContextMenu}
       >
         <div
           className={`${geist.variable} absolute top-0 left-0 origin-top-left`}
@@ -401,32 +503,36 @@ export function EmbedCanvas(props: CanvasProps) {
             ) : null}
           </div>
 
-          {selected.map((layer) => (
-            <Outline key={layer.id} layer={layer} unit={unit} primary={single?.id === layer.id} />
+          {scopeBox ? <Outline box={scopeBox} unit={unit} dashed /> : null}
+          {selected.map(({ id, box }) => (
+            <Outline key={id} box={box} unit={unit} primary={single?.id === id} />
           ))}
 
-          {single ? (
+          {single && singleLayer ? (
             <Handles
-              layer={single}
+              box={single.box}
               unit={unit}
+              widthOnly={singleLayer.type === "text"}
               onResize={(handle) => (gesture.current = { kind: "resize", handle, original: design, id: single.id, moved: false })}
               onRotate={() => (gesture.current = { kind: "rotate", original: design, id: single.id, moved: false })}
             />
           ) : null}
 
-          {guides.x.map((x) => (
+          {snapped.guides.map((guide) => (
             <div
-              key={`x${x}`}
-              className="pointer-events-none absolute bg-primary"
-              style={{ left: x - unit / 2, top: 0, width: unit, height: design.height }}
+              key={`${guide.axis}${guide.at}`}
+              data-testid="snap-guide"
+              className="pointer-events-none absolute"
+              style={{
+                background: GUIDE,
+                ...(guide.axis === "x"
+                  ? { left: guide.at - unit / 2, top: guide.from, width: unit, height: guide.to - guide.from }
+                  : { top: guide.at - unit / 2, left: guide.from, height: unit, width: guide.to - guide.from }),
+              }}
             />
           ))}
-          {guides.y.map((y) => (
-            <div
-              key={`y${y}`}
-              className="pointer-events-none absolute bg-primary"
-              style={{ top: y - unit / 2, left: 0, height: unit, width: design.width }}
-            />
+          {snapped.gaps.map((gap) => (
+            <Measure key={`${gap.axis}${gap.from}${gap.at}`} gap={gap} unit={unit} />
           ))}
           {marquee ? (
             <div
@@ -456,24 +562,78 @@ export function EmbedCanvas(props: CanvasProps) {
           Fit
         </Button>
       </div>
-      <p className="pointer-events-none absolute bottom-3 left-3 hidden text-xs text-muted-foreground md:block">
-        Scroll to pan · Ctrl + scroll to zoom · Space + drag to pan · Alt disables grid snapping
+      <p className="pointer-events-none absolute bottom-3 left-3 hidden text-xs text-muted-foreground xl:block">
+        Scroll to pan · Ctrl + scroll to zoom · Space + drag to pan · ? for shortcuts
       </p>
     </div>
   );
 }
 
-function Outline({ layer, unit, primary }: Readonly<{ layer: Layer; unit: number; primary: boolean }>) {
+/** A distance between two boxes: a line with end ticks and its length in a pink label. */
+function Measure({
+  gap,
+  unit,
+}: Readonly<{ gap: { axis: "x" | "y"; from: number; to: number; at: number; distance: number }; unit: number }>) {
+  const horizontal = gap.axis === "x";
+  const length = gap.to - gap.from;
+  const tick = 6 * unit;
+
+  return (
+    <div className="pointer-events-none absolute" data-testid="snap-gap" style={{ color: GUIDE }}>
+      <div
+        className="absolute"
+        style={{
+          background: GUIDE,
+          ...(horizontal
+            ? { left: gap.from, top: gap.at - unit / 2, width: length, height: unit }
+            : { top: gap.from, left: gap.at - unit / 2, height: length, width: unit }),
+        }}
+      />
+      {[gap.from, gap.to].map((end) => (
+        <div
+          key={end}
+          className="absolute"
+          style={{
+            background: GUIDE,
+            ...(horizontal
+              ? { left: end - unit / 2, top: gap.at - tick / 2, width: unit, height: tick }
+              : { top: end - unit / 2, left: gap.at - tick / 2, height: unit, width: tick }),
+          }}
+        />
+      ))}
+      <div
+        className="absolute rounded-sm px-1 text-center font-medium whitespace-nowrap text-white tabular-nums"
+        style={{
+          background: GUIDE,
+          fontSize: 10 * unit,
+          lineHeight: `${14 * unit}px`,
+          left: horizontal ? gap.from + length / 2 : gap.at + 5 * unit,
+          top: horizontal ? gap.at + 4 * unit : gap.from + length / 2 - 7 * unit,
+          transform: horizontal ? "translateX(-50%)" : undefined,
+        }}
+      >
+        {trim(gap.distance)}
+      </div>
+    </div>
+  );
+}
+
+function Outline({
+  box,
+  unit,
+  primary = false,
+  dashed = false,
+}: Readonly<{ box: Box; unit: number; primary?: boolean; dashed?: boolean }>) {
   return (
     <div
       className="pointer-events-none absolute"
       style={{
-        left: layer.x,
-        top: layer.y,
-        width: layer.w,
-        height: layer.h,
-        transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
-        outline: `${unit * (primary ? 1.5 : 1)}px solid var(--ring)`,
+        left: box.x,
+        top: box.y,
+        width: box.w,
+        height: box.h,
+        transform: box.rotation ? `rotate(${box.rotation}deg)` : undefined,
+        outline: `${unit * (primary ? 1.5 : 1)}px ${dashed ? "dashed" : "solid"} var(--ring)`,
         outlineOffset: 0,
       }}
     />
@@ -481,24 +641,25 @@ function Outline({ layer, unit, primary }: Readonly<{ layer: Layer; unit: number
 }
 
 function Handles({
-  layer,
+  box,
   unit,
+  widthOnly,
   onResize,
   onRotate,
-}: Readonly<{ layer: Layer; unit: number; onResize: (handle: Handle) => void; onRotate: () => void }>) {
+}: Readonly<{ box: Box; unit: number; widthOnly: boolean; onResize: (handle: Handle) => void; onRotate: () => void }>) {
   const size = 10 * unit;
   // Text only changes width: its height follows the font size, which lives in the properties panel.
-  const handles = layer.type === "text" ? HANDLES.filter(({ handle }) => handle === "e" || handle === "w") : HANDLES;
+  const handles = widthOnly ? HANDLES.filter(({ handle }) => handle === "e" || handle === "w") : HANDLES;
 
   return (
     <div
       className="absolute"
       style={{
-        left: layer.x,
-        top: layer.y,
-        width: layer.w,
-        height: layer.h,
-        transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
+        left: box.x,
+        top: box.y,
+        width: box.w,
+        height: box.h,
+        transform: box.rotation ? `rotate(${box.rotation}deg)` : undefined,
         pointerEvents: "none",
       }}
     >

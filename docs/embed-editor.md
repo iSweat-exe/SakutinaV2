@@ -16,6 +16,20 @@ Une **image dynamique** du bot (carte de profil, bannière d'accueil, GIF animé
    `renderEmbed` (`discord/embeds/render-embed.ts`) lit le design (validé, mis en cache), résout les variables **que le design utilise** depuis les services, dessine, et renvoie `{ file, url, rendered }` : `file` s'ajoute à `files`, `url` est le `attachment://…` à mettre dans une image du message. Il renvoie `null` sans addon natif (même mode dégradé que `/me card`) et lève `EmbedDesignError` si le design est absent ou invalide. Le nom du fichier suit le format : `.png`, ou `.gif` si le design est animé.
 4. **Committer** le `.json` et les images avec la commande qui les utilise (une seule PR).
 
+## Ce que sait faire l'éditeur
+
+Une aide des raccourcis s'ouvre avec `?` (ou le bouton de la barre d'outils). L'essentiel :
+
+- **Groupes** : `Ctrl+Alt+G` groupe la sélection, `Ctrl+Alt+Shift+G` dégroupe (`Ctrl+G` est pris par le navigateur) ; boutons de la barre, menu contextuel. Le groupe se déplace, se redimensionne (ses enfants suivent), tourne, se masque et se verrouille d'un bloc ; double-clic dessus pour éditer l'intérieur, `Échap` pour en sortir.
+- **Calques** : icône par type, glisser-déposer pour réordonner **ou** déposer dans un groupe (trait d'insertion), animation de réordonnancement (désactivée avec `prefers-reduced-motion`), double-clic ou `F2` pour renommer, `Shift`/`Ctrl`+clic pour étendre la sélection, `Ctrl+]` / `Ctrl+[` (avec `Shift` : tout devant / derrière).
+- **Position** : icônes d'alignement et de répartition (sur le canvas pour un seul calque, entre eux sinon).
+- **Redimensionner** : `Ctrl`/`Cmd` (ou `Shift`) + poignée garde le ratio, `Alt` redimensionne depuis le centre.
+- **Aimantation** : bords et centres du canvas et des autres calques, égalisation des espacements ; guides roses et distances pendant le geste ; seuil proportionnel au zoom ; désactivée par l'interrupteur « Snap » ou en maintenant `Ctrl`/`Cmd` pendant un déplacement.
+- **Menu contextuel** (clic droit) sur un calque ou sur le fond (« Paste here »).
+- **Champs numériques** : décimaux libres (`1.10`, `1,5`), validés à la sortie du champ ou avec `Entrée`.
+
+La logique est dans des modules purs testés (`lib/embeds/geometry.ts`, `tree.ts` pour les groupes et l'ordre, `snap.ts`).
+
 ## Deux modes de l'éditeur
 
 | Mode | Où | Ce qui est possible |
@@ -35,7 +49,7 @@ Défini et validé strictement dans `packages/embed-design` (TypeScript pur, san
   "name": "profile-card",                  // = nom du fichier ; minuscules, chiffres, tirets
   "width": 700, "height": 260,             // 16 à 2048
   "background": { "kind": "color", "color": "#14161a" },   // ou { "kind": "asset", "asset": "fond.png" }
-  "layers": [ /* du bas vers le haut, 64 au plus */ ]
+  "layers": [ /* du bas vers le haut, 64 au plus (groupes et enfants compris) */ ]
 }
 ```
 
@@ -47,7 +61,10 @@ Chaque calque a `id`, `name`, `x`, `y`, `w`, `h`, `rotation` (degrés, autour du
 | `text` | `text` (≤ 500 caractères, `{{variable}}`), `size`, `color`, `align`. `w` est la largeur de la boîte : le texte plus long est coupé par « … » ; la ligne de base est à 0,9 × `size` sous `y`. |
 | `image` | `source` : `{ "kind": "asset", "asset": "logo.png" }` ou `{ "kind": "variable", "name": "member.avatar" }` ; `radius` (la moitié du côté = cercle). Remplit la boîte, recadrée au centre. |
 | `gif` | `asset` (`.gif`), `radius` |
-| `progress` | `value` : `{ "kind": "variable", "name": "activity.progress" }` ou `{ "kind": "fixed", "value": 0.5 }` ; `color`, `track`, `radius` |
+| `progress` | `value` : `{ "kind": "variable", "name": "activity.progress" }` ou `{ "kind": "fixed", "value": 0.5 }` ; `color`, `track`, `radius` (arrondi de la barre), `trackRadius` (arrondi de la piste), `borderWidth` et `borderColor` (anneau autour de la piste), `gradient` (dégradé de la barre, comme pour `rect`). Les quatre derniers sont facultatifs dans un fichier : absents, ils valent `radius`, `0`, `#ffffff` et `null`. |
+| `group` | `children` : des calques (groupes compris, 4 niveaux d'imbrication au plus). Les `x`/`y` des enfants sont **relatifs au coin haut-gauche du groupe** ; la `rotation` du groupe tourne tous les enfants autour de son centre ; `visible: false` cache tout le groupe. La boîte du groupe (`x`, `y`, `w`, `h`) est le cadre que montre l'éditeur (il épouse ses enfants) ; le moteur ne voit que les enfants aplatis par `composeDesign`. Les identifiants sont uniques dans tout le design. |
+
+Les nombres (`x`, `y`, `w`, `h`, `radius`, `size`…) sont des **décimaux finis** (`1.1`, pas seulement des entiers) ; seuls la largeur et la hauteur du canvas sont entières. Le moteur reçoit des coordonnées `f32` ; l'image finale est posée au pixel entier le plus proche.
 
 Couleurs : `#RRGGBB` ou `#RRGGBBAA`. Images : fichiers de `media/` (`png`, `jpg`, `webp`, `gif`, nom simple, jamais de chemin).
 
@@ -84,7 +101,7 @@ Un nouveau métier s'ajoute à `PROFESSIONS` du paquet (un test du bot vérifie 
 | Moteur : calques, dégradé, rotation, GIF animé | `packages/native/src/scene.rs`, `src/bindings/scene.rs`, `index.ts` |
 | Lecture des fichiers, cache | `apps/bot/src/app/embed-library.ts` (rechargé à chaque modification hors production) |
 | Résolution des variables, `renderEmbed` | `apps/bot/src/discord/embeds/` ; `domain/images/embed-library.ts` (dessin pur) |
-| Éditeur | `apps/panel/src/components/dev/embeds/`, modèle pur testé `apps/panel/src/lib/embeds/model.ts` |
+| Éditeur | `apps/panel/src/components/dev/embeds/`, modèle pur testé `apps/panel/src/lib/embeds/` (`model.ts` réexporte `geometry`, `tree`, `snap`) |
 | Routes de l'éditeur | `apps/panel/src/app/dev/embed-api/` |
 | Aperçu réel et script | `tools/dev-local/embed-engine.ts`, `tools/embed.ts` |
 
@@ -94,6 +111,8 @@ L'éditeur est du DOM et du SVG maison (pas de bibliothèque de canvas) : des bo
 
 - L'aperçu navigateur est une approximation (césure du texte, rendu des polices) ; seul l'aperçu du vrai moteur fait foi.
 - La rotation est appliquée par le moteur sur le calque déjà dessiné : ce qui sort du canvas avant la rotation est rogné.
+- Redimensionner un groupe étire ses enfants (rectangles, images, textes) sans les cisailler : un enfant tourné dans un groupe étiré de façon non proportionnelle n'est qu'approché.
+- La barre de progression se remplit toujours de gauche à droite.
 - Pas de texte sur plusieurs lignes ni de retour à la ligne automatique ; une seule police (Geist).
 - Les images du mode import / export ne survivent pas à un rechargement de l'onglet.
 - Renommer un design ne met pas à jour le code qui l'utilise (l'éditeur le rappelle).
