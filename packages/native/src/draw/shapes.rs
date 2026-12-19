@@ -1,11 +1,11 @@
-//! Formes de base : rectangles arrondis et remplissages.
+//! Basic shapes: rounded rectangles and flat fills.
 
 use tiny_skia::{FillRule, Paint, Path, PathBuilder, Pixmap, Transform};
 
-use super::error::CardError;
+use super::DrawError;
 
-/// Rectangle aux coins arrondis, tracé avec des courbes de Bézier.
-pub(crate) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Path, CardError> {
+/// Rounded rectangle drawn with Bézier curves.
+pub(crate) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Path, DrawError> {
     let r = r.min(w / 2.0).min(h / 2.0);
     let k = r * 0.552_284_8;
     let mut builder = PathBuilder::new();
@@ -23,10 +23,10 @@ pub(crate) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Pat
 
     builder
         .finish()
-        .ok_or_else(|| CardError::Render("invalid rounded rectangle".into()))
+        .ok_or_else(|| DrawError("invalid rounded rectangle".into()))
 }
 
-/// Remplit un tracé d'une couleur unie, avec anti-crénelage.
+/// Fills a path with a flat color, anti-aliased.
 pub(crate) fn fill_path(pixmap: &mut Pixmap, path: &Path, color: [u8; 4]) {
     let mut paint = Paint {
         anti_alias: true,
@@ -36,13 +36,13 @@ pub(crate) fn fill_path(pixmap: &mut Pixmap, path: &Path, color: [u8; 4]) {
     pixmap.fill_path(path, &paint, FillRule::Winding, Transform::identity(), None);
 }
 
-/// Remplit un rectangle arrondi d'une couleur unie.
+/// Fills a rounded rectangle with a flat color.
 pub(crate) fn fill_rounded(
     pixmap: &mut Pixmap,
     rect: (f32, f32, f32, f32),
     radius: f32,
     color: [u8; 4],
-) -> Result<(), CardError> {
+) -> Result<(), DrawError> {
     let (x, y, w, h) = rect;
     let path = rounded_rect(x, y, w, h, radius)?;
     fill_path(pixmap, &path, color);

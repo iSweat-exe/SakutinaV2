@@ -39,6 +39,8 @@ pub struct SceneLayer {
     pub color2: Option<String>,
     /// `horizontal` (default) or `vertical` (rect with `color2`).
     pub gradient: Option<String>,
+    /// Encoded TTF/OTF font bytes (text); the bundled font is used when absent or unusable.
+    pub font: Option<Buffer>,
 }
 
 /// A whole scene.
@@ -125,6 +127,7 @@ fn layer(input: SceneLayer) -> Result<Layer> {
             },
             max_width: input.max_width.map(|v| v as f32),
             rotation,
+            font: input.font.as_ref().map(|bytes| bytes.to_vec()),
         },
         "image" | "gif" => {
             let (w, h) = (input.w.ok_or_else(|| missing("w"))? as f32, input.h.ok_or_else(|| missing("h"))? as f32);

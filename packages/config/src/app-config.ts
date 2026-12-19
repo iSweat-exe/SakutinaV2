@@ -37,6 +37,8 @@ export type AppConfig = Readonly<{
    * `REGISTER_COMMANDS_ON_START=false` le coupe (il reste `bun run commands:register`).
    */
   registerCommandsOnStart: boolean;
+  /** Dossier du cache disque des polices Google Fonts (`FONT_CACHE_DIR`) ; absent : `apps/bot/.cache/fonts`. */
+  fontCacheDirectory: string | null;
   /** Commit déployé (variable fournie par Render), affiché avec la version dans la bio du bot. */
   gitCommit: string | null;
   /**
@@ -166,6 +168,7 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     developerIds: readIdList(environment, "DEVELOPER_IDS"),
     trackPresence: readFlag(environment, "TRACK_PRESENCE"),
     registerCommandsOnStart: readFlagOnByDefault(environment, "REGISTER_COMMANDS_ON_START"),
+    fontCacheDirectory: optionalValue(environment, "FONT_CACHE_DIR"),
     gitCommit: optionalValue(environment, "RENDER_GIT_COMMIT"),
     databaseUrl,
     shardCount: readShardCount(environment),

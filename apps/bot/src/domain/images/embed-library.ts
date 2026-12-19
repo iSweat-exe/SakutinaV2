@@ -1,4 +1,4 @@
-import { composeDesign, type DesignValues, type EmbedDesign, type MediaFiles } from "@sakutina/embed-design";
+import { composeDesign, type DesignValues, type EmbedDesign, type FontFiles, type MediaFiles } from "@sakutina/embed-design";
 
 import type { SceneRenderer } from "@/domain/images/scene-renderer.ts";
 
@@ -30,8 +30,13 @@ export type RenderedEmbed = Readonly<{
 }>;
 
 /** Composes a design with resolved values and draws it: a PNG, or an animated GIF when it holds a GIF layer. */
-export async function drawEmbed(renderer: SceneRenderer, loaded: LoadedEmbed, values: DesignValues): Promise<RenderedEmbed> {
-  const { scene, format, warnings } = composeDesign(loaded.design, values, loaded.media);
+export async function drawEmbed(
+  renderer: SceneRenderer,
+  loaded: LoadedEmbed,
+  values: DesignValues,
+  fonts: FontFiles = {},
+): Promise<RenderedEmbed> {
+  const { scene, format, warnings } = composeDesign(loaded.design, values, loaded.media, fonts);
 
   return { bytes: await renderer.render(scene), format, fileName: `${loaded.design.name}.${format}`, warnings };
 }
