@@ -3,19 +3,24 @@
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 import { deleteDevTodo, saveDevTodo } from "@/lib/panel-db/developer/developer";
 import {
-  TODO_ASSIGNEE_MAX,
+  TODO_DISCORD_ID_MAX,
   TODO_DEPENDS_MAX,
   TODO_DESCRIPTION_MAX,
   TODO_PRIORITIES,
+  TODO_SIZES,
   TODO_STATUSES,
   TODO_TITLE_MAX,
   type TodoPriority,
+  type TodoSize,
   type TodoStatus,
   type Todos,
 } from "@/lib/panel-db/developer/todos-schema";
 
 export type TodoActionResult =
   Readonly<{ ok: true; todos: Todos }> | Readonly<{ ok: false; error: "forbidden" | "invalid" | "unavailable" }>;
+
+const validDeadline = (value: unknown): boolean => value === null || (typeof value === "string" && !Number.isNaN(Date.parse(value)));
+const validAssignee = (value: unknown): boolean => typeof value === "string" && value.length <= TODO_DISCORD_ID_MAX;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,7 +37,9 @@ export async function addTodo(input: {
   title: string;
   description: string;
   priority: TodoPriority;
-  assignee?: string;
+  size: TodoSize;
+  assigneeDiscordId?: string;
+  deadline?: string | null;
   dependsOn?: string[];
 }): Promise<TodoActionResult> {
   const title = typeof input?.title === "string" ? input.title.trim() : "";
@@ -43,7 +50,9 @@ export async function addTodo(input: {
     typeof input.description !== "string" ||
     input.description.length > TODO_DESCRIPTION_MAX ||
     !TODO_PRIORITIES.includes(input.priority) ||
-    (input.assignee !== undefined && (typeof input.assignee !== "string" || input.assignee.length > TODO_ASSIGNEE_MAX)) ||
+    !TODO_SIZES.includes(input.size) ||
+    (input.assigneeDiscordId !== undefined && !validAssignee(input.assigneeDiscordId)) ||
+    (input.deadline !== undefined && !validDeadline(input.deadline)) ||
     (input.dependsOn !== undefined &&
       (!Array.isArray(input.dependsOn) || input.dependsOn.length > TODO_DEPENDS_MAX || !input.dependsOn.every((d) => UUID.test(d))))
   ) {
@@ -57,7 +66,10 @@ export async function addTodo(input: {
         title,
         description: input.description,
         priority: input.priority,
-        assignee: input.assignee,
+        size: input.size,
+        assigneeDiscordId: input.assigneeDiscordId,
+        // A new task has no deadline to clear: `null` and `undefined` both mean none.
+        deadline: input.deadline ?? undefined,
         dependsOn: input.dependsOn,
       }),
     };
@@ -72,9 +84,12 @@ export async function updateTodo(
   change: {
     status?: TodoStatus;
     priority?: TodoPriority;
+    size?: TodoSize;
     title?: string;
     description?: string;
-    assignee?: string;
+    assigneeDiscordId?: string;
+    /** ISO date, or `null` to remove the deadline. */
+    deadline?: string | null;
     dependsOn?: string[];
   },
 ): Promise<TodoActionResult> {
@@ -85,7 +100,9 @@ export async function updateTodo(
     !UUID.test(id) ||
     (title !== undefined && (!title || title.length > TODO_TITLE_MAX)) ||
     (change.description !== undefined && (typeof change.description !== "string" || change.description.length > TODO_DESCRIPTION_MAX)) ||
-    (change.assignee !== undefined && (typeof change.assignee !== "string" || change.assignee.length > TODO_ASSIGNEE_MAX)) ||
+    (change.assigneeDiscordId !== undefined && !validAssignee(change.assigneeDiscordId)) ||
+    (change.deadline !== undefined && !validDeadline(change.deadline)) ||
+    (change.size !== undefined && !TODO_SIZES.includes(change.size)) ||
     (change.dependsOn !== undefined &&
       (!Array.isArray(change.dependsOn) || change.dependsOn.length > TODO_DEPENDS_MAX || !change.dependsOn.every((d) => UUID.test(d)))) ||
     (change.status !== undefined && !TODO_STATUSES.includes(change.status)) ||

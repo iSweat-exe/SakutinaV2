@@ -98,8 +98,8 @@ Dessine `apps/bot/assets/embeds/<nom>.json` avec des valeurs d'exemple du catalo
 ```bash
 bun run todo list [--status doing] [--json]
 bun run todo show <id>
-bun run todo add "Titre" --description "Markdown" --priority high --assignee nom --depends-on <id>,<id>
-bun run todo update <id> --status done
+bun run todo add "Titre" --description "Markdown" --priority high --size xl --assignee <id_discord|nom> --deadline 2026-12-31T18:00 --depends-on <id>,<id>
+bun run todo update <id> --status done   # --assignee none / --deadline none les retirent
 ```
 
-Lit et écrit `dev_todo` directement avec `DATABASE_URL` (variable d'environnement ou `apps/bot/.env`) ; l'auteur noté est `agent`. Les champs sont validés comme dans `panel_dev_set_todo` (longueurs, statut, priorité, dépendances connues, sans cycle). Pour un agent IA : `list --json` donne tout ce qu'il faut pour choisir une tâche, `add` en poste de nouvelles.
+Lit et écrit `dev_todo` directement avec `DATABASE_URL` (variable d'environnement ou `apps/bot/.env`) ; l'auteur noté est `agent`. Les champs sont validés comme dans `panel_dev_set_todo` (longueurs, statut, priorité, dépendances connues, sans cycle). L'assigné est un développeur du bot (`bot_developer`) : un identifiant Discord, ou le nom que le bot a recopié de Discord. `--deadline` se lit en UTC ; tant qu'une tâche assignée n'est pas terminée, le bot prévient en message privé son assigné 24 h puis 1 h avant l'échéance, et une fois si elle est dépassée (un seul message par seuil ; changer l'échéance ou l'assigné, ou rouvrir la tâche, les réarme). Si l'assigné a fermé ses messages privés, un avertissement est journalisé et rien n'est renvoyé. Pour un agent IA : `list --json` donne tout ce qu'il faut pour choisir une tâche, `add` en poste de nouvelles.

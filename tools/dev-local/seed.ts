@@ -64,10 +64,11 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   }
 
   // Mika et Reika (l'administratrice suprême) sont développeuses du bot : /dev s'ouvre pour elles, et reste introuvable pour Aiko et le Visiteur.
-  await client.query("INSERT INTO bot_developer (discord_id, source) VALUES ($1, 'application'), ($2, 'application')", [
-    DEV_USERS.owner.discordId,
-    DEV_USERS.supreme.discordId,
-  ]);
+  // Le bot recopie leur nom (et leur photo, absente ici : les initiales s'affichent) à chaque synchronisation.
+  await client.query(
+    "INSERT INTO bot_developer (discord_id, source, display_name) VALUES ($1, 'application', 'Mika'), ($2, 'application', 'Reika')",
+    [DEV_USERS.owner.discordId, DEV_USERS.supreme.discordId],
+  );
 
   // Télémétrie de démonstration pour /dev : un mois de croissance, d'usage et de battements, quelques erreurs, des tâches.
   await client.exec(`
@@ -103,11 +104,11 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
       (gen_random_uuid(), '${SECOND_GUILD_ID}', '${memberId(9)}', 'casino', 'Mise refusée au blackjack', 'Le bot répond que la mise est trop haute alors que mon solde est de 5 000.', NULL, '0.6.0', 'open', now() - interval '1 day', NULL, NULL),
       (gen_random_uuid(), '${guildId}', '${memberId(14)}', 'economy', 'Solde affiché en double', 'Dans l''Activity, le solde saute à deux valeurs successives après une partie.', '1. Lancer une machine à sous' || E'\n' || '2. Regarder le solde', '0.5.2', 'resolved', now() - interval '4 days', now() - interval '2 days', '${DEV_USERS.owner.discordId}'),
       (gen_random_uuid(), '${guildId}', '${memberId(21)}', 'other', 'Faute dans le message d''accueil', 'Il manque un accent dans le texte de bienvenue.', NULL, NULL, 'open', now() - interval '6 days', NULL, NULL);
-    INSERT INTO dev_todo (id, title, description, status, priority, created_by, updated_by, updated_at) VALUES
-      (gen_random_uuid(), 'Vérifier les prix de marché des récoltes', 'L''offre et la demande doivent remonter le prix quand personne ne vend.', 'doing', 'high', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '2 hours'),
-      (gen_random_uuid(), 'Purger les rapports de bug résolus', NULL, 'todo', 'normal', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '1 day'),
-      (gen_random_uuid(), 'Corriger le décalage du solde en temps réel', 'Voir le rapport « Solde affiché en double ».', 'todo', 'urgent', '${DEV_USERS.supreme.discordId}', '${DEV_USERS.supreme.discordId}', now() - interval '3 hours'),
-      (gen_random_uuid(), 'Mettre à jour le guide des commandes', NULL, 'done', 'low', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '5 days');
+    INSERT INTO dev_todo (id, title, description, status, priority, size, deadline, assignee_discord_id, created_by, updated_by, updated_at) VALUES
+      (gen_random_uuid(), 'Vérifier les prix de marché des récoltes', 'L''offre et la demande doivent remonter le prix quand personne ne vend.', 'doing', 'high', 'xl', now() + interval '20 hours', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '2 hours'),
+      (gen_random_uuid(), 'Purger les rapports de bug résolus', NULL, 'todo', 'normal', 'small', now() + interval '6 days', NULL, '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '1 day'),
+      (gen_random_uuid(), 'Corriger le décalage du solde en temps réel', 'Voir le rapport « Solde affiché en double ».', 'todo', 'urgent', 'xxl', now() - interval '3 hours', '${DEV_USERS.supreme.discordId}', '${DEV_USERS.supreme.discordId}', '${DEV_USERS.supreme.discordId}', now() - interval '3 hours'),
+      (gen_random_uuid(), 'Mettre à jour le guide des commandes', NULL, 'done', 'low', 'medium', now() - interval '4 days', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', '${DEV_USERS.owner.discordId}', now() - interval '5 days');
   `);
 
   // Multi-serveur : le bot est sur le serveur de démonstration (Mika propriétaire) et sur un second

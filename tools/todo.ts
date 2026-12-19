@@ -11,6 +11,7 @@ import { path } from "./lib/paths.ts";
 
 const STATUSES = ["todo", "doing", "done"];
 const PRIORITIES = ["low", "normal", "high", "urgent"];
+const SIZES = ["small", "medium", "xl", "xxl"];
 const AUTHOR = "agent";
 
 type Sql = {
@@ -21,8 +22,13 @@ type Sql = {
 const usage = `Usage:
   bun run todo list [--status todo|doing|done] [--json]
   bun run todo show <id>
-  bun run todo add "<title>" [--description "<markdown>"] [--priority low|normal|high|urgent] [--assignee <name>] [--depends-on <id,id>]
-  bun run todo update <id> [--title ..] [--description ..] [--status ..] [--priority ..] [--assignee ..] [--depends-on <id,id>]`;
+  bun run todo add "<title>" [--description "<markdown>"] [--priority low|normal|high|urgent] [--size small|medium|xl|xxl]
+                   [--assignee <discord_id|name>] [--deadline <ISO date, UTC>] [--depends-on <id,id>]
+  bun run todo update <id> [--title ..] [--description ..] [--status ..] [--priority ..] [--size ..]
+                   [--assignee <discord_id|name>|none] [--deadline <ISO date>|none] [--depends-on <id,id>]
+
+The assignee must be a developer of the bot (see the panel's /dev/todo): a Discord id, or the name the bot copied from Discord.
+A deadline in the future makes the bot send the assignee a private message 24 h and 1 h before it, then once it has passed.`;
 
 const die = (message: string): never => {
   console.error(message);
@@ -64,6 +70,39 @@ const oneOf = (value: string | true | undefined, name: string, allowed: string[]
   return typeof value === "string" && allowed.includes(value) ? value : die(`--${name} must be one of: ${allowed.join(", ")}.`);
 };
 
+/** An ISO date (read as UTC when it has no zone) or `none`, which removes the deadline. */
+const deadlineOf = (value: string | true | undefined): Date | "none" | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === "none") {
+    return "none";
+  }
+
+  const date = typeof value === "string" ? new Date(/(Z|[+-]\d\d:?\d\d)$/.test(value) || !value.includes("T") ? value : `${value}Z`) : null;
+
+  return date && !Number.isNaN(date.getTime()) ? date : die("--deadline must be an ISO date (2026-12-31T18:00) read as UTC, or none.");
+};
+
+/** The Discord id of a developer of the bot, from an id or from the name the bot stored; `null` for `none`. */
+async function assigneeOf(sql: Sql, value: string | true | undefined): Promise<string | null | undefined> {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === true || value === "none") {
+    return value === "none" ? null : die("--assignee takes a Discord id, a developer name or none.");
+  }
+
+  const rows = await sql`
+    SELECT discord_id FROM bot_developer WHERE discord_id = ${value} OR lower(display_name) = lower(${value}) LIMIT 2`;
+
+  return rows.length === 1
+    ? String(rows[0]!.discord_id)
+    : die(rows.length === 0 ? `No developer matches "${value}".` : `"${value}" matches several developers: use the Discord id.`);
+}
+
 const ids = (value: string | true | undefined): string[] | undefined => {
   if (value === undefined) {
     return undefined;
@@ -103,16 +142,21 @@ async function main() {
     if (command === "list") {
       const status = oneOf(options.status, "status", STATUSES);
       const rows = await sql`
-        SELECT id, title, status, priority, assignee, depends_on, updated_at FROM dev_todo
+        SELECT id, title, status, priority, size, deadline, assignee_discord_id, depends_on, updated_at FROM dev_todo
         WHERE ${status ?? null}::text IS NULL OR status = ${status ?? null}
-        ORDER BY status = 'done', CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, updated_at DESC
+        ORDER BY status = 'done', CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
+          deadline ASC NULLS LAST, updated_at DESC
         LIMIT 500`;
 
       if (options.json) {
         console.log(JSON.stringify(rows, null, 2));
       } else {
         for (const r of rows) {
-          console.log(`${r.id}  [${r.status}] [${r.priority}] ${r.title}${r.assignee ? ` (@${r.assignee})` : ""}`);
+          const due = r.deadline ? ` due ${new Date(String(r.deadline)).toISOString().slice(0, 16)}Z` : "";
+
+          console.log(
+            `${r.id}  [${r.status}] [${r.priority}] [${r.size}] ${r.title}${r.assignee_discord_id ? ` (@${r.assignee_discord_id})` : ""}${due}`,
+          );
         }
       }
 
@@ -127,7 +171,9 @@ async function main() {
 
     const title = command === "add" ? text(arg, "title", 200) : text(options.title, "title", 200);
     const description = text(options.description, "description", 4000);
-    const assignee = text(options.assignee, "assignee", 100);
+    const assignee = await assigneeOf(sql, options.assignee);
+    const size = oneOf(options.size, "size", SIZES);
+    const deadline = deadlineOf(options.deadline);
     const status = oneOf(options.status, "status", STATUSES);
     const priority = oneOf(options.priority, "priority", PRIORITIES);
     const dependsOn = ids(options["depends-on"]);
@@ -146,9 +192,9 @@ async function main() {
       }
 
       const rows = await sql`
-        INSERT INTO dev_todo (id, title, description, status, priority, assignee, depends_on, created_by, updated_by)
-        VALUES (gen_random_uuid(), ${title!}, ${description || null}, ${status ?? "todo"}, ${priority ?? "normal"},
-                ${assignee || null}, ${dependsOn ?? []}::uuid[], ${AUTHOR}, ${AUTHOR})
+        INSERT INTO dev_todo (id, title, description, status, priority, size, deadline, assignee_discord_id, depends_on, created_by, updated_by)
+        VALUES (gen_random_uuid(), ${title!}, ${description || null}, ${status ?? "todo"}, ${priority ?? "normal"}, ${size ?? "medium"},
+                ${deadline instanceof Date ? deadline.toISOString() : null}::timestamptz, ${assignee ?? null}, ${dependsOn ?? []}::uuid[], ${AUTHOR}, ${AUTHOR})
         RETURNING id`;
 
       return console.log(rows[0]!.id);
@@ -166,7 +212,9 @@ async function main() {
       UPDATE dev_todo SET
         title = coalesce(${title ?? null}, title),
         description = CASE WHEN ${description ?? null}::text IS NULL THEN description ELSE nullif(${description ?? ""}, '') END,
-        assignee = CASE WHEN ${assignee ?? null}::text IS NULL THEN assignee ELSE nullif(${assignee ?? ""}, '') END,
+        assignee_discord_id = CASE WHEN ${assignee === undefined} THEN assignee_discord_id ELSE ${assignee ?? null}::text END,
+        deadline = CASE WHEN ${deadline === undefined} THEN deadline ELSE ${deadline instanceof Date ? deadline.toISOString() : null}::timestamptz END,
+        size = coalesce(${size ?? null}, size),
         depends_on = coalesce(${dependsOn ?? null}::uuid[], depends_on),
         status = coalesce(${status ?? null}, status),
         priority = coalesce(${priority ?? null}, priority),

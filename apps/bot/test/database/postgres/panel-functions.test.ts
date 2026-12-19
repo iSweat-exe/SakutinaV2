@@ -241,7 +241,15 @@ test("chaque fonction de l'appelant est sans argument et refuse un anonyme", asy
 
 /** Valeur factice d'un type d'argument : les fonctions du développeur refusent avant de lire l'argument. */
 const dummyFor = (type: string): string =>
-  type === "uuid" ? "'00000000-0000-0000-0000-000000000000'" : type === "uuid[]" ? "'{}'" : "'x'";
+  type === "uuid"
+    ? "'00000000-0000-0000-0000-000000000000'"
+    : type === "uuid[]"
+      ? "'{}'"
+      : type === "timestamp with time zone"
+        ? "now()"
+        : type === "boolean"
+          ? "false"
+          : "'x'";
 
 test("chaque fonction du développeur refuse un anonyme, un inconnu et un administrateur, et sert un développeur", async () => {
   const signatures = await client.query<{ name: string; args: string; count: number }>(
@@ -263,7 +271,14 @@ test("chaque fonction du développeur refuse un anonyme, un inconnu et un admini
     const call = `SELECT ${fn.name}(${fn.args
       .split(",")
       .filter((argument) => argument.trim() !== "")
-      .map((argument) => dummyFor(argument.trim().split(" ")[1] ?? "text"))
+      .map((argument) =>
+        dummyFor(
+          argument
+            .trim()
+            .replace(/^\S+\s+/, "")
+            .split(" DEFAULT")[0] ?? "text",
+        ),
+      )
       .join(", ")})`;
 
     // Être propriétaire ou administrateur d'un serveur ne donne aucun droit sur le bot lui-même.
@@ -290,7 +305,16 @@ test("chaque fonction du suprême refuse un anonyme, un inconnu, un administrate
   for (const fn of signatures.rows) {
     // Une lecture n'exige rien ; seule une écriture « panel_supreme_set_ » prend des arguments obligatoires.
     const required = fn.args.split(",").filter((argument) => argument.trim() !== "" && !argument.includes("DEFAULT"));
-    const call = `SELECT ${fn.name}(${required.map((argument) => dummyFor(argument.trim().split(" ")[1] ?? "text")).join(", ")})`;
+    const call = `SELECT ${fn.name}(${required
+      .map((argument) =>
+        dummyFor(
+          argument
+            .trim()
+            .replace(/^\S+\s+/, "")
+            .split(" DEFAULT")[0] ?? "text",
+        ),
+      )
+      .join(", ")})`;
 
     for (const user of [STRANGER, null, ELSEWHERE, OWNER, DEVELOPER]) {
       await actAs(client, user);
