@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (122)
+## Commandes Discord (134)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -119,6 +119,18 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
 | `/counting set` | admin | channel*: salon | `apps/bot/src/discord/commands/counting/set.ts` |
 | `/counting off` | admin | — | `apps/bot/src/discord/commands/counting/off.ts` |
+| `/sticky set` | admin | channel*: salon, text*: texte | `apps/bot/src/discord/commands/sticky/sticky.ts` |
+| `/sticky remove` | admin | channel*: salon | `apps/bot/src/discord/commands/sticky/sticky.ts` |
+| `/birthday set` | member | month*: entier, day*: entier, year: entier | `apps/bot/src/discord/commands/birthday/birthday.ts` |
+| `/birthday remove` | member | — | `apps/bot/src/discord/commands/birthday/birthday.ts` |
+| `/birthday view` | member | member: membre | `apps/bot/src/discord/commands/birthday/birthday.ts` |
+| `/birthday config` | admin | channel: salon, role: rôle | `apps/bot/src/discord/commands/birthday/birthday.ts` |
+| `/starboard set` | admin | channel*: salon, threshold: entier, emoji: texte | `apps/bot/src/discord/commands/starboard/starboard.ts` |
+| `/starboard off` | admin | — | `apps/bot/src/discord/commands/starboard/starboard.ts` |
+| `/giveaway start` | admin | prize*: texte, duration*: texte, winners: entier, coins: entier, role: rôle | `apps/bot/src/discord/commands/giveaway/giveaway.ts` |
+| `/giveaway end` | admin | giveaway*: texte | `apps/bot/src/discord/commands/giveaway/giveaway.ts` |
+| `/giveaway reroll` | admin | giveaway*: texte | `apps/bot/src/discord/commands/giveaway/giveaway.ts` |
+| `/giveaway cancel` | admin | giveaway*: texte | `apps/bot/src/discord/commands/giveaway/giveaway.ts` |
 | `/job list` | member | — | `apps/bot/src/discord/commands/job/list.ts` |
 | `/job choose` | member | profession*: texte | `apps/bot/src/discord/commands/job/choose.ts` |
 | `/job play` | member | profession: texte | `apps/bot/src/discord/commands/job/play.ts` |
@@ -132,7 +144,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
 
-## Événements Discord (27)
+## Événements Discord (28)
 
 Ajouter : `bun run new event`.
 
@@ -165,8 +177,9 @@ Ajouter : `bun run new event`.
 | `emojiCreate` | non | `apps/bot/src/discord/events/emoji-create.ts` |
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
+| `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (70)
+## Migrations (71)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -242,8 +255,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0068_automation_layout.sql` | Éditeur d'automatisations en canvas libre : chaque nœud garde sa position (`x`, `y`) et le déclencheur la sienne |
 | `0069_panel_dev_embed_samples.sql` | Éditeur d'embeds (/dev/embeds) : les données de l'appelant lui-même, serveur par serveur, pour que l'aperçu montre son |
 | `0070_dev_todo_assignee_size_deadline.sql` | TODO des développeurs : l'assigné devient un vrai compte Discord de l'équipe (`assignee_discord_id`), chaque tâche a une |
+| `0071_engagement.sql` | Messages épinglés (sticky), anniversaires, starboard et giveaways. Réglages et données par serveur (guild_id). |
 
-## Tables (106)
+## Tables (112)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -604,11 +618,44 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - carried_loss : bigint
 - created_at : timestamp with time zone
 
+### `engagement_settings`
+
+- **guild_id** : text
+- starboard_channel_id : text, nullable
+- starboard_threshold : integer
+- starboard_emoji : text
+- birthday_channel_id : text, nullable
+- birthday_role_id : text, nullable
+- updated_at : timestamp with time zone
+
 ### `event_post`
 
 - **guild_id** : text
 - channel_id : text
 - message_id : text
+- created_at : timestamp with time zone
+
+### `giveaway`
+
+- **id** : uuid
+- guild_id : text
+- channel_id : text
+- message_id : text, nullable
+- host_id : text
+- prize : text
+- coins : bigint
+- winners : smallint
+- required_role_id : text, nullable
+- ends_at : timestamp with time zone
+- status : text
+- winner_ids : ARRAY
+- created_at : timestamp with time zone
+
+### `giveaway_entry`
+
+- **giveaway_id** : uuid
+- guild_id : text
+- **member_id** : text
 - created_at : timestamp with time zone
 
 ### `guild_category`
@@ -771,6 +818,17 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 
 - **member_id** : text
 - marriage_id : uuid
+
+### `member_birthday`
+
+- **guild_id** : text
+- **member_id** : text
+- month : smallint
+- day : smallint
+- year : smallint, nullable
+- last_celebrated : date, nullable
+- role_given : boolean
+- created_at : timestamp with time zone
 
 ### `member_effect`
 
@@ -1247,6 +1305,22 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - enabled : boolean
 - marriage_enabled : boolean
 - custom_gifs_only : boolean
+- updated_at : timestamp with time zone
+
+### `starboard_post`
+
+- **guild_id** : text
+- **source_message_id** : text
+- board_message_id : text
+- stars : integer
+- created_at : timestamp with time zone
+
+### `sticky_message`
+
+- **guild_id** : text
+- **channel_id** : text
+- content : text
+- last_message_id : text, nullable
 - updated_at : timestamp with time zone
 
 ### `suggestion`

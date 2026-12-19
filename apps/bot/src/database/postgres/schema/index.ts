@@ -81,3 +81,4 @@ export { marketQuoteCandle } from "./market-quote-candle.ts";
 export { panelAdminPermission, panelFunctionArea } from "./panel-admin-permission.ts";
 export { devTodo } from "./dev-todo.ts";
 export { automation, automationRun } from "./automation.ts";
+export { engagementSettings, giveaway, giveawayEntry, memberBirthday, starboardPost, stickyMessage } from "./engagement.ts";

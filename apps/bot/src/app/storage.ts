@@ -34,6 +34,9 @@ import { PostgresAutomationStore } from "@/database/postgres/repositories/postgr
 import type { ToolsStore } from "@/domain/tools/tools-store.ts";
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { PostgresToolsStore } from "@/database/postgres/repositories/postgres-tools-store.ts";
+import type { EngagementStore } from "@/domain/engagement/engagement-store.ts";
+import { MemoryEngagementStore } from "@/database/in-memory/memory-engagement-store.ts";
+import { PostgresEngagementStore } from "@/database/postgres/repositories/postgres-engagement-store.ts";
 import type { AppConfig } from "@sakutina/config";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
@@ -106,6 +109,8 @@ export type Storage = Readonly<{
   activityRoomStore: ActivityRoomStore;
   cosmeticStore: CosmeticStore;
   eventPostStore: EventPostStore;
+  /** Messages épinglés, anniversaires, starboard et giveaways. */
+  engagementStore: EngagementStore;
   toolsStore: ToolsStore;
   /** Automatisations des serveurs : graphes écrits par le panneau, exécutions en attente d'un délai. */
   automationStore: AutomationStore;
@@ -148,6 +153,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       activityRoomStore: new MemoryActivityRoomStore(),
       cosmeticStore: new MemoryCosmeticStore(),
       eventPostStore: new MemoryEventPostStore(),
+      engagementStore: new MemoryEngagementStore(),
       toolsStore: new MemoryToolsStore(),
       automationStore: new MemoryAutomationStore(),
       inviteStore: new MemoryInviteStore(),
@@ -183,6 +189,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     cosmeticStore: new PostgresCosmeticStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
+    engagementStore: new PostgresEngagementStore(postgres.db),
     toolsStore: new PostgresToolsStore(postgres.db),
     automationStore: new PostgresAutomationStore(postgres.db),
     inviteStore: new PostgresInviteStore(postgres.db),

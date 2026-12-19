@@ -99,6 +99,15 @@ export async function post(channel: SendableChannels, panel: Panel, files: reado
   });
 }
 
+/** Publie un panneau en notifiant seulement les membres donnés (félicitations aux gagnants d'un giveaway). */
+export async function postMentioning(channel: SendableChannels, panel: Panel, mentions: readonly string[]): Promise<Message> {
+  return channel.send({
+    components: [...panel.components],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { users: [...mentions] },
+  });
+}
+
 /** Répond à un message d'un salon avec un panneau, sans notifier personne (ni l'auteur du message, ni les `<@id>` du texte). */
 export async function replyTo(message: Message, panel: Panel): Promise<Message> {
   return message.reply({

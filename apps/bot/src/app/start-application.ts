@@ -7,6 +7,8 @@ import { settleStale } from "@/discord/professions/fishing-flow.ts";
 import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
+import { createBirthdayRunner } from "@/discord/engagement/birthdays.ts";
+import { createGiveawayRunner } from "@/discord/engagement/giveaway-runner.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
 import { fetchApplicationDeveloperIds, fetchDeveloperProfiles } from "@/discord/developers/application-developers.ts";
 import { createTodoReminderNotifier } from "@/discord/developers/todo-reminder-notifier.ts";
@@ -60,7 +62,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     postToChannel,
   });
   const economy = composeEconomy(storage, client, core);
-  const community = composeCommunity(storage);
+  const community = composeCommunity(storage, economy.economyService);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
   const automation = composeAutomation(storage, client);
@@ -81,7 +83,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
   const { moderationService, sanctionService, spamWindow, raidGuard } = moderation;
   const { economyService, shopService, socialService, quoteService } = economy;
-  const { communityService, messageCache, eventBoard } = community;
+  const { communityService, messageCache, eventBoard, engagementService } = community;
   const { progressService } = progress;
   const { fishingService, fishingBoard, professionService, bugService } = professions;
   const { automationService } = automation;
@@ -105,6 +107,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
   const todoReminders = new TodoReminderService(storage.todoReminderStore, createTodoReminderNotifier(client));
+  const runGiveaways = createGiveawayRunner(client, engagementService);
+  const runBirthdays = createBirthdayRunner(client, engagementService);
   const jobs = startBackgroundJobs({
     activityService,
     memberService,
@@ -128,6 +132,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
         await syncRolePanels(client, storage.toolsStore);
       }
     },
+    // Toutes les 30 s : giveaways échus et anniversaires du jour. Purge à 6 h : giveaways finis depuis plus de 30 jours.
+    runEngagement: async () => {
+      if (client.isReady()) {
+        await runGiveaways();
+        await runBirthdays();
+      }
+    },
+    purgeEngagement: () => engagementService.purgeExpired(new Date()),
     purgeRaids: () => antiRaidService.purgeExpired(),
     purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
     purgeTickets: () => core.toolsService.purgeTickets(new Date()),

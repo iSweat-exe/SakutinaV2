@@ -68,7 +68,7 @@ export async function createWorld(rttMs: number): Promise<World> {
     postToChannel,
   });
   const economy = composeEconomy(storage, client, core);
-  const community = composeCommunity(storage);
+  const community = composeCommunity(storage, economy.economyService);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
   const automation = composeAutomation(storage, client);

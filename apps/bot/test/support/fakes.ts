@@ -1,3 +1,5 @@
+import { MemoryEngagementStore } from "@/database/in-memory/memory-engagement-store.ts";
+import { EngagementService } from "@/domain/engagement/engagement-service.ts";
 import { MemoryProfessionStore } from "@/database/in-memory/memory-profession-store.ts";
 import { MemoryBugStore } from "@/database/in-memory/memory-bug-store.ts";
 import { ProfessionService } from "@/domain/professions/profession-service.ts";
@@ -127,6 +129,8 @@ export function createContext() {
     mint: (guildId, bp) => economyService.mintCommunity(guildId, bp),
     pay: (guildId, memberId, amount, key, reason) => economyService.payReward(guildId, memberId, amount, key, reason),
   });
+  const engagementStore = new MemoryEngagementStore();
+  const engagementService = new EngagementService(engagementStore, economyService);
   const toolsStore = new MemoryToolsStore();
   const toolsService = new ToolsService(toolsStore);
   const activityService = new ActivityService(tracker, new MemoryActivityStore(), members);
@@ -175,6 +179,7 @@ export function createContext() {
     searchDrafts: new DraftStore(),
     socialService,
     communityService,
+    engagementService,
     progressService,
     toolsService,
     automationService: new AutomationService(new MemoryAutomationStore(), async () => undefined),
@@ -213,6 +218,8 @@ export function createContext() {
     socialStore,
     communityService,
     communityStore,
+    engagementService,
+    engagementStore,
     progressService,
     progressStore,
     toolsService,
