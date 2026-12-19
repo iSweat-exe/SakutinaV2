@@ -13,17 +13,23 @@ export async function UserMenu() {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border p-2">
-      <Avatar>
+    <div className="flex items-center gap-3 overflow-hidden rounded-lg border p-2 [html[data-sidebar=collapsed]_.app-shell_&]:flex-col [html[data-sidebar=collapsed]_.app-shell_&]:p-[3px] [html[data-sidebar=collapsed]_.app-shell_&]:gap-1">
+      <Avatar className="shrink-0">
         {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
         <AvatarFallback>{user.name.slice(0, 2).toUpperCase()}</AvatarFallback>
       </Avatar>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="sb-label flex min-w-0 flex-1 flex-col [html[data-sidebar=collapsed]_.app-shell_&]:hidden">
         <span className="truncate text-sm font-medium">{user.name}</span>
         <span className="truncate text-xs text-muted-foreground">{user.handle}</span>
       </div>
       <form action="/auth/signout" method="post">
-        <Button type="submit" variant="ghost" size="icon" aria-label="Log out">
+        <Button
+          type="submit"
+          variant="ghost"
+          size="icon"
+          className="[html[data-sidebar=collapsed]_.app-shell_&]:size-8"
+          aria-label="Log out"
+        >
           <LogOut />
         </Button>
       </form>

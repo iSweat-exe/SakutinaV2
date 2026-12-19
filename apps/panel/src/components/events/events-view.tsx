@@ -23,6 +23,7 @@ import {
   type EventKind,
   type RandomEvents,
 } from "@/lib/panel-db/events/events-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 /** A whole number typed in a field, or `null` when it is empty, not whole or outside `min`..`max`. */
 function parsed(text: string, min: number, max: number): number | null {
@@ -185,7 +186,7 @@ function EventsSettings({
       </Section>
       <div className="flex items-center gap-3">
         <Button disabled={pending || !dirty || problem !== null || noKind} onClick={() => save(events.enabled, "Settings saved.")}>
-          {pending ? "Saving…" : "Save changes"}
+          <SwapLabel active={pending} idle="Save changes" busy="Saving…" />
         </Button>
         <span
           role="status"

@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock } from "runeicons-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { TINT } from "@/components/kit/tint";
 import { SLUG_AREA } from "@/lib/panel-db/permissions/areas";
 import type { Levels } from "@/lib/panel-db/permissions/areas";
 import { NAV } from "./nav";
+import { NavFrame, NavGroupLabel, NavItem } from "./nav-item";
 
 /**
  * Menu de gauche : un `Button` ghost par page, la page courante en `secondary`. Une page dont la zone est verrouillée pour
@@ -18,10 +17,10 @@ export function NavLinks({ guildId, levels }: Readonly<{ guildId: string; levels
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Server" className="flex flex-col gap-4">
+    <NavFrame label="Server">
       {NAV.map((group) => (
         <div key={group.label} className="flex flex-col gap-1">
-          <p className="px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
+          <NavGroupLabel>{group.label}</NavGroupLabel>
           {group.items.map((item) => {
             const href = `/servers/${guildId}/${item.slug}`;
             const active = pathname === href;
@@ -34,39 +33,50 @@ export function NavLinks({ guildId, levels }: Readonly<{ guildId: string; levels
                 <Button
                   key={item.slug}
                   variant="ghost"
-                  className="justify-start"
+                  className="w-full justify-start px-3 has-[>svg]:px-3"
                   disabled
                   title="Locked: ask the supreme administrator for access"
                 >
                   <Icon />
-                  <span className="flex-1 text-left">{item.name}</span>
-                  <Lock size={14} aria-label="Locked" />
+                  <span className="sb-label flex-1 text-left">{item.name}</span>
+                  <span className="sb-label">
+                    <Lock size={14} aria-label="Locked" />
+                  </span>
                 </Button>
               );
             }
 
             if (!item.ready) {
               return (
-                <Button key={item.slug} variant="ghost" className="justify-start" disabled title="Not built yet">
+                <Button
+                  key={item.slug}
+                  variant="ghost"
+                  className="w-full justify-start px-3 has-[>svg]:px-3"
+                  disabled
+                  title="Not built yet"
+                >
                   <Icon />
-                  {item.name}
+                  <span className="sb-label">{item.name}</span>
                 </Button>
               );
             }
 
             return (
-              <Button key={item.slug} asChild variant={active ? "secondary" : "ghost"} className={cn("justify-start")}>
-                <Link href={href} aria-current={active ? "page" : undefined}>
+              <NavItem
+                key={item.slug}
+                href={href}
+                active={active}
+                label={item.name}
+                icon={
                   <span className={TINT[group.tint].text}>
                     <Icon />
                   </span>
-                  {item.name}
-                </Link>
-              </Button>
+                }
+              />
             );
           })}
         </div>
       ))}
-    </nav>
+    </NavFrame>
   );
 }

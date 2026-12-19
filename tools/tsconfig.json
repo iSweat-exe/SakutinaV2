@@ -8,5 +8,6 @@
       "@sakutina/native": ["../packages/native/index.ts"]
     }
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.ts"],
+  "exclude": ["jitter-audit.ts"]
 }

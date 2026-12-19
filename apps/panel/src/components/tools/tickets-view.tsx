@@ -127,7 +127,7 @@ export function TicketsView({ guildId, tickets }: Readonly<{ guildId: string; ti
               <span className="font-medium tabular-nums">#{String(ticket.number).padStart(4, "0")}</span>
               <span className="text-muted-foreground">{ticket.status === "open" ? "Open" : "Closed"}</span>
               <time className="text-xs text-muted-foreground" dateTime={ticket.createdAt}>
-                {new Date(ticket.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                {new Date(ticket.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC
               </time>
             </div>
           ))}

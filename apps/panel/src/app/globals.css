@@ -13,7 +13,7 @@
   --radius: 0.5rem;
   --background: oklch(0.985 0.003 60);
   --foreground: oklch(0.2 0.01 40);
-  --card: oklch(1 0 0);
+  --card: oklch(0.2 0.01 40 / 2.5%);
   --card-foreground: oklch(0.2 0.01 40);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.01 40);
@@ -26,11 +26,12 @@
   --accent: oklch(0.945 0.006 55);
   --accent-foreground: oklch(0.2 0.01 40);
   --destructive: oklch(0.55 0.22 27);
-  --border: oklch(0.9 0.006 60);
+  --border: oklch(0.2 0.01 40 / 9%);
   --input: oklch(0.72 0.008 60);
   --ring: oklch(0.6 0.17 27);
-  --sidebar: oklch(0.97 0.004 60);
+  --sidebar: oklch(0.985 0.003 60);
   --sidebar-foreground: oklch(0.2 0.01 40);
+  --shell: oklch(0.94 0.005 60);
   --chart-1: oklch(0.5 0.08 245);
   --chart-2: oklch(0.55 0.09 190);
   --success: oklch(0.5 0.14 155);
@@ -46,7 +47,7 @@
 .dark {
   --background: oklch(0.165 0.004 50);
   --foreground: oklch(0.97 0.004 60);
-  --card: oklch(0.2 0.005 50);
+  --card: oklch(1 0 0 / 3%);
   --card-foreground: oklch(0.97 0.004 60);
   --popover: oklch(0.22 0.005 50);
   --popover-foreground: oklch(0.97 0.004 60);
@@ -59,11 +60,12 @@
   --accent: oklch(0.27 0.006 50);
   --accent-foreground: oklch(0.97 0.004 60);
   --destructive: oklch(0.7 0.19 25);
-  --border: oklch(1 0 0 / 11%);
+  --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 22%);
   --ring: oklch(0.72 0.17 27);
-  --sidebar: oklch(0.185 0.004 50);
+  --sidebar: oklch(0.165 0.004 50);
   --sidebar-foreground: oklch(0.97 0.004 60);
+  --shell: oklch(0.12 0.003 50);
   --chart-1: oklch(0.75 0.09 245);
   --chart-2: oklch(0.76 0.1 190);
   --success: oklch(0.75 0.15 155);
@@ -99,6 +101,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-shell: var(--shell);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-chart-1: var(--chart-1);
@@ -111,9 +114,25 @@
   --color-tint-violet: var(--tint-violet);
   --color-tint-rose: var(--tint-rose);
   --color-tint-green: var(--tint-green);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   --font-sans: var(--font-dm-sans), system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Shell metrics: four floating panels separated by --panel-gap, each padded by --panel-pad. */
+:root {
+  --panel-gap: 10px;
+  --panel-pad: 10px;
+  --panel-radius: 16px;
+  --sidebar-width: 240px;
+}
+html[data-sidebar="collapsed"] {
+  --sidebar-width: 60px;
+}
+html[data-sidebar="large"] {
+  --sidebar-width: 340px;
 }
 
 @layer base {
@@ -122,6 +141,8 @@
   }
   html {
     color-scheme: light;
+    /* Reserve the scrollbar's width even when the page does not scroll: a page that grows past the viewport must not shift sideways. */
+    scrollbar-gutter: stable;
   }
   html.dark {
     color-scheme: dark;
@@ -171,6 +192,10 @@
 :root {
   --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Shared motion scale: every micro-animation uses one of these, and only on transform, opacity or colours. */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 220ms;
 }
 
 @keyframes surface-in {
@@ -283,6 +308,77 @@
   animation: drawer-out-right 180ms var(--ease-drawer) forwards;
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes progress-fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Notices and alerts fade in; the space they take is theirs from the first frame, so only opacity moves. */
+[role="status"],
+[role="alert"] {
+  animation: fade-in var(--dur) var(--ease-out-strong);
+}
+/* A page's content fades in after a navigation (the template.tsx files). */
+.page-enter {
+  animation: fade-in var(--dur) var(--ease-out-strong);
+}
+/* Lists and tile rows appear one after the other, a few tens of ms apart. */
+.stagger-in > * {
+  animation: rise-in var(--dur-slow) var(--ease-out-strong) backwards;
+}
+.stagger-in > :nth-child(2) {
+  animation-delay: 30ms;
+}
+.stagger-in > :nth-child(3) {
+  animation-delay: 60ms;
+}
+.stagger-in > :nth-child(4) {
+  animation-delay: 90ms;
+}
+.stagger-in > :nth-child(5) {
+  animation-delay: 120ms;
+}
+.stagger-in > :nth-child(n + 6) {
+  animation-delay: 150ms;
+}
+.skeleton-shimmer {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--foreground) 7%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.progress-fill {
+  animation: progress-fill var(--dur-slow) var(--ease-out-strong);
+}
+
+/* One switch for every motion above, the library's `animate-*` utilities and the width change of the menu. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .menu-surface,
   .tooltip-surface,
@@ -336,9 +432,108 @@
   color: var(--muted-foreground);
 }
 
+/*
+ * Every vertically scrolling region keeps its scrollbar lane, so content added later (a longer list, a new row) does not
+ * shrink the text column when the bar appears. Menus and the command list are sized by their content and stay as they are;
+ * dialogs and sheets reserve both edges so their padding stays symmetrical.
+ */
+:where(.overflow-y-auto, .overflow-auto, .overflow-y-scroll, textarea) {
+  scrollbar-gutter: stable;
+}
+:where(.menu-surface, [data-slot="command-list"]) {
+  scrollbar-gutter: auto;
+}
+:where(.dialog-surface, .sheet-surface) {
+  scrollbar-gutter: stable both-edges;
+}
+
+/*
+ * react-remove-scroll (dialogs, sheets) compensates the removed scrollbar with a body margin. The gutter above is already
+ * reserved while the lock is on, so that compensation would shift the page by one scrollbar width.
+ */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/*
+ * Shell. Below lg: one column (header, content), the menu lives in a drawer. From lg: brand | header over sidebar | content,
+ * the left column being --sidebar-width wide (60, 240 or 340 px). The page never scrolls, only the content panel does.
+ */
+html:has(.app-shell) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--panel-gap);
+  height: 100dvh;
+  padding: max(var(--panel-gap), env(safe-area-inset-top)) max(var(--panel-gap), env(safe-area-inset-right))
+    max(var(--panel-gap), env(safe-area-inset-bottom)) max(var(--panel-gap), env(safe-area-inset-left));
+  overflow: hidden;
+  background: var(--shell);
+}
+.panel {
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--panel-radius);
+  border: 1px solid transparent;
+  padding: var(--panel-pad);
+}
+.panel-bar {
+  min-height: calc(40px + 2 * var(--panel-pad) + 2px);
+}
+.app-brand,
+.app-sidebar {
+  display: none;
+}
+.app-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+@media (min-width: 1024px) {
+  .app-shell {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    transition: grid-template-columns var(--dur-slow) var(--ease-out-strong);
+  }
+  .app-brand,
+  .app-sidebar {
+    display: flex;
+  }
+  .app-content {
+    grid-column: 2;
+  }
+}
+/* Labels fade instead of re-wrapping while the column narrows; the 60 px state keeps icons only. */
+.sb-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out-strong);
+}
+html[data-sidebar="collapsed"] .app-shell .sb-label {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-sidebar="collapsed"] .app-shell .sb-hide-collapsed {
+  display: none;
+}
+html:not([data-sidebar="collapsed"]) .sb-tip {
+  display: none;
+}
+/* A shell with a single panel (login). */
+.app-shell.app-shell-single {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }

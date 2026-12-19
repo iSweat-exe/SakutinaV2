@@ -21,6 +21,7 @@ import {
   type TimelineEntry,
 } from "@/lib/panel-db/member-timeline/member-timeline-schema";
 import type { MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const CATEGORY_LABELS: Record<TimelineCategory, string> = { economy: "Money", xp: "XP", progress: "Progress", moderation: "Moderation" };
 
@@ -31,7 +32,7 @@ const CATEGORY_STYLE: Record<TimelineCategory, Readonly<{ icon: IconComponent; t
   moderation: { icon: Hand, tint: "rose" },
 };
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const when = (iso: string) => `${new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`;
 
 /** Signed amount: "+120", "−40", or a dash when nothing moves. */
 const signed = (value: number | null) => (value === null || value === 0 ? "–" : value > 0 ? `+${number(value)}` : `−${number(-value)}`);
@@ -149,7 +150,7 @@ export function HistoryView({ guildId, timeline }: Readonly<{ guildId: string; t
             </p>
             {hasMore ? (
               <Button variant="outline" size="sm" disabled={loading} onClick={more}>
-                {loading ? "Loading…" : "Load older"}
+                <SwapLabel active={loading} idle="Load older" busy="Loading…" />
               </Button>
             ) : null}
           </div>

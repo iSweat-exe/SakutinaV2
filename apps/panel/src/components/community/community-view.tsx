@@ -27,6 +27,7 @@ import {
   type Community,
   type LogEvent,
 } from "@/lib/panel-db/community/community-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 type Notice = { tone: "ok" | "error"; text: string };
 
@@ -207,7 +208,7 @@ function TempVoice({ guildId, community, onCommunity }: Props) {
       </SettingGroup>
       <div className="flex items-center gap-3">
         <Button disabled={pending || !dirty || !limitOk} onClick={() => save(voice.enabled, "Settings saved.")}>
-          {pending ? "Saving…" : "Save changes"}
+          <SwapLabel active={pending} idle="Save changes" busy="Saving…" />
         </Button>
         <StatusLine
           notice={
@@ -326,7 +327,7 @@ function ServerLog({ guildId, community, onCommunity }: Props) {
           disabled={pending || !dirty || (none && messageLog.enabled)}
           onClick={() => save({ events: orderedEvents(chosen) }, `${chosen.size} of ${LOG_EVENTS.length} events are logged.`)}
         >
-          {pending ? "Saving…" : "Save events"}
+          <SwapLabel active={pending} idle="Save events" busy="Saving…" />
         </Button>
         <StatusLine
           notice={

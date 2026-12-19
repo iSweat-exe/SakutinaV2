@@ -15,7 +15,7 @@ export function Status({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs whitespace-nowrap",
+        "inline-flex items-center gap-1.5 text-xs whitespace-nowrap tabular-nums",
         dot ? "text-foreground" : isStateTint(tint) ? TINT[tint].text : "text-muted-foreground",
         className,
       )}

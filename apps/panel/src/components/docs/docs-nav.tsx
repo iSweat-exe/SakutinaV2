@@ -26,7 +26,7 @@ export function DocsNav({ groups }: Readonly<{ groups: readonly NavEntry[] }>) {
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "rounded-md px-2 py-1.5 pointer-coarse:py-2.5 text-muted-foreground transition-colors hover:text-foreground",
-                  current && "font-medium text-primary",
+                  current && "text-primary",
                 )}
               >
                 {page.title}

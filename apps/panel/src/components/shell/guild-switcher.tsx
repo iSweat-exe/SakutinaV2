@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, LayoutGrid, UnfoldVertical } from "runeicons-react";
+import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +24,7 @@ function GuildPicture({ guild, className }: Readonly<{ guild: PanelGuild; classN
   const icon = guildIconUrl(guild);
 
   return (
-    <Avatar className={className}>
+    <Avatar className={cn("shrink-0", className)}>
       {icon ? <AvatarImage src={icon} alt="" /> : null}
       <AvatarFallback className="text-[10px] font-medium">{nameOf(guild).slice(0, 2).toUpperCase()}</AvatarFallback>
     </Avatar>
@@ -39,10 +40,10 @@ export async function GuildSwitcher({ params }: Readonly<{ params: Promise<{ gui
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-10 w-full justify-start gap-2.5 px-2.5">
+        <Button variant="outline" className="h-10 w-full justify-start gap-2.5 overflow-hidden px-[7px]">
           {current ? <GuildPicture guild={current} className="size-6" /> : <Skeleton className="size-6 rounded-full" />}
-          <span className="min-w-0 flex-1 truncate text-left">{current ? nameOf(current) : `Server ${guildId}`}</span>
-          <span className="text-muted-foreground">
+          <span className="sb-label min-w-0 flex-1 truncate text-left">{current ? nameOf(current) : `Server ${guildId}`}</span>
+          <span className="sb-label text-muted-foreground">
             <UnfoldVertical size={16} />
           </span>
         </Button>

@@ -29,6 +29,7 @@ import {
   type Moderation,
   type SanctionKind,
 } from "@/lib/panel-db/moderation/moderation-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 type Filter = "all" | SanctionKind;
 const ERRORS: Record<ActionError, string> = {
@@ -97,7 +98,7 @@ function SanctionRow({ guildId, sanction, now }: Readonly<{ guildId: string; san
         {error ? <span className="mr-2 text-sm text-danger">{error}</span> : null}
         {sanction.revokeStatus === "failed" ? <span className="mr-2 text-sm text-danger">The bot could not lift it</span> : null}
         <Button size="sm" variant="outline" disabled={pending || waiting} onClick={lift}>
-          {waiting ? "Waiting for the bot…" : sanction.kind === "warn" ? "Remove" : "Lift"}
+          <SwapLabel active={waiting} idle={sanction.kind === "warn" ? "Remove" : "Lift"} busy="Waiting for the bot…" />
         </Button>
       </TableCell>
     </TableRow>

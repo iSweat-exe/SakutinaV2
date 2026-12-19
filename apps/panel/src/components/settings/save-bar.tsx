@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 /** La barre Save/Cancel explicite : n'apparaît que s'il y a des changements ou un message à lire. */
 export function SaveBar({
@@ -29,7 +30,7 @@ export function SaveBar({
           Cancel
         </Button>
         <Button disabled={!dirty || busy || !canSave} onClick={onSave}>
-          {busy ? "Saving…" : "Save changes"}
+          <SwapLabel active={busy} idle="Save changes" busy="Saving…" />
         </Button>
       </div>
     </div>

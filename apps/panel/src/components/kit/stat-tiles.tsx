@@ -10,7 +10,7 @@ export function StatTiles({ tiles, className }: Readonly<{ tiles: ReadonlyArray<
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2",
+        "stagger-in grid grid-cols-1 gap-3 min-[480px]:grid-cols-2",
         tiles.length >= 4 ? "xl:grid-cols-4" : tiles.length === 3 ? "xl:grid-cols-3" : "",
         className,
       )}

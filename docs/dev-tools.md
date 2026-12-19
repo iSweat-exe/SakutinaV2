@@ -104,3 +104,7 @@ bun run todo update <id> --status done   # --assignee none / --deadline none les
 ```
 
 Lit et écrit `dev_todo` directement avec `DATABASE_URL` (variable d'environnement ou `apps/bot/.env`) ; l'auteur noté est `agent`. Les champs sont validés comme dans `panel_dev_set_todo` (longueurs, statut, priorité, dépendances connues, sans cycle). L'assigné est un développeur du bot (`bot_developer`) : un identifiant Discord, ou le nom que le bot a recopié de Discord. `--deadline` se lit en UTC ; tant qu'une tâche assignée n'est pas terminée, le bot prévient en message privé son assigné 24 h puis 1 h avant l'échéance, et une fois si elle est dépassée (un seul message par seuil ; changer l'échéance ou l'assigné, ou rouvrir la tâche, les réarme). Si l'assigné a fermé ses messages privés, un avertissement est journalisé et rien n'est renvoyé. Pour un agent IA : `list --json` donne tout ce qu'il faut pour choisir une tâche, `add` en poste de nouvelles.
+
+## Audit de stabilité du panneau
+
+`bun tools/jitter-audit.ts` (Playwright, pile locale) mesure les décalages de mise en page et les boîtes qui bougent au survol, au focus, à l'ouverture d'un menu. Voir [playbooks/layout-stability.md](playbooks/layout-stability.md).

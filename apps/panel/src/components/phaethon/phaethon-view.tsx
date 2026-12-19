@@ -21,6 +21,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FACTORS, CATEGORIES, band, toEntity, type Entity, type Filter } from "@/components/phaethon/model";
 import { number } from "@/lib/format";
 import { BAN_REASON_MAX, type Phaethon, type Review } from "@/lib/panel-db/phaethon/phaethon-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const ERRORS: Record<ActionError, string> = {
   forbidden: "Your Discord account cannot decide on this server's accounts.",
@@ -143,7 +144,7 @@ function Dossier({ guildId, entity, onDone }: Readonly<{ guildId: string; entity
             </Button>
           ) : null}
           <Button variant="destructive" disabled={pending || waiting} onClick={() => setConfirming((value) => !value)}>
-            {waiting ? "Ban pending…" : "Ban"}
+            <SwapLabel active={waiting} idle="Ban" busy="Ban pending…" />
           </Button>
         </div>
         {entity.banStatus === "failed" ? <p className="text-sm text-danger">The bot could not ban this account.</p> : null}

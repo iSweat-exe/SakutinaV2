@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { RolePanel, RolePanelInput, RolePanels } from "@/lib/panel-db/tools/tools-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const EMPTY: RolePanelInput = { id: null, title: "", description: "", channelId: "", mode: "toggle", items: [] };
 
@@ -154,7 +155,7 @@ export function RolePanelsView({ guildId, data }: Readonly<{ guildId: string; da
                 )
               }
             >
-              {busy ? "Saving…" : "Save panel"}
+              <SwapLabel active={busy} idle="Save panel" busy="Saving…" />
             </Button>
           </div>
         </div>
@@ -179,11 +180,9 @@ export function RolePanelsView({ guildId, data }: Readonly<{ guildId: string; da
           page updates within a few minutes.
         </p>
       ) : null}
-      {notice ? (
-        <p role="status" className={`text-sm ${notice.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
-          {notice.text}
-        </p>
-      ) : null}
+      <p role="status" className={`min-h-5 text-sm ${notice?.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
+        {notice?.text}
+      </p>
       {data.panels.map((panel) => (
         <Section
           key={panel.id}

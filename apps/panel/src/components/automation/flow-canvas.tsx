@@ -55,6 +55,7 @@ import {
 } from "@/lib/automation/graph";
 import type { Automations } from "@/lib/panel-db/automations/automations-schema";
 import { cn } from "@/lib/utils";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const nodeTypes = { step: StepBlock, trigger: TriggerBlock };
 const edgeTypes = { link: Link };
@@ -467,7 +468,7 @@ function Editor({
               )
             }
           >
-            {busy ? "Saving…" : "Save automation"}
+            <SwapLabel active={busy} idle="Save automation" busy="Saving…" />
           </Button>
         </div>
       </div>
@@ -477,7 +478,7 @@ function Editor({
 
 function Counter({ label, value, max }: Readonly<{ label: string; value: number; max: number }>) {
   return (
-    <span className={cn(value > max && "font-medium text-danger")}>
+    <span className={cn("tabular-nums", value > max && "text-danger")}>
       {label} {value}/{max}
     </span>
   );

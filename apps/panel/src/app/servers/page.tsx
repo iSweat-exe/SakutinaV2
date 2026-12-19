@@ -50,7 +50,7 @@ async function ServerList() {
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="stagger-in grid gap-3 sm:grid-cols-2">
       {guilds.map((guild) => {
         const name = guild.name ?? `Server ${guild.id}`;
         const icon = guildIconUrl(guild);
@@ -84,7 +84,7 @@ async function ServerList() {
                   )}
                 </div>
               </div>
-              <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5">
+              <span className="text-muted-foreground">
                 <ChevronRight size={18} />
               </span>
             </div>

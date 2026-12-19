@@ -24,7 +24,9 @@ export function MyJobsView({ jobs }: Readonly<{ jobs: MyJobs }>) {
           <Status>No job · /me job in Discord</Status>
         )}
         {jobs.canSwitchAt ? (
-          <span className="text-xs text-muted-foreground">Switch after {new Date(jobs.canSwitchAt).toLocaleString("en")}</span>
+          <span className="text-xs text-muted-foreground">
+            Switch after {new Date(jobs.canSwitchAt).toLocaleString("en", { timeZone: "UTC" })} UTC
+          </span>
         ) : null}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
