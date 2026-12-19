@@ -35,6 +35,7 @@ import { shopAdminMessages } from "./messages/shop-admin.ts";
 import { playerMessages } from "./messages/player.ts";
 import { socialMessages } from "./messages/social.ts";
 import { staffAlertsMessages } from "./messages/staff-alerts.ts";
+import { todoReminderMessages } from "./messages/todo-reminder.ts";
 import { changelogMessages } from "./messages/changelog.ts";
 import { configMessages, onboardingMessages, pollMessages, rolePanelMessages, ticketMessages } from "./messages/tools.ts";
 import { progressMessages } from "./messages/progress.ts";
@@ -51,6 +52,7 @@ export const messages = {
   progress: progressMessages,
   changelog: changelogMessages,
   staffAlerts: staffAlertsMessages,
+  todoReminder: todoReminderMessages,
   help: helpMessages,
   errors: errorsMessages,
   controls: controlsMessages,

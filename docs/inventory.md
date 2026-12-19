@@ -166,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (68)
+## Migrations (69)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -240,6 +240,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0066_dev_todo_links.sql` | TODO des développeurs : dépendances entre tâches et développeur assigné (texte libre, facultatif). Notes internes : aucune |
 | `0067_automations.sql` | Automatisations par serveur : le personnel d'un serveur compose, depuis le panneau, des flux « quand ceci, si cela, alors |
 | `0068_automation_layout.sql` | Éditeur d'automatisations en canvas libre : chaque nœud garde sa position (`x`, `y`) et le déclencheur la sienne |
+| `0069_dev_todo_assignee_size_deadline.sql` | TODO des développeurs : l'assigné devient un vrai compte Discord de l'équipe (`assignee_discord_id`), chaque tâche a une |
 
 ## Tables (106)
 
@@ -376,6 +377,8 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **discord_id** : text
 - source : text
 - synced_at : timestamp with time zone
+- display_name : text, nullable
+- avatar_url : text, nullable
 
 ### `bot_error`
 
@@ -552,7 +555,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - created_at : timestamp with time zone
 - updated_at : timestamp with time zone
 - depends_on : ARRAY
-- assignee : text, nullable
+- assignee_discord_id : text, nullable
+- size : text
+- deadline : timestamp with time zone, nullable
+- reminded_24h_at : timestamp with time zone, nullable
+- reminded_1h_at : timestamp with time zone, nullable
+- reminded_late_at : timestamp with time zone, nullable
 
 ### `economy_account`
 
@@ -1352,7 +1360,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_jobs` | `` | oui |
 | `panel_dev_overview` | `` | oui |
 | `panel_dev_set_bug_status` | `p_id uuid, p_status text` | oui |
-| `panel_dev_set_todo` | `p_id uuid DEFAULT NULL::uuid, p_action text DEFAULT 'save'::text, p_title text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text, p_assignee text DEFAULT NULL::text, p_depends_on uuid[] DEFAULT NULL::uuid[]` | oui |
+| `panel_dev_set_todo` | `p_id uuid DEFAULT NULL::uuid, p_action text DEFAULT 'save'::text, p_title text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_priority text DEFAULT NULL::text, p_assignee_discord_id text DEFAULT NULL::text, p_depends_on uuid[] DEFAULT NULL::uuid[], p_size text DEFAULT NULL::text, p_deadline timestamp with time zone DEFAULT NULL::timestamp with time zone, p_clear_deadline boolean DEFAULT false` | oui |
 | `panel_dev_shards` | `` | oui |
 | `panel_dev_todos` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
