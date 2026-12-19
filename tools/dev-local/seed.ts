@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 
 import { DEV_USERS, memberId } from "./seed/shared.ts";
+import { seedExtremes } from "./seed/extremes.ts";
 import { seedTools } from "./seed/tools.ts";
 import { seedActivityRooms } from "./seed/activity-room.ts";
 import { seedAntiRaid } from "./seed/anti-raid.ts";
@@ -367,4 +368,8 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   await seedAntiRaid(client, guildId, now);
   await seedActivityRooms(client, guildId, now);
   await seedTools(client, guildId);
+
+  if (process.env.DEV_LOCAL_EXTREMES === "1") {
+    await seedExtremes(client, guildId);
+  }
 }

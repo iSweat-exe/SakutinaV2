@@ -26,7 +26,7 @@ export function RoleChips({
   }
 
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap justify-end gap-1.5">
+    <div role="group" aria-label={label} className="flex min-w-0 flex-1 flex-wrap justify-start gap-1.5 @lg:justify-end">
       {offered.map((role) => {
         const on = value.includes(role.id);
 
@@ -38,16 +38,18 @@ export function RoleChips({
             disabled={!on && max !== undefined && value.length >= max}
             onClick={() => onChange(on ? value.filter((id) => id !== role.id) : [...value, role.id])}
             className={cn(
-              "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors disabled:opacity-40",
+              "inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full pointer-coarse:min-h-10 border px-3 text-xs transition-colors disabled:opacity-40",
               on ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground hover:bg-muted",
             )}
           >
             <span
               aria-hidden
-              className="size-2 rounded-full border"
+              className="size-2 shrink-0 rounded-full border"
               style={{ backgroundColor: role.color ? `#${role.color.toString(16).padStart(6, "0")}` : "transparent" }}
             />
-            {role.name}
+            <span className="min-w-0 truncate" title={role.name}>
+              {role.name}
+            </span>
           </button>
         );
       })}

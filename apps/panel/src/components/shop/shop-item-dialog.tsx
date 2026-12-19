@@ -228,7 +228,7 @@ function ItemForm({
   const others = shop.items.filter((other) => other.id !== item?.id);
 
   return (
-    <form onSubmit={submit} className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name" htmlFor={id("name")}>
           <Input id={id("name")} maxLength={SHOP_LIMITS.nameMax} value={name} onChange={(event) => setName(event.target.value)} />

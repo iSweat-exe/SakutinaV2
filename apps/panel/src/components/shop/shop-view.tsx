@@ -128,12 +128,15 @@ function Categories({ guildId, shop, onShop }: Readonly<{ guildId: string; shop:
         <ul className="flex flex-wrap gap-2">
           {shop.categories.length === 0 ? <li className="text-sm text-muted-foreground">No category yet.</li> : null}
           {shop.categories.map((category) => (
-            <li key={category.id} className="flex items-center gap-1 rounded-full border bg-muted/50 py-0.5 pr-1 pl-3 text-sm">
-              {category.name} <span className="text-xs text-muted-foreground">{category.items}</span>
+            <li key={category.id} className="flex max-w-full items-center gap-1 rounded-full border bg-muted/50 py-0.5 pr-1 pl-3 text-sm">
+              <span className="min-w-0 truncate" title={category.name}>
+                {category.name}
+              </span>{" "}
+              <span className="text-xs text-muted-foreground">{category.items}</span>
               <Button
                 size="sm"
                 variant="ghost"
-                className="size-6 p-0"
+                className="size-6 p-0 pointer-coarse:size-9"
                 disabled={pending}
                 aria-label={`Delete ${category.name}`}
                 onClick={() => run(() => saveShopCategory(guildId, { id: category.id, remove: true }), onShop, "Category deleted.")}

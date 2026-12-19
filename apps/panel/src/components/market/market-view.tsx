@@ -99,13 +99,16 @@ export function MarketView({
         ) : (
           <ol className="flex flex-col gap-3">
             {market.holders.map((holder, index) => (
-              <li key={holder.memberId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_8rem_10rem] items-center gap-3">
+              <li
+                key={holder.memberId}
+                className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[1.5rem_minmax(0,1fr)_8rem_10rem]"
+              >
                 <span className="text-sm text-muted-foreground tabular-nums">{index + 1}</span>
                 <Person
                   name={holder.name ?? `Member …${holder.memberId.slice(-6)}`}
                   avatarUrl={memberAvatarUrl(holder.memberId, holder.avatar)}
                 />
-                <Progress value={(holder.shares / biggest) * 100} />
+                <Progress value={(holder.shares / biggest) * 100} className="hidden sm:block" />
                 <span className="text-right text-sm tabular-nums text-muted-foreground">
                   {number(holder.shares)} · {((holder.shares / market.shares) * 100).toFixed(1)}%
                 </span>
