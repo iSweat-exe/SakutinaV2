@@ -14,6 +14,7 @@
   "dependencies": {
     "@sakutina/activity-protocol": "workspace:*",
     "@sakutina/config": "workspace:*",
+    "@sakutina/embed-design": "workspace:*",
     "@sakutina/native": "workspace:*",
     "discord.js": "^14.28.0",
     "drizzle-orm": "^0.45.4",

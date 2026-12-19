@@ -1,0 +1,140 @@
+"use client";
+
+import {
+  fillText,
+  sampleImageDataUrl,
+  variableOf,
+  type DesignValues,
+  type EmbedDesign,
+  type Layer,
+  type SampleImageName,
+} from "@sakutina/embed-design";
+import { TEXT_LINE_HEIGHT } from "@sakutina/embed-design";
+
+export type MediaResolver = (asset: string) => string | null;
+
+const radiusOf = (layer: { radius: number; w: number; h: number }) => Math.min(layer.radius, layer.w / 2, layer.h / 2);
+
+function Missing({ what }: Readonly<{ what: string }>) {
+  return (
+    <div
+      className="flex size-full items-center justify-center border border-dashed border-white/40 bg-black/30 p-1 text-center text-[10px] leading-tight text-white/70"
+      style={{ fontFamily: "var(--font-dm-sans)" }}
+    >
+      {what}
+    </div>
+  );
+}
+
+function body(layer: Layer, values: DesignValues, media: MediaResolver) {
+  switch (layer.type) {
+    case "rect":
+      return (
+        <div
+          className="size-full"
+          style={{
+            borderRadius: radiusOf(layer),
+            background: layer.gradient
+              ? `linear-gradient(${layer.gradient.direction === "vertical" ? "to bottom" : "to right"}, ${layer.color}, ${layer.gradient.to})`
+              : layer.color,
+          }}
+        />
+      );
+    case "text":
+      return (
+        <div
+          className="overflow-hidden whitespace-nowrap"
+          style={{
+            width: "100%",
+            fontFamily: "var(--font-geist), sans-serif",
+            fontSize: layer.size,
+            lineHeight: `${layer.size * TEXT_LINE_HEIGHT}px`,
+            color: layer.color,
+            textAlign: layer.align,
+            textOverflow: "ellipsis",
+          }}
+        >
+          {fillText(layer.text, values) || "\u00a0"}
+        </div>
+      );
+    case "image":
+    case "gif": {
+      const source =
+        layer.type === "gif"
+          ? media(layer.asset)
+          : layer.source.kind === "asset"
+            ? media(layer.source.asset)
+            : (() => {
+                const variable = variableOf(layer.source.name);
+
+                return variable?.type === "image" ? sampleImageDataUrl(variable.example as SampleImageName) : null;
+              })();
+
+      return source ? (
+        // eslint-disable-next-line @next/next/no-img-element -- user pictures of any origin (blob: or data:), the engine never sees next/image
+        <img src={source} alt="" draggable={false} className="size-full object-cover" style={{ borderRadius: radiusOf(layer) }} />
+      ) : (
+        <Missing what={layer.type === "gif" ? "Pick a GIF" : "Missing picture"} />
+      );
+    }
+    case "progress": {
+      const ratio = layer.value.kind === "fixed" ? layer.value.value : (values.ratios[layer.value.name] ?? 0);
+
+      return (
+        <div className="size-full overflow-hidden" style={{ background: layer.track, borderRadius: radiusOf(layer) }}>
+          <div
+            style={{
+              width: `${Math.min(1, Math.max(0, ratio)) * 100}%`,
+              height: "100%",
+              background: layer.color,
+              borderRadius: radiusOf(layer),
+            }}
+          />
+        </div>
+      );
+    }
+  }
+}
+
+/** Draws the design in the browser. A quick stand-in for the engine: same boxes, colors and font, not pixel-identical. */
+export function DesignView({ design, values, media }: Readonly<{ design: EmbedDesign; values: DesignValues; media: MediaResolver }>) {
+  return (
+    <>
+      {design.layers.map((layer) =>
+        layer.visible ? (
+          <div
+            key={layer.id}
+            data-layer-id={layer.id}
+            className="absolute"
+            style={{
+              left: layer.x,
+              top: layer.y,
+              width: layer.w,
+              height: layer.h,
+              transform: layer.rotation ? `rotate(${layer.rotation}deg)` : undefined,
+              pointerEvents: layer.locked ? "none" : "auto",
+            }}
+          >
+            {body(layer, values, media)}
+          </div>
+        ) : null,
+      )}
+    </>
+  );
+}
+
+/** Background of the canvas: a color, or a picture covering it. */
+export function BackgroundView({ design, media }: Readonly<{ design: EmbedDesign; media: MediaResolver }>) {
+  if (design.background.kind === "color") {
+    return <div className="absolute inset-0" style={{ background: design.background.color }} />;
+  }
+
+  const url = media(design.background.asset);
+
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element -- see above
+    <img src={url} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
+  ) : (
+    <div className="absolute inset-0 bg-black" />
+  );
+}

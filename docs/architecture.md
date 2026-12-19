@@ -73,7 +73,8 @@ apps/bot/src/
 tools/                          Outils internes : verify, new, dev:local, inventory, doctor (voir dev-tools.md)
 packages/
   config/                       Configuration validée (variables d'environnement)
-  native/                       Addon Rust : rendu des cartes (voir son README)
+  native/                       Addon Rust : rendu des cartes et des scènes, GIF animés (voir son README)
+  embed-design/                 Format des designs d'embeds, validation, catalogue de variables, composition (TypeScript pur, partagé bot et panneau ; voir embed-editor.md)
 ```
 
 Les tests de `apps/bot/test/` reproduisent cette arborescence : `test/domain/economy/` teste `src/domain/economy/`.
@@ -319,6 +320,10 @@ Deux règles pour que le nombre de serveurs ne ralentisse pas le bot :
 Mode dégradé : `loadNativeAddon()` ne lève jamais. Sans addon compilé, `HandlerContext.cardRenderer` vaut `null`, le bot démarre avec un avertissement et `/me card` répond que la génération d'images est indisponible. Une carte ne montre que l'activité du demandeur : celle des autres membres reste réservée aux administrateurs.
 
 Le `Dockerfile` compile l'addon dans une étape Rust dédiée ; la CI exécute `cargo clippy`, `cargo test` puis compile l'addon avant les tests du bot pour que les tests natifs ne soient pas ignorés.
+
+## Images dessinées par des designs : l'éditeur d'embeds
+
+Les images dynamiques (cartes, bannières, GIF) sont des fichiers JSON `apps/bot/assets/embeds/*.json` dessinés dans l'éditeur du panneau (`/dev/embeds`, réservé aux développeurs) et rendus par le moteur de scènes de `packages/native`. Le format et son catalogue de variables vivent dans `packages/embed-design` (TypeScript pur, importé par le bot et le panneau) ; le bot les lit via `app/embed-library.ts` (validation stricte, cache), résout les variables utilisées depuis ses services (`discord/embeds/resolvers.ts`) et expose `renderEmbed(context, nom, { member })`. Le panneau ne lit aucune table et n'importe ni le bot ni l'addon : sur Vercel l'éditeur fonctionne en import / export, en local (`dev:local`) il écrit les fichiers du dépôt et dessine par un petit serveur local. Un design avec un calque GIF produit un GIF animé (512 px, 60 images, 5 s, 8 Mo au plus). Détail : [embed-editor.md](embed-editor.md).
 
 ## Interactions : formulaires plutôt qu'arguments
 

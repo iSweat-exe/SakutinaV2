@@ -19,6 +19,7 @@ COPY apps/activity/package.json ./apps/activity/package.json
 COPY packages/config/package.json ./packages/config/package.json
 COPY packages/activity-protocol/package.json ./packages/activity-protocol/package.json
 COPY packages/native/package.json ./packages/native/package.json
+COPY packages/embed-design/package.json ./packages/embed-design/package.json
 RUN bun install --frozen-lockfile
 COPY apps/activity ./apps/activity
 COPY packages/activity-protocol ./packages/activity-protocol
@@ -30,6 +31,7 @@ COPY apps/bot/package.json ./apps/bot/package.json
 COPY packages/config/package.json ./packages/config/package.json
 COPY packages/activity-protocol/package.json ./packages/activity-protocol/package.json
 COPY packages/native/package.json ./packages/native/package.json
+COPY packages/embed-design/package.json ./packages/embed-design/package.json
 RUN bun install --frozen-lockfile --production
 
 FROM base AS runner
@@ -42,6 +44,7 @@ COPY package.json index.ts ./
 COPY apps/bot ./apps/bot
 COPY packages/config ./packages/config
 COPY packages/activity-protocol ./packages/activity-protocol
+COPY packages/embed-design ./packages/embed-design
 COPY packages/native/package.json packages/native/index.ts ./packages/native/
 COPY --from=web /app/apps/activity/dist ./apps/activity/dist
 COPY --from=native /native/target/release/libsakutina_native.so ./packages/native/dist/sakutina_native.node

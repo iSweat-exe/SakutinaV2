@@ -16,6 +16,7 @@ import type { BugService } from "@/domain/bugs/bug-service.ts";
 import type { ProgressService } from "@/domain/progress/progress-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
 import type { SceneRenderer } from "@/domain/images/scene-renderer.ts";
+import type { EmbedLibrary } from "@/domain/images/embed-library.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
@@ -56,6 +57,8 @@ export type CoreContext = Readonly<{
   cardRenderer: CardRenderer | null;
   /** Custom image engine: `scene(...)` templates from `domain/images`; `null` without the native addon. */
   sceneRenderer: SceneRenderer | null;
+  /** Designs made in the panel's /dev/embeds editor; put one in a message with `renderEmbed` (`discord/embeds/render-embed.ts`). */
+  embedLibrary: EmbedLibrary;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Compteur d'invitations par membre. */

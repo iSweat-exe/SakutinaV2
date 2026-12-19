@@ -4,12 +4,12 @@ use napi::bindgen_prelude::{AsyncTask, Buffer};
 use napi::{Env, Error, Result, Task};
 use napi_derive::napi;
 
-use crate::scene::{self, Align, Layer, SceneSpec};
+use crate::scene::{self, Align, Gradient, Layer, SceneSpec};
 
-/// One layer of a scene. `kind` is `rect`, `text` or `image`; the other fields apply per kind.
+/// One layer of a scene. `kind` is `rect`, `text`, `image` or `gif`; the other fields apply per kind.
 #[napi(object)]
 pub struct SceneLayer {
-    /// `rect`, `text` or `image`.
+    /// `rect`, `text`, `image` or `gif`.
     pub kind: String,
     /// Left edge (anchor for text).
     pub x: f64,
@@ -31,8 +31,14 @@ pub struct SceneLayer {
     pub align: Option<String>,
     /// Truncation width (text).
     pub max_width: Option<f64>,
-    /// Encoded image bytes (image).
+    /// Encoded image bytes (image, gif).
     pub data: Option<Buffer>,
+    /// Clockwise rotation in degrees around the layer's center (any kind).
+    pub rotation: Option<f64>,
+    /// Gradient end color `#RRGGBB` or `#RRGGBBAA` (rect); `color` is the start.
+    pub color2: Option<String>,
+    /// `horizontal` (default) or `vertical` (rect with `color2`).
+    pub gradient: Option<String>,
 }
 
 /// A whole scene.
@@ -82,6 +88,7 @@ fn color(value: &str) -> Result<[u8; 4]> {
 fn layer(input: SceneLayer) -> Result<Layer> {
     let missing = |name: &str| Error::from_reason(format!("Layer \"{}\" needs `{name}`.", input.kind));
     let (x, y) = (input.x as f32, input.y as f32);
+    let rotation = input.rotation.unwrap_or(0.0) as f32;
 
     Ok(match input.kind.as_str() {
         "rect" => Layer::Rect {
@@ -91,6 +98,18 @@ fn layer(input: SceneLayer) -> Result<Layer> {
             h: input.h.ok_or_else(|| missing("h"))? as f32,
             radius: input.radius.unwrap_or(0.0) as f32,
             color: color(input.color.as_deref().ok_or_else(|| missing("color"))?)?,
+            gradient: match input.color2.as_deref() {
+                None => None,
+                Some(to) => Some(Gradient {
+                    to: color(to)?,
+                    vertical: match input.gradient.as_deref() {
+                        None | Some("horizontal") => false,
+                        Some("vertical") => true,
+                        Some(other) => return Err(Error::from_reason(format!("Unknown gradient \"{other}\"."))),
+                    },
+                }),
+            },
+            rotation,
         },
         "text" => Layer::Text {
             text: input.text.clone().ok_or_else(|| missing("text"))?,
@@ -105,20 +124,24 @@ fn layer(input: SceneLayer) -> Result<Layer> {
                 Some(other) => return Err(Error::from_reason(format!("Unknown align \"{other}\"."))),
             },
             max_width: input.max_width.map(|v| v as f32),
+            rotation,
         },
-        "image" => Layer::Image {
-            x,
-            y,
-            w: input.w.ok_or_else(|| missing("w"))? as f32,
-            h: input.h.ok_or_else(|| missing("h"))? as f32,
-            radius: input.radius.unwrap_or(0.0) as f32,
-            data: input.data.as_ref().ok_or_else(|| missing("data"))?.to_vec(),
-        },
+        "image" | "gif" => {
+            let (w, h) = (input.w.ok_or_else(|| missing("w"))? as f32, input.h.ok_or_else(|| missing("h"))? as f32);
+            let radius = input.radius.unwrap_or(0.0) as f32;
+            let data = input.data.as_ref().ok_or_else(|| missing("data"))?.to_vec();
+
+            if input.kind == "gif" {
+                Layer::Gif { x, y, w, h, radius, data, rotation }
+            } else {
+                Layer::Image { x, y, w, h, radius, data, rotation }
+            }
+        }
         other => return Err(Error::from_reason(format!("Unknown layer kind \"{other}\"."))),
     })
 }
 
-/// Draws a scene and returns a PNG, off the JavaScript thread.
+/// Draws a scene off the JavaScript thread: a PNG, or an animated GIF when a layer has kind `gif`.
 #[napi]
 pub fn render_scene(input: SceneInput) -> Result<AsyncTask<RenderSceneTask>> {
     let spec = SceneSpec {

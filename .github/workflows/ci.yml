@@ -52,6 +52,8 @@ jobs:
       - run: bun run native:build
       - run: bun run check
       - run: bun run test
+      - run: bun run check && bun run test
+        working-directory: packages/embed-design
 
   # Construit l'image de production comme Render le fera : un Dockerfile cassé bloque le déploiement.
   docker:
@@ -91,6 +93,8 @@ jobs:
         working-directory: apps/panel
       - run: bun run test
         working-directory: apps/panel
+      - run: bun run check && bun run test
+        working-directory: packages/embed-design
       - run: bun run build
         working-directory: apps/panel
 

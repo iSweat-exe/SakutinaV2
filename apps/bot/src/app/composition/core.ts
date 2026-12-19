@@ -16,6 +16,7 @@ import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
 import { randomNsfwImage } from "@/shared/nsfw-images.ts";
 import { createCardRenderer } from "../card-renderer.ts";
+import { createEmbedLibrary } from "../embed-library.ts";
 import { createSceneRenderer } from "../scene-renderer.ts";
 import type { Storage } from "../storage.ts";
 
@@ -44,6 +45,7 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
     auditLog: storage.auditLog,
     cardRenderer: createCardRenderer(),
     sceneRenderer: createSceneRenderer(),
+    embedLibrary: createEmbedLibrary({ revalidate: config.environment !== "production" }),
     healthService: new HealthService({
       environment: config.environment,
       version: packageJson.version,

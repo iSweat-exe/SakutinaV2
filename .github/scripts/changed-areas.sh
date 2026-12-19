@@ -30,8 +30,9 @@ shared='package\.json$|bun\.lock$|tsconfig[^/]*\.json$'
 
 emit native "packages/native/"
 emit bot "(apps/bot/|packages/|index\.ts$|$shared)"
-emit docker "(Dockerfile$|\.dockerignore$|apps/bot/|apps/activity/|packages/activity-protocol/|packages/config/|packages/native/|index\.ts$|package\.json$|bun\.lock$)"
-emit panel "(apps/panel/|$shared)"
+emit docker "(Dockerfile$|\.dockerignore$|apps/bot/|apps/activity/|packages/activity-protocol/|packages/config/|packages/embed-design/|packages/native/|index\.ts$|package\.json$|bun\.lock$)"
+# The panel imports packages/embed-design (the editor shares the design format with the bot).
+emit panel "(apps/panel/|packages/embed-design/|$shared)"
 emit activity "(apps/activity/|packages/activity-protocol/|$shared)"
 # docs/inventory.md is generated from the bot, the panel and the docs.
 emit tools "(tools/|apps/|docs/|$shared)"
