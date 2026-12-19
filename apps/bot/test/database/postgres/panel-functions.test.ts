@@ -240,7 +240,8 @@ test("chaque fonction de l'appelant est sans argument et refuse un anonyme", asy
 });
 
 /** Valeur factice d'un type d'argument : les fonctions du développeur refusent avant de lire l'argument. */
-const dummyFor = (type: string): string => (type === "uuid" ? "'00000000-0000-0000-0000-000000000000'" : "'x'");
+const dummyFor = (type: string): string =>
+  type === "uuid" ? "'00000000-0000-0000-0000-000000000000'" : type === "uuid[]" ? "'{}'" : "'x'";
 
 test("chaque fonction du développeur refuse un anonyme, un inconnu et un administrateur, et sert un développeur", async () => {
   const signatures = await client.query<{ name: string; args: string; count: number }>(

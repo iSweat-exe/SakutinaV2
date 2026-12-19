@@ -9,6 +9,7 @@ Tout part de la racine : `bun run <outil>`. Le code est dans [`tools/`](../tools
 | [`dev:local`](#devlocal) | Faire tourner le panneau complet sans Discord, sans Supabase, sans compte |
 | [`inventory`](#inventory) | Carte à jour de ce qui existe (générée, vérifiée par la CI) |
 | [`doctor`](#doctor) | Diagnostiquer l'environnement, avec le remède |
+| [`todo`](#todo) | Lire et écrire le TODO des développeurs (page `/dev/todo`) depuis un script ou un agent IA |
 
 ## verify
 
@@ -80,3 +81,14 @@ Les fiches de [`docs/playbooks/`](./playbooks) sont des Markdown avec un en-têt
 ## CI : seulement ce que le changement touche
 
 `.github/workflows/ci.yml` commence par un travail `changes` qui appelle `.github/scripts/changed-areas.sh` : il compare la PR à sa base (ou le push à son commit précédent) et dit quelles zones sont touchées. Les travaux `native`, `bot`, `docker`, `panel` et `tools` sont sautés quand leur zone n'a pas bougé (un travail sauté compte comme réussi). Zones : `native` = `packages/native/` ; `bot` = `apps/bot/`, `packages/`, dépendances ; `docker` = Dockerfile, bot, `packages/config` et `packages/native` ; `panel` = `apps/panel/`, dépendances ; `tools` = `tools/`, `apps/`, `docs/`, dépendances (l'inventaire reflète tout cela). Modifier le workflow ou le script lance tout, comme un historique illisible (premier push, réécriture) : dans le doute, on vérifie. Le script est testé dans `tools/test/changed-areas.test.ts` ; une nouvelle zone s'ajoute dans le script, le workflow (`outputs` et `if`) et ce test.
+
+## todo
+
+```bash
+bun run todo list [--status doing] [--json]
+bun run todo show <id>
+bun run todo add "Titre" --description "Markdown" --priority high --assignee nom --depends-on <id>,<id>
+bun run todo update <id> --status done
+```
+
+Lit et écrit `dev_todo` directement avec `DATABASE_URL` (variable d'environnement ou `apps/bot/.env`) ; l'auteur noté est `agent`. Les champs sont validés comme dans `panel_dev_set_todo` (longueurs, statut, priorité, dépendances connues, sans cycle). Pour un agent IA : `list --json` donne tout ce qu'il faut pour choisir une tâche, `add` en poste de nouvelles.

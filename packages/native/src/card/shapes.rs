@@ -5,7 +5,7 @@ use tiny_skia::{FillRule, Paint, Path, PathBuilder, Pixmap, Transform};
 use super::error::CardError;
 
 /// Rectangle aux coins arrondis, tracé avec des courbes de Bézier.
-pub(super) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Path, CardError> {
+pub(crate) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Path, CardError> {
     let r = r.min(w / 2.0).min(h / 2.0);
     let k = r * 0.552_284_8;
     let mut builder = PathBuilder::new();
@@ -27,7 +27,7 @@ pub(super) fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Result<Pat
 }
 
 /// Remplit un tracé d'une couleur unie, avec anti-crénelage.
-pub(super) fn fill_path(pixmap: &mut Pixmap, path: &Path, color: [u8; 4]) {
+pub(crate) fn fill_path(pixmap: &mut Pixmap, path: &Path, color: [u8; 4]) {
     let mut paint = Paint {
         anti_alias: true,
         ..Paint::default()
@@ -37,7 +37,7 @@ pub(super) fn fill_path(pixmap: &mut Pixmap, path: &Path, color: [u8; 4]) {
 }
 
 /// Remplit un rectangle arrondi d'une couleur unie.
-pub(super) fn fill_rounded(
+pub(crate) fn fill_rounded(
     pixmap: &mut Pixmap,
     rect: (f32, f32, f32, f32),
     radius: f32,

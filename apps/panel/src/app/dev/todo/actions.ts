@@ -3,6 +3,8 @@
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 import { deleteDevTodo, saveDevTodo } from "@/lib/panel-db/developer/developer";
 import {
+  TODO_ASSIGNEE_MAX,
+  TODO_DEPENDS_MAX,
   TODO_DESCRIPTION_MAX,
   TODO_PRIORITIES,
   TODO_STATUSES,
@@ -26,7 +28,13 @@ function failure(error: unknown): TodoActionResult {
 }
 
 /** Adds a task. The database re-checks the caller is a bot developer and every value. */
-export async function addTodo(input: { title: string; description: string; priority: TodoPriority }): Promise<TodoActionResult> {
+export async function addTodo(input: {
+  title: string;
+  description: string;
+  priority: TodoPriority;
+  assignee?: string;
+  dependsOn?: string[];
+}): Promise<TodoActionResult> {
   const title = typeof input?.title === "string" ? input.title.trim() : "";
 
   if (
@@ -34,23 +42,52 @@ export async function addTodo(input: { title: string; description: string; prior
     title.length > TODO_TITLE_MAX ||
     typeof input.description !== "string" ||
     input.description.length > TODO_DESCRIPTION_MAX ||
-    !TODO_PRIORITIES.includes(input.priority)
+    !TODO_PRIORITIES.includes(input.priority) ||
+    (input.assignee !== undefined && (typeof input.assignee !== "string" || input.assignee.length > TODO_ASSIGNEE_MAX)) ||
+    (input.dependsOn !== undefined &&
+      (!Array.isArray(input.dependsOn) || input.dependsOn.length > TODO_DEPENDS_MAX || !input.dependsOn.every((d) => UUID.test(d))))
   ) {
     return { ok: false, error: "invalid" };
   }
 
   try {
-    return { ok: true, todos: await saveDevTodo({ title, description: input.description, priority: input.priority }) };
+    return {
+      ok: true,
+      todos: await saveDevTodo({
+        title,
+        description: input.description,
+        priority: input.priority,
+        assignee: input.assignee,
+        dependsOn: input.dependsOn,
+      }),
+    };
   } catch (error) {
     return failure(error);
   }
 }
 
-/** Changes the status and/or the priority of a task. */
-export async function updateTodo(id: string, change: { status?: TodoStatus; priority?: TodoPriority }): Promise<TodoActionResult> {
+/** Changes any field of a task (`undefined` = unchanged). */
+export async function updateTodo(
+  id: string,
+  change: {
+    status?: TodoStatus;
+    priority?: TodoPriority;
+    title?: string;
+    description?: string;
+    assignee?: string;
+    dependsOn?: string[];
+  },
+): Promise<TodoActionResult> {
+  const title = change.title?.trim();
+
   if (
     typeof id !== "string" ||
     !UUID.test(id) ||
+    (title !== undefined && (!title || title.length > TODO_TITLE_MAX)) ||
+    (change.description !== undefined && (typeof change.description !== "string" || change.description.length > TODO_DESCRIPTION_MAX)) ||
+    (change.assignee !== undefined && (typeof change.assignee !== "string" || change.assignee.length > TODO_ASSIGNEE_MAX)) ||
+    (change.dependsOn !== undefined &&
+      (!Array.isArray(change.dependsOn) || change.dependsOn.length > TODO_DEPENDS_MAX || !change.dependsOn.every((d) => UUID.test(d)))) ||
     (change.status !== undefined && !TODO_STATUSES.includes(change.status)) ||
     (change.priority !== undefined && !TODO_PRIORITIES.includes(change.priority))
   ) {
@@ -58,7 +95,7 @@ export async function updateTodo(id: string, change: { status?: TodoStatus; prio
   }
 
   try {
-    return { ok: true, todos: await saveDevTodo({ id, status: change.status, priority: change.priority }) };
+    return { ok: true, todos: await saveDevTodo({ id, ...change, title }) };
   } catch (error) {
     return failure(error);
   }

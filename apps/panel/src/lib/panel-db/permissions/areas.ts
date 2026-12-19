@@ -14,7 +14,7 @@ export const AREA_INFO: Readonly<Record<Area, Readonly<{ label: string; pages: s
   shop: { label: "Shop", pages: "Shop" },
   community: {
     label: "Community",
-    pages: "Profiling, Social, Community tools, Random events, Onboarding, Invites, Presence, Roles, Messages",
+    pages: "Profiling, Social, Community tools, Random events, Onboarding, Invites, Presence, Roles, Messages, Automation",
   },
   progression: { label: "Progression", pages: "XP & levels, Achievements, Quests, Jobs, Member history" },
   settings: { label: "Settings", pages: "Modules, Changelog" },
@@ -41,6 +41,7 @@ export const SLUG_AREA: Readonly<Record<string, Area>> = {
   presence: "community",
   roles: "community",
   messages: "community",
+  automation: "community",
   progression: "progression",
   achievements: "progression",
   quests: "progression",

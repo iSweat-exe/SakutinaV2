@@ -20,6 +20,7 @@
     "radix-ui": "^1.8.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-markdown": "^10.1.0",
     "recharts": "^3.11.3",
     "runeicons-react": "^0.1.1",
     "tailwind-merge": "^3.7.3",

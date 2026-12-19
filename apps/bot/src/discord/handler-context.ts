@@ -15,6 +15,7 @@ import type { FishingBoard } from "@/discord/professions/fishing-board.ts";
 import type { BugService } from "@/domain/bugs/bug-service.ts";
 import type { ProgressService } from "@/domain/progress/progress-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
+import type { SceneRenderer } from "@/domain/images/scene-renderer.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
@@ -38,6 +39,7 @@ import type { DeveloperService } from "@/domain/developers/developer-service.ts"
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { ToolsService } from "@/domain/tools/tools-service.ts";
+import type { AutomationService } from "@/domain/automation/automation-service.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
@@ -52,6 +54,8 @@ export type CoreContext = Readonly<{
   auditLog: AuditLog;
   /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
   cardRenderer: CardRenderer | null;
+  /** Custom image engine: `scene(...)` templates from `domain/images`; `null` without the native addon. */
+  sceneRenderer: SceneRenderer | null;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Compteur d'invitations par membre. */
@@ -145,6 +149,11 @@ export type ProfessionContext = Readonly<{
   bugService: BugService;
 }>;
 
+/** Automatisations des serveurs (composées dans le panneau, exécutées par le bot). */
+export type AutomationContext = Readonly<{
+  automationService: AutomationService;
+}>;
+
 /**
  * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
  * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
@@ -156,4 +165,5 @@ export type HandlerContext = CoreContext &
   EconomyContext &
   CommunityContext &
   ProgressContext &
-  ProfessionContext;
+  ProfessionContext &
+  AutomationContext;

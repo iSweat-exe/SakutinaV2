@@ -28,6 +28,7 @@ import { createWeeklyRunner } from "./weekly-runner.ts";
 import { syncRolePanels } from "@/discord/tools/role-panels.ts";
 import { composeActivity } from "./composition/activity.ts";
 import { composeAdventure } from "./composition/adventure.ts";
+import { composeAutomation } from "./composition/automation.ts";
 import { composeCommunity } from "./composition/community.ts";
 import { composeCore } from "./composition/core.ts";
 import { composeEconomy } from "./composition/economy.ts";
@@ -60,6 +61,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const community = composeCommunity(storage);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
+  const automation = composeAutomation(storage, client);
 
   const context: HandlerContext = {
     ...core,
@@ -70,6 +72,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     ...community,
     ...progress,
     ...professions,
+    ...automation,
   };
   const { guildService, guildSync, alerts, healthService, developers } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
@@ -79,6 +82,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { communityService, messageCache, eventBoard } = community;
   const { progressService } = progress;
   const { fishingService, fishingBoard, professionService, bugService } = professions;
+  const { automationService } = automation;
 
   const changelogService = new ChangelogService(storage.changelogStore, packageJson.version);
 
@@ -124,6 +128,17 @@ export async function startApplication(config: AppConfig): Promise<void> {
     purgeRaids: () => antiRaidService.purgeExpired(),
     purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
     purgeTickets: () => core.toolsService.purgeTickets(new Date()),
+    // Toutes les 10 s : les délais échus et les automatisations planifiées. Toutes les 6 h : exécutions en attente abandonnées.
+    runAutomations: async () => {
+      if (client.isReady()) {
+        await automationService.runDue();
+        await automationService.runSchedules();
+      }
+
+      await automationService.flushStats();
+      automationService.sweep();
+    },
+    purgeAutomations: () => automationService.purge(new Date()),
     payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     purgeCandles: () => economyService.purgeCandles(),

@@ -120,7 +120,7 @@ function list<T>(value: unknown, row: (item: unknown) => T | null): T[] | null {
   return items;
 }
 
-function parseDirectory(value: Json): Directory | null {
+export function parseDirectory(value: Json): Directory | null {
   const channels = list(value.text_channels, (item) => {
     if (!isObject(item) || typeof item.id !== "string" || typeof item.name !== "string") return null;
 

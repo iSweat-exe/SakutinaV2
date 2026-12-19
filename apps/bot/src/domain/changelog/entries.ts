@@ -15,6 +15,15 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.33.0",
+    date: "2026-12-19",
+    title: "Server Automations Update",
+    items: [
+      "Les administrateurs peuvent créer des automatisations pour leur serveur depuis le panneau (onglet Automation) : un déclencheur, des conditions, un délai éventuel et des actions comme envoyer un message ou donner un rôle.",
+      "Les messages de pêche se suppriment tout seuls une minute après la fin de la partie, au lieu d'encombrer le salon.",
+    ],
+  },
+  {
     version: "0.32.1",
     date: "2026-12-16",
     title: "Correctif de `/bug report`",

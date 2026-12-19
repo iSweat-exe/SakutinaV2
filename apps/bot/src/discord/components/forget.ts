@@ -20,6 +20,7 @@ export const forgetComponents: ComponentHandler = {
       shopService,
       socialService,
       toolsService,
+      automationService,
       inviteService,
       professionService,
       fishingBoard,
@@ -54,6 +55,8 @@ export const forgetComponents: ComponentHandler = {
         await progressService.forget(guildId, interaction.user.id);
         // Tickets ouverts (le numéro, la date et le membre ; les salons restent à l'équipe de support).
         await toolsService.forget(guildId, interaction.user.id);
+        // Exécutions d'automatisation mises en attente par un délai (des identifiants, jamais un message).
+        await automationService.forget(guildId, interaction.user.id);
         // Son arrivée par invitation, et son nom sur les invitations qu'il a faites (les compteurs des autres restent).
         await inviteService.forget(guildId, interaction.user.id);
         // Métiers : niveaux, stocks, parcelles, ligne à l'eau et prix de marché ne sont pas à lui ; ses données le sont.

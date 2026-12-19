@@ -13,10 +13,36 @@ export type ProfileCardInput = Readonly<{
   stats: readonly CardStat[];
 }>;
 
+/** One layer of a scene; see `src/bindings/scene.rs` for which fields each `kind` uses. */
+export type SceneLayer = Readonly<{
+  kind: "rect" | "text" | "image";
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  radius?: number;
+  /** `#RRGGBB` or `#RRGGBBAA`. */
+  color?: string;
+  text?: string;
+  size?: number;
+  align?: "left" | "center" | "right";
+  maxWidth?: number;
+  data?: Uint8Array;
+}>;
+
+export type SceneInput = Readonly<{
+  width: number;
+  height: number;
+  background: string;
+  layers: readonly SceneLayer[];
+}>;
+
 /** Fonctions exposées par `src/lib.rs`. */
 export interface NativeAddon {
   /** Dessine une carte PNG hors du thread principal. */
   renderProfileCard(input: ProfileCardInput): Promise<Uint8Array>;
+  /** Draws a generic scene (rectangles, text, images) to a PNG off the main thread. */
+  renderScene(input: SceneInput): Promise<Uint8Array>;
 }
 
 export type NativeLoadResult =

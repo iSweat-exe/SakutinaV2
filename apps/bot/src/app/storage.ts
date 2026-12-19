@@ -25,6 +25,9 @@ import { PostgresChangelogStore } from "@/database/postgres/repositories/postgre
 import type { InviteStore } from "@/domain/invites/invite-store.ts";
 import { MemoryInviteStore } from "@/database/in-memory/memory-invite-store.ts";
 import { PostgresInviteStore } from "@/database/postgres/repositories/postgres-invite-store.ts";
+import type { AutomationStore } from "@/domain/automation/automation-store.ts";
+import { MemoryAutomationStore } from "@/database/in-memory/memory-automation-store.ts";
+import { PostgresAutomationStore } from "@/database/postgres/repositories/postgres-automation-store.ts";
 import type { ToolsStore } from "@/domain/tools/tools-store.ts";
 import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { PostgresToolsStore } from "@/database/postgres/repositories/postgres-tools-store.ts";
@@ -99,6 +102,8 @@ export type Storage = Readonly<{
   cosmeticStore: CosmeticStore;
   eventPostStore: EventPostStore;
   toolsStore: ToolsStore;
+  /** Automatisations des serveurs : graphes écrits par le panneau, exécutions en attente d'un délai. */
+  automationStore: AutomationStore;
   inviteStore: InviteStore;
   memberStore: MemberStore;
   phaethonStore: PhaethonStore;
@@ -138,6 +143,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       cosmeticStore: new MemoryCosmeticStore(),
       eventPostStore: new MemoryEventPostStore(),
       toolsStore: new MemoryToolsStore(),
+      automationStore: new MemoryAutomationStore(),
       inviteStore: new MemoryInviteStore(),
       memberStore: new MemoryMemberStore(),
       phaethonStore: new MemoryPhaethonStore(),
@@ -171,6 +177,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     cosmeticStore: new PostgresCosmeticStore(postgres.db),
     eventPostStore: new PostgresEventPostStore(postgres.db),
     toolsStore: new PostgresToolsStore(postgres.db),
+    automationStore: new PostgresAutomationStore(postgres.db),
     inviteStore: new PostgresInviteStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),

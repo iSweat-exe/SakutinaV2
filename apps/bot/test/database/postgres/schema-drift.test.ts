@@ -31,6 +31,7 @@ const POSTGRES_TYPE: Record<string, string> = {
   bigserial: "bigint",
   "timestamp with time zone": "timestamp with time zone",
   "text[]": "ARRAY",
+  "uuid[]": "ARRAY",
 };
 
 const tables = Object.values(schema).filter((value) => is(value, PgTable)) as unknown as PgTable[];

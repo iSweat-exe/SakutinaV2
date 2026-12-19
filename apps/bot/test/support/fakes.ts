@@ -11,6 +11,8 @@ import { MemoryToolsStore } from "@/database/in-memory/memory-tools-store.ts";
 import { MemoryInviteStore } from "@/database/in-memory/memory-invite-store.ts";
 import { InviteService } from "@/domain/invites/invite-service.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
+import { MemoryAutomationStore } from "@/database/in-memory/memory-automation-store.ts";
+import { AutomationService } from "@/domain/automation/automation-service.ts";
 import type { ChatInputCommandInteraction, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
@@ -175,6 +177,7 @@ export function createContext() {
     communityService,
     progressService,
     toolsService,
+    automationService: new AutomationService(new MemoryAutomationStore(), async () => undefined),
     inviteService: new InviteService(new MemoryInviteStore()),
     professionService: new ProfessionService(professionStore),
     farmingService: new FarmingService(professionStore),
