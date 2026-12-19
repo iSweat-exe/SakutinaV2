@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Copy, Film, Image as ImageIcon, Trash } from "runeicons-react";
-import { LIMITS, TEXT_LINE_HEIGHT, VARIABLES, designWarnings, type EmbedDesign, type Layer } from "@sakutina/embed-design";
+import { LIMITS, TEXT_LINE_HEIGHT, VARIABLES, designWarnings, fontFamilyOf, type EmbedDesign, type Layer } from "@sakutina/embed-design";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,10 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { textFontStyle, weightLabel, weightsFor, withFont } from "@/lib/embeds/fonts";
 import { alignLayers, insertVariable, patchLayers, layerTypeLabel, type AlignMode } from "@/lib/embeds/model";
 import { ColorField, Field, Group, NumberField } from "./fields";
+import { FontPicker } from "./font-picker";
 import { InsertData } from "./insert-data";
 import type { MediaResolver } from "./layer-view";
 import type { MediaKind } from "./media-dialog";
@@ -226,6 +228,7 @@ function LayerSettings({
   onDelete,
 }: InspectorProps & Readonly<{ layer: Layer }>) {
   const textArea = useRef<HTMLTextAreaElement>(null);
+  const [fontsOpen, setFontsOpen] = useState(false);
   const set = (change: Partial<Layer>, key: string) =>
     onChange(
       patchLayers(design, [layer.id], (current) => ({ ...current, ...change }) as Layer),
@@ -349,6 +352,73 @@ function LayerSettings({
             />
             <ColorField label="Color" value={layer.color} onChange={(color) => set({ color }, "color")} />
           </div>
+          <Field label="Font">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-10 justify-start truncate text-base"
+              data-testid="font-button"
+              style={textFontStyle({ font: layer.font })}
+              onClick={() => setFontsOpen(true)}
+            >
+              {layer.font ?? "Default (Geist)"}
+            </Button>
+          </Field>
+          <FontPicker
+            open={fontsOpen}
+            onOpenChange={setFontsOpen}
+            current={layer.font}
+            onPick={(family) => {
+              setFontsOpen(false);
+              onChange(
+                patchLayers(design, [layer.id], (current) => (current.type === "text" ? withFont(current, { font: family }) : current)),
+                `${layer.id}:font`,
+              );
+            }}
+          />
+          {layer.font && fontFamilyOf(layer.font) ? (
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              <Field label="Weight">
+                <Select
+                  value={String(layer.weight ?? 400)}
+                  onValueChange={(weight) => {
+                    onChange(
+                      patchLayers(design, [layer.id], (current) =>
+                        current.type === "text" ? withFont(current, { weight: Number(weight) }) : current,
+                      ),
+                      `${layer.id}:weight`,
+                    );
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full" aria-label="Font weight">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {weightsFor(fontFamilyOf(layer.font)!, layer.italic ?? false).map((weight) => (
+                      <SelectItem key={weight} value={String(weight)}>
+                        {weightLabel(weight)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              {(fontFamilyOf(layer.font)?.italicWeights.length ?? 0) > 0 ? (
+                <label className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
+                  Italic
+                  <Switch
+                    aria-label="Italic"
+                    checked={layer.italic ?? false}
+                    onCheckedChange={(italic) => {
+                      onChange(
+                        patchLayers(design, [layer.id], (current) => (current.type === "text" ? withFont(current, { italic }) : current)),
+                        `${layer.id}:italic`,
+                      );
+                    }}
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
           <Field label="Alignment">
             <ToggleGroup
               type="single"
