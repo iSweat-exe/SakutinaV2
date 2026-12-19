@@ -1,5 +1,5 @@
 /** Shape returned by `panel_automations` and its validation (no I/O). */
-import type { Comparison, Expr, Graph, GraphNode, KeywordMatch, Trigger, TriggerKind } from "@/lib/automation/graph";
+import type { Comparison, Expr, Graph, GraphNode, KeywordMatch, Position, Trigger, TriggerKind } from "@/lib/automation/graph";
 import { parseDirectory } from "../tools/tools-schema";
 import type { Directory } from "../tools/tools-schema";
 
@@ -109,7 +109,24 @@ function parseTrigger(value: unknown): Trigger | null {
   }
 }
 
+const isCoordinate = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** A position is optional: a graph saved before the canvas existed has none (the editor then lays it out). */
+function parsePosition(value: unknown): Position | null {
+  return isObject(value) && isCoordinate(value.x) && isCoordinate(value.y) ? { x: value.x, y: value.y } : null;
+}
+
 function parseNode(value: unknown): GraphNode | null {
+  const node = parseBareNode(value);
+
+  if (!node || !isObject(value)) return null;
+
+  const at = parsePosition(value);
+
+  return at ? { ...node, ...at } : node;
+}
+
+function parseBareNode(value: unknown): GraphNode | null {
   if (!isObject(value) || typeof value.id !== "string") return null;
 
   const id = value.id;
@@ -147,7 +164,9 @@ export function parseGraph(value: unknown): Graph | null {
   const trigger = parseTrigger(value.trigger);
   const nodes = list(value.nodes, parseNode);
 
-  return trigger && nodes ? { trigger, start: value.start, nodes } : null;
+  const triggerPos = parsePosition(value.trigger_pos);
+
+  return trigger && nodes ? { trigger, start: value.start, nodes, ...(triggerPos ? { trigger_pos: triggerPos } : {}) } : null;
 }
 
 function parseLimits(value: unknown): AutomationLimits | null {

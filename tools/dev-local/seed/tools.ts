@@ -1,5 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 
+import { DEV_USERS } from "./shared.ts";
+
 /** Rôles et catégories que le bot « voit », un ticket, un accueil, un panneau de rôles et une réponse automatique, pour les pages d'outils. */
 export async function seedTools(client: PGlite, guildId: string): Promise<void> {
   const roles = [
@@ -54,4 +56,67 @@ export async function seedTools(client: PGlite, guildId: string): Promise<void> 
     "INSERT INTO custom_message (id, guild_id, name, trigger, match_kind, response, cooldown_seconds) VALUES (gen_random_uuid(), $1, 'regles', '!règles', 'exact', 'Les règles sont dans #règlement.', 60)",
     [guildId],
   );
+
+  await seedAutomations(client, guildId);
+}
+
+/** Two flows for the automation canvas: a welcome with a True/False branch that rejoins, and a keyword reply (turned off). Written through the real graph validation. */
+async function seedAutomations(client: PGlite, guildId: string): Promise<void> {
+  const welcome = {
+    trigger: { kind: "member_join" },
+    start: "n1",
+    trigger_pos: { x: 0, y: 160 },
+    nodes: [
+      {
+        id: "n1",
+        type: "condition",
+        expr: { op: "cmp", field: "account_age_days", cmp: "lt", value: 7 },
+        then: "n2",
+        else: "n3",
+        x: 340,
+        y: 160,
+      },
+      { id: "n2", type: "action", action: "log", text: "Recent account joined", next: "n4", x: 700, y: 60 },
+      { id: "n3", type: "action", action: "add_role", role_id: "1600000000000000004", next: "n4", x: 700, y: 260 },
+      {
+        id: "n4",
+        type: "action",
+        action: "send_message",
+        channel_id: "1500000000000000001",
+        text: "Welcome {user} to {server}!",
+        next: "n5",
+        x: 1060,
+        y: 160,
+      },
+      { id: "n5", type: "delay", seconds: 600, next: "n6", x: 1420, y: 160 },
+      { id: "n6", type: "action", action: "log", text: "Welcome flow finished", next: null, x: 1780, y: 160 },
+    ],
+  };
+  const faq = {
+    trigger: { kind: "message_keyword", keywords: ["faq", "rules"], match: "contains", channel_id: null },
+    start: "n1",
+    nodes: [
+      {
+        id: "n1",
+        type: "action",
+        action: "send_message",
+        channel_id: "event",
+        text: "Have a look at #annonces for the rules.",
+        next: null,
+      },
+    ],
+  };
+  const author = DEV_USERS.owner.discordId;
+
+  for (const [name, enabled, graph] of [
+    ["Welcome new members", true, welcome],
+    ["Answer the FAQ", false, faq],
+  ] as const) {
+    await client.query(
+      `INSERT INTO automation (id, guild_id, name, enabled, trigger_kind, graph, node_count, created_by, updated_by)
+       SELECT gen_random_uuid(), $1, $2, $3, g -> 'trigger' ->> 'kind', g, jsonb_array_length(g -> 'nodes'), $5, $5
+       FROM (SELECT automation_clean_graph($1, $4::jsonb) AS g) AS cleaned`,
+      [guildId, name, enabled, JSON.stringify(graph), author],
+    );
+  }
 }

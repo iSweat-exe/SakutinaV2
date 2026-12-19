@@ -1,7 +1,7 @@
 /**
  * What an automation is, as the panel sees it (no I/O, safe for client components). The graph is kept exactly as the database
- * stores it (`automation_clean_graph`); the editor works on a simpler tree (`AutomationDraft`) that converts both ways. The
- * database is the one that validates: the checks here only spare the user a refused save.
+ * stores it (`automation_clean_graph`); the canvas editor works on blocks and links (`AutomationDraft`) that convert both ways.
+ * The database is the one that validates: the checks here only spare the user a refused save.
  */
 
 export const TRIGGER_KINDS = ["member_join", "message_keyword", "member_role_added", "schedule"] as const;
@@ -20,14 +20,20 @@ export type Trigger =
   | Readonly<{ kind: "member_role_added"; role_id: string }>
   | Readonly<{ kind: "schedule"; every_minutes: number }>;
 
-export type GraphNode =
+/** Where a block sits on the canvas. Only the panel reads it: the bot ignores it and the database rounds it and keeps it within ±20000. */
+export type Position = Readonly<{ x: number; y: number }>;
+type Placed = Readonly<{ x?: number; y?: number }>;
+
+export type GraphNode = (
   | Readonly<{ id: string; type: "condition"; expr: Expr; then: string | null; else: string | null }>
   | Readonly<{ id: string; type: "delay"; seconds: number; next: string | null }>
   | Readonly<{ id: string; type: "action"; action: "send_message"; channel_id: string; text: string; next: string | null }>
   | Readonly<{ id: string; type: "action"; action: "add_role" | "remove_role"; role_id: string; next: string | null }>
-  | Readonly<{ id: string; type: "action"; action: "log"; text: string; next: string | null }>;
+  | Readonly<{ id: string; type: "action"; action: "log"; text: string; next: string | null }>
+) &
+  Placed;
 
-export type Graph = Readonly<{ trigger: Trigger; start: string | null; nodes: readonly GraphNode[] }>;
+export type Graph = Readonly<{ trigger: Trigger; start: string | null; nodes: readonly GraphNode[]; trigger_pos?: Position }>;
 
 /** Keep identical to the limits of `migrations/0067_automations.sql` (the database enforces them). */
 export const LIMITS = {
@@ -118,28 +124,32 @@ export const TEXT_VARIABLES: readonly Readonly<{ name: string; description: stri
   { name: "keyword", description: "The keyword that matched" },
 ];
 
-// ---------------------------------------------------------------- the editor's tree
+// ---------------------------------------------------------------- the canvas model
+
+/** The trigger is a block of the canvas too; its id can never be a database id (those start with a letter). */
+export const TRIGGER_ID = "__trigger__";
+
+/** The output a link leaves from: `start` for the trigger, `next` for an action or a delay, `then`/`else` for a condition. */
+export type Handle = "start" | "next" | "then" | "else";
 
 export type CheckDraft = Readonly<{ key: string; negate: boolean; field: string; cmp: Comparison; value: string }>;
 
-export type StepDraft = Readonly<{ key: string }> &
-  (
-    | Readonly<{ type: "send_message"; channelId: string | null; text: string }>
-    | Readonly<{ type: "add_role" | "remove_role"; roleId: string | null }>
-    | Readonly<{ type: "log"; text: string }>
-    | Readonly<{ type: "delay"; seconds: number }>
-    | Readonly<{
-        type: "condition";
-        join: "and" | "or";
-        checks: readonly CheckDraft[];
-        /** A condition made outside the editor that its form cannot show: kept as it is. */
-        raw: Expr | null;
-        then: readonly StepDraft[];
-        otherwise: readonly StepDraft[];
-      }>
-  );
+export type BlockData =
+  | Readonly<{ type: "send_message"; channelId: string | null; text: string }>
+  | Readonly<{ type: "add_role" | "remove_role"; roleId: string | null }>
+  | Readonly<{ type: "log"; text: string }>
+  | Readonly<{ type: "delay"; seconds: number }>
+  | Readonly<{
+      type: "condition";
+      join: "and" | "or";
+      checks: readonly CheckDraft[];
+      /** A condition made outside the editor that its form cannot show: kept as it is. */
+      raw: Expr | null;
+    }>;
 
-export type StepType = StepDraft["type"];
+export type BlockType = BlockData["type"];
+export type FlowNode = Readonly<{ id: string; pos: Position }> & BlockData;
+export type FlowEdge = Readonly<{ source: string; handle: Handle; target: string }>;
 
 export type TriggerDraft = Readonly<{
   kind: TriggerKind;
@@ -155,7 +165,10 @@ export type AutomationDraft = Readonly<{
   name: string;
   enabled: boolean;
   trigger: TriggerDraft;
-  steps: readonly StepDraft[];
+  triggerPos: Position;
+  nodes: readonly FlowNode[];
+  /** Each (source, handle) pair has at most one link; a block can receive several (a join). */
+  edges: readonly FlowEdge[];
 }>;
 
 export const emptyTrigger = (kind: TriggerKind = "member_join"): TriggerDraft => ({
@@ -167,72 +180,101 @@ export const emptyTrigger = (kind: TriggerKind = "member_join"): TriggerDraft =>
   everyMinutes: 60,
 });
 
-export function newStep(type: StepType, key: string, trigger: TriggerKind): StepDraft {
-  switch (type) {
+/** The content of a block, without where it sits: what a canvas node carries as its data. */
+export function blockDataOf(node: FlowNode): BlockData {
+  switch (node.type) {
     case "send_message":
-      return { key, type, channelId: trigger === "message_keyword" ? EVENT_CHANNEL : null, text: "" };
+      return { type: node.type, channelId: node.channelId, text: node.text };
     case "add_role":
     case "remove_role":
-      return { key, type, roleId: null };
+      return { type: node.type, roleId: node.roleId };
     case "log":
-      return { key, type, text: "" };
+      return { type: node.type, text: node.text };
     case "delay":
-      return { key, type, seconds: 60 };
+      return { type: node.type, seconds: node.seconds };
+    case "condition":
+      return { type: node.type, join: node.join, checks: node.checks, raw: node.raw };
+  }
+}
+
+export const handlesOf = (type: BlockType): readonly Handle[] => (type === "condition" ? ["then", "else"] : ["next"]);
+
+/** The smallest `n<k>` no block uses: a valid database id, and stable for a block that is already there. */
+export function newNodeId(nodes: readonly Pick<FlowNode, "id">[]): string {
+  const used = new Set(nodes.map((node) => node.id));
+  let index = 1;
+
+  while (used.has(`n${index}`)) index += 1;
+
+  return `n${index}`;
+}
+
+export function newBlock(type: BlockType, id: string, pos: Position, trigger: TriggerKind): FlowNode {
+  switch (type) {
+    case "send_message":
+      return { id, pos, type, channelId: trigger === "message_keyword" ? EVENT_CHANNEL : null, text: "" };
+    case "add_role":
+    case "remove_role":
+      return { id, pos, type, roleId: null };
+    case "log":
+      return { id, pos, type, text: "" };
+    case "delay":
+      return { id, pos, type, seconds: 60 };
     case "condition": {
       const first = FIELDS[trigger][0]!;
 
       return {
-        key,
+        id,
+        pos,
         type,
         join: "and",
-        checks: [{ key: `${key}-c`, negate: false, field: first.name, cmp: COMPARISONS[first.kind][0]!.value, value: "" }],
+        checks: [{ key: `${id}-c0`, negate: false, field: first.name, cmp: COMPARISONS[first.kind][0]!.value, value: "" }],
         raw: null,
-        then: [],
-        otherwise: [],
       };
     }
   }
 }
 
-export function newAutomation(key: string): AutomationDraft {
+export function newAutomation(): AutomationDraft {
   return {
     id: null,
     name: "",
     enabled: false,
     trigger: emptyTrigger(),
-    steps: [{ key, type: "send_message", channelId: null, text: "Welcome {user} to {server}!" }],
+    triggerPos: { x: 0, y: 0 },
+    nodes: [{ id: "n1", pos: { x: COLUMN_GAP, y: 0 }, type: "send_message", channelId: null, text: "Welcome {user} to {server}!" }],
+    edges: [{ source: TRIGGER_ID, handle: "start", target: "n1" }],
   };
 }
 
 /** Changing the trigger changes the fields a condition can read and where a message can go: move what no longer fits to a valid default. */
 export function retarget(draft: AutomationDraft, kind: TriggerKind): AutomationDraft {
-  const fix = (steps: readonly StepDraft[]): StepDraft[] =>
-    steps.map((step) => {
-      if (step.type === "send_message") {
-        return step.channelId === EVENT_CHANNEL && kind !== "message_keyword" ? { ...step, channelId: null } : step;
+  const nodes = draft.nodes.map((node): FlowNode => {
+    if (node.type === "send_message") {
+      return node.channelId === EVENT_CHANNEL && kind !== "message_keyword" ? { ...node, channelId: null } : node;
+    }
+
+    if (node.type !== "condition") {
+      return node;
+    }
+
+    const checks = node.checks.map((check) => {
+      if (fieldOf(kind, check.field)) {
+        return check;
       }
 
-      if (step.type !== "condition") {
-        return step;
-      }
+      const first = FIELDS[kind][0]!;
 
-      const checks = step.checks.map((check) => {
-        if (fieldOf(kind, check.field)) {
-          return check;
-        }
-
-        const first = FIELDS[kind][0]!;
-
-        return { ...check, field: first.name, cmp: COMPARISONS[first.kind][0]!.value, value: "" };
-      });
-
-      return { ...step, checks, raw: null, then: fix(step.then), otherwise: fix(step.otherwise) };
+      return { ...check, field: first.name, cmp: COMPARISONS[first.kind][0]!.value, value: "" };
     });
 
-  return { ...draft, trigger: { ...emptyTrigger(kind), everyMinutes: draft.trigger.everyMinutes }, steps: fix(draft.steps) };
+    return { ...node, checks, raw: null };
+  });
+
+  return { ...draft, trigger: { ...emptyTrigger(kind), everyMinutes: draft.trigger.everyMinutes }, nodes };
 }
 
-// ---------------------------------------------------------------- graph -> tree
+// ---------------------------------------------------------------- graph -> canvas
 
 const isCmp = (expr: Expr): expr is Extract<Expr, { op: "cmp" }> => expr.op === "cmp";
 
@@ -278,70 +320,71 @@ export function triggerDraftOf(trigger: Trigger): TriggerDraft {
   }
 }
 
-/** Reads a stored graph into the editor's tree. A node reached by two branches is shown once per branch (the tree has no joins). */
-export function stepsOf(graph: Graph): StepDraft[] {
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  let counter = 0;
+const isPlaced = (value: number | undefined): value is number => typeof value === "number" && Number.isFinite(value);
 
-  const walk = (from: string | null, seen: ReadonlySet<string>): StepDraft[] => {
-    const steps: StepDraft[] = [];
-    let current = from;
-    const path = new Set(seen);
+function blockOf(node: GraphNode, pos: Position): FlowNode {
+  const { id } = node;
 
-    while (current !== null && !path.has(current)) {
-      const node = byId.get(current);
+  if (node.type === "condition") {
+    const form = formOf(node.expr, id);
 
-      if (!node) {
-        break;
-      }
+    return { id, pos, type: "condition", join: form?.join ?? "and", checks: form?.checks ?? [], raw: form ? null : node.expr };
+  }
 
-      path.add(node.id);
-      counter += 1;
-      const key = `s${counter}`;
+  if (node.type === "delay") return { id, pos, type: "delay", seconds: node.seconds };
+  if (node.action === "send_message") return { id, pos, type: "send_message", channelId: node.channel_id, text: node.text };
+  if (node.action === "log") return { id, pos, type: "log", text: node.text };
 
-      if (node.type === "condition") {
-        const form = formOf(node.expr, key);
-
-        steps.push({
-          key,
-          type: "condition",
-          join: form?.join ?? "and",
-          checks: form?.checks ?? [],
-          raw: form ? null : node.expr,
-          then: walk(node.then, path),
-          otherwise: walk(node.else, path),
-        });
-
-        break;
-      }
-
-      if (node.type === "delay") {
-        steps.push({ key, type: "delay", seconds: node.seconds });
-      } else if (node.action === "send_message") {
-        steps.push({ key, type: "send_message", channelId: node.channel_id, text: node.text });
-      } else if (node.action === "log") {
-        steps.push({ key, type: "log", text: node.text });
-      } else {
-        steps.push({ key, type: node.action, roleId: node.role_id });
-      }
-
-      current = node.next;
-    }
-
-    return steps;
-  };
-
-  return walk(graph.start, new Set());
+  return { id, pos, type: node.action, roleId: node.role_id };
 }
 
-// ---------------------------------------------------------------- tree -> graph
+/**
+ * Reads a stored graph as blocks and links. A graph saved before the canvas existed has no positions: it gets an automatic
+ * layout, once, as a whole (a half-placed graph would overlap).
+ */
+export function flowOf(graph: Graph): Pick<AutomationDraft, "trigger" | "triggerPos" | "nodes" | "edges"> {
+  const ids = new Set(graph.nodes.map((node) => node.id));
+  const placed = graph.trigger_pos !== undefined && graph.nodes.every((node) => isPlaced(node.x) && isPlaced(node.y));
+  const edges: FlowEdge[] = [];
+
+  if (graph.start !== null && ids.has(graph.start)) edges.push({ source: TRIGGER_ID, handle: "start", target: graph.start });
+
+  for (const node of graph.nodes) {
+    const links: readonly (readonly [Handle, string | null])[] =
+      node.type === "condition"
+        ? [
+            ["then", node.then],
+            ["else", node.else],
+          ]
+        : [["next", node.next]];
+
+    for (const [handle, target] of links) {
+      if (target !== null && ids.has(target)) edges.push({ source: node.id, handle, target });
+    }
+  }
+
+  const draft: AutomationDraft = {
+    id: null,
+    name: "",
+    enabled: false,
+    trigger: triggerDraftOf(graph.trigger),
+    triggerPos: graph.trigger_pos ?? { x: 0, y: 0 },
+    nodes: graph.nodes.map((node) => blockOf(node, { x: node.x ?? 0, y: node.y ?? 0 })),
+    edges,
+  };
+  const { trigger, triggerPos, nodes } = placed ? draft : autoLayout(draft);
+
+  return { trigger, triggerPos, nodes, edges };
+}
+
+// ---------------------------------------------------------------- canvas -> graph
 
 const KEYWORD_SPLIT = /[,\n]/;
 
 export const keywordsOf = (text: string): string[] =>
   [...new Set(text.split(KEYWORD_SPLIT).map((keyword) => keyword.trim().toLowerCase()))].filter((keyword) => keyword !== "");
 
-function triggerOf(draft: TriggerDraft): Trigger {
+export function triggerOf(draft: TriggerDraft): Trigger {
   switch (draft.kind) {
     case "message_keyword":
       return { kind: "message_keyword", keywords: keywordsOf(draft.keywords), match: draft.match, channel_id: draft.channelId };
@@ -354,12 +397,12 @@ function triggerOf(draft: TriggerDraft): Trigger {
   }
 }
 
-function exprOf(step: Extract<StepDraft, { type: "condition" }>, trigger: TriggerKind): Expr {
-  if (step.raw) {
-    return step.raw;
+export function exprOf(node: Extract<FlowNode, { type: "condition" }>, trigger: TriggerKind): Expr {
+  if (node.raw) {
+    return node.raw;
   }
 
-  const items = step.checks.map((check): Expr => {
+  const items = node.checks.map((check): Expr => {
     const kind = fieldOf(trigger, check.field)?.kind;
     const cmp: Expr = {
       op: "cmp",
@@ -371,55 +414,172 @@ function exprOf(step: Extract<StepDraft, { type: "condition" }>, trigger: Trigge
     return check.negate ? { op: "not", arg: cmp } : cmp;
   });
 
-  return items.length === 1 ? items[0]! : { op: step.join, args: items };
+  return items.length === 1 ? items[0]! : { op: node.join, args: items };
 }
 
-/**
- * Writes the tree as the graph the database expects: nodes `n1`, `n2`…, each linked to the next of its sequence. A condition ends
- * its sequence: what follows it lives in its two branches.
- */
+const targetOf = (edges: readonly FlowEdge[], source: string, handle: Handle): string | null =>
+  edges.find((edge) => edge.source === source && edge.handle === handle)?.target ?? null;
+
+const round = (value: number) => Math.round(Number.isFinite(value) ? value : 0);
+
+/** Writes the canvas as the graph the database expects. Blocks keep their ids and their order; the trigger's link is `start`. */
 export function graphOf(draft: AutomationDraft): Graph {
-  const nodes: GraphNode[] = [];
-  let counter = 0;
+  const trigger = draft.trigger.kind;
+  const nodes = draft.nodes.map((node): GraphNode => {
+    const at = { x: round(node.pos.x), y: round(node.pos.y) };
+    const { id } = node;
+    const next = targetOf(draft.edges, id, "next");
 
-  const emit = (steps: readonly StepDraft[]): string | null => {
-    const ids = steps.map(() => `n${(counter += 1)}`);
+    switch (node.type) {
+      case "send_message":
+        return { id, type: "action", action: "send_message", channel_id: node.channelId ?? "", text: node.text.trim(), next, ...at };
+      case "add_role":
+      case "remove_role":
+        return { id, type: "action", action: node.type, role_id: node.roleId ?? "", next, ...at };
+      case "log":
+        return { id, type: "action", action: "log", text: node.text.trim(), next, ...at };
+      case "delay":
+        return { id, type: "delay", seconds: node.seconds, next, ...at };
+      case "condition":
+        return {
+          id,
+          type: "condition",
+          expr: exprOf(node, trigger),
+          then: targetOf(draft.edges, id, "then"),
+          else: targetOf(draft.edges, id, "else"),
+          ...at,
+        };
+    }
+  });
 
-    steps.forEach((step, index) => {
-      const id = ids[index]!;
-      const next = ids[index + 1] ?? null;
+  return {
+    trigger: triggerOf(draft.trigger),
+    start: targetOf(draft.edges, TRIGGER_ID, "start"),
+    nodes,
+    trigger_pos: { x: round(draft.triggerPos.x), y: round(draft.triggerPos.y) },
+  };
+}
 
-      switch (step.type) {
-        case "send_message":
-          nodes.push({ id, type: "action", action: "send_message", channel_id: step.channelId ?? "", text: step.text.trim(), next });
-          break;
-        case "add_role":
-        case "remove_role":
-          nodes.push({ id, type: "action", action: step.type, role_id: step.roleId ?? "", next });
-          break;
-        case "log":
-          nodes.push({ id, type: "action", action: "log", text: step.text.trim(), next });
-          break;
-        case "delay":
-          nodes.push({ id, type: "delay", seconds: step.seconds, next });
-          break;
-        case "condition": {
-          // The node goes in before its branches so the list reads top to bottom.
-          const at = nodes.length;
-          const then = emit(step.then);
-          const otherwise = emit(step.otherwise);
+// ---------------------------------------------------------------- links
 
-          nodes.splice(at, 0, { id, type: "condition", expr: exprOf(step, draft.trigger.kind), then, else: otherwise });
-        }
+const HANDLE_ORDER: readonly Handle[] = ["start", "next", "then", "else"];
+
+/** The blocks reachable from `from` by following links (`from` included). */
+export function reachableFrom(edges: readonly FlowEdge[], from: string): Set<string> {
+  const seen = new Set([from]);
+  const stack = [from];
+
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    for (const edge of edges) {
+      if (edge.source === id && !seen.has(edge.target)) {
+        seen.add(edge.target);
+        stack.push(edge.target);
       }
-    });
+    }
+  }
 
-    return ids[0] ?? null;
+  return seen;
+}
+
+/** Why a link cannot be made, in plain words; `null` when it can. */
+export function refusalOf(draft: AutomationDraft, source: string, handle: Handle, target: string): string | null {
+  if (source === target) return "A block cannot be linked to itself.";
+  if (target === TRIGGER_ID) return "Nothing can lead back into the trigger.";
+
+  const from = source === TRIGGER_ID ? null : draft.nodes.find((node) => node.id === source);
+  const to = draft.nodes.find((node) => node.id === target);
+
+  if (!to || (source !== TRIGGER_ID && (!from || !handlesOf(from.type).includes(handle)))) return "That link does not exist.";
+  if (source === TRIGGER_ID && handle !== "start") return "That link does not exist.";
+  if (reachableFrom(draft.edges, target).has(source)) return "That link would make a loop: a flow can only move forward.";
+
+  return null;
+}
+
+/** Links an output to a block, replacing what the output was linked to before. Returns the reason when the link is refused. */
+export function connect(
+  draft: AutomationDraft,
+  source: string,
+  handle: Handle,
+  target: string,
+): Readonly<{ ok: true; draft: AutomationDraft }> | Readonly<{ ok: false; reason: string }> {
+  const reason = refusalOf(draft, source, handle, target);
+
+  if (reason) return { ok: false, reason };
+
+  const edges = [...draft.edges.filter((edge) => !(edge.source === source && edge.handle === handle)), { source, handle, target }];
+
+  return { ok: true, draft: { ...draft, edges } };
+}
+
+export function removeNodes(draft: AutomationDraft, ids: ReadonlySet<string>): AutomationDraft {
+  return {
+    ...draft,
+    nodes: draft.nodes.filter((node) => !ids.has(node.id)),
+    edges: draft.edges.filter((edge) => !ids.has(edge.source) && !ids.has(edge.target)),
+  };
+}
+
+// ---------------------------------------------------------------- layout
+
+export const COLUMN_GAP = 340;
+export const ROW_GAP = 140;
+
+/** Columns by depth (the longest path from the trigger, so a join sits after all its branches); blocks nobody reaches go in a last column. */
+export function autoLayout(draft: AutomationDraft): AutomationDraft {
+  const depth = new Map<string, number>([[TRIGGER_ID, 0]]);
+  const order: string[] = [];
+  const seen = new Set([TRIGGER_ID]);
+
+  // Pre-order walk, `then` before `else`: it fixes the order of the rows inside a column.
+  const visit = (id: string) => {
+    for (const handle of HANDLE_ORDER) {
+      const target = targetOf(draft.edges, id, handle);
+
+      if (target !== null && !seen.has(target)) {
+        seen.add(target);
+        order.push(target);
+        visit(target);
+      }
+    }
   };
 
-  const start = emit(draft.steps);
+  visit(TRIGGER_ID);
 
-  return { trigger: triggerOf(draft.trigger), start, nodes };
+  // At most one relaxation per block: a hand-written cycle cannot make it loop forever.
+  for (let pass = 0; pass <= draft.nodes.length; pass += 1) {
+    for (const edge of draft.edges) {
+      const from = depth.get(edge.source);
+
+      if (from !== undefined && from + 1 > (depth.get(edge.target) ?? 0))
+        depth.set(edge.target, Math.min(from + 1, draft.nodes.length + 1));
+    }
+  }
+
+  const lastDepth = Math.max(0, ...depth.values());
+  const stray = draft.nodes.filter((node) => !seen.has(node.id)).map((node) => node.id);
+
+  for (const id of stray) depth.set(id, lastDepth + 1);
+
+  const columns = new Map<number, string[]>();
+
+  for (const id of [TRIGGER_ID, ...order, ...stray]) {
+    const column = depth.get(id) ?? 0;
+
+    columns.set(column, [...(columns.get(column) ?? []), id]);
+  }
+
+  const place = new Map<string, Position>();
+
+  for (const [column, ids] of columns) {
+    ids.forEach((id, row) => place.set(id, { x: column * COLUMN_GAP, y: Math.round((row - (ids.length - 1) / 2) * ROW_GAP) }));
+  }
+
+  return {
+    ...draft,
+    triggerPos: place.get(TRIGGER_ID) ?? { x: 0, y: 0 },
+    nodes: draft.nodes.map((node) => ({ ...node, pos: place.get(node.id) ?? node.pos })),
+  };
 }
 
 // ---------------------------------------------------------------- text
@@ -467,30 +627,162 @@ export function describeExpr(expr: Expr, trigger: TriggerKind): string {
   }
 }
 
+/** Names the panel knows for the ids a block stores. */
+export type Names = Readonly<{ channels: ReadonlyMap<string, string>; roles: ReadonlyMap<string, string> }>;
+
+export const clip = (text: string, length: number) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+
+  return flat.length > length ? `${flat.slice(0, length - 1).trimEnd()}…` : flat;
+};
+
+export const BLOCK_LABELS: Readonly<Record<BlockType, string>> = {
+  send_message: "Send message",
+  add_role: "Give role",
+  remove_role: "Remove role",
+  log: "Write to log",
+  delay: "Wait",
+  condition: "Condition",
+};
+
+/** The order the palette lists the blocks in. */
+export const BLOCK_TYPES: readonly BlockType[] = ["condition", "send_message", "add_role", "remove_role", "log", "delay"];
+
+function valueName(field: Field | undefined, value: string, names: Names): string {
+  if (field?.picker === "channel") return `#${names.channels.get(value) ?? "unknown"}`;
+  if (field?.picker === "role") return names.roles.get(value) ?? "unknown role";
+
+  return value;
+}
+
+function describeCheck(check: CheckDraft, trigger: TriggerKind, names: Names): string {
+  const field = fieldOf(trigger, check.field);
+  const symbol = field ? COMPARISONS[field.kind].find((entry) => entry.value === check.cmp)?.label : undefined;
+  const text = `${field?.label ?? check.field} ${symbol ?? check.cmp} ${check.value === "" ? "…" : valueName(field, check.value, names)}`;
+
+  return check.negate ? `NOT ${text}` : text;
+}
+
+/** The line the trigger block shows under its title. */
+export function triggerSummary(trigger: TriggerDraft, names: Names): string {
+  if (trigger.kind === "member_role_added") {
+    return trigger.roleId === null ? "Pick a role" : `When “${names.roles.get(trigger.roleId) ?? "unknown role"}” is given`;
+  }
+
+  return describeTrigger(triggerOf(trigger));
+}
+
+/** The one line a block shows under its title: what it does, as far as it is filled in. */
+export function summaryOf(node: FlowNode, trigger: TriggerKind, names: Names): string {
+  switch (node.type) {
+    case "send_message": {
+      const where =
+        node.channelId === null
+          ? null
+          : node.channelId === EVENT_CHANNEL
+            ? "the message's channel"
+            : `#${names.channels.get(node.channelId) ?? "unknown"}`;
+
+      return where === null ? "Pick a channel" : `In ${where}${node.text.trim() === "" ? "" : `: ${clip(node.text, 40)}`}`;
+    }
+    case "add_role":
+    case "remove_role":
+      return node.roleId === null ? "Pick a role" : (names.roles.get(node.roleId) ?? "Unknown role");
+    case "log":
+      return node.text.trim() === "" ? "Add a line" : clip(node.text, 48);
+    case "delay":
+      return describeDelay(node.seconds);
+    case "condition": {
+      if (node.raw) return clip(describeExpr(node.raw, trigger), 60);
+
+      const first = node.checks[0];
+
+      return first
+        ? `${describeCheck(first, trigger, names)}${node.checks.length > 1 ? ` +${node.checks.length - 1} more` : ""}`
+        : "Add a check";
+    }
+  }
+}
+
+/** The blocks of a stored graph, one short line each, in reading order (a block reached twice is listed once). */
+export function outlineOf(graph: Graph, names: Names): string[] {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const seen = new Set<string>();
+  const lines: string[] = [];
+
+  const walk = (id: string | null) => {
+    const node = id === null ? undefined : byId.get(id);
+
+    if (!node || seen.has(node.id)) return;
+
+    seen.add(node.id);
+
+    const block = blockOf(node, { x: 0, y: 0 });
+    const label = BLOCK_LABELS[block.type];
+
+    lines.push(`${label} · ${summaryOf(block, graph.trigger.kind, names)}`);
+
+    if (node.type === "condition") {
+      walk(node.then);
+      walk(node.else);
+    } else {
+      walk(node.next);
+    }
+  };
+
+  walk(graph.start);
+
+  return lines;
+}
+
 // ---------------------------------------------------------------- checks before saving
 
-export const countSteps = (steps: readonly StepDraft[]): number =>
-  steps.reduce((total, step) => total + 1 + (step.type === "condition" ? countSteps(step.then) + countSteps(step.otherwise) : 0), 0);
+/** What a limit counter shows: the figure against its ceiling. */
+export type Usage = Readonly<{ blocks: number; path: number; delays: number; delaySeconds: number }>;
 
-const pathLength = (steps: readonly StepDraft[]): number =>
-  steps.reduce(
-    (total, step) => total + 1 + (step.type === "condition" ? Math.max(pathLength(step.then), pathLength(step.otherwise)) : 0),
-    0,
-  );
+/** The longest chain of blocks from the trigger (a cycle, which the editor refuses, is cut where it closes). */
+function longestPath(draft: AutomationDraft): number {
+  const memo = new Map<string, number>();
 
-function flat(steps: readonly StepDraft[]): StepDraft[] {
-  return steps.flatMap((step) => (step.type === "condition" ? [step, ...flat(step.then), ...flat(step.otherwise)] : [step]));
+  const from = (id: string, path: ReadonlySet<string>): number => {
+    const known = memo.get(id);
+
+    if (known !== undefined) return known;
+
+    let best = 0;
+
+    for (const handle of HANDLE_ORDER) {
+      const target = targetOf(draft.edges, id, handle);
+
+      if (target !== null && !path.has(target)) best = Math.max(best, from(target, new Set(path).add(target)));
+    }
+
+    memo.set(id, best + (id === TRIGGER_ID ? 0 : 1));
+
+    return best + (id === TRIGGER_ID ? 0 : 1);
+  };
+
+  return from(TRIGGER_ID, new Set([TRIGGER_ID]));
 }
+
+export function usageOf(draft: AutomationDraft): Usage {
+  const delays = draft.nodes.filter((node): node is Extract<FlowNode, { type: "delay" }> => node.type === "delay");
+
+  return {
+    blocks: draft.nodes.length,
+    path: longestPath(draft),
+    delays: delays.length,
+    delaySeconds: delays.reduce((sum, node) => sum + (Number.isFinite(node.seconds) ? node.seconds : 0), 0),
+  };
+}
+
+/** A reason the automation cannot be saved; `nodeId` points at the block to fix (`null` when it concerns the whole flow). */
+export type Problem = Readonly<{ nodeId: string | null; text: string }>;
 
 const isInteger = (value: string) => /^-?\d{1,9}$/.test(value.trim());
 
-/** What would make the database refuse this automation, in plain words (empty when it is ready to save). */
-export function problemsOf(draft: AutomationDraft): string[] {
+function triggerProblems(trigger: TriggerDraft): string[] {
   const problems: string[] = [];
-  const { trigger } = draft;
-  const all = flat(draft.steps);
-
-  if (draft.name.trim() === "" || draft.name.trim().length > 60) problems.push("Give the automation a name (60 characters at most).");
 
   if (trigger.kind === "message_keyword") {
     const words = keywordsOf(trigger.keywords);
@@ -513,49 +805,91 @@ export function problemsOf(draft: AutomationDraft): string[] {
     problems.push("A schedule runs every 15 minutes to 7 days.");
   }
 
-  if (!all.some((step) => step.type !== "condition" && step.type !== "delay")) problems.push("Add at least one action.");
-  if (countSteps(draft.steps) > LIMITS.nodes) problems.push(`An automation has ${LIMITS.nodes} blocks at most.`);
-  if (pathLength(draft.steps) > LIMITS.pathLength) problems.push(`A single path has ${LIMITS.pathLength} blocks at most.`);
+  return problems;
+}
 
-  const delays = all.filter((step): step is Extract<StepDraft, { type: "delay" }> => step.type === "delay");
+function blockProblems(node: FlowNode, trigger: TriggerDraft): string[] {
+  switch (node.type) {
+    case "send_message": {
+      const problems: string[] = [];
 
-  if (
-    delays.length > LIMITS.delays ||
-    delays.some((step) => !Number.isInteger(step.seconds) || step.seconds < LIMITS.minDelaySeconds) ||
-    delays.reduce((sum, step) => sum + step.seconds, 0) > LIMITS.maxDelaySeconds
-  ) {
-    problems.push("Up to 3 delays of 10 seconds or more, 6 hours in total.");
-  }
+      if (!node.channelId) problems.push("Pick a channel.");
+      if (node.text.trim() === "" || node.text.trim().length > 500) problems.push("Write the message (500 characters at most).");
 
-  for (const step of all) {
-    if (step.type === "send_message") {
-      if (!step.channelId) problems.push("Pick a channel for each message.");
-      if (step.text.trim() === "" || step.text.trim().length > 500) problems.push("Each message needs some text (500 characters).");
-    } else if ((step.type === "add_role" || step.type === "remove_role") && (!step.roleId || trigger.kind === "schedule")) {
-      problems.push(
-        trigger.kind === "schedule" ? "A schedule has no member: it cannot give or remove roles." : "Pick a role for each role block.",
-      );
-    } else if (step.type === "log" && (step.text.trim() === "" || step.text.trim().length > 200)) {
-      problems.push("Each log line needs some text (200 characters).");
-    } else if (step.type === "condition" && !step.raw) {
-      if (step.checks.length === 0 || step.checks.length > LIMITS.checks) problems.push("A condition has 1 to 4 checks.");
+      return problems;
+    }
+    case "add_role":
+    case "remove_role":
+      if (trigger.kind === "schedule") return ["A schedule has no member: it cannot give or remove roles."];
+      if (!node.roleId) return ["Pick a role."];
 
-      for (const check of step.checks) {
+      return node.type === "add_role" && trigger.kind === "member_role_added" && node.roleId === trigger.roleId
+        ? ["Giving the role that fires the automation would loop."]
+        : [];
+    case "log":
+      return node.text.trim() === "" || node.text.trim().length > 200 ? ["Write the line (200 characters at most)."] : [];
+    case "delay":
+      return Number.isInteger(node.seconds) && node.seconds >= LIMITS.minDelaySeconds ? [] : ["A delay is 10 seconds or more."];
+    case "condition": {
+      if (node.raw) return [];
+      if (node.checks.length === 0 || node.checks.length > LIMITS.checks) return ["A condition has 1 to 4 checks."];
+
+      const incomplete = node.checks.some((check) => {
         const field = fieldOf(trigger.kind, check.field);
 
-        if (!field || check.value.trim() === "" || (field.kind === "number" && !isInteger(check.value))) {
-          problems.push("Fill in every check of every condition (numbers must be whole).");
-        }
-      }
+        return !field || check.value.trim() === "" || (field.kind === "number" && !isInteger(check.value));
+      });
+
+      return incomplete ? ["Fill in every check (numbers must be whole)."] : [];
     }
   }
+}
 
-  if (
-    trigger.kind === "member_role_added" &&
-    all.some((step) => step.type === "add_role" && step.roleId !== null && step.roleId === trigger.roleId)
-  ) {
-    problems.push("Giving the role that fires the automation would loop.");
+/** What would make the database refuse this automation, in plain words (empty when it is ready to save). */
+export function problemsOf(draft: AutomationDraft): Problem[] {
+  const problems: Problem[] = [];
+  const add = (nodeId: string | null, text: string) => problems.push({ nodeId, text });
+  const { trigger } = draft;
+  const reached = reachableFrom(draft.edges, TRIGGER_ID);
+  const usage = usageOf(draft);
+
+  if (draft.name.trim() === "" || draft.name.trim().length > 60) add(null, "Give the automation a name (60 characters at most).");
+
+  for (const text of triggerProblems(trigger)) add(TRIGGER_ID, text);
+
+  if (draft.nodes.length === 0) {
+    add(null, "Add at least one action.");
+  } else if (targetOf(draft.edges, TRIGGER_ID, "start") === null) {
+    add(TRIGGER_ID, "Link the trigger to a block.");
   }
 
-  return [...new Set(problems)];
+  for (const node of draft.nodes) {
+    if (!reached.has(node.id)) add(node.id, `${BLOCK_LABELS[node.type]} is not linked to the trigger.`);
+
+    for (const text of blockProblems(node, trigger)) add(node.id, `${BLOCK_LABELS[node.type]}: ${text}`);
+  }
+
+  if (draft.nodes.length > 0 && !draft.nodes.some((node) => reached.has(node.id) && node.type !== "condition" && node.type !== "delay")) {
+    add(null, "Add at least one action the trigger leads to.");
+  }
+
+  if (usage.blocks > LIMITS.nodes) add(null, `An automation has ${LIMITS.nodes} blocks at most.`);
+  if (usage.path > LIMITS.pathLength) add(null, `A single path has ${LIMITS.pathLength} blocks at most.`);
+
+  if (usage.delays > LIMITS.delays || usage.delaySeconds > LIMITS.maxDelaySeconds) {
+    add(null, "Up to 3 delays, 6 hours in total.");
+  }
+
+  return problems;
+}
+
+/** The problems that concern one block, for its badge. */
+export function problemsByNode(problems: readonly Problem[]): ReadonlyMap<string, readonly string[]> {
+  const map = new Map<string, string[]>();
+
+  for (const problem of problems) {
+    if (problem.nodeId !== null) map.set(problem.nodeId, [...(map.get(problem.nodeId) ?? []), problem.text]);
+  }
+
+  return map;
 }

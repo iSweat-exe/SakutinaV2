@@ -3,68 +3,47 @@
 import { useState } from "react";
 import { GitBranch, Pencil, Plus, Trash } from "runeicons-react";
 import { removeAutomation, switchAutomation } from "@/app/servers/[guildId]/automation/actions";
-import { FlowEditor } from "@/components/automation/flow-editor";
+import { FlowCanvas } from "@/components/automation/flow-canvas";
 import { Section } from "@/components/kit/section";
 import { Status } from "@/components/kit/status";
 import { useSave } from "@/components/tools/use-save";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  describeDelay,
-  describeTrigger,
-  newAutomation,
-  stepsOf,
-  triggerDraftOf,
-  type AutomationDraft,
-  type StepDraft,
-} from "@/lib/automation/graph";
+import { describeTrigger, flowOf, newAutomation, outlineOf, type AutomationDraft, type Names } from "@/lib/automation/graph";
 import type { AutomationItem, Automations } from "@/lib/panel-db/automations/automations-schema";
 
 const when = (iso: string) => `${new Date(iso).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC`;
 
-const draftOf = (item: AutomationItem): AutomationDraft => ({
-  id: item.id,
-  name: item.name,
-  enabled: item.enabled,
-  trigger: triggerDraftOf(item.graph.trigger),
-  steps: stepsOf(item.graph),
-});
+const draftOf = (item: AutomationItem): AutomationDraft => ({ id: item.id, name: item.name, enabled: item.enabled, ...flowOf(item.graph) });
 
-/** One line per block of a flow, indented under its condition: what the automation does, at a glance. */
-function outline(
-  steps: readonly StepDraft[],
-  names: Readonly<{ channels: Map<string, string>; roles: Map<string, string> }>,
-  depth = 0,
-): string[] {
-  return steps.flatMap((step): string[] => {
-    const pad = "  ".repeat(depth);
+/** How many lines of a flow the list shows before “and N more”: the canvas has the rest. */
+const PREVIEW = 5;
 
-    switch (step.type) {
-      case "send_message":
-        return [
-          `${pad}Send a message ${step.channelId === "event" ? "in the channel of the message" : `in #${names.channels.get(step.channelId ?? "") ?? "unknown"}`}`,
-        ];
-      case "add_role":
-        return [`${pad}Give ${names.roles.get(step.roleId ?? "") ?? "a role"}`];
-      case "remove_role":
-        return [`${pad}Remove ${names.roles.get(step.roleId ?? "") ?? "a role"}`];
-      case "log":
-        return [`${pad}Write to the log`];
-      case "delay":
-        return [`${pad}Wait ${describeDelay(step.seconds)}`];
-      case "condition":
-        return [
-          `${pad}If a condition holds`,
-          ...outline(step.then, names, depth + 1),
-          `${pad}Otherwise`,
-          ...outline(step.otherwise, names, depth + 1),
-        ];
-    }
-  });
+/** A flow in a few lines: how many blocks, then the first ones in reading order. */
+function Outline({ item, names }: Readonly<{ item: AutomationItem; names: Names }>) {
+  const lines = outlineOf(item.graph, names);
+
+  if (lines.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nothing after the trigger yet.</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-xs font-medium">
+        {item.graph.nodes.length} {item.graph.nodes.length === 1 ? "block" : "blocks"}
+      </p>
+      <ol className="flex list-decimal flex-col gap-0.5 pl-4 text-sm text-muted-foreground">
+        {lines.slice(0, PREVIEW).map((line, index) => (
+          <li key={`${index}-${line}`}>{line}</li>
+        ))}
+      </ol>
+      {lines.length > PREVIEW ? <p className="text-xs text-muted-foreground">and {lines.length - PREVIEW} more</p> : null}
+    </div>
+  );
 }
 
 /**
- * The server's automations: a trigger, then blocks (conditions, actions, delays) that the bot runs. Nothing here touches money or
+ * The server's automations: a trigger, then blocks (conditions, actions, delays) linked on a canvas, that the bot runs. Nothing here touches money or
  * punishes anyone; messages are compared and forgotten, never stored.
  */
 export function AutomationView({ guildId, data }: Readonly<{ guildId: string; data: Automations }>) {
@@ -72,10 +51,10 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
   const { busy, notice, setNotice, run } = useSave();
 
   if (editing) {
-    return <FlowEditor guildId={guildId} data={data} initial={editing} onClose={() => setEditing(null)} />;
+    return <FlowCanvas guildId={guildId} data={data} initial={editing} onClose={() => setEditing(null)} />;
   }
 
-  const names = {
+  const names: Names = {
     channels: new Map(data.channels.map((channel) => [channel.id, channel.name])),
     roles: new Map(data.roles.map((role) => [role.id, role.name])),
   };
@@ -88,7 +67,7 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
           {data.items.length} of {data.limits.maxAutomations} automations
           {data.pendingRuns > 0 ? ` · ${data.pendingRuns} waiting on a delay` : ""}.
         </p>
-        <Button disabled={full} onClick={() => (setNotice(null), setEditing(newAutomation(crypto.randomUUID())))}>
+        <Button disabled={full} onClick={() => (setNotice(null), setEditing(newAutomation()))}>
           <Plus /> New automation
         </Button>
       </div>
@@ -122,9 +101,7 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <pre className="font-sans text-sm whitespace-pre-wrap text-muted-foreground">
-                {outline(stepsOf(item.graph), names).join("\n")}
-              </pre>
+              <Outline item={item} names={names} />
               <p className="text-xs text-muted-foreground">
                 {item.runCount === 0 ? "Never ran" : `Ran ${item.runCount} time${item.runCount === 1 ? "" : "s"}`}
                 {item.lastRunAt ? ` · last ${when(item.lastRunAt)}` : ""}

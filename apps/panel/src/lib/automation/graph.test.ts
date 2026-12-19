@@ -1,26 +1,46 @@
 import { describe, expect, test } from "bun:test";
 import {
   FIELDS,
+  TRIGGER_ID,
+  autoLayout,
+  connect,
+  describeExpr,
+  describeTrigger,
+  flowOf,
   graphOf,
   keywordsOf,
   newAutomation,
-  newStep,
+  newBlock,
+  newNodeId,
+  outlineOf,
+  problemsByNode,
   problemsOf,
+  reachableFrom,
+  refusalOf,
+  removeNodes,
   retarget,
-  stepsOf,
-  triggerDraftOf,
-  describeExpr,
-  describeTrigger,
+  summaryOf,
+  usageOf,
   type AutomationDraft,
+  type FlowEdge,
+  type FlowNode,
   type Graph,
-  type StepDraft,
+  type Names,
 } from "./graph";
 
-const draft = (patch: Partial<AutomationDraft> = {}): AutomationDraft => ({ ...newAutomation("s1"), name: "Welcome", ...patch });
+const names: Names = { channels: new Map([["c1", "welcome"]]), roles: new Map([["r1", "Member"]]) };
+const at = { x: 0, y: 0 };
+
+const draft = (patch: Partial<AutomationDraft> = {}): AutomationDraft => ({ ...newAutomation(), name: "Welcome", ...patch });
+const log = (id: string): FlowNode => ({ id, pos: at, type: "log", text: "x" });
+const link = (source: string, handle: FlowEdge["handle"], target: string): FlowEdge => ({ source, handle, target });
+const start = (target: string) => link(TRIGGER_ID, "start", target);
+const texts = (value: AutomationDraft) => problemsOf(value).map((problem) => problem.text);
 
 const branching: Graph = {
   trigger: { kind: "member_join" },
   start: "n1",
+  trigger_pos: { x: -340, y: 0 },
   nodes: [
     {
       id: "n1",
@@ -34,34 +54,70 @@ const branching: Graph = {
       },
       then: "n2",
       else: "n4",
+      x: 0,
+      y: 0,
     },
-    { id: "n2", type: "delay", seconds: 600, next: "n3" },
-    { id: "n3", type: "action", action: "add_role", role_id: "r1", next: null },
-    { id: "n4", type: "action", action: "send_message", channel_id: "c1", text: "Hi {user}", next: null },
+    { id: "n2", type: "delay", seconds: 600, next: "n3", x: 340, y: -70 },
+    { id: "n3", type: "action", action: "add_role", role_id: "r1", next: null, x: 680, y: -70 },
+    { id: "n4", type: "action", action: "send_message", channel_id: "c1", text: "Hi {user}", next: null, x: 340, y: 70 },
   ],
 };
 
-describe("tree <-> graph", () => {
-  test("a stored graph becomes a tree and back to the same graph", () => {
-    const steps = stepsOf(branching);
+describe("graph <-> canvas", () => {
+  test("a stored graph becomes blocks and links and back to the same graph, positions included", () => {
+    const flow = flowOf(branching);
 
-    expect(steps).toHaveLength(1);
-    expect(steps[0]).toMatchObject({ type: "condition", join: "and", raw: null });
+    expect(flow.nodes.map((node) => node.type)).toEqual(["condition", "delay", "add_role", "send_message"]);
+    expect(flow.nodes[1]!.pos).toEqual({ x: 340, y: -70 });
+    expect(flow.triggerPos).toEqual({ x: -340, y: 0 });
+    expect(flow.edges).toEqual([start("n1"), link("n1", "then", "n2"), link("n1", "else", "n4"), link("n2", "next", "n3")]);
 
-    const condition = steps[0] as Extract<StepDraft, { type: "condition" }>;
+    const condition = flow.nodes[0]!;
 
-    expect(condition.checks.map((check) => [check.field, check.cmp, check.value, check.negate])).toEqual([
+    expect(condition).toMatchObject({ join: "and", raw: null });
+    expect(condition.type === "condition" && condition.checks.map((check) => [check.field, check.cmp, check.value, check.negate])).toEqual([
       ["account_age_days", "lt", "7", false],
       ["member_count", "gt", "1000", true],
     ]);
-    expect(condition.then.map((step) => step.type)).toEqual(["delay", "add_role"]);
-    expect(condition.otherwise.map((step) => step.type)).toEqual(["send_message"]);
-
-    expect(graphOf({ ...draft(), trigger: triggerDraftOf(branching.trigger), steps })).toEqual(branching);
+    expect(graphOf({ ...draft(), ...flow })).toEqual(branching);
   });
 
-  test("an empty tree has no start", () => {
-    expect(graphOf(draft({ steps: [] }))).toMatchObject({ start: null, nodes: [] });
+  test("a join stays one block with two links in, not two copies", () => {
+    const diamond: Graph = {
+      trigger: { kind: "member_join" },
+      start: "n1",
+      nodes: [
+        { id: "n1", type: "condition", expr: { op: "cmp", field: "member_count", cmp: "gt", value: 1 }, then: "n2", else: "n3" },
+        { id: "n2", type: "action", action: "log", text: "a", next: "n4" },
+        { id: "n3", type: "action", action: "log", text: "b", next: "n4" },
+        { id: "n4", type: "action", action: "log", text: "end", next: null },
+      ],
+    };
+    const flow = flowOf(diamond);
+
+    expect(flow.nodes).toHaveLength(4);
+    expect(flow.edges.filter((edge) => edge.target === "n4")).toHaveLength(2);
+    expect(graphOf({ ...draft(), ...flow }).nodes.map((node) => node.id)).toEqual(["n1", "n2", "n3", "n4"]);
+  });
+
+  test("a graph saved without positions is laid out as a whole, in columns by depth", () => {
+    const bare: Graph = {
+      ...branching,
+      trigger_pos: undefined,
+      nodes: branching.nodes.map((node) => ({ ...node, x: undefined, y: undefined })),
+    };
+    const { nodes, triggerPos } = flowOf(bare);
+    const byId = new Map(nodes.map((node) => [node.id, node.pos]));
+
+    expect(triggerPos.x).toBeLessThan(byId.get("n1")!.x);
+    expect(byId.get("n1")!.x).toBeLessThan(byId.get("n2")!.x);
+    expect(byId.get("n2")!.x).toBeLessThan(byId.get("n3")!.x);
+    expect(byId.get("n2")!.x).toBe(byId.get("n4")!.x);
+    expect(byId.get("n2")!.y).toBeLessThan(byId.get("n4")!.y);
+  });
+
+  test("an empty canvas has no start", () => {
+    expect(graphOf(draft({ nodes: [], edges: [] }))).toMatchObject({ start: null, nodes: [] });
   });
 
   test("a condition the form cannot show is kept as it is", () => {
@@ -90,105 +146,198 @@ describe("tree <-> graph", () => {
         },
       ],
     };
-    const [step] = stepsOf(nested);
+    const flow = flowOf(nested);
 
-    expect(step).toMatchObject({ type: "condition", checks: [] });
-    expect(graphOf({ ...draft(), steps: [step!] }).nodes[0]).toEqual(nested.nodes[0]);
-  });
-
-  test("a cycle written by hand does not loop forever", () => {
-    const cyclic: Graph = {
-      trigger: { kind: "member_join" },
-      start: "a",
-      nodes: [
-        { id: "a", type: "action", action: "log", text: "x", next: "b" },
-        { id: "b", type: "action", action: "log", text: "y", next: "a" },
-      ],
-    };
-
-    expect(stepsOf(cyclic)).toHaveLength(2);
+    expect(flow.nodes[0]).toMatchObject({ type: "condition", checks: [] });
+    expect(graphOf({ ...draft(), ...flow }).nodes[0]).toMatchObject({
+      expr: nested.nodes[0]!.type === "condition" ? nested.nodes[0].expr : null,
+    });
   });
 
   test("keywords are split on commas and lines, lowered and deduplicated", () => {
     expect(keywordsOf(" FAQ, rules\nfaq ,, ")).toEqual(["faq", "rules"]);
   });
+
+  test("positions are rounded when written", () => {
+    const value = draft({ triggerPos: { x: 1.4, y: -2.6 }, nodes: [{ ...log("n1"), pos: { x: 10.5, y: 3.2 } }], edges: [start("n1")] });
+    const graph = graphOf(value);
+
+    expect(graph.trigger_pos).toEqual({ x: 1, y: -3 });
+    expect(graph.nodes[0]).toMatchObject({ x: 11, y: 3 });
+  });
+});
+
+describe("links", () => {
+  const two = draft({ nodes: [log("n1"), log("n2"), log("n3")], edges: [start("n1"), link("n1", "next", "n2")] });
+
+  test("an output has one link: connecting it again replaces the old one", () => {
+    const moved = connect(two, "n1", "next", "n3");
+
+    expect(moved.ok && moved.draft.edges).toEqual([start("n1"), link("n1", "next", "n3")]);
+  });
+
+  test("a block can receive several links (a join)", () => {
+    const joined = connect(two, TRIGGER_ID, "start", "n2");
+    const more = joined.ok ? connect(joined.draft, "n1", "next", "n2") : joined;
+
+    expect(more.ok && more.draft.edges.filter((edge) => edge.target === "n2")).toHaveLength(2);
+  });
+
+  test("a link that would make a loop is refused, with the reason", () => {
+    expect(refusalOf(two, "n2", "next", "n1")).toContain("loop");
+    expect(connect(two, "n2", "next", "n1")).toMatchObject({ ok: false });
+    expect(refusalOf(two, "n1", "next", "n1")).toContain("itself");
+    expect(refusalOf(two, "n2", "next", TRIGGER_ID)).toContain("trigger");
+  });
+
+  test("an output a block does not have is refused", () => {
+    expect(refusalOf(two, "n1", "then", "n3")).not.toBeNull();
+    expect(refusalOf(two, TRIGGER_ID, "next", "n3")).not.toBeNull();
+    expect(refusalOf(two, "n1", "next", "absent")).not.toBeNull();
+  });
+
+  test("removing a block removes its links; reachability follows the links", () => {
+    const pruned = removeNodes(two, new Set(["n2"]));
+
+    expect(pruned.nodes.map((node) => node.id)).toEqual(["n1", "n3"]);
+    expect(pruned.edges).toEqual([start("n1")]);
+    expect([...reachableFrom(two.edges, TRIGGER_ID)].sort()).toEqual([TRIGGER_ID, "n1", "n2"].sort());
+  });
+
+  test("new blocks get the smallest free id", () => {
+    expect(newNodeId([{ id: "n1" }, { id: "n3" }])).toBe("n2");
+    expect(newNodeId([])).toBe("n1");
+  });
+});
+
+describe("autoLayout", () => {
+  test("a join sits after its longest branch and rows are centred", () => {
+    const flow = draft({
+      nodes: [{ ...newBlock("condition", "n1", at, "member_join") }, log("n2"), log("n3"), log("n4"), log("n5")],
+      edges: [
+        start("n1"),
+        link("n1", "then", "n2"),
+        link("n1", "else", "n4"),
+        link("n2", "next", "n3"),
+        link("n3", "next", "n5"),
+        link("n4", "next", "n5"),
+      ],
+    });
+    const laid = autoLayout(flow);
+    const pos = new Map(laid.nodes.map((node) => [node.id, node.pos]));
+
+    expect(laid.triggerPos).toEqual({ x: 0, y: 0 });
+    expect(pos.get("n5")!.x).toBeGreaterThan(pos.get("n3")!.x);
+    expect(pos.get("n5")!.x).toBeGreaterThan(pos.get("n4")!.x);
+    expect(pos.get("n2")!.y).toBeLessThan(pos.get("n4")!.y);
+  });
+
+  test("unlinked blocks go in a column of their own and a cycle does not hang", () => {
+    const laid = autoLayout(
+      draft({ nodes: [log("n1"), log("n2"), log("n3")], edges: [start("n1"), link("n2", "next", "n3"), link("n3", "next", "n2")] }),
+    );
+    const pos = new Map(laid.nodes.map((node) => [node.id, node.pos]));
+
+    expect(pos.get("n2")!.x).toBeGreaterThan(pos.get("n1")!.x);
+    expect(pos.get("n3")!.x).toBe(pos.get("n2")!.x);
+  });
 });
 
 describe("problemsOf", () => {
-  test("the starter automation only lacks a channel", () => {
-    expect(problemsOf(draft())).toEqual(["Pick a channel for each message."]);
+  test("the starter automation only lacks a channel, on its block", () => {
+    const problems = problemsOf(draft());
+
+    expect(problems).toEqual([{ nodeId: "n1", text: "Send message: Pick a channel." }]);
+    expect(problemsByNode(problems).get("n1")).toHaveLength(1);
   });
 
   test("a complete automation has no problem", () => {
-    expect(problemsOf(draft({ steps: [{ key: "a", type: "send_message", channelId: "c1", text: "Hi" }] }))).toEqual([]);
+    expect(texts(draft({ nodes: [{ id: "n1", pos: at, type: "send_message", channelId: "c1", text: "Hi" }] }))).toEqual([]);
+  });
+
+  test("a block nobody links to, and a trigger linked to nothing, are named", () => {
+    const loose = draft({ nodes: [log("n1"), log("n2")], edges: [start("n1")] });
+
+    expect(problemsOf(loose)).toEqual([{ nodeId: "n2", text: "Write to log is not linked to the trigger." }]);
+    expect(texts(draft({ nodes: [log("n1")], edges: [] }))).toContain("Link the trigger to a block.");
+    expect(texts(draft({ nodes: [], edges: [] }))).toEqual(["Add at least one action."]);
   });
 
   test("names, actions, delays and sizes are checked before the database is asked", () => {
-    const log = (key: string): StepDraft => ({ key, type: "log", text: "x" });
+    const chain = (length: number) =>
+      draft({
+        nodes: Array.from({ length }, (_, i) => log(`n${i + 1}`)),
+        edges: [start("n1"), ...Array.from({ length: length - 1 }, (_, i) => link(`n${i + 1}`, "next", `n${i + 2}`))],
+      });
+    const delay = (id: string, seconds: number): FlowNode => ({ id, pos: at, type: "delay", seconds });
 
-    expect(problemsOf(draft({ name: " ", steps: [log("a")] }))).toContain("Give the automation a name (60 characters at most).");
-    expect(problemsOf(draft({ steps: [{ key: "d", type: "delay", seconds: 60 }] }))).toContain("Add at least one action.");
-    expect(problemsOf(draft({ steps: [log("a"), { key: "d", type: "delay", seconds: 9 }] }))).toContain(
-      "Up to 3 delays of 10 seconds or more, 6 hours in total.",
+    expect(texts(draft({ name: " " }))).toContain("Give the automation a name (60 characters at most).");
+    expect(texts(draft({ nodes: [delay("n1", 60)], edges: [start("n1")] }))).toContain("Add at least one action the trigger leads to.");
+    expect(texts(draft({ nodes: [log("n1"), delay("n2", 9)], edges: [start("n1"), link("n1", "next", "n2")] }))).toContain(
+      "Wait: A delay is 10 seconds or more.",
     );
     expect(
-      problemsOf(draft({ steps: [{ key: "d", type: "delay", seconds: 12_000 }, { key: "e", type: "delay", seconds: 12_000 }, log("a")] })),
-    ).toContain("Up to 3 delays of 10 seconds or more, 6 hours in total.");
-    expect(problemsOf(draft({ steps: Array.from({ length: 13 }, (_, i) => log(`l${i}`)) }))).toContain(
-      "A single path has 12 blocks at most.",
-    );
-    expect(problemsOf(draft({ steps: Array.from({ length: 21 }, (_, i) => log(`l${i}`)) }))).toContain(
+      texts(
+        draft({
+          nodes: [delay("n1", 12_000), delay("n2", 12_000), log("n3")],
+          edges: [start("n1"), link("n1", "next", "n2"), link("n2", "next", "n3")],
+        }),
+      ),
+    ).toContain("Up to 3 delays, 6 hours in total.");
+    expect(texts(chain(12))).toEqual([]);
+    expect(texts(chain(13))).toContain("A single path has 12 blocks at most.");
+    expect(texts(draft({ nodes: Array.from({ length: 21 }, (_, i) => log(`n${i + 1}`)), edges: [start("n1")] }))).toContain(
       "An automation has 20 blocks at most.",
     );
+    expect(usageOf(chain(5))).toEqual({ blocks: 5, path: 5, delays: 0, delaySeconds: 0 });
   });
 
   test("conditions need whole numbers, and roles are refused for a schedule or for the role that fires", () => {
-    const condition = newStep("condition", "c", "member_join");
+    const condition = newBlock("condition", "n1", at, "member_join");
+    const withCondition = draft({ nodes: [condition, log("n2")], edges: [start("n1"), link("n1", "then", "n2")] });
 
-    expect(problemsOf(draft({ steps: [{ ...condition, then: [{ key: "l", type: "log", text: "x" }] } as StepDraft] }))).toContain(
-      "Fill in every check of every condition (numbers must be whole).",
-    );
+    expect(texts(withCondition)).toContain("Condition: Fill in every check (numbers must be whole).");
 
     const schedule = { ...draft().trigger, kind: "schedule" as const };
 
-    expect(problemsOf(draft({ trigger: schedule, steps: [{ key: "r", type: "add_role", roleId: "r1" }] }))).toContain(
-      "A schedule has no member: it cannot give or remove roles.",
-    );
+    expect(
+      texts(draft({ trigger: schedule, nodes: [{ id: "n1", pos: at, type: "add_role", roleId: "r1" }], edges: [start("n1")] })),
+    ).toContain("Give role: A schedule has no member: it cannot give or remove roles.");
 
     const fired = { ...draft().trigger, kind: "member_role_added" as const, roleId: "vip" };
 
-    expect(problemsOf(draft({ trigger: fired, steps: [{ key: "r", type: "add_role", roleId: "vip" }] }))).toContain(
-      "Giving the role that fires the automation would loop.",
-    );
+    expect(
+      texts(draft({ trigger: fired, nodes: [{ id: "n1", pos: at, type: "add_role", roleId: "vip" }], edges: [start("n1")] })),
+    ).toContain("Give role: Giving the role that fires the automation would loop.");
   });
 
-  test("a keyword trigger needs keywords", () => {
+  test("a keyword trigger needs keywords, and the problem is on the trigger", () => {
     const trigger = { ...draft().trigger, kind: "message_keyword" as const };
 
-    expect(problemsOf(draft({ trigger, steps: [{ key: "l", type: "log", text: "x" }] }))).toContain(
-      "Add 1 to 10 keywords of 32 characters at most.",
-    );
+    expect(problemsOf(draft({ trigger, nodes: [log("n1")], edges: [start("n1")] }))).toEqual([
+      { nodeId: TRIGGER_ID, text: "Add 1 to 10 keywords of 32 characters at most." },
+    ]);
   });
 });
 
 describe("retarget", () => {
   test("a condition on a field the new trigger does not offer is reset, and the event channel is dropped", () => {
-    const keyword = { ...newAutomation("m"), trigger: { ...newAutomation("m").trigger, kind: "message_keyword" as const } };
-    const withSteps: AutomationDraft = {
+    const keyword = { ...newAutomation(), trigger: { ...newAutomation().trigger, kind: "message_keyword" as const } };
+    const condition = newBlock("condition", "n2", at, "message_keyword");
+    const withBlocks: AutomationDraft = {
       ...keyword,
-      steps: [
-        { key: "a", type: "send_message", channelId: "event", text: "x" },
-        {
-          ...(newStep("condition", "c", "message_keyword") as Extract<StepDraft, { type: "condition" }>),
-          checks: [{ key: "k", negate: false, field: "keyword", cmp: "eq", value: "faq" }],
-        },
+      nodes: [
+        { id: "n1", pos: at, type: "send_message", channelId: "event", text: "x" },
+        condition.type === "condition"
+          ? { ...condition, checks: [{ key: "k", negate: false, field: "keyword", cmp: "eq", value: "faq" }] }
+          : condition,
       ],
     };
-    const moved = retarget(withSteps, "member_join");
+    const moved = retarget(withBlocks, "member_join");
 
     expect(moved.trigger.kind).toBe("member_join");
-    expect(moved.steps[0]).toMatchObject({ channelId: null });
-    expect(moved.steps[1]).toMatchObject({ checks: [{ field: FIELDS.member_join[0]!.name, value: "" }] });
+    expect(moved.nodes[0]).toMatchObject({ channelId: null });
+    expect(moved.nodes[1]).toMatchObject({ checks: [{ field: FIELDS.member_join[0]!.name, value: "" }] });
   });
 });
 
@@ -203,5 +352,24 @@ describe("descriptions", () => {
     expect(describeExpr({ op: "not", arg: { op: "cmp", field: "member_count", cmp: "gt", value: 10 } }, "member_join")).toBe(
       "NOT (Member count > 10)",
     );
+  });
+
+  test("a block says what it does in one line", () => {
+    const [condition, delay, role, say] = flowOf(branching).nodes;
+
+    expect(summaryOf(say!, "member_join", names)).toBe("In #welcome: Hi {user}");
+    expect(summaryOf(role!, "member_join", names)).toBe("Member");
+    expect(summaryOf(delay!, "member_join", names)).toBe("10 min");
+    expect(summaryOf(condition!, "member_join", names)).toBe("Account age (days) < 7 +1 more");
+    expect(summaryOf({ id: "n9", pos: at, type: "send_message", channelId: null, text: "" }, "member_join", names)).toBe("Pick a channel");
+  });
+
+  test("the outline lists each block once, in reading order", () => {
+    expect(outlineOf(branching, names)).toEqual([
+      "Condition · Account age (days) < 7 +1 more",
+      "Wait · 10 min",
+      "Give role · Member",
+      "Send message · In #welcome: Hi {user}",
+    ]);
   });
 });

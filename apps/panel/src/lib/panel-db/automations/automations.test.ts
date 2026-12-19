@@ -104,4 +104,21 @@ describe("parseGraph", () => {
       parseGraph({ trigger: { kind: "member_join" }, start: null, nodes: [{ id: "a", type: "delay", seconds: "5", next: null }] }),
     ).toBeNull();
   });
+
+  test("reads the block positions when there are some, and tolerates a graph saved without them", () => {
+    const placed = parseGraph({
+      trigger: { kind: "member_join" },
+      start: "a",
+      trigger_pos: { x: -20, y: 5 },
+      nodes: [
+        { id: "a", type: "action", action: "log", text: "x", next: "b", x: 340, y: -10 },
+        { id: "b", type: "action", action: "log", text: "y", next: null, x: "far", y: 1 },
+      ],
+    });
+
+    expect(placed?.trigger_pos).toEqual({ x: -20, y: 5 });
+    expect(placed?.nodes[0]).toMatchObject({ x: 340, y: -10 });
+    expect(placed?.nodes[1]).not.toHaveProperty("x");
+    expect(parseGraph(graph)?.trigger_pos).toBeUndefined();
+  });
 });
