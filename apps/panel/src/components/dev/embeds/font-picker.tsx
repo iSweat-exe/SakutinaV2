@@ -79,7 +79,7 @@ export function FontPicker({
               type="button"
               size="sm"
               variant={category === value ? "default" : "outline"}
-              className="min-h-9"
+              className="min-h-9 pointer-coarse:min-h-10"
               aria-pressed={category === value}
               onClick={() => setCategory(value)}
             >

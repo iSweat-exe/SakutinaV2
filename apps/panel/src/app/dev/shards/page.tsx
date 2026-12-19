@@ -100,7 +100,7 @@ async function ShardsData() {
             return (
               <li
                 key={shard.shardId}
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3 text-sm sm:grid-cols-[6rem_1fr_8rem_8rem_auto]"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3 text-sm lg:grid-cols-[6rem_1fr_8rem_8rem_auto]"
               >
                 <span className="font-medium tabular-nums">Shard {shard.shardId}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">

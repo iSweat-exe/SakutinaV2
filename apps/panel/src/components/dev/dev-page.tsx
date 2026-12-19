@@ -13,7 +13,7 @@ export function DevPage({ title, children }: Readonly<{ title: string; children:
     <div className="flex w-full flex-col gap-4">
       <div className="flex items-center gap-3">
         {found ? <IconTile icon={found.item.icon} tint={found.tint} size="lg" /> : null}
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="min-w-0 font-display text-xl font-semibold tracking-tight break-words sm:text-2xl">{title}</h1>
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>{children}</Suspense>
     </div>

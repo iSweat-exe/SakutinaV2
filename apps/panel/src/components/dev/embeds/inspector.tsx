@@ -155,15 +155,21 @@ function Actions({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5" onClick={onDuplicate}>
+        <Button type="button" variant="outline" size="sm" className="min-h-9 pointer-coarse:min-h-10 flex-1 gap-1.5" onClick={onDuplicate}>
           <Copy size={14} /> Duplicate
         </Button>
-        <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5 text-destructive" onClick={onDelete}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-9 pointer-coarse:min-h-10 flex-1 gap-1.5 text-destructive"
+          onClick={onDelete}
+        >
           <Trash size={14} /> Delete
         </Button>
       </div>
       {grouped ? (
-        <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5" onClick={onUngroup}>
+        <Button type="button" variant="outline" size="sm" className="min-h-9 pointer-coarse:min-h-10 gap-1.5" onClick={onUngroup}>
           <Ungroup size={14} /> Ungroup <kbd className="ml-auto text-[10px] text-muted-foreground">Ctrl+Alt+Shift+G</kbd>
         </Button>
       ) : (
@@ -171,7 +177,7 @@ function Actions({
           type="button"
           variant="outline"
           size="sm"
-          className="min-h-9 gap-1.5"
+          className="min-h-9 pointer-coarse:min-h-10 gap-1.5"
           disabled={!canGroup(design, selection)}
           onClick={onGroup}
         >
@@ -221,7 +227,7 @@ function CanvasSettings({ design, onChange, onPickMedia, grid, onGrid, media }: 
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-9"
+              className="min-h-9 pointer-coarse:min-h-10"
               onClick={() => onChange({ ...design, width, height })}
             >
               {width}×{height}
@@ -244,10 +250,10 @@ function CanvasSettings({ design, onChange, onPickMedia, grid, onGrid, media }: 
             if (kind === "asset") onPickMedia("background", "background");
           }}
         >
-          <ToggleGroupItem value="color" className="min-h-9 px-3">
+          <ToggleGroupItem value="color" className="min-h-9 pointer-coarse:min-h-10 px-3">
             Color
           </ToggleGroupItem>
-          <ToggleGroupItem value="asset" className="min-h-9 px-3">
+          <ToggleGroupItem value="asset" className="min-h-9 pointer-coarse:min-h-10 px-3">
             Picture
           </ToggleGroupItem>
         </ToggleGroup>
@@ -269,7 +275,7 @@ function CanvasSettings({ design, onChange, onPickMedia, grid, onGrid, media }: 
       <Group title="Grid">
         <Field label="Grid size">
           <Select value={String(grid)} onValueChange={(value) => onGrid(Number(value))}>
-            <SelectTrigger className="min-h-9 w-full">
+            <SelectTrigger className="min-h-9 pointer-coarse:min-h-10 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -417,10 +423,10 @@ function LayerSettings({
                   set({ gradient: { ...layer.gradient!, direction: direction as "horizontal" | "vertical" } }, "gradient-direction")
                 }
               >
-                <ToggleGroupItem value="horizontal" className="min-h-9 px-3">
+                <ToggleGroupItem value="horizontal" className="min-h-9 pointer-coarse:min-h-10 px-3">
                   Left to right
                 </ToggleGroupItem>
-                <ToggleGroupItem value="vertical" className="min-h-9 px-3">
+                <ToggleGroupItem value="vertical" className="min-h-9 pointer-coarse:min-h-10 px-3">
                   Top to bottom
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -527,7 +533,7 @@ function LayerSettings({
                 </Select>
               </Field>
               {(fontFamilyOf(layer.font)?.italicWeights.length ?? 0) > 0 ? (
-                <label className="flex min-h-9 items-center gap-2 text-xs text-muted-foreground">
+                <label className="flex min-h-9 pointer-coarse:min-h-10 items-center gap-2 text-xs text-muted-foreground">
                   Italic
                   <Switch
                     aria-label="Italic"
@@ -550,13 +556,13 @@ function LayerSettings({
               value={layer.align}
               onValueChange={(align) => align && set({ align: align as "left" | "center" | "right" }, "align")}
             >
-              <ToggleGroupItem value="left" className="min-h-9 px-3">
+              <ToggleGroupItem value="left" className="min-h-9 pointer-coarse:min-h-10 px-3">
                 Left
               </ToggleGroupItem>
-              <ToggleGroupItem value="center" className="min-h-9 px-3">
+              <ToggleGroupItem value="center" className="min-h-9 pointer-coarse:min-h-10 px-3">
                 Center
               </ToggleGroupItem>
-              <ToggleGroupItem value="right" className="min-h-9 px-3">
+              <ToggleGroupItem value="right" className="min-h-9 pointer-coarse:min-h-10 px-3">
                 Right
               </ToggleGroupItem>
             </ToggleGroup>
@@ -576,10 +582,10 @@ function LayerSettings({
               if (kind === "asset") onPickMedia("image", layer.id);
             }}
           >
-            <ToggleGroupItem value="asset" className="min-h-9 px-3">
+            <ToggleGroupItem value="asset" className="min-h-9 pointer-coarse:min-h-10 px-3">
               File
             </ToggleGroupItem>
-            <ToggleGroupItem value="variable" className="min-h-9 px-3">
+            <ToggleGroupItem value="variable" className="min-h-9 pointer-coarse:min-h-10 px-3">
               Live data
             </ToggleGroupItem>
           </ToggleGroup>
@@ -588,7 +594,7 @@ function LayerSettings({
           ) : (
             <Field label="Data">
               <Select value={layer.source.name} onValueChange={(name) => set({ source: { kind: "variable", name } }, "source")}>
-                <SelectTrigger className="min-h-9 w-full">
+                <SelectTrigger className="min-h-9 pointer-coarse:min-h-10 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -630,17 +636,17 @@ function LayerSettings({
               if (kind === "fixed") set({ value: { kind: "fixed", value: 0.5 } }, "value");
             }}
           >
-            <ToggleGroupItem value="variable" className="min-h-9 px-3">
+            <ToggleGroupItem value="variable" className="min-h-9 pointer-coarse:min-h-10 px-3">
               Live data
             </ToggleGroupItem>
-            <ToggleGroupItem value="fixed" className="min-h-9 px-3">
+            <ToggleGroupItem value="fixed" className="min-h-9 pointer-coarse:min-h-10 px-3">
               Fixed
             </ToggleGroupItem>
           </ToggleGroup>
           {layer.value.kind === "variable" ? (
             <Field label="Value">
               <Select value={layer.value.name} onValueChange={(name) => set({ value: { kind: "variable", name } }, "value")}>
-                <SelectTrigger className="min-h-9 w-full">
+                <SelectTrigger className="min-h-9 pointer-coarse:min-h-10 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -712,10 +718,10 @@ function LayerSettings({
                   set({ gradient: { ...layer.gradient!, direction: direction as "horizontal" | "vertical" } }, "gradient-direction")
                 }
               >
-                <ToggleGroupItem value="horizontal" className="min-h-9 px-3">
+                <ToggleGroupItem value="horizontal" className="min-h-9 pointer-coarse:min-h-10 px-3">
                   Left to right
                 </ToggleGroupItem>
-                <ToggleGroupItem value="vertical" className="min-h-9 px-3">
+                <ToggleGroupItem value="vertical" className="min-h-9 pointer-coarse:min-h-10 px-3">
                   Top to bottom
                 </ToggleGroupItem>
               </ToggleGroup>

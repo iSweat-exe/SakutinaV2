@@ -39,6 +39,8 @@ const SIZE_LABEL: Readonly<Record<TodoSize, string>> = { small: "Small", medium:
 const DEADLINE_TINT = { overdue: "rose", soon: "amber", near: "blue", later: "neutral" } as const;
 /** Radix Select refuses an empty item value, so "no assignee" is this sentinel. */
 const NOBODY = "nobody";
+/** Rows shown per column before "Show more": 500 tasks with two menus each are heavy for a phone. */
+const PAGE = 50;
 
 const ERRORS = {
   forbidden: "You are no longer a developer of the bot.",
@@ -186,6 +188,9 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
     status,
     items: todos.items.filter((item) => item.status === status),
   }));
+  // Below `xl` the three columns would stack into one endless list: one is shown at a time, and long ones are shown by pages.
+  const [column, setColumn] = useState<TodoStatus>("todo");
+  const [shown, setShown] = useState<Record<TodoStatus, number>>({ todo: PAGE, doing: PAGE, done: PAGE });
 
   return (
     <div className="flex flex-col gap-4">
@@ -221,7 +226,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
             <Label htmlFor="todo-size">Size</Label>
             <SizeSelect id="todo-size" label="Size" value={size} onChange={setSize} className="w-full" />
           </div>
-          <Button type="submit" disabled={busy || title.trim() === ""} className="sm:col-span-2 lg:col-span-1">
+          <Button type="submit" disabled={busy || title.trim() === ""} className="order-last sm:col-span-2 lg:order-none lg:col-span-1">
             <Plus /> Add
           </Button>
           <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
@@ -232,7 +237,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
             <Label htmlFor="todo-deadline">Deadline (optional, UTC)</Label>
             <DeadlineInput id="todo-deadline" label="Deadline (UTC)" value={deadline} onChange={setDeadline} />
           </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+          <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
             <Label htmlFor="todo-description">Details (optional, Markdown)</Label>
             <Textarea
               id="todo-description"
@@ -249,10 +254,28 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
           </p>
         ) : null}
       </Section>
+      <div role="tablist" aria-label="Status" className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 xl:hidden">
+        {columns.map(({ status, items }) => (
+          <Button
+            key={status}
+            type="button"
+            role="tab"
+            aria-selected={column === status}
+            variant={column === status ? "default" : "ghost"}
+            size="sm"
+            className="min-w-0 gap-1 px-1.5"
+            onClick={() => setColumn(status)}
+          >
+            <span className="truncate">{STATUS_LABEL[status]}</span>
+            <span className="tabular-nums opacity-70">{number(items.length)}</span>
+          </Button>
+        ))}
+      </div>
       <div className="grid gap-4 xl:grid-cols-3">
         {columns.map(({ status, items }) => (
           <Section
             key={status}
+            className={status === column ? undefined : "hidden xl:flex"}
             title={STATUS_LABEL[status]}
             hint={`${number(items.length)} ${items.length === 1 ? "task" : "tasks"}`}
             flush
@@ -261,7 +284,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
               <Empty icon={ClipboardList} title="Nothing here" />
             ) : (
               <ul className="divide-y">
-                {items.map((item) => (
+                {items.slice(0, shown[status]).map((item) => (
                   <TodoRow
                     key={item.id}
                     item={item}
@@ -274,6 +297,18 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
                 ))}
               </ul>
             )}
+            {items.length > shown[status] ? (
+              <div className="border-t p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setShown((current) => ({ ...current, [status]: current[status] + PAGE }))}
+                >
+                  Show more ({number(items.length - shown[status])} left)
+                </Button>
+              </div>
+            ) : null}
           </Section>
         ))}
       </div>
@@ -396,7 +431,7 @@ function TodoRow({
             <button
               type="button"
               onClick={startEditing}
-              className={`min-w-0 flex-1 cursor-text text-left text-sm font-medium ${item.status === "done" ? "text-muted-foreground line-through" : ""}`}
+              className={`min-w-0 flex-1 cursor-text text-left text-sm font-medium break-words ${item.status === "done" ? "text-muted-foreground line-through" : ""}`}
             >
               {item.title}
             </button>

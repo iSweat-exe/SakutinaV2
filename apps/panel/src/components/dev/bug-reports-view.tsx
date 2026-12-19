@@ -89,7 +89,7 @@ export function BugReportsView({ initial }: Readonly<{ initial: BugReports }>) {
               <ToggleGroupItem value="all">All</ToggleGroupItem>
             </ToggleGroup>
             <Select value={server} onValueChange={setServer}>
-              <SelectTrigger className="h-8 w-48" aria-label="Filter by server">
+              <SelectTrigger className="h-8 w-full sm:w-48" aria-label="Filter by server">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -122,7 +122,7 @@ export function BugReportsView({ initial }: Readonly<{ initial: BugReports }>) {
             {shown.map((report) => (
               <li key={report.id} className="flex flex-col gap-2 px-4 py-3">
                 <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex min-w-0 basis-full flex-col gap-0.5 sm:flex-1 sm:basis-0">
                     <span className="font-medium">{report.title}</span>
                     <span className="text-xs text-muted-foreground">
                       {report.guildName ?? `Server ${report.guildId}`} · {report.area} ·{" "}
