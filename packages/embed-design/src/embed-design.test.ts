@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  assetsOf,
   composeDesign,
+  countLayers,
+  isAnimated,
+  LIMITS,
   DESIGN_VERSION,
   designWarnings,
   exampleValues,
@@ -57,6 +61,10 @@ describe("parseDesign", () => {
         color: "#00ff00",
         track: "#333333",
         radius: 5,
+        trackRadius: 5,
+        borderWidth: 0,
+        borderColor: "#ffffff",
+        gradient: null,
       },
     ]);
 
@@ -256,6 +264,10 @@ describe("composeDesign", () => {
           color: "#00ff00",
           track: "#333333",
           radius: 5,
+          trackRadius: 5,
+          borderWidth: 0,
+          borderColor: "#ffffff",
+          gradient: null,
         },
       ]),
       values,
@@ -282,6 +294,10 @@ describe("composeDesign", () => {
             color: "#00ff00",
             track: "#333333",
             radius: 5,
+            trackRadius: 5,
+            borderWidth: 0,
+            borderColor: "#ffffff",
+            gradient: null,
           },
         ]),
         values,
@@ -307,6 +323,10 @@ describe("composeDesign", () => {
           color: "#00ff00",
           track: "#333333",
           radius: 0,
+          trackRadius: 0,
+          borderWidth: 0,
+          borderColor: "#ffffff",
+          gradient: null,
         },
       ]),
       values,
@@ -335,5 +355,147 @@ describe("composeDesign", () => {
 
     expect(designWarnings(design([gif], { width: 800 }))).toHaveLength(1);
     expect(designWarnings(design([gif]))).toHaveLength(0);
+  });
+});
+
+const rectAt = (id: string, x: number, y: number, w = 10, h = 10) =>
+  ({ ...base, id, name: id, type: "rect", x, y, w, h, color: "#ff0000", radius: 0, gradient: null }) as const;
+
+const groupOf = (id: string, children: EmbedDesign["layers"], box = { x: 0, y: 0, w: 100, h: 100 }, rotation = 0) =>
+  ({ ...base, rotation, id, name: id, type: "group", ...box, children }) as const;
+
+describe("groups", () => {
+  test("a nested group round-trips and counts toward the layer cap", () => {
+    const tree = design([groupOf("outer", [rectAt("a", 1, 1), groupOf("inner", [rectAt("b", 2, 2)])])]);
+
+    expect(parseDesign(JSON.parse(JSON.stringify(tree)))).toEqual({ ok: true, design: tree });
+    expect(countLayers(tree.layers)).toBe(4);
+  });
+
+  test("rejects too deep groups, duplicate ids across levels and more than 64 layers in total", () => {
+    let deep = groupOf("g0", [rectAt("leaf", 0, 0)]) as EmbedDesign["layers"][number];
+
+    for (let level = 1; level <= LIMITS.maxGroupDepth; level += 1) {
+      deep = groupOf(`g${level}`, [deep]);
+    }
+
+    expect(parseDesign(design([deep])).ok).toBe(false);
+    expect(parseDesign(design([rectAt("same", 0, 0), groupOf("g", [rectAt("same", 1, 1)])])).ok).toBe(false);
+
+    const many = Array.from({ length: LIMITS.maxLayers }, (_, index) => rectAt(`r${index}`, 0, 0));
+
+    expect(parseDesign(design([...many.slice(0, 63), groupOf("g", [rectAt("extra", 0, 0)])])).ok).toBe(false);
+    expect(parseDesign(design(many)).ok).toBe(true);
+  });
+
+  test("a group needs a list of children and refuses unknown fields", () => {
+    expect(parseDesign(design([{ ...groupOf("g", []), children: "no" } as never])).ok).toBe(false);
+    expect(parseDesign(design([{ ...groupOf("g", []), color: "#000000" } as never])).ok).toBe(false);
+  });
+
+  test("assets, animation and variables are found inside groups, and hidden groups hide their children", () => {
+    const gif = { ...base, id: "g", name: "g", type: "gif", x: 0, y: 0, w: 5, h: 5, radius: 0, asset: "a.gif" } as const;
+    const text = {
+      ...base,
+      id: "t",
+      name: "t",
+      type: "text",
+      x: 0,
+      y: 0,
+      w: 50,
+      h: 20,
+      text: "{{economy.wallet}}",
+      size: 16,
+      color: "#ffffff",
+      align: "left",
+    } as const;
+    const tree = design([groupOf("g1", [gif, text])]);
+
+    expect(assetsOf(tree)).toEqual(["a.gif"]);
+    expect(isAnimated(tree)).toBe(true);
+    expect([...variablesUsed(tree)]).toEqual(["economy.wallet"]);
+
+    const hidden = design([{ ...groupOf("g1", [gif, text]), visible: false }]);
+
+    expect(isAnimated(hidden)).toBe(false);
+    expect(variablesUsed(hidden).size).toBe(0);
+    expect(composeDesign(hidden, exampleValues(), { "a.gif": new Uint8Array([1]) }).scene.layers).toHaveLength(0);
+  });
+
+  test("children are flattened to the canvas: offset by the group, then turned around its center", () => {
+    const moved = composeDesign(
+      design([groupOf("g", [rectAt("a", 10, 20, 10, 10)], { x: 100, y: 50, w: 40, h: 40 })]),
+      exampleValues(),
+      {},
+    );
+
+    expect(moved.scene.layers[0]).toMatchObject({ x: 110, y: 70, w: 10, h: 10, rotation: 0 });
+
+    // Group center (20, 20); a child centered at (5, 20) lies 15 left of it. Turned 90° clockwise it ends 15 above.
+    const turned = composeDesign(
+      design([groupOf("g", [rectAt("a", 0, 15, 10, 10)], { x: 0, y: 0, w: 40, h: 40 }, 90)]),
+      exampleValues(),
+      {},
+    );
+    const child = turned.scene.layers[0]!;
+
+    expect((child.x ?? 0) + (child.w ?? 0) / 2).toBeCloseTo(20);
+    expect((child.y ?? 0) + (child.h ?? 0) / 2).toBeCloseTo(5);
+    expect(child.rotation).toBe(90);
+  });
+
+  test("nested groups compose their transforms", () => {
+    const inner = groupOf("in", [rectAt("a", 0, 0, 10, 10)], { x: 5, y: 5, w: 20, h: 20 });
+    const outer = groupOf("out", [inner], { x: 100, y: 100, w: 50, h: 50 });
+
+    expect(composeDesign(design([outer]), exampleValues(), {}).scene.layers[0]).toMatchObject({ x: 105, y: 105 });
+  });
+});
+
+describe("decimals and progress options", () => {
+  test("accepts finite decimal coordinates and sizes", () => {
+    const result = parseDesign(design([rectAt("a", 1.1, 2.25, 10.5, 3.333)]));
+
+    expect(result.ok).toBe(true);
+    expect(parseDesign(design([rectAt("a", Number.NaN, 0)])).ok).toBe(false);
+    expect(parseDesign(design([rectAt("a", 0, 0, Number.POSITIVE_INFINITY)])).ok).toBe(false);
+  });
+
+  const bar = {
+    ...base,
+    id: "p",
+    name: "p",
+    type: "progress",
+    x: 10,
+    y: 10,
+    w: 100,
+    h: 10,
+    value: { kind: "fixed", value: 0.5 },
+    color: "#00ff00",
+    track: "#333333",
+    radius: 2,
+    trackRadius: 6,
+    borderWidth: 2,
+    borderColor: "#ffffff",
+    gradient: { to: "#0000ff", direction: "horizontal" },
+  } as const;
+
+  test("a file without the newer progress options still parses, with plain defaults", () => {
+    const legacy: Record<string, unknown> = { ...bar };
+
+    for (const key of ["trackRadius", "borderWidth", "borderColor", "gradient"]) delete legacy[key];
+
+    const result = parseDesign({ ...design([]), layers: [legacy] });
+
+    expect(result).toMatchObject({ ok: true, design: { layers: [{ trackRadius: 2, borderWidth: 0, gradient: null }] } });
+  });
+
+  test("a progress bar draws its border, separate radii and a gradient fill", () => {
+    const { scene } = composeDesign(design([bar]), exampleValues(), {});
+
+    expect(scene.layers).toHaveLength(3);
+    expect(scene.layers[0]).toMatchObject({ color: "#ffffff", x: 8, y: 8, w: 104, h: 14, radius: 8 });
+    expect(scene.layers[1]).toMatchObject({ color: "#333333", radius: 6, w: 100 });
+    expect(scene.layers[2]).toMatchObject({ color: "#00ff00", color2: "#0000ff", gradient: "horizontal", radius: 2, w: 50 });
   });
 });

@@ -14,6 +14,9 @@ export const LIMITS = {
   gifMaxSeconds: 5,
   gifMaxBytes: 8 * 1024 * 1024,
   maxCoordinate: 10_000,
+  /** Groups nested inside groups; the 64-layer cap counts groups and everything inside them. */
+  maxGroupDepth: 4,
+  maxBorderWidth: 256,
 } as const;
 
 /** Height of a text layer's box relative to its font size; the engine draws the baseline inside it (see `compose.ts`). */
@@ -44,9 +47,31 @@ export type RectLayer = LayerBase & Readonly<{ type: "rect"; color: string; radi
 export type TextLayer = LayerBase & Readonly<{ type: "text"; text: string; size: number; color: string; align: Align }>;
 export type ImageLayer = LayerBase & Readonly<{ type: "image"; source: ImageSource; radius: number }>;
 export type GifLayer = LayerBase & Readonly<{ type: "gif"; asset: string; radius: number }>;
-export type ProgressLayer = LayerBase & Readonly<{ type: "progress"; value: ProgressValue; color: string; track: string; radius: number }>;
+/**
+ * `radius` rounds the bar (the fill), `trackRadius` the track behind it; `border` draws a ring of `borderWidth` px around
+ * the track; `gradient` fades the fill to a second color.
+ */
+export type ProgressLayer = LayerBase &
+  Readonly<{
+    type: "progress";
+    value: ProgressValue;
+    color: string;
+    track: string;
+    radius: number;
+    trackRadius: number;
+    borderWidth: number;
+    borderColor: string;
+    gradient: Gradient | null;
+  }>;
 
-export type Layer = RectLayer | TextLayer | ImageLayer | GifLayer | ProgressLayer;
+/**
+ * A container layer. `children` are drawn in the group's own space: their `x`/`y` are relative to the group's top-left
+ * corner, and the group's `rotation` turns them all around the group's center. The box (`x`, `y`, `w`, `h`) is the frame
+ * the editor shows; the engine only sees the flattened children (`composeDesign`).
+ */
+export type GroupLayer = LayerBase & Readonly<{ type: "group"; children: readonly Layer[] }>;
+
+export type Layer = RectLayer | TextLayer | ImageLayer | GifLayer | ProgressLayer | GroupLayer;
 export type LayerType = Layer["type"];
 
 export type Background = Readonly<{ kind: "color"; color: string }> | Readonly<{ kind: "asset"; asset: string }>;
@@ -76,7 +101,7 @@ export function assetsOf(design: EmbedDesign): readonly string[] {
     found.add(design.background.asset);
   }
 
-  for (const layer of design.layers) {
+  for (const layer of flattenLayers(design.layers)) {
     if (layer.type === "gif") {
       found.add(layer.asset);
     } else if (layer.type === "image" && layer.source.kind === "asset") {
@@ -87,9 +112,20 @@ export function assetsOf(design: EmbedDesign): readonly string[] {
   return [...found];
 }
 
+/** Every layer of a tree, groups before their children (depth first). */
+export function flattenLayers(layers: readonly Layer[]): readonly Layer[] {
+  return layers.flatMap((layer) => (layer.type === "group" ? [layer, ...flattenLayers(layer.children)] : [layer]));
+}
+
+/** How many layers a design holds, groups and their children included: this is what the layer cap counts. */
+export const countLayers = (layers: readonly Layer[]): number => flattenLayers(layers).length;
+
+/** Whether a layer is drawn: it and every group around it must be visible. */
+function drawnGifs(layers: readonly Layer[]): boolean {
+  return layers.some((layer) => layer.visible && (layer.type === "gif" || (layer.type === "group" && drawnGifs(layer.children))));
+}
+
 /** Whether rendering the design produces an animated GIF. */
 export function isAnimated(design: EmbedDesign): boolean {
-  return design.background.kind === "asset" && isGifAsset(design.background.asset)
-    ? true
-    : design.layers.some((layer) => layer.type === "gif" && layer.visible);
+  return design.background.kind === "asset" && isGifAsset(design.background.asset) ? true : drawnGifs(design.layers);
 }

@@ -1,16 +1,24 @@
-import type { EmbedDesign } from "./design.ts";
+import type { EmbedDesign, Layer } from "./design.ts";
 import { placeholdersOf } from "./variables.ts";
 
 /** Variable names a design reads (texts, image sources, progress values), so resolvers load only what is shown. */
 export function variablesUsed(design: EmbedDesign): ReadonlySet<string> {
   const used = new Set<string>();
 
-  for (const layer of design.layers) {
+  collect(design.layers, used);
+
+  return used;
+}
+
+function collect(layers: readonly Layer[], used: Set<string>): void {
+  for (const layer of layers) {
     if (!layer.visible) {
       continue;
     }
 
-    if (layer.type === "text") {
+    if (layer.type === "group") {
+      collect(layer.children, used);
+    } else if (layer.type === "text") {
       placeholdersOf(layer.text).forEach((name) => used.add(name));
     } else if (layer.type === "image" && layer.source.kind === "variable") {
       used.add(layer.source.name);
@@ -18,6 +26,4 @@ export function variablesUsed(design: EmbedDesign): ReadonlySet<string> {
       used.add(layer.value.name);
     }
   }
-
-  return used;
 }

@@ -98,6 +98,7 @@ class Checker {
 }
 
 const COMMON_KEYS = ["id", "name", "type", "x", "y", "w", "h", "rotation", "visible", "locked"] as const;
+const PROGRESS_EXTRAS = ["trackRadius", "borderWidth", "borderColor", "gradient"] as const;
 const COORDINATE = LIMITS.maxCoordinate;
 
 function parseGradient(check: Checker, path: string, value: unknown): Gradient | null {
@@ -164,7 +165,39 @@ function parseProgressValue(check: Checker, path: string, value: unknown): Progr
   return fallback;
 }
 
-function parseLayer(check: Checker, path: string, raw: unknown): Layer | null {
+/** Shared across the whole tree: ids must be unique design-wide and the layer cap counts groups and children together. */
+type Walk = { readonly ids: Set<string>; count: number };
+
+function parseLayers(check: Checker, path: string, raw: readonly unknown[], depth: number, walk: Walk): Layer[] {
+  const layers: Layer[] = [];
+
+  raw.forEach((item: unknown, index) => {
+    if (walk.count >= LIMITS.maxLayers) {
+      if (walk.count === LIMITS.maxLayers) {
+        check.fail(path, `at most ${LIMITS.maxLayers} layers, groups and their children included`);
+        walk.count += 1;
+      }
+
+      return;
+    }
+
+    walk.count += 1;
+    const layer = parseLayer(check, `${path}[${index}]`, item, depth, walk);
+
+    if (layer) {
+      if (walk.ids.has(layer.id)) {
+        check.fail(`${path}[${index}].id`, `duplicate id "${layer.id}"`);
+      }
+
+      walk.ids.add(layer.id);
+      layers.push(layer);
+    }
+  });
+
+  return layers;
+}
+
+function parseLayer(check: Checker, path: string, raw: unknown, depth: number, walk: Walk): Layer | null {
   if (!isRecord(raw)) {
     check.fail(path, "must be an object");
     return null;
@@ -237,18 +270,42 @@ function parseLayer(check: Checker, path: string, raw: unknown): Layer | null {
       return { ...common, type: "gif", asset, radius: radius() };
     }
     case "progress": {
-      check.keys(path, raw, [...COMMON_KEYS, "value", "color", "track", "radius"]);
+      check.keys(path, raw, [...COMMON_KEYS, "value", "color", "track", "radius", ...PROGRESS_EXTRAS]);
+      const fill = radius();
+
+      // Files written before these options existed stay valid: a missing option takes its plain default.
       return {
         ...common,
         type: "progress",
         value: parseProgressValue(check, `${path}.value`, raw.value),
         color: check.color(path, raw, "color"),
         track: check.color(path, raw, "track"),
-        radius: radius(),
+        radius: fill,
+        trackRadius: raw.trackRadius === undefined ? fill : check.number(path, raw, "trackRadius", 0, COORDINATE),
+        borderWidth: raw.borderWidth === undefined ? 0 : check.number(path, raw, "borderWidth", 0, LIMITS.maxBorderWidth),
+        borderColor: raw.borderColor === undefined ? "#ffffff" : check.color(path, raw, "borderColor"),
+        gradient: raw.gradient === undefined ? null : parseGradient(check, `${path}.gradient`, raw.gradient),
       };
     }
+    case "group": {
+      check.keys(path, raw, [...COMMON_KEYS, "children"]);
+
+      if (depth >= LIMITS.maxGroupDepth) {
+        check.fail(path, `groups can be nested ${LIMITS.maxGroupDepth} levels deep at most`);
+
+        return null;
+      }
+
+      if (!Array.isArray(raw.children)) {
+        check.fail(`${path}.children`, "must be a list");
+
+        return { ...common, type: "group", children: [] };
+      }
+
+      return { ...common, type: "group", children: parseLayers(check, `${path}.children`, raw.children, depth + 1, walk) };
+    }
     default:
-      check.fail(`${path}.type`, 'must be "rect", "text", "image", "gif" or "progress"');
+      check.fail(`${path}.type`, 'must be "rect", "text", "image", "gif", "progress" or "group"');
       return null;
   }
 }
@@ -293,27 +350,12 @@ export function parseDesign(raw: unknown): ParseResult {
   const width = check.number("design", raw, "width", LIMITS.minSide, LIMITS.maxSide, true);
   const height = check.number("design", raw, "height", LIMITS.minSide, LIMITS.maxSide, true);
   const background = parseBackground(check, raw.background);
-  const layers: Layer[] = [];
+  let layers: Layer[] = [];
 
   if (!Array.isArray(raw.layers)) {
     check.fail("layers", "must be a list");
-  } else if (raw.layers.length > LIMITS.maxLayers) {
-    check.fail("layers", `at most ${LIMITS.maxLayers} layers`);
   } else {
-    const ids = new Set<string>();
-
-    raw.layers.forEach((item: unknown, index) => {
-      const layer = parseLayer(check, `layers[${index}]`, item);
-
-      if (layer) {
-        if (ids.has(layer.id)) {
-          check.fail(`layers[${index}].id`, `duplicate id "${layer.id}"`);
-        }
-
-        ids.add(layer.id);
-        layers.push(layer);
-      }
-    });
+    layers = parseLayers(check, "layers", raw.layers, 0, { ids: new Set(), count: 0 });
   }
 
   return check.errors.length > 0
