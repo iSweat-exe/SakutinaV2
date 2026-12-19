@@ -64,6 +64,7 @@ test("chaque espace de noms a exactement un gestionnaire", () => {
     "fg",
     "fm",
     "fs",
+    "gv",
     "hi",
     "ia",
     "ie",

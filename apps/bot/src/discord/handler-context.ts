@@ -8,6 +8,7 @@ import type { QuoteService } from "@/domain/market/quote-service.ts";
 import type { EventBoard } from "@/domain/community/event-board.ts";
 import type { MessageCache } from "@/domain/community/message-cache.ts";
 import type { CommunityService } from "@/domain/community/community-service.ts";
+import type { EngagementService } from "@/domain/engagement/engagement-service.ts";
 import type { ProfessionService } from "@/domain/professions/profession-service.ts";
 import type { FarmingService } from "@/domain/professions/farming-service.ts";
 import type { FishingService } from "@/domain/professions/fishing-service.ts";
@@ -133,6 +134,8 @@ export type CommunityContext = Readonly<{
   eventBoard: EventBoard;
   /** Copie en mémoire des messages récents, pour le journal de messages : jamais écrite en base. */
   messageCache: MessageCache;
+  /** Messages épinglés (sticky), anniversaires, starboard et giveaways. */
+  engagementService: EngagementService;
 }>;
 
 /** Progression : XP, niveaux, récompenses (payées par la réserve). */

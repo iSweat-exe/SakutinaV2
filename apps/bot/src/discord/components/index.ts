@@ -21,6 +21,7 @@ import { bugComponents } from "@/discord/components/bug.ts";
 import { farmComponents } from "@/discord/components/farm.ts";
 import { fishingComponents } from "@/discord/components/fishing.ts";
 import { jobComponents } from "@/discord/components/job.ts";
+import { giveawayComponents } from "@/discord/components/giveaway.ts";
 
 /** Seule liste des gestionnaires de composants : un par espace de noms d'identifiant. */
 export const componentHandlers: readonly ComponentHandler[] = [
@@ -46,6 +47,7 @@ export const componentHandlers: readonly ComponentHandler[] = [
   farmComponents,
   fishingComponents,
   bugComponents,
+  giveawayComponents,
 ];
 
 export function findComponentHandler(namespace: string): ComponentHandler | undefined {

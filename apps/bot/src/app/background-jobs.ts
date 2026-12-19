@@ -38,6 +38,8 @@ const AUTOMATION_INTERVAL_MS = 10_000;
 const TODO_REMINDER_INTERVAL_MS = 60_000;
 /** Délai entre deux relectures du cours de l'action Nasdaq. */
 const QUOTE_INTERVAL_MS = 10 * 60_000;
+/** Délai entre deux relevés des giveaways échus et des anniversaires du jour (requêtes indexées, par lots). */
+const ENGAGEMENT_INTERVAL_MS = 30_000;
 
 type Dependencies = Readonly<{
   activityService: ActivityService;
@@ -92,6 +94,10 @@ type Dependencies = Readonly<{
   runTodoReminders: () => Promise<number>;
   /** Exécutions d'automatisation en attente depuis plus de 24 h après leur échéance. */
   purgeAutomations: () => Promise<number>;
+  /** Règle les giveaways échus (tirage, pièces, annonce) et souhaite les anniversaires du jour. */
+  runEngagement: () => Promise<void>;
+  /** Giveaways terminés ou annulés depuis plus de 30 jours. */
+  purgeEngagement: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
@@ -132,6 +138,8 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     runAutomations,
     purgeAutomations,
     runTodoReminders,
+    runEngagement,
+    purgeEngagement,
     expireShopRoles,
     celebrateAnniversaries,
     purgeShop,
@@ -189,6 +197,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       const shopEffects = await purgeShop();
       const progress = await purgeProgress();
       const professions = await purgeProfessions();
+      const giveaways = await purgeEngagement();
       logger.info("Retention purge done", {
         activityRows: activity,
         auditEvents: audit,
@@ -205,6 +214,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         shopEffects,
         progress,
         professions,
+        giveaways,
       });
     } catch (error) {
       logger.error("Retention purge failed", {
@@ -297,6 +307,21 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         automationBusy = false;
       });
   }, AUTOMATION_INTERVAL_MS);
+  let engagementBusy = false;
+  const engagementTimer = setInterval(() => {
+    if (engagementBusy) {
+      return;
+    }
+
+    engagementBusy = true;
+    timed("engagement", ENGAGEMENT_INTERVAL_MS, runEngagement)()
+      .catch((error: unknown) => {
+        logger.error("Engagement run failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        engagementBusy = false;
+      });
+  }, ENGAGEMENT_INTERVAL_MS);
   let todoReminderBusy = false;
   const todoReminderTimer = setInterval(() => {
     if (todoReminderBusy) {
@@ -373,6 +398,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       clearInterval(progressTimer);
       clearInterval(automationTimer);
       clearInterval(todoReminderTimer);
+      clearInterval(engagementTimer);
       clearInterval(changelogTimer);
       clearInterval(professionTimer);
       clearInterval(quoteTimer);

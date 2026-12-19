@@ -20,6 +20,7 @@ import { interactionCreate } from "@/discord/events/interaction-create.ts";
 import { messageCreate } from "@/discord/events/message-create.ts";
 import { messageDelete } from "@/discord/events/message-delete.ts";
 import { messageDeleteBulk } from "@/discord/events/message-delete-bulk.ts";
+import { messageReactionRemove } from "@/discord/events/message-reaction-remove.ts";
 import { messageUpdate } from "@/discord/events/message-update.ts";
 import { messageReactionAdd } from "@/discord/events/message-reaction-add.ts";
 import { presenceUpdate } from "@/discord/events/presence-update.ts";
@@ -60,6 +61,7 @@ export const events = [
   emojiCreate,
   emojiUpdate,
   emojiDelete,
+  messageReactionRemove,
 ] as const;
 
 export function registerEvents(client: Client, context: HandlerContext): void {

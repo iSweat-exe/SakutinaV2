@@ -23,6 +23,7 @@ export const forgetComponents: ComponentHandler = {
       automationService,
       inviteService,
       professionService,
+      engagementService,
       fishingBoard,
       bugService,
     },
@@ -62,6 +63,8 @@ export const forgetComponents: ComponentHandler = {
         // Métiers : niveaux, stocks, parcelles, ligne à l'eau et prix de marché ne sont pas à lui ; ses données le sont.
         fishingBoard.release(guildId, interaction.user.id);
         await professionService.forget(guildId, interaction.user.id);
+        // Son anniversaire et ses participations aux giveaways.
+        await engagementService.forget(guildId, interaction.user.id);
       }
       // Rapports de bug envoyés (tous serveurs).
       await bugService.forget(interaction.user.id);

@@ -3,6 +3,7 @@ import { Events } from "discord.js";
 import { handleEventReaction } from "@/discord/community/random-events.ts";
 import { handleFishingReaction } from "@/discord/professions/fishing-flow.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
+import { syncStarboard } from "@/discord/engagement/starboard.ts";
 import { enforceSuggestionVote } from "@/discord/community/suggestion-votes.ts";
 import { logger } from "@/shared/logger.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -23,6 +24,10 @@ export const messageReactionAdd = defineEvent({
 
     await handleFishingReaction(context, { messageId: reaction.message.id, emoji: reaction.emoji.name }, user.id).catch((error: unknown) =>
       logger.warn("Fishing reaction failed", { error: error instanceof Error ? error.message : String(error) }),
+    );
+
+    await syncStarboard(context, reaction).catch((error: unknown) =>
+      logger.warn("Starboard failed", { error: error instanceof Error ? error.message : String(error) }),
     );
 
     await awardAutoXp(context, guildId, user.id, "reaction", reaction.message.channel);

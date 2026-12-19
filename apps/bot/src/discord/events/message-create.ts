@@ -1,6 +1,7 @@
 import { Events, MessageType, type Message, type User } from "discord.js";
 
 import { handleEventMessage } from "@/discord/community/random-events.ts";
+import { bumpSticky } from "@/discord/engagement/sticky.ts";
 import { enforceCounting } from "@/discord/community/counting.ts";
 import { rememberMessage } from "@/discord/community/message-log.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
@@ -38,6 +39,11 @@ export const messageCreate = defineEvent({
     if (message.author.bot || !message.inGuild()) {
       return;
     }
+
+    // Message épinglé du salon : remis en bas (au plus une fois toutes les 5 s), sans toucher au message reçu.
+    await bumpSticky(context, message).catch((error: unknown) => {
+      logger.warn("Sticky failed", { error: error instanceof Error ? error.message : String(error) });
+    });
 
     // Compteur infini : un message hors ordre est supprimé et ne compte pour rien (ni activité, ni XP).
     const removed = await enforceCounting(context, message).catch((error: unknown) => {

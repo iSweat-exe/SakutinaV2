@@ -15,6 +15,18 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.35.0",
+    date: "2026-12-19",
+    title: "Community Engagement Update",
+    items: [
+      "Giveaways : `/giveaway start` lance un tirage au sort avec un bouton « Participer » (lot libre, plusieurs gagnants, rôle exigé en option). Le lot peut aussi être des pièces versées par la réserve du serveur, dans la limite du quart de la réserve. `/giveaway end`, `reroll` et `cancel` complètent la gestion.",
+      "Anniversaires : `/birthday set` enregistre le vôtre (l'année est facultative), `/birthday view` montre les prochains du serveur. Les administrateurs choisissent le salon d'annonce et un rôle donné pendant la journée avec `/birthday config`.",
+      "Starboard : `/starboard set` choisit un salon, un seuil et un emoji ; les messages les plus aimés y sont repostés, avec un lien vers l'original.",
+      "Messages épinglés : `/sticky set` garde un message en bas d'un salon, remis à sa place après chaque nouveau message.",
+      "`/me forget` efface aussi votre anniversaire et vos participations aux giveaways.",
+    ],
+  },
+  {
     version: "0.34.0",
     date: "2026-12-19",
     title: "Profile Card Redesign Update",

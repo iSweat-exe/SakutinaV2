@@ -87,6 +87,20 @@ import { unblockCommand } from "@/discord/commands/social/unblock.ts";
 import { nsfwCommands } from "@/discord/commands/nsfw/nsfw.ts";
 import { countingOffCommand } from "@/discord/commands/counting/off.ts";
 import { countingSetCommand } from "@/discord/commands/counting/set.ts";
+import {
+  birthdayConfigCommand,
+  birthdayRemoveCommand,
+  birthdaySetCommand,
+  birthdayViewCommand,
+} from "@/discord/commands/birthday/birthday.ts";
+import {
+  giveawayCancelCommand,
+  giveawayEndCommand,
+  giveawayRerollCommand,
+  giveawayStartCommand,
+} from "@/discord/commands/giveaway/giveaway.ts";
+import { starboardOffCommand, starboardSetCommand } from "@/discord/commands/starboard/starboard.ts";
+import { stickyRemoveCommand, stickySetCommand } from "@/discord/commands/sticky/sticky.ts";
 import { configStartCommand } from "@/discord/commands/config/start.ts";
 import { invitesShowCommand } from "@/discord/commands/invites/show.ts";
 import { invitesTopCommand } from "@/discord/commands/invites/top.ts";
@@ -239,6 +253,26 @@ export const groups: readonly CommandGroup[] = [
     name: "counting",
     description: messages.groups.counting,
     commands: [countingSetCommand, countingOffCommand],
+  },
+  {
+    name: "sticky",
+    description: messages.groups.sticky,
+    commands: [stickySetCommand, stickyRemoveCommand],
+  },
+  {
+    name: "birthday",
+    description: messages.groups.birthday,
+    commands: [birthdaySetCommand, birthdayRemoveCommand, birthdayViewCommand, birthdayConfigCommand],
+  },
+  {
+    name: "starboard",
+    description: messages.groups.starboard,
+    commands: [starboardSetCommand, starboardOffCommand],
+  },
+  {
+    name: "giveaway",
+    description: messages.groups.giveaway,
+    commands: [giveawayStartCommand, giveawayEndCommand, giveawayRerollCommand, giveawayCancelCommand],
   },
   {
     name: "job",
