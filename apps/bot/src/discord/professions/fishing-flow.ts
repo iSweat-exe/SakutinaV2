@@ -17,7 +17,15 @@ import {
 } from "@/discord/professions/fishing-panels.ts";
 import type { ProfessionHandler } from "@/discord/professions/handlers.ts";
 import type { Panel } from "@/discord/ui/panels.ts";
-import { editPosted, editViaInteraction, respondPrivately, respondPublic, type Repliable } from "@/discord/ui/replies.ts";
+import { removeLater } from "@/discord/ui/auto-cleanup.ts";
+import {
+  deleteViaInteraction,
+  editPosted,
+  editViaInteraction,
+  respondPrivately,
+  respondPublic,
+  type Repliable,
+} from "@/discord/ui/replies.ts";
 import { BAIT_ID, FISHING_ID, REEL_GRACE_MS, type ReelOutcome } from "@/domain/professions/fishing.ts";
 import { ProfessionError } from "@/domain/professions/profession-error.ts";
 import type { SettledCast } from "@/domain/professions/fishing-service.ts";
@@ -88,6 +96,9 @@ export async function startCast(interaction: CastInteraction, context: HandlerCo
       edit: async (panel) => {
         await editViaInteraction(interaction, message.id, panel);
       },
+      remove: async () => {
+        await deleteViaInteraction(interaction, message.id);
+      },
       react: async () => {
         await message.react(REEL_EMOJI);
       },
@@ -142,6 +153,7 @@ export async function onExpire(context: HandlerContext, live: LiveCast): Promise
 
   context.fishingBoard.release(live.guildId, live.memberId);
   await live.edit(escapedPanel(live.name)).catch((error: unknown) => warn("Fishing expiry message failed", error));
+  removeLater(live.remove);
 }
 
 async function panelFor(context: HandlerContext, live: LiveCast, outcome: ReelOutcome): Promise<Panel | null> {
@@ -192,6 +204,7 @@ export async function reel(context: HandlerContext, guildId: string, memberId: s
 
   if (panel) {
     await live.edit(panel).catch((error: unknown) => warn("Fishing result message failed", error, { guildId }));
+    removeLater(live.remove);
   }
 
   return outcome;
@@ -233,7 +246,11 @@ export async function settleStale(client: Client, context: HandlerContext, settl
 
         if (channel?.isTextBased()) {
           await editPosted(channel, entry.messageId, panel);
+          removeLater(() => channel.messages.delete(entry.messageId!));
         }
+      }
+      if (live) {
+        removeLater(live.remove);
       }
     } catch (error) {
       warn("Could not update a stale fishing message", error, { guildId: entry.guildId });

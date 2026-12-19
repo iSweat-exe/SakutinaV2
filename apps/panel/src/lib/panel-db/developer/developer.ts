@@ -60,6 +60,9 @@ export const saveDevTodo = (task: {
   description?: string;
   status?: TodoStatus;
   priority?: TodoPriority;
+  /** Empty string clears the assignee. */
+  assignee?: string;
+  dependsOn?: ReadonlyArray<string>;
 }): Promise<Todos> =>
   callPanelFunction(
     "panel_dev_set_todo",
@@ -69,6 +72,8 @@ export const saveDevTodo = (task: {
       ...(task.description === undefined ? {} : { p_description: task.description }),
       ...(task.status === undefined ? {} : { p_status: task.status }),
       ...(task.priority === undefined ? {} : { p_priority: task.priority }),
+      ...(task.assignee === undefined ? {} : { p_assignee: task.assignee }),
+      ...(task.dependsOn === undefined ? {} : { p_depends_on: task.dependsOn }),
     },
     parseTodos,
   );

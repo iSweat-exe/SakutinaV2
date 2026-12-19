@@ -15,6 +15,7 @@ import type { FishingBoard } from "@/discord/professions/fishing-board.ts";
 import type { BugService } from "@/domain/bugs/bug-service.ts";
 import type { ProgressService } from "@/domain/progress/progress-service.ts";
 import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
+import type { SceneRenderer } from "@/domain/images/scene-renderer.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
@@ -52,6 +53,8 @@ export type CoreContext = Readonly<{
   auditLog: AuditLog;
   /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
   cardRenderer: CardRenderer | null;
+  /** Custom image engine: `scene(...)` templates from `domain/images`; `null` without the native addon. */
+  sceneRenderer: SceneRenderer | null;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Compteur d'invitations par membre. */

@@ -8,19 +8,19 @@ use super::error::CardError;
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/Geist-Regular.ttf");
 
 /// Charge la police embarquée.
-pub(super) fn load_font() -> Result<FontRef<'static>, CardError> {
+pub(crate) fn load_font() -> Result<FontRef<'static>, CardError> {
     FontRef::try_from_slice(FONT_BYTES).map_err(|e| CardError::Render(e.to_string()))
 }
 
 /// Remplace les caractères de contrôle par des espaces.
-pub(super) fn clean(text: &str) -> String {
+pub(crate) fn clean(text: &str) -> String {
     text.chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect()
 }
 
 /// Largeur du texte en pixels ; un glyphe absent de la police compte comme une espace.
-pub(super) fn text_width(font: &FontRef<'_>, size: f32, text: &str) -> f32 {
+pub(crate) fn text_width(font: &FontRef<'_>, size: f32, text: &str) -> f32 {
     let scaled = font.as_scaled(PxScale::from(size));
     let space = scaled.h_advance(font.glyph_id(' '));
     let mut width = 0.0;
@@ -47,7 +47,7 @@ pub(super) fn text_width(font: &FontRef<'_>, size: f32, text: &str) -> f32 {
 }
 
 /// Tronque avec « ... » pour tenir dans `max_width`.
-pub(super) fn fit_text(font: &FontRef<'_>, size: f32, text: &str, max_width: f32) -> String {
+pub(crate) fn fit_text(font: &FontRef<'_>, size: f32, text: &str, max_width: f32) -> String {
     if text_width(font, size, text) <= max_width {
         return text.to_string();
     }
@@ -67,7 +67,7 @@ pub(super) fn fit_text(font: &FontRef<'_>, size: f32, text: &str, max_width: f32
 }
 
 /// Dessine `text` à partir de `x`, sur la ligne de base `baseline`.
-pub(super) fn draw_text(
+pub(crate) fn draw_text(
     pixmap: &mut Pixmap,
     font: &FontRef<'_>,
     text: &str,

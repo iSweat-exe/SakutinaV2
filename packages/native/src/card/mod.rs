@@ -10,14 +10,14 @@
 
 mod avatar;
 mod background;
-mod error;
+pub(crate) mod error;
 mod header;
 mod layout;
 mod palette;
-mod shapes;
+pub(crate) mod shapes;
 mod spec;
 mod stats;
-mod text;
+pub(crate) mod text;
 
 use tiny_skia::Pixmap;
 

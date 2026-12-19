@@ -16,6 +16,7 @@ import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { HealthService } from "@/domain/health/health-service.ts";
 import { randomNsfwImage } from "@/shared/nsfw-images.ts";
 import { createCardRenderer } from "../card-renderer.ts";
+import { createSceneRenderer } from "../scene-renderer.ts";
 import type { Storage } from "../storage.ts";
 
 /** Le contexte commun, plus l'envoi de messages dans un salon (utilisé par l'anti-raid, pas par les commandes). */
@@ -42,6 +43,7 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
     postToChannel: createChannelPoster(client, guildService),
     auditLog: storage.auditLog,
     cardRenderer: createCardRenderer(),
+    sceneRenderer: createSceneRenderer(),
     healthService: new HealthService({
       environment: config.environment,
       version: packageJson.version,

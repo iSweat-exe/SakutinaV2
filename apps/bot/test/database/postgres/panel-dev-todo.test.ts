@@ -10,7 +10,16 @@ import type { Json } from "../../support/json.ts";
 const DEV = "11111111-1111-1111-1111-111111111111";
 const ADMIN = "22222222-2222-2222-2222-222222222222";
 
-type Todo = { id: string; title: string; description: string | null; status: string; priority: string; updated_by: string };
+type Todo = {
+  id: string;
+  title: string;
+  description: string | null;
+  status: string;
+  priority: string;
+  updated_by: string;
+  assignee: string | null;
+  depends_on: string[];
+};
 type Todos = { todo: number; doing: number; done: number; items: Todo[] };
 
 let client: PGlite;
@@ -86,6 +95,35 @@ test("la suppression retire la tâche, et un inconnu est refusé", async () => {
 
   expect(after.items.map((item) => item.title)).not.toContain("Basse");
   await expect(client.query("SELECT panel_dev_set_todo(p_id => $1, p_action => 'delete')", [id])).rejects.toThrow(/unknown task/);
+});
+
+test("assigné et dépendances : validés, sans cycle, retirés à la suppression de la tâche dont on dépend", async () => {
+  const a = (await call(DEV, "panel_dev_set_todo(p_title => 'A', p_assignee => ' Sam ')")).items.find((i) => i.title === "A")!;
+  const b = (await call(DEV, "panel_dev_set_todo(p_title => 'B', p_depends_on => ARRAY[$1]::uuid[])", [a.id])).items.find(
+    (i) => i.title === "B",
+  )!;
+
+  expect(a.assignee).toBe("Sam");
+  expect(b.depends_on).toEqual([a.id]);
+
+  await expect(client.query("SELECT panel_dev_set_todo(p_id => $1, p_depends_on => ARRAY[$1]::uuid[])", [a.id])).rejects.toThrow(
+    /invalid dependency/,
+  );
+  await expect(client.query("SELECT panel_dev_set_todo(p_id => $1, p_depends_on => ARRAY[$2]::uuid[])", [a.id, b.id])).rejects.toThrow(
+    /invalid dependency/,
+  );
+  await expect(client.query("SELECT panel_dev_set_todo(p_title => 'C', p_depends_on => ARRAY[gen_random_uuid()])")).rejects.toThrow(
+    /invalid dependency/,
+  );
+  await expect(client.query("SELECT panel_dev_set_todo(p_title => 'C', p_assignee => $1)", ["x".repeat(101)])).rejects.toThrow(
+    /invalid task/,
+  );
+
+  const cleared = await call(DEV, "panel_dev_set_todo(p_id => $1, p_assignee => '')", [a.id]);
+  expect(cleared.items.find((i) => i.id === a.id)?.assignee).toBeNull();
+
+  const after = await call(DEV, "panel_dev_set_todo(p_id => $1, p_action => 'delete')", [a.id]);
+  expect(after.items.find((i) => i.id === b.id)?.depends_on).toEqual([]);
 });
 
 test("un administrateur de serveur, un inconnu et un anonyme ne voient ni n'écrivent rien", async () => {

@@ -11,6 +11,8 @@ export type LiveCast = {
   readonly timers: Array<ReturnType<typeof setTimeout>>;
   /** Remplace le contenu du message de la pêche. */
   readonly edit: (panel: Panel) => Promise<void>;
+  /** Supprime le message de la pêche (une fois terminée, plus rien n'y répond). */
+  readonly remove: () => Promise<void>;
   /** Ajoute la réaction que le joueur doit cliquer. */
   readonly react: () => Promise<void>;
 };

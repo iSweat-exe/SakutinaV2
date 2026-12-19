@@ -35,6 +35,7 @@ async function setup() {
 
   const edits: Panel[] = [];
   const reactions: string[] = [];
+  const removals: string[] = [];
   const live: LiveCast = {
     guildId: GUILD,
     memberId: "me",
@@ -43,12 +44,13 @@ async function setup() {
     name: "Moi",
     timers: [],
     edit: async (panel) => void edits.push(panel),
+    remove: async () => void removals.push("msg"),
     react: async () => void reactions.push(REEL_EMOJI),
   };
 
   context.fishingBoard.put(live);
 
-  return { ...fixture, context, edits, reactions, live };
+  return { ...fixture, context, edits, reactions, removals, live };
 }
 
 test("à la touche, le message est modifié et la réaction est ajoutée", async () => {

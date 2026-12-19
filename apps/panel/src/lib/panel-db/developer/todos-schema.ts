@@ -12,6 +12,10 @@ export type Todo = Readonly<{
   description: string | null;
   status: TodoStatus;
   priority: TodoPriority;
+  /** Free-text name of the developer in charge, if any. */
+  assignee: string | null;
+  /** Ids of the tasks this one waits for. */
+  dependsOn: ReadonlyArray<string>;
   /** Discord id of the developer who last changed it. */
   updatedBy: string;
   updatedAt: string;
@@ -22,6 +26,8 @@ export type Todos = Readonly<{ todo: number; doing: number; done: number; items:
 /** The limits the database enforces (it refuses anything longer, never truncates). */
 export const TODO_TITLE_MAX = 200;
 export const TODO_DESCRIPTION_MAX = 4000;
+export const TODO_ASSIGNEE_MAX = 100;
+export const TODO_DEPENDS_MAX = 20;
 
 const count = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const isStatus = (value: unknown): value is TodoStatus => (TODO_STATUSES as readonly unknown[]).includes(value);
@@ -52,7 +58,9 @@ export function parseTodos(value: unknown): Todos | null {
       !isStatus(t.status) ||
       !isPriority(t.priority) ||
       typeof t.updated_by !== "string" ||
-      typeof t.updated_at !== "string"
+      typeof t.updated_at !== "string" ||
+      !Array.isArray(t.depends_on) ||
+      !(t.depends_on as unknown[]).every((id) => typeof id === "string")
     ) {
       return null;
     }
@@ -63,6 +71,8 @@ export function parseTodos(value: unknown): Todos | null {
       description: typeof t.description === "string" && t.description ? t.description : null,
       status: t.status,
       priority: t.priority,
+      assignee: typeof t.assignee === "string" && t.assignee ? t.assignee : null,
+      dependsOn: t.depends_on as string[],
       updatedBy: t.updated_by,
       updatedAt: t.updated_at,
     });

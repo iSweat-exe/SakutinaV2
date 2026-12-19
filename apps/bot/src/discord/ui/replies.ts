@@ -135,6 +135,11 @@ export async function editViaInteraction(interaction: Repliable, messageId: stri
   await interaction.webhook.editMessage(messageId, { components: [...panel.components], flags: MessageFlags.IsComponentsV2 });
 }
 
+/** Supprime un message publié par l'interaction (son jeton vaut 15 minutes). */
+export async function deleteViaInteraction(interaction: Repliable, messageId: string): Promise<void> {
+  await interaction.webhook.deleteMessage(messageId);
+}
+
 /** Remplace le contenu d'un message déjà publié (un événement qui avance ou se termine), sans rien notifier. */
 export async function editPosted(
   channel: Readonly<{ messages: Readonly<{ edit: (id: string, options: MessageEditOptions) => Promise<unknown> }> }>,

@@ -9,3 +9,4 @@
 
 pub mod bindings;
 pub mod card;
+pub mod scene;

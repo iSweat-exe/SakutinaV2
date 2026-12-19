@@ -1,6 +1,7 @@
+import { sql } from "drizzle-orm";
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-/** Doit rester identique à `migrations/0064_dev_todo.sql` (les migrations font foi). */
+/** Doit rester identique à `migrations/0064_dev_todo.sql et 0066_dev_todo_links.sql` (les migrations font foi). */
 export const devTodo = pgTable(
   "dev_todo",
   {
@@ -11,6 +12,11 @@ export const devTodo = pgTable(
     status: text("status").notNull().default("todo"),
     /** `low`, `normal`, `high` ou `urgent`. */
     priority: text("priority").notNull().default("normal"),
+    assignee: text("assignee"),
+    dependsOn: uuid("depends_on")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     createdBy: text("created_by").notNull(),
     updatedBy: text("updated_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
