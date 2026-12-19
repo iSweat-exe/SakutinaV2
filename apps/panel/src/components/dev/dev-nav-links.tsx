@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TINT } from "@/components/kit/tint";
-import { Button } from "@/components/ui/button";
+import { NavFrame, NavGroupLabel, NavItem } from "@/components/shell/nav-item";
 import { DEV_NAV } from "./dev-nav";
 
 /** Left menu of /dev: same look as the server menu, the current page in `secondary`. */
@@ -22,27 +21,30 @@ function DevNavList({ supreme, pathname }: Readonly<{ supreme: boolean; pathname
   );
 
   return (
-    <nav aria-label="Developer" className="flex flex-col gap-4">
+    <NavFrame label="Developer">
       {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-1">
-          <p className="px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
+          <NavGroupLabel>{group.label}</NavGroupLabel>
           {group.items.map((item) => {
             const active = pathname === item.href || (item.href !== "/dev" && pathname.startsWith(`${item.href}/`));
             const Icon = item.icon;
 
             return (
-              <Button key={item.href} asChild variant={active ? "secondary" : "ghost"} className="justify-start">
-                <Link href={item.href} aria-current={active ? "page" : undefined}>
+              <NavItem
+                key={item.href}
+                href={item.href}
+                active={active}
+                label={item.name}
+                icon={
                   <span className={TINT[group.tint].text}>
                     <Icon />
                   </span>
-                  {item.name}
-                </Link>
-              </Button>
+                }
+              />
             );
           })}
         </div>
       ))}
-    </nav>
+    </NavFrame>
   );
 }

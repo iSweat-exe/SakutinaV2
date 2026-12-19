@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
 import { getPermissions } from "@/lib/panel-db/permissions/permissions";
+import { HeaderPanel } from "./app-shell";
 import { BotStatus, BotStatusFallback } from "./bot-status";
 import { CommandPalette } from "./command-palette";
 import { GuildSwitcher, GuildSwitcherFallback } from "./guild-switcher";
@@ -28,7 +29,7 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
   const name = (guilds ?? []).find((guild) => guild.id === guildId)?.name ?? `Server ${guildId}`;
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4 md:px-8">
+    <HeaderPanel>
       <MobileNav
         top={
           <Suspense fallback={<GuildSwitcherFallback />}>
@@ -43,7 +44,7 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
       >
         <NavLinks guildId={guildId} levels={permissions?.levels ?? null} />
       </MobileNav>
-      <Separator orientation="vertical" className="h-5 md:hidden" />
+      <Separator orientation="vertical" className="h-5 lg:hidden" />
       <Breadcrumb className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
           <BreadcrumbItem className="hidden min-w-0 sm:inline-flex">
@@ -69,6 +70,6 @@ export async function TopBar({ params }: Readonly<{ params: Promise<{ guildId: s
         <BotStatus />
       </Suspense>
       <ThemeToggle />
-    </header>
+    </HeaderPanel>
   );
 }

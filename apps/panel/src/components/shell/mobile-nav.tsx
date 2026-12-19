@@ -12,7 +12,7 @@ export function MobileNav({ children, top, bottom }: Readonly<{ children: ReactN
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="icon" className="md:hidden" aria-label="Open menu">
+        <Button variant="outline" size="icon" className="lg:hidden" aria-label="Open menu">
           <Menu />
         </Button>
       </SheetTrigger>
