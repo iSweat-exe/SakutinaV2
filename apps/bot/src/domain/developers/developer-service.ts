@@ -1,5 +1,5 @@
 import { logger } from "@/shared/logger.ts";
-import type { DeveloperEntry, DeveloperStore } from "./developer-store.ts";
+import type { DeveloperEntry, DeveloperProfile, DeveloperStore } from "./developer-store.ts";
 
 /**
  * Qui est développeur du bot. Deux sources, aucune autre : l'équipe (ou le propriétaire) de l'application Discord, que seul
@@ -12,6 +12,8 @@ import type { DeveloperEntry, DeveloperStore } from "./developer-store.ts";
 export class DeveloperService {
   private applicationIds: ReadonlySet<string> = new Set();
   private readonly envIds: ReadonlySet<string>;
+  /** Bounded by the size of the team; kept across refreshes so a failed lookup never blanks a name. */
+  private readonly profiles = new Map<string, DeveloperProfile>();
 
   constructor(
     private readonly store: DeveloperStore,
@@ -29,17 +31,30 @@ export class DeveloperService {
     const entries = new Map<string, DeveloperEntry>();
 
     for (const discordId of this.envIds) {
-      entries.set(discordId, { discordId, source: "env" });
+      entries.set(discordId, this.entry(discordId, "env"));
     }
     for (const discordId of this.applicationIds) {
-      entries.set(discordId, { discordId, source: "application" });
+      entries.set(discordId, this.entry(discordId, "application"));
     }
 
     return [...entries.values()];
   }
 
-  /** Relit l'équipe de l'application et recopie le résultat en base. Ne lève jamais : un échec est journalisé. */
-  async refresh(fetchApplicationIds: () => Promise<readonly string[]>, now: Date = new Date()): Promise<void> {
+  private entry(discordId: string, source: DeveloperEntry["source"]): DeveloperEntry {
+    const profile = this.profiles.get(discordId);
+
+    return profile ? { discordId, source, profile } : { discordId, source };
+  }
+
+  /**
+   * Relit l'équipe de l'application et recopie le résultat en base, avec le nom et la photo de chacun si `fetchProfiles` les
+   * donne. Ne lève jamais : un échec est journalisé.
+   */
+  async refresh(
+    fetchApplicationIds: () => Promise<readonly string[]>,
+    now: Date = new Date(),
+    fetchProfiles?: (ids: readonly string[]) => Promise<ReadonlyMap<string, DeveloperProfile>>,
+  ): Promise<void> {
     try {
       this.applicationIds = new Set(await fetchApplicationIds());
     } catch (error) {
@@ -49,6 +64,16 @@ export class DeveloperService {
       });
 
       return;
+    }
+
+    if (fetchProfiles) {
+      try {
+        for (const [id, profile] of await fetchProfiles(this.list().map((entry) => entry.discordId))) {
+          this.profiles.set(id, profile);
+        }
+      } catch (error) {
+        logger.warn("Could not read the developers' Discord profiles", { error: error instanceof Error ? error.message : String(error) });
+      }
     }
 
     const entries = this.list();
