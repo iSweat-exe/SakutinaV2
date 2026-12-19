@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { MESSAGE_VARIABLES } from "@/lib/message-variables";
 import type { CustomMessage, CustomMessageInput, CustomMessages } from "@/lib/panel-db/tools/tools-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const EMPTY: CustomMessageInput = { id: null, name: "", trigger: "", match: "exact", response: "", enabled: true, cooldownSeconds: 30 };
 const MATCH: Record<CustomMessage["match"], string> = { exact: "is exactly", starts: "starts with", contains: "contains" };
@@ -121,7 +122,7 @@ export function CustomMessagesView({ guildId, data }: Readonly<{ guildId: string
                 )
               }
             >
-              {busy ? "Saving…" : "Save message"}
+              <SwapLabel active={busy} idle="Save message" busy="Saving…" />
             </Button>
           </div>
         </div>
@@ -139,11 +140,9 @@ export function CustomMessagesView({ guildId, data }: Readonly<{ guildId: string
           <Plus /> New message
         </Button>
       </div>
-      {notice ? (
-        <p role="status" className={`text-sm ${notice.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
-          {notice.text}
-        </p>
-      ) : null}
+      <p role="status" className={`min-h-5 text-sm ${notice?.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
+        {notice?.text}
+      </p>
       {data.items.map((item) => (
         <Section
           key={item.id}

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number } from "@/lib/format";
 import { PAYOUT_LIMITS, type MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const MESSAGES: Record<Extract<PayOutResult, { ok: false }>["error"], string> = {
   forbidden: "Your Discord account cannot pay out from this server's treasury.",
@@ -166,7 +167,7 @@ export function PayOutForm({ guildId, balance, unit }: Readonly<{ guildId: strin
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={!valid || pending}>
-          {pending ? "Paying…" : "Pay out"}
+          <SwapLabel active={pending} idle="Pay out" busy="Paying…" />
         </Button>
         <span role="status" className={`text-sm ${notice?.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
           {notice?.text ?? (balance === 0 ? "The treasury is empty." : "")}

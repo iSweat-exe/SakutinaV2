@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { describeTrigger, flowOf, newAutomation, outlineOf, type AutomationDraft, type Names } from "@/lib/automation/graph";
 import type { AutomationItem, Automations } from "@/lib/panel-db/automations/automations-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const when = (iso: string) => `${new Date(iso).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC`;
 
@@ -71,11 +72,9 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
           <Plus /> New automation
         </Button>
       </div>
-      {notice ? (
-        <p role="status" className={`text-sm ${notice.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
-          {notice.text}
-        </p>
-      ) : null}
+      <p role="status" className={`min-h-5 text-sm ${notice?.tone === "error" ? "text-danger" : "text-muted-foreground"}`}>
+        {notice?.text}
+      </p>
       {data.items.map((item) => (
         <Section
           key={item.id}
@@ -86,7 +85,7 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
           action={
             <div className="flex items-center gap-2">
               <Status dot tint={item.enabled ? "green" : "neutral"}>
-                {item.enabled ? "Active" : "Off"}
+                <SwapLabel active={!item.enabled} idle="Active" busy="Off" />
               </Status>
               <Switch
                 aria-label={`${item.enabled ? "Turn off" : "Turn on"} ${item.name}`}

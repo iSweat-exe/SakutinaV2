@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { AREA_INFO, type Area, type Level } from "@/lib/panel-db/permissions/areas";
 import { levelOf, permissionList, type ManagedAdmin, type SupremePermissions } from "@/lib/panel-db/permissions/permissions-schema";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 const LEVEL_LABEL: Readonly<Record<Level, string>> = { none: "No access", view: "View only", manage: "View and change" };
 
@@ -166,7 +167,7 @@ function AdminRow({
       {admin.supreme || current === saved ? null : (
         <div className="flex items-center gap-2">
           <Button size="sm" disabled={saving} onClick={() => onSave(admin.discordId, restricted ? permissionList(levels) : null)}>
-            {saving ? "Saving…" : "Save"}
+            <SwapLabel active={saving} idle="Save" busy="Saving…" />
           </Button>
           <span className="text-xs text-muted-foreground">Unsaved changes</span>
         </div>

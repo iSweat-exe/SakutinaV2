@@ -53,7 +53,9 @@ export function AchievementList({
               </div>
             ) : null}
             {mine && done ? (
-              <span className="text-xs text-tint-green">Unlocked {new Date(item.unlockedAt!).toLocaleDateString("en")}</span>
+              <span className="text-xs text-tint-green">
+                Unlocked {new Date(item.unlockedAt!).toLocaleDateString("en", { timeZone: "UTC" })}
+              </span>
             ) : null}
             <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t pt-3">
               <Status tint="violet">

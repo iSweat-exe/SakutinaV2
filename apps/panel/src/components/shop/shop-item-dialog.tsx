@@ -21,6 +21,7 @@ import {
   type ShopItem,
 } from "@/lib/panel-db/shop/shop-schema";
 import { KIND_LABELS, TARGET_LABELS, useShopAction } from "./shop-helpers";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 type Unit = "min" | "h" | "d";
 const UNIT_SECONDS: Record<Unit, number> = { min: 60, h: 3_600, d: 86_400 };
@@ -437,7 +438,7 @@ function ItemForm({
       ) : null}
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : item ? "Save item" : "Add item"}
+          <SwapLabel active={pending} idle={item ? "Save item" : "Add item"} busy="Saving…" />
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           Close

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { MODULE_IDS, type ModuleId, type Modules } from "@/lib/panel-db/modules/modules-schema";
 import { useModules } from "./use-modules";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 type ModuleDef = Readonly<{
   id: ModuleId;
@@ -80,11 +81,9 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
         </Status>
         <span>Changes apply in seconds.</span>
       </div>
-      {error ? (
-        <p role="status" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+      <p role="status" className="min-h-5 text-sm text-danger">
+        {error}
+      </p>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {MODULES.map((module) => {
           const on = modules[module.id];
@@ -103,13 +102,9 @@ export function ModulesView({ guildId, modules: initial }: Readonly<{ guildId: s
                 <Switch aria-label={module.name} checked={on} disabled={pending} onCheckedChange={(next) => toggle(module.id, next)} />
               </div>
               <div className="mt-auto flex items-center justify-between border-t pt-3">
-                {on ? (
-                  <Status tint="green" dot>
-                    On
-                  </Status>
-                ) : (
-                  <Status dot>Off · {module.off}</Status>
-                )}
+                <Status tint={on ? "green" : "neutral"} dot>
+                  <SwapLabel active={!on} idle="On" busy={`Off · ${module.off}`} className="justify-items-start" />
+                </Status>
                 {module.slug ? (
                   <Button asChild variant="ghost" size="sm">
                     <Link href={`/servers/${guildId}/${module.slug}`}>

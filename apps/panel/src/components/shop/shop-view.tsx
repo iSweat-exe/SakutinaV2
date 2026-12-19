@@ -37,6 +37,7 @@ import { KIND_LABELS, effectSummary, itemLabel, useShopAction } from "./shop-hel
 import { ShopItemDialog } from "./shop-item-dialog";
 import { ShopPlayers } from "./shop-players";
 import { ShopSalesPanel } from "./shop-sales";
+import { SwapLabel } from "@/components/kit/swap-label";
 
 function Notice({ notice }: Readonly<{ notice: { tone: "ok" | "error"; text: string } | null }>) {
   return (
@@ -218,7 +219,7 @@ function Settings({ guildId, shop, onShop }: Readonly<{ guildId: string; shop: S
             run(() => saveShopSettings(guildId, { resalePercent: resaleValue, boostMaxPercent: boostValue }), onShop, "Settings saved.")
           }
         >
-          {pending ? "Saving…" : "Save settings"}
+          <SwapLabel active={pending} idle="Save settings" busy="Saving…" />
         </Button>
         <Notice notice={notice} />
       </div>
