@@ -53,6 +53,7 @@
       "name": "sakutina-panel",
       "version": "0.1.0",
       "dependencies": {
+        "@sakutina/embed-design": "workspace:*",
         "@supabase/ssr": "^0.12.7",
         "@supabase/supabase-js": "^2.118.0",
         "@xyflow/react": "^13.1.0",

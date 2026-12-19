@@ -16,7 +16,10 @@ export async function readMedia(directory: string, design: EmbedDesign): Promise
 
   await Promise.all(
     assetsOf(design).map(async (asset) => {
-      media[asset] = await readFile(`${directory}media/${asset}`).then((buffer) => new Uint8Array(buffer), () => undefined);
+      media[asset] = await readFile(`${directory}media/${asset}`).then(
+        (buffer) => new Uint8Array(buffer),
+        () => undefined,
+      );
     }),
   );
 

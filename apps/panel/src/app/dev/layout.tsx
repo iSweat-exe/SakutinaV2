@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { DevNavLinks } from "@/components/dev/dev-nav-links";
+import { DevNavFallback, DevNavLinks } from "@/components/dev/dev-nav-links";
 import { Status } from "@/components/kit/status";
 import { BotStatus, BotStatusFallback } from "@/components/shell/bot-status";
 import { DeveloperGate } from "@/components/shell/developer-gate";
@@ -24,7 +24,7 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
           </div>
           <Separator />
           <ScrollArea className="min-h-0 flex-1">
-            <Suspense fallback={<DevNavLinks />}>
+            <Suspense fallback={<DevNavFallback />}>
               <DevNav />
             </Suspense>
           </ScrollArea>
@@ -35,7 +35,7 @@ export default function DevLayout({ children }: Readonly<{ children: ReactNode }
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 border-b px-4 py-3 md:px-8">
             <MobileNav>
-              <Suspense fallback={<DevNavLinks />}>
+              <Suspense fallback={<DevNavFallback />}>
                 <DevNav />
               </Suspense>
             </MobileNav>

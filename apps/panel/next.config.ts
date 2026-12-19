@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 /** The panel is a monorepo member: files are traced and compiled from the repository root (bun hoists node_modules there). */
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Workspace package shipped as TypeScript source; it is the design format shared with the bot (see docs/embed-editor.md).
+  transpilePackages: ["@sakutina/embed-design"],
   partialPrefetching: true,
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   turbopack: { root: path.join(import.meta.dirname, "../..") },

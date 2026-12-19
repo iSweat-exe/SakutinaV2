@@ -1436,7 +1436,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (51)
+## Pages du panneau (58)
 
 Routes de `apps/panel/src/app`.
 
@@ -1447,6 +1447,13 @@ Routes de `apps/panel/src/app`.
 | `/dev/bugs` | `apps/panel/src/app/dev/bugs/page.tsx` |
 | `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
 | `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
+| `/dev/embed-api/designs/[name]` | `apps/panel/src/app/dev/embed-api/designs/[name]/route.ts` |
+| `/dev/embed-api/designs` | `apps/panel/src/app/dev/embed-api/designs/route.ts` |
+| `/dev/embed-api/media/[file]` | `apps/panel/src/app/dev/embed-api/media/[file]/route.ts` |
+| `/dev/embed-api/media` | `apps/panel/src/app/dev/embed-api/media/route.ts` |
+| `/dev/embed-api/preview` | `apps/panel/src/app/dev/embed-api/preview/route.ts` |
+| `/dev/embeds/[name]` | `apps/panel/src/app/dev/embeds/[name]/page.tsx` |
+| `/dev/embeds` | `apps/panel/src/app/dev/embeds/page.tsx` |
 | `/dev/errors` | `apps/panel/src/app/dev/errors/page.tsx` |
 | `/dev/growth` | `apps/panel/src/app/dev/growth/page.tsx` |
 | `/dev/jobs` | `apps/panel/src/app/dev/jobs/page.tsx` |
@@ -1549,6 +1556,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `inventory` | `bun tools/inventory.ts` |
 | `doctor` | `bun tools/doctor.ts` |
 | `todo` | `bun tools/todo.ts` |
+| `embed` | `bun tools/embed.ts` |
 | `dev:local` | `bun tools/dev-local/main.ts` |
 | `tools:test` | `bun run --cwd tools test` |
 | `lint` | `oxlint apps packages tools` |

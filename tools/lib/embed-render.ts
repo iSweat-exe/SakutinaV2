@@ -6,7 +6,9 @@ import { loadNativeAddon } from "../../packages/native/index.ts";
 export type RenderOutcome = Readonly<{ ok: true; rendered: RenderedEmbed }> | Readonly<{ ok: false; errors: readonly string[] }>;
 
 /** Example values of the whole catalogue, with the given texts and ratios on top (what the editor lets you change). */
-export function valuesWith(overrides: Readonly<{ text?: Readonly<Record<string, string>>; ratios?: Readonly<Record<string, number>> }> = {}): DesignValues {
+export function valuesWith(
+  overrides: Readonly<{ text?: Readonly<Record<string, string>>; ratios?: Readonly<Record<string, number>> }> = {},
+): DesignValues {
   const base = exampleValues();
 
   return { ...base, text: { ...base.text, ...overrides.text }, ratios: { ...base.ratios, ...overrides.ratios } };
@@ -29,7 +31,10 @@ export async function renderDesign(raw: unknown, values: DesignValues, directory
   try {
     const media = await readMedia(directory, parsed.design);
 
-    return { ok: true, rendered: await drawEmbed({ render: (scene) => native.addon.renderScene(scene) }, { design: parsed.design, media }, values) };
+    return {
+      ok: true,
+      rendered: await drawEmbed({ render: (scene) => native.addon.renderScene(scene) }, { design: parsed.design, media }, values),
+    };
   } catch (error) {
     return { ok: false, errors: [error instanceof Error ? error.message : String(error)] };
   }

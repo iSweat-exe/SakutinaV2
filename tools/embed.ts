@@ -28,7 +28,10 @@ if (command === "list") {
     console.log(`${variable.name.padEnd(28)} ${variable.type.padEnd(7)} ${variable.label}`);
   }
 } else if (command === "render" && name) {
-  const raw: unknown = await readFile(`${EMBEDS_DIRECTORY}${name}.json`, "utf8").then((text) => JSON.parse(text) as unknown, () => null);
+  const raw: unknown = await readFile(`${EMBEDS_DIRECTORY}${name}.json`, "utf8").then(
+    (text) => JSON.parse(text) as unknown,
+    () => null,
+  );
   const outcome = await renderDesign(raw, valuesWith());
 
   if (!outcome.ok) {

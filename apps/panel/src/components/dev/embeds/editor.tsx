@@ -1,0 +1,724 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDownToLine,
+  ArrowLeft,
+  Film,
+  Grid3x3,
+  Image as ImageIcon,
+  FileText,
+  RotateCcw,
+  RotateCw,
+  Save,
+  SlidersHorizontal,
+  SquareStop,
+  Sparkles,
+  Braces,
+} from "runeicons-react";
+import {
+  assetsOf,
+  designWarnings,
+  exampleValues,
+  variablesUsed,
+  VARIABLES,
+  type DesignValues,
+  type EmbedDesign,
+  type LayerType,
+} from "@sakutina/embed-design";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  addLayer,
+  canAddLayer,
+  commit,
+  copyLayers,
+  duplicateLayers,
+  moveLayers,
+  newLayer,
+  pasteLayers,
+  patchLayers,
+  redo,
+  removeLayers,
+  replace,
+  startHistory,
+  stepLayers,
+  undo,
+  type History,
+} from "@/lib/embeds/model";
+import type { EmbedMode } from "@/lib/embeds/mode";
+import { download, designBlob, storeFor, type EmbedStore } from "@/lib/embeds/store";
+import { EmbedCanvas } from "./canvas";
+import { Inspector } from "./inspector";
+import { LayersPanel } from "./layers-panel";
+import { MediaDialog, type MediaKind } from "./media-dialog";
+
+/** Copy/paste survives moving between two designs in the same tab. */
+let memoryClipboard = "";
+
+type SampleValues = Readonly<{ text: Readonly<Record<string, string>>; ratios: Readonly<Record<string, number>> }>;
+type EngineState = Readonly<{
+  status: "idle" | "loading" | "ready" | "error";
+  message?: string;
+  format?: string;
+  bytes?: number;
+  warnings?: readonly string[];
+}>;
+
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+function measure(url: string): Promise<{ w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const image = new window.Image();
+
+    image.onload = () => resolve({ w: image.naturalWidth, h: image.naturalHeight });
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+export function EmbedEditor({ name, mode }: Readonly<{ name: string; mode: EmbedMode }>) {
+  const store = useMemo(() => storeFor(mode), [mode]);
+  const [history, setHistory] = useState<History<EmbedDesign> | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string>("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void store.loadDesign(name).then((result) => {
+      if (cancelled) {
+        return;
+      }
+
+      if (result.ok) {
+        setHistory(startHistory(result.value));
+        setSaved(JSON.stringify(result.value));
+      } else {
+        setLoadError(result.errors.join(" "));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [store, name]);
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Alert variant="destructive">
+          <AlertDescription>{loadError}</AlertDescription>
+        </Alert>
+        <Button asChild variant="outline" className="min-h-11">
+          <Link href="/dev/embeds">Back to designs</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!history) {
+    return <div className="h-[60svh] animate-pulse rounded-xl bg-muted" />;
+  }
+
+  return (
+    <Workspace
+      store={store}
+      history={history}
+      setHistory={setHistory as (update: (current: History<EmbedDesign>) => History<EmbedDesign>) => void}
+      saved={saved}
+      setSaved={setSaved}
+    />
+  );
+}
+
+function Workspace({
+  store,
+  history,
+  setHistory,
+  saved,
+  setSaved,
+}: Readonly<{
+  store: EmbedStore;
+  history: History<EmbedDesign>;
+  setHistory: (update: (current: History<EmbedDesign>) => History<EmbedDesign>) => void;
+  saved: string;
+  setSaved: (value: string) => void;
+}>) {
+  const design = history.present;
+  const [selection, setSelection] = useState<readonly string[]>([]);
+  const [grid, setGrid] = useState(8);
+  const [showGrid, setShowGrid] = useState(false);
+  const [snap, setSnap] = useState(true);
+  const [sample, setSample] = useState<SampleValues>({ text: {}, ratios: {} });
+  const [dataOpen, setDataOpen] = useState(false);
+  const [mediaTarget, setMediaTarget] = useState<{ kind: MediaKind; target: string } | null>(null);
+  const [mediaVersion, setMediaVersion] = useState(0);
+  const [engineOn, setEngineOn] = useState(false);
+  const [engineImage, setEngineImage] = useState<string | null>(null);
+  const [engine, setEngine] = useState<EngineState>({ status: "idle" });
+  const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const serialized = useMemo(() => JSON.stringify(design), [design]);
+  const dirty = serialized !== saved;
+  const local = store.mode === "local";
+
+  const media = useCallback((asset: string) => store.mediaUrl(asset), [store, mediaVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- the version tells when files changed
+  const values: DesignValues = useMemo(() => {
+    const base = exampleValues();
+
+    return { ...base, text: { ...base.text, ...sample.text }, ratios: { ...base.ratios, ...sample.ratios } };
+  }, [sample]);
+
+  const change = useCallback(
+    (next: EmbedDesign, key?: string) => setHistory((current) => commit(current, next, key ?? null)),
+    [setHistory],
+  );
+  const gesture = useCallback(
+    (next: EmbedDesign, phase: "start" | "continue") =>
+      setHistory((current) => (phase === "start" ? commit(current, next) : replace(current, next))),
+    [setHistory],
+  );
+
+  /* ---- Saving ---- */
+
+  const save = useCallback(async () => {
+    const result = await store.saveDesign(design);
+
+    if (result.ok) {
+      setSaved(JSON.stringify(design));
+      setStatus({ tone: "ok", text: local ? `Saved to apps/bot/assets/embeds/${design.name}.json` : "Draft stored in this browser" });
+    } else {
+      setStatus({ tone: "error", text: result.errors.join(" ") });
+    }
+  }, [store, design, local, setSaved]);
+
+  // The deployed panel has no file to write: keep a draft in the browser so a reload loses nothing.
+  useEffect(() => {
+    if (local || !dirty) {
+      return;
+    }
+
+    const timer = setTimeout(() => void save(), 600);
+
+    return () => clearTimeout(timer);
+  }, [local, dirty, save]);
+
+  useEffect(() => {
+    if (!dirty || !local) {
+      return;
+    }
+
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+
+    window.addEventListener("beforeunload", warn);
+
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, local]);
+
+  /* ---- Real engine preview ---- */
+
+  useEffect(() => {
+    if (!engineOn || !local) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setEngine((current) => ({ ...current, status: "loading" }));
+
+      try {
+        const response = await fetch("/dev/embed-api/preview", {
+          method: "POST",
+          body: JSON.stringify({ design, text: sample.text, ratios: sample.ratios }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as { error?: string } | null;
+
+          setEngine({ status: "error", message: body?.error ?? `The engine refused the design (${response.status}).` });
+
+          return;
+        }
+
+        const blob = await response.blob();
+
+        setEngineImage((previous) => {
+          if (previous) URL.revokeObjectURL(previous);
+
+          return URL.createObjectURL(blob);
+        });
+        setEngine({
+          status: "ready",
+          format: blob.type.replace("image/", "").toUpperCase(),
+          bytes: blob.size,
+          warnings: JSON.parse(response.headers.get("X-Embed-Warnings") ?? "[]") as string[],
+        });
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setEngine({ status: "error", message: "The engine did not answer." });
+        }
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [engineOn, local, design, sample, mediaVersion]);
+
+  /* ---- Editing actions ---- */
+
+  const add = useCallback(
+    (layer: ReturnType<typeof newLayer>) => {
+      if (!canAddLayer(design)) {
+        setStatus({ tone: "error", text: "A design has at most 64 layers." });
+
+        return;
+      }
+
+      change(addLayer(design, layer));
+      setSelection([layer.id]);
+    },
+    [design, change],
+  );
+
+  const addShape = (type: Extract<LayerType, "rect" | "text" | "progress">) => add(newLayer(design, type));
+
+  const duplicate = useCallback(() => {
+    if (selection.length === 0) return;
+
+    const result = duplicateLayers(design, selection);
+
+    change(result.design);
+    setSelection(result.ids);
+  }, [design, selection, change]);
+
+  const remove = useCallback(() => {
+    if (selection.length === 0) return;
+
+    change(removeLayers(design, selection));
+    setSelection([]);
+  }, [design, selection, change]);
+
+  async function onPickMedia(file: string) {
+    const target = mediaTarget;
+
+    setMediaTarget(null);
+
+    if (!target) return;
+
+    if (target.kind === "background") {
+      change({ ...design, background: { kind: "asset", asset: file } });
+
+      return;
+    }
+
+    if (target.target !== "new") {
+      change(
+        patchLayers(design, [target.target], (layer) =>
+          layer.type === "gif"
+            ? { ...layer, asset: file }
+            : layer.type === "image"
+              ? { ...layer, source: { kind: "asset", asset: file } }
+              : layer,
+        ),
+      );
+
+      return;
+    }
+
+    const url = store.mediaUrl(file);
+    const size = (url ? await measure(url) : null) ?? undefined;
+
+    add(newLayer(design, target.kind === "gif" ? "gif" : "image", { asset: file, size }));
+  }
+
+  function onPickData(name: string) {
+    const target = mediaTarget;
+
+    setMediaTarget(null);
+
+    if (target?.target === "new") {
+      add({ ...newLayer(design, "image"), source: { kind: "variable", name } } as ReturnType<typeof newLayer>);
+    } else if (target) {
+      change(
+        patchLayers(design, [target.target], (layer) =>
+          layer.type === "image" ? { ...layer, source: { kind: "variable", name } } : layer,
+        ),
+      );
+    }
+  }
+
+  /* ---- Keyboard ---- */
+
+  const keys = useRef({ design, selection, duplicate, remove, save, change, history, setHistory });
+
+  useEffect(() => {
+    keys.current = { design, selection, duplicate, remove, save, change, history, setHistory };
+  });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const k = keys.current;
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+
+      if (mod && key === "s") {
+        event.preventDefault();
+        void k.save();
+
+        return;
+      }
+
+      if (typing(event.target)) {
+        return;
+      }
+
+      if (mod && key === "z") {
+        event.preventDefault();
+        k.setHistory((current) => (event.shiftKey ? redo(current) : undo(current)));
+      } else if (mod && key === "y") {
+        event.preventDefault();
+        k.setHistory(redo);
+      } else if (mod && key === "d") {
+        event.preventDefault();
+        k.duplicate();
+      } else if (mod && key === "a") {
+        event.preventDefault();
+        setSelection(k.design.layers.filter((layer) => layer.visible && !layer.locked).map((layer) => layer.id));
+      } else if (mod && key === "c" && k.selection.length > 0) {
+        event.preventDefault();
+        memoryClipboard = copyLayers(k.design, k.selection);
+      } else if (mod && key === "v") {
+        const pasted = pasteLayers(k.design, memoryClipboard);
+
+        if (pasted) {
+          event.preventDefault();
+          k.change(pasted.design);
+          setSelection(pasted.ids);
+        }
+      } else if (mod && (event.key === "]" || event.key === "[")) {
+        event.preventDefault();
+        k.change(
+          stepLayers(
+            k.design,
+            k.selection,
+            event.key === "]" ? (event.shiftKey ? "front" : "forward") : event.shiftKey ? "back" : "backward",
+          ),
+        );
+      } else if ((event.key === "Delete" || event.key === "Backspace") && k.selection.length > 0) {
+        event.preventDefault();
+        k.remove();
+      } else if (event.key === "Escape") {
+        setSelection([]);
+      } else if (event.key.startsWith("Arrow") && k.selection.length > 0) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        const [dx, dy] = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key] ?? [0, 0];
+
+        k.change(moveLayers(k.design, k.selection, dx, dy), "arrows");
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const used = useMemo(() => [...variablesUsed(design)], [design]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {local ? (
+        <p className="text-xs text-muted-foreground" data-testid="mode-banner">
+          <strong className="text-foreground">Local mode.</strong> Save writes <code>apps/bot/assets/embeds/{design.name}.json</code> and
+          media into <code>media/</code>; commit them with your change.
+        </p>
+      ) : (
+        <Alert data-testid="mode-banner">
+          <AlertDescription>
+            <span className="block">
+              <strong>Import / export mode.</strong> The deployed panel cannot write to the repository and has no native engine. Your draft
+              is kept in this browser; download the .json and its media files and add them to <code>apps/bot/assets/embeds/</code>. Media
+              are kept in this tab only. The preview here is an approximation; run <code>bun run dev:local</code> for the real engine.
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex min-h-[620px] flex-col overflow-hidden rounded-xl border bg-card lg:h-[calc(100svh-12rem)]">
+        <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
+          <Button asChild variant="ghost" size="icon" className="size-9" aria-label="Back to designs">
+            <Link href="/dev/embeds">
+              <ArrowLeft size={16} />
+            </Link>
+          </Button>
+          <span className="px-1 font-display text-sm font-semibold" data-testid="design-name">
+            {design.name}
+          </span>
+          <span className={`text-xs ${dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} data-testid="save-state">
+            {dirty ? (local ? "Unsaved changes" : "Saving draft…") : local ? "Saved" : "Draft saved"}
+          </span>
+
+          <Divider />
+          <ToolButton label="Undo (Ctrl+Z)" disabled={history.past.length === 0} onClick={() => setHistory(undo)}>
+            <RotateCcw size={16} />
+          </ToolButton>
+          <ToolButton label="Redo (Ctrl+Shift+Z)" disabled={history.future.length === 0} onClick={() => setHistory(redo)}>
+            <RotateCw size={16} />
+          </ToolButton>
+
+          <Divider />
+          <AddButton icon={SquareStop} label="Rectangle" onClick={() => addShape("rect")} />
+          <AddButton icon={FileText} label="Text" onClick={() => addShape("text")} />
+          <AddButton icon={ImageIcon} label="Image" onClick={() => setMediaTarget({ kind: "image", target: "new" })} />
+          <AddButton icon={Film} label="GIF" onClick={() => setMediaTarget({ kind: "gif", target: "new" })} />
+          <AddButton icon={SlidersHorizontal} label="Progress" onClick={() => addShape("progress")} />
+
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <label className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent">
+              <Grid3x3 size={14} /> Grid
+              <Switch aria-label="Show grid" checked={showGrid} onCheckedChange={setShowGrid} />
+            </label>
+            <label className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent">
+              Snap
+              <Switch aria-label="Snap to guides and grid" checked={snap} onCheckedChange={setSnap} />
+            </label>
+            <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5" onClick={() => setDataOpen(true)}>
+              <Braces size={14} /> Preview data
+            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button
+                    type="button"
+                    variant={engineOn ? "default" : "outline"}
+                    size="sm"
+                    className="min-h-9 gap-1.5"
+                    disabled={!local}
+                    aria-pressed={engineOn}
+                    onClick={() => setEngineOn((value) => !value)}
+                  >
+                    <Sparkles size={14} /> Preview with the real engine
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {local
+                  ? "Draws the design with the same Rust engine as the bot, after each change."
+                  : "Only available with bun run dev:local."}
+              </TooltipContent>
+            </Tooltip>
+            {local ? (
+              <Button type="button" size="sm" className="min-h-9 gap-1.5" disabled={!dirty} onClick={() => void save()}>
+                <Save size={14} /> Save
+              </Button>
+            ) : null}
+            <ExportMenu design={design} store={store} />
+          </div>
+        </div>
+
+        {status ? (
+          <p
+            role={status.tone === "error" ? "alert" : "status"}
+            className={`border-b px-3 py-1.5 text-xs ${status.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            {status.text}
+          </p>
+        ) : null}
+        {designWarnings(design).map((warning) => (
+          <p
+            key={warning}
+            role="status"
+            data-testid="design-warning"
+            className="border-b px-3 py-1.5 text-xs text-amber-600 dark:text-amber-400"
+          >
+            {warning}
+          </p>
+        ))}
+        {engineOn ? (
+          <p className="border-b px-3 py-1.5 text-xs text-muted-foreground" data-testid="engine-status">
+            {engine.status === "loading" ? "Drawing with the engine…" : null}
+            {engine.status === "error" ? <span className="text-destructive">{engine.message}</span> : null}
+            {engine.status === "ready"
+              ? `Engine output: ${engine.format}, ${((engine.bytes ?? 0) / 1024).toFixed(1)} KB${engine.warnings?.length ? ` · ${engine.warnings.join("; ")}` : ""}`
+              : null}
+          </p>
+        ) : null}
+
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <aside className="flex max-h-56 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-60 lg:border-r lg:border-b-0">
+            <h2 className="border-b px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layers</h2>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <LayersPanel design={design} selection={selection} onSelect={setSelection} onChange={change} />
+            </div>
+          </aside>
+
+          <EmbedCanvas
+            design={design}
+            selection={selection}
+            onSelect={setSelection}
+            onChange={gesture}
+            values={values}
+            media={media}
+            engineImage={engineOn && engine.status !== "error" ? engineImage : null}
+            grid={grid}
+            showGrid={showGrid}
+            snap={snap}
+          />
+
+          <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-t lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l">
+            <Inspector
+              design={design}
+              selection={selection}
+              onChange={change}
+              media={media}
+              onPickMedia={(kind, target) => setMediaTarget({ kind, target })}
+              onDuplicate={duplicate}
+              onDelete={remove}
+              grid={grid}
+              onGrid={setGrid}
+            />
+          </aside>
+        </div>
+      </div>
+
+      <MediaDialog
+        open={mediaTarget !== null}
+        onOpenChange={(open) => !open && setMediaTarget(null)}
+        store={store}
+        kind={mediaTarget?.kind ?? "image"}
+        onPick={(file) => void onPickMedia(file)}
+        onPickData={mediaTarget?.kind === "image" ? onPickData : undefined}
+        version={mediaVersion}
+        onChanged={() => setMediaVersion((value) => value + 1)}
+      />
+
+      <Dialog open={dataOpen} onOpenChange={setDataOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Preview data</DialogTitle>
+            <DialogDescription>
+              What the preview shows in place of live data. In the bot, these come from the member and the server.
+            </DialogDescription>
+          </DialogHeader>
+          {used.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              This design does not use any live data yet. Add some with “Insert data” on a text layer.
+            </p>
+          ) : (
+            <div className="flex max-h-96 flex-col gap-3 overflow-y-auto pr-1">
+              {used.map((name) => {
+                const variable = VARIABLES.find((candidate) => candidate.name === name);
+
+                if (!variable) return null;
+
+                return (
+                  <div key={name} className="flex flex-col gap-1.5">
+                    <label className="text-xs text-muted-foreground" htmlFor={`data-${name}`}>
+                      {variable.label} <code>{name}</code>
+                    </label>
+                    {variable.type === "image" ? (
+                      <p className="text-xs text-muted-foreground">A sample picture is used.</p>
+                    ) : variable.type === "ratio" ? (
+                      <Slider
+                        id={`data-${name}`}
+                        min={0}
+                        max={100}
+                        value={[Math.round((sample.ratios[name] ?? Number(variable.example)) * 100)]}
+                        onValueChange={([percent]) =>
+                          setSample((current) => ({ ...current, ratios: { ...current.ratios, [name]: (percent ?? 0) / 100 } }))
+                        }
+                      />
+                    ) : (
+                      <Input
+                        id={`data-${name}`}
+                        value={sample.text[name] ?? String(variable.example)}
+                        maxLength={80}
+                        onChange={(event) =>
+                          setSample((current) => ({ ...current, text: { ...current.text, [name]: event.target.value } }))
+                        }
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <Button type="button" variant="outline" className="min-h-10 self-start" onClick={() => setSample({ text: {}, ratios: {} })}>
+            Reset to examples
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Divider() {
+  return <span aria-hidden className="mx-1 h-6 w-px bg-border" />;
+}
+
+function ToolButton({
+  label,
+  children,
+  ...props
+}: Readonly<{ label: string; children: React.ReactNode; disabled?: boolean; onClick: () => void }>) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={label} {...props}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function AddButton({ icon: Icon, label, onClick }: Readonly<{ icon: typeof ImageIcon; label: string; onClick: () => void }>) {
+  return (
+    <Button type="button" variant="ghost" size="sm" className="min-h-9 gap-1.5" onClick={onClick} aria-label={`Add ${label.toLowerCase()}`}>
+      <Icon size={16} /> <span className="hidden xl:inline">{label}</span>
+    </Button>
+  );
+}
+
+function ExportMenu({ design, store }: Readonly<{ design: EmbedDesign; store: EmbedStore }>) {
+  const assets = assetsOf(design);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5">
+          <ArrowDownToLine size={14} /> Export
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => download(designBlob(design), `${design.name}.json`)}>
+          Design file ({design.name}.json)
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={assets.length === 0}
+          onSelect={async () => {
+            for (const asset of assets) {
+              const blob = await store.mediaBlob(asset);
+
+              if (blob) download(blob, asset);
+            }
+          }}
+        >
+          Media used ({assets.length} file{assets.length === 1 ? "" : "s"})
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

@@ -1,12 +1,13 @@
 # Sakutina — guide pour les développeurs et les LLM
 
 Bot Discord **multi-serveur** (né sur Uwu Server) + panneau d'administration web. Monorepo Bun/TypeScript :
-`apps/bot` (Render), `apps/panel` (Next.js 16, Vercel), `packages/config`, `packages/native` (Rust, cartes de profil), `tools/` (outils internes).
+`apps/bot` (Render), `apps/panel` (Next.js 16, Vercel), `packages/config`, `packages/native` (Rust, cartes de profil et scènes), `packages/embed-design` (format des designs d'embeds), `tools/` (outils internes).
 
 ## Se repérer
 
 - **[docs/inventory.md](docs/inventory.md)** : ce qui existe (commandes, événements, migrations, tables et colonnes, fonctions `panel_*`, pages et sections verrouillées du panneau, variables d'environnement). Généré : le lire plutôt que d'explorer le code.
 - [docs/architecture.md](docs/architecture.md) : les règles et leur « pourquoi » (couches, données conservées, panneau, modération).
+- [docs/embed-editor.md](docs/embed-editor.md) : images dynamiques (cartes, GIF) dessinées dans l'éditeur `/dev/embeds`, branchées par `renderEmbed(context, "nom", { member })`.
 - [Tasks.md](Tasks.md) : feuille de route et décisions. [docs/dev-tools.md](docs/dev-tools.md) : les outils ci-dessous en détail.
 - [docs/playbooks/](docs/playbooks) : une fiche pas à pas par tâche courante (ajouter une commande, une migration, une fonction du panneau, une page ; vérifier ; lancer la pile locale). **Les lire avant de commencer la tâche correspondante.**
 
