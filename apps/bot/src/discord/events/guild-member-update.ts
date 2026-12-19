@@ -2,6 +2,7 @@ import { Events } from "discord.js";
 
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { defineEvent } from "@/discord/events/types.ts";
+import { fireRolesAdded } from "@/discord/automation/hooks.ts";
 import { logMemberRoles } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import { identityOf } from "@/discord/members/identity.ts";
@@ -85,6 +86,16 @@ export const guildMemberUpdate = defineEvent({
 
     const added = newMember.roles.cache.filter((role) => !oldMember.roles.cache.has(role.id));
     const removed = oldMember.roles.cache.filter((role) => !newMember.roles.cache.has(role.id));
+
+    // Automatisations du serveur (déclencheur « un rôle est donné »).
+    if (added.size > 0) {
+      void fireRolesAdded(context, newMember, [...added.keys()]).catch((error: unknown) => {
+        logger.warn("Automations failed on role added", {
+          guildId: newMember.guild.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }
 
     if (added.size > 0 || removed.size > 0) {
       emit("roles", null, [...added.map((role) => `+${role.id}`), ...removed.map((role) => `-${role.id}`)].join(","));

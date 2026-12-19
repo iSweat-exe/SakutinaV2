@@ -166,7 +166,7 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 
-## Migrations (65)
+## Migrations (66)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -237,8 +237,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0063_panel_permissions.sql` | Permissions du panneau, par administrateur. L'administrateur suprême (identifiant Discord ci-dessous) donne ou retire à |
 | `0064_dev_todo.sql` | Page /dev « TODO » : le carnet de bugs et de tâches des développeurs du bot. Notes internes, tous serveurs confondus : aucune |
 | `0065_supreme_dev_access.sql` | L'administrateur suprême a toujours accès à /dev, même s'il ne figure pas (encore) dans `bot_developer`. Le reste de |
+| `0067_automations.sql` | Automatisations par serveur : le personnel d'un serveur compose, depuis le panneau, des flux « quand ceci, si cela, alors |
 
-## Tables (104)
+## Tables (106)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -329,6 +330,36 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - actor_id : text, nullable
 - target_id : text, nullable
 - metadata : jsonb
+
+### `automation`
+
+- **id** : uuid
+- guild_id : text
+- name : text
+- enabled : boolean
+- trigger_kind : text
+- graph : jsonb
+- node_count : integer
+- schedule_minutes : integer, nullable
+- next_run_at : timestamp with time zone, nullable
+- run_count : integer
+- last_run_at : timestamp with time zone, nullable
+- created_by : text
+- updated_by : text
+- created_at : timestamp with time zone
+- updated_at : timestamp with time zone
+
+### `automation_run`
+
+- **id** : uuid
+- guild_id : text
+- automation_id : uuid
+- node_id : text
+- member_id : text, nullable
+- context : jsonb
+- depth : integer
+- run_at : timestamp with time zone
+- created_at : timestamp with time zone
 
 ### `bot_command_stat`
 
@@ -1282,7 +1313,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (108)
+## Fonctions du panneau (112)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1297,6 +1328,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_assert_member` | `p_guild_id text` | oui |
 | `panel_assert_signed_in` | `` | oui |
 | `panel_assert_supreme` | `` | oui |
+| `panel_automations` | `p_guild_id text` | oui |
 | `panel_automod` | `p_guild_id text` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
@@ -1304,6 +1336,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_community` | `p_guild_id text` | oui |
 | `panel_custom_messages` | `p_guild_id text` | oui |
+| `panel_delete_automation` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_dev_bugs` | `` | oui |
@@ -1359,6 +1392,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_role_panels` | `p_guild_id text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_automation` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_automod_rules` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
@@ -1394,10 +1428,11 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_supreme_permissions` | `p_guild_id text DEFAULT NULL::text` | oui |
 | `panel_supreme_set_permissions` | `p_guild_id text, p_discord_id text, p_permissions text[] DEFAULT NULL::text[]` | oui |
 | `panel_tickets` | `p_guild_id text` | oui |
+| `panel_toggle_automation` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (50)
+## Pages du panneau (51)
 
 Routes de `apps/panel/src/app`.
 
@@ -1425,6 +1460,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/activity` | `apps/panel/src/app/servers/[guildId]/activity/page.tsx` |
 | `/servers/[guildId]/anti-raid` | `apps/panel/src/app/servers/[guildId]/anti-raid/page.tsx` |
 | `/servers/[guildId]/auto-mod` | `apps/panel/src/app/servers/[guildId]/auto-mod/page.tsx` |
+| `/servers/[guildId]/automation` | `apps/panel/src/app/servers/[guildId]/automation/page.tsx` |
 | `/servers/[guildId]/balance` | `apps/panel/src/app/servers/[guildId]/balance/page.tsx` |
 | `/servers/[guildId]/casino` | `apps/panel/src/app/servers/[guildId]/casino/page.tsx` |
 | `/servers/[guildId]/changelog` | `apps/panel/src/app/servers/[guildId]/changelog/page.tsx` |
