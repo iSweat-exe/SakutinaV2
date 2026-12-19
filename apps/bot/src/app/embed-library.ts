@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { assetsOf, parseDesign, type MediaFiles } from "@sakutina/embed-design";
+import { assetsOf, parseDesign, type EmbedDesign, type MediaFiles } from "@sakutina/embed-design";
 
 import { EmbedDesignError, type EmbedLibrary, type LoadedEmbed } from "@/domain/images/embed-library.ts";
 
@@ -9,6 +9,19 @@ import { EmbedDesignError, type EmbedLibrary, type LoadedEmbed } from "@/domain/
 export const EMBEDS_DIRECTORY = fileURLToPath(new URL("../../assets/embeds/", import.meta.url));
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+/** Reads the media files a design references; a missing file is simply absent (the render then skips that layer). */
+export async function readMedia(directory: string, design: EmbedDesign): Promise<MediaFiles> {
+  const media: Record<string, Uint8Array | undefined> = {};
+
+  await Promise.all(
+    assetsOf(design).map(async (asset) => {
+      media[asset] = await readFile(`${directory}media/${asset}`).then((buffer) => new Uint8Array(buffer), () => undefined);
+    }),
+  );
+
+  return media;
+}
 
 type Cached = Readonly<{ loaded: LoadedEmbed; stamps: ReadonlyMap<string, number> }>;
 

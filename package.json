@@ -23,6 +23,7 @@
     "inventory": "bun tools/inventory.ts",
     "doctor": "bun tools/doctor.ts",
     "todo": "bun tools/todo.ts",
+    "embed": "bun tools/embed.ts",
     "dev:local": "bun tools/dev-local/main.ts",
     "tools:test": "bun run --cwd tools test",
     "lint": "oxlint apps packages tools",
