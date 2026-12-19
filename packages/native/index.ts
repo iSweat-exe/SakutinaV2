@@ -1,18 +1,5 @@
 import { createRequire } from "node:module";
 
-export type CardStat = Readonly<{ label: string; value: string }>;
-
-export type ProfileCardInput = Readonly<{
-  title: string;
-  subtitle?: string;
-  /** Couleur d'accent `#RRGGBB`. */
-  accent?: string;
-  /** Avatar encodé (PNG, JPEG, WebP) ; un avatar illisible est remplacé. */
-  avatar?: Uint8Array;
-  /** Entre 1 et 6 statistiques déjà formatées. */
-  stats: readonly CardStat[];
-}>;
-
 /** One layer of a scene; see `src/bindings/scene.rs` for which fields each `kind` uses. */
 export type SceneLayer = Readonly<{
   kind: "rect" | "text" | "image" | "gif";
@@ -33,6 +20,8 @@ export type SceneLayer = Readonly<{
   /** Gradient end color (rect); `color` is the start. */
   color2?: string;
   gradient?: "horizontal" | "vertical";
+  /** Encoded TTF/OTF bytes for a text layer (at most 2 MB); the bundled Geist is drawn when absent or unreadable. */
+  font?: Uint8Array;
 }>;
 
 export type SceneInput = Readonly<{
@@ -44,8 +33,6 @@ export type SceneInput = Readonly<{
 
 /** Fonctions exposées par `src/lib.rs`. */
 export interface NativeAddon {
-  /** Dessine une carte PNG hors du thread principal. */
-  renderProfileCard(input: ProfileCardInput): Promise<Uint8Array>;
   /** Draws a generic scene off the main thread: a PNG, or an animated GIF when a layer has kind `gif`. */
   renderScene(input: SceneInput): Promise<Uint8Array>;
 }

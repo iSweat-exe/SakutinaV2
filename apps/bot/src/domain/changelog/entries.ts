@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.34.0",
+    date: "2026-12-19",
+    title: "Profile Card Redesign Update",
+    items: [
+      "`/me card` change de look : bannière, avatar rond, niveau avec sa barre de progression, et vos messages, votre temps vocal, votre portefeuille et votre banque en un coup d'œil. Le partenaire s'affiche toujours quand vous êtes marié.",
+    ],
+  },
+  {
     version: "0.33.1",
     date: "2026-12-19",
     title: "Automation Canvas Update",

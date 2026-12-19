@@ -1,4 +1,3 @@
-//! Fonctions Node-API, une par fonctionnalité du crate.
+//! Node-API functions, one file per feature of the crate.
 
-pub mod card;
 pub mod scene;

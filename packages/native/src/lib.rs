@@ -1,12 +1,12 @@
 #![deny(missing_docs)]
-//! Calculs CPU de Sakutina exposés à Bun via Node-API.
+//! CPU-heavy work of Sakutina exposed to Bun through Node-API.
 //!
-//! Les règles métier restent en TypeScript : ce crate ne fait que du travail
-//! lourd (aujourd'hui, le rendu d'images) hors du thread principal.
+//! Business rules stay in TypeScript: this crate only does the heavy lifting (today, image rendering) off the main thread.
 //!
-//! - `card` : logique de rendu, en Rust pur et testable seule.
-//! - `bindings` : fonctions exposées à JavaScript, une par fonctionnalité.
+//! - `draw`: drawing primitives (shapes, text) shared by the renderers.
+//! - `scene`: the scene renderer, pure Rust and testable alone.
+//! - `bindings`: functions exposed to JavaScript, one per feature.
 
 pub mod bindings;
-pub mod card;
+pub(crate) mod draw;
 pub mod scene;

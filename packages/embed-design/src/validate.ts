@@ -13,6 +13,7 @@ import {
   type Layer,
   type ProgressValue,
 } from "./design.ts";
+import { FONT_NAME_PATTERN, FONT_WEIGHTS } from "./fonts.ts";
 import { placeholdersOf, variableOf, type VariableType } from "./variables.ts";
 
 export type ParseResult = Readonly<{ ok: true; design: EmbedDesign }> | Readonly<{ ok: false; errors: readonly string[] }>;
@@ -228,7 +229,7 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
       };
     }
     case "text": {
-      check.keys(path, raw, [...COMMON_KEYS, "text", "size", "color", "align"]);
+      check.keys(path, raw, [...COMMON_KEYS, "text", "size", "color", "align", "font", "weight", "italic"]);
       const text = check.string(path, raw, "text", LIMITS.maxTextLength);
       const align = raw.align;
 
@@ -246,6 +247,14 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
         }
       }
 
+      const font = raw.font === undefined ? undefined : check.string(path, raw, "font", 60, FONT_NAME_PATTERN, "Google Fonts family name");
+      const weight = raw.weight === undefined ? undefined : check.number(path, raw, "weight", 100, 900, true);
+      const italic = raw.italic === undefined ? undefined : check.boolean(path, raw, "italic");
+
+      if (weight !== undefined && !(FONT_WEIGHTS as readonly number[]).includes(weight)) {
+        check.fail(`${path}.weight`, "must be 100, 200, 300, 400, 500, 600, 700, 800 or 900");
+      }
+
       return {
         ...common,
         type: "text",
@@ -253,6 +262,9 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
         size: check.number(path, raw, "size", 1, LIMITS.maxFontSize),
         color: check.color(path, raw, "color"),
         align: align === "center" || align === "right" ? align : "left",
+        ...(font ? { font } : {}),
+        ...(weight !== undefined ? { weight } : {}),
+        ...(italic !== undefined ? { italic } : {}),
       };
     }
     case "image": {

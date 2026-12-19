@@ -15,6 +15,8 @@ export type EmbedSubject = Readonly<{
   serverName: string;
   serverIconUrl: string | null;
   memberCount: number;
+  /** Global display name of another user (a partner), or `null` when Discord does not know them. */
+  nameOf: (userId: string) => Promise<string | null>;
 }>;
 
 export function subjectOf(member: GuildMember): EmbedSubject {
@@ -34,5 +36,9 @@ export function subjectOf(member: GuildMember): EmbedSubject {
     serverName: member.guild.name,
     serverIconUrl: member.guild.iconURL({ extension: "png", size: 256, forceStatic: true }),
     memberCount: member.guild.memberCount,
+    nameOf: async (userId) =>
+      (await member.guild.members.fetch(userId).catch(() => null))?.displayName ??
+      (await member.client.users.fetch(userId).catch(() => null))?.displayName ??
+      null,
   };
 }

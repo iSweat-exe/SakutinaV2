@@ -42,6 +42,7 @@ const config = (url: string): AppConfig => ({
   developerIds: [],
   trackPresence: false,
   registerCommandsOnStart: false,
+  fontCacheDirectory: null,
   gitCommit: null,
   databaseUrl: url,
   shardCount: null,

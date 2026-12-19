@@ -79,6 +79,8 @@ export type CanvasProps = Readonly<{
   /** Right-click: what is under the pointer, for the context menu. */
   onContextTarget: (target: ContextTarget) => void;
   values: DesignValues;
+  /** Pictures of the previewed profile (avatar, server icon) by image variable; the catalogue's sample picture is the fallback. */
+  imageUrls: Readonly<Record<string, string>>;
   media: MediaResolver;
   /** Picture drawn by the real engine; replaces the browser rendering while it is set. */
   engineImage: string | null;
@@ -479,7 +481,7 @@ export function EmbedCanvas(props: CanvasProps) {
           >
             <BackgroundView design={design} media={props.media} />
             <div className="absolute inset-0" style={engineImage ? { opacity: 0 } : undefined}>
-              <DesignView design={design} values={props.values} media={props.media} />
+              <DesignView design={design} values={props.values} imageUrls={props.imageUrls} media={props.media} />
             </div>
             {engineImage ? (
               // eslint-disable-next-line @next/next/no-img-element -- engine output (blob:), not an optimizable asset

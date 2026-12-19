@@ -7,7 +7,7 @@
 use std::fmt;
 use std::io::Cursor;
 
-use ab_glyph::FontRef;
+use ab_glyph::FontArc;
 use image::codecs::gif::{GifDecoder, GifEncoder, Repeat};
 use image::imageops::FilterType;
 use image::{AnimationDecoder, Delay, Frame, ImageDecoder, ImageReader, Limits, RgbaImage};
@@ -16,8 +16,8 @@ use tiny_skia::{
     Transform,
 };
 
-use crate::card::shapes::{fill_rounded, rounded_rect};
-use crate::card::text::{clean, draw_text, fit_text, load_font, text_width};
+use crate::draw::shapes::{fill_rounded, rounded_rect};
+use crate::draw::text::{clean, custom_font, draw_text, fit_text, load_font, text_width};
 
 /// Smallest and largest accepted canvas side, in pixels.
 pub const MIN_SIDE: u32 = 16;
@@ -107,6 +107,8 @@ pub enum Layer {
         max_width: Option<f32>,
         /// Clockwise rotation in degrees.
         rotation: f32,
+        /// Encoded TTF/OTF bytes; the bundled font is used when absent, too large or unreadable.
+        font: Option<Vec<u8>>,
     },
     /// Encoded image (PNG, JPEG, WebP, first frame of a GIF) covering the box (center-cropped); unreadable images are skipped.
     Image {
@@ -272,17 +274,25 @@ enum Source {
 pub fn render(spec: &SceneSpec) -> Result<Vec<u8>, SceneError> {
     validate(spec)?;
 
-    let font = load_font().map_err(render_error)?;
+    let default_font = load_font().map_err(render_error)?;
+    let fonts: Vec<FontArc> = spec
+        .layers
+        .iter()
+        .map(|layer| match layer {
+            Layer::Text { font: Some(bytes), .. } => custom_font(bytes).unwrap_or_else(|| default_font.clone()),
+            _ => default_font.clone(),
+        })
+        .collect();
     let sources = spec.layers.iter().map(resolve).collect::<Result<Vec<_>, _>>()?;
 
     if !spec.is_animated() {
-        return draw(spec, &font, &sources, 0)?.encode_png().map_err(render_error);
+        return draw(spec, &fonts, &sources, 0)?.encode_png().map_err(render_error);
     }
 
-    render_gif(spec, &font, &sources)
+    render_gif(spec, &fonts, &sources)
 }
 
-fn render_gif(spec: &SceneSpec, font: &FontRef<'_>, sources: &[Source]) -> Result<Vec<u8>, SceneError> {
+fn render_gif(spec: &SceneSpec, fonts: &[FontArc], sources: &[Source]) -> Result<Vec<u8>, SceneError> {
     if spec.width > MAX_GIF_SIDE || spec.height > MAX_GIF_SIDE {
         return Err(SceneError::Animation(format!("canvas must be at most {MAX_GIF_SIDE} px per side")));
     }
@@ -296,7 +306,7 @@ fn render_gif(spec: &SceneSpec, font: &FontRef<'_>, sources: &[Source]) -> Resul
         encoder.set_repeat(Repeat::Infinite).map_err(render_error)?;
 
         for index in 0..count {
-            let pixmap = draw(spec, font, sources, index as u32 * step)?;
+            let pixmap = draw(spec, fonts, sources, index as u32 * step)?;
             // tiny-skia stores premultiplied pixels and the canvas starts opaque only when the background is.
             let picture = RgbaImage::from_raw(spec.width, spec.height, unpremultiply(pixmap.data()))
                 .ok_or_else(|| SceneError::Render("frame buffer".into()))?;
@@ -342,21 +352,21 @@ fn unpremultiply(data: &[u8]) -> Vec<u8> {
     out
 }
 
-fn draw(spec: &SceneSpec, font: &FontRef<'_>, sources: &[Source], time_ms: u32) -> Result<Pixmap, SceneError> {
+fn draw(spec: &SceneSpec, fonts: &[FontArc], sources: &[Source], time_ms: u32) -> Result<Pixmap, SceneError> {
     let mut pixmap = Pixmap::new(spec.width, spec.height)
         .ok_or_else(|| SceneError::Render("could not allocate the canvas".into()))?;
     let [r, g, b, a] = spec.background;
 
     pixmap.fill(Color::from_rgba8(r, g, b, a));
 
-    for (layer, source) in spec.layers.iter().zip(sources) {
+    for ((layer, source), font) in spec.layers.iter().zip(sources).zip(fonts) {
         match layer {
             Layer::Rect { x, y, w, h, radius, color, gradient, rotation } => {
                 rotated(&mut pixmap, *rotation, (x + w / 2.0, y + h / 2.0), |canvas| {
                     fill_rect(canvas, (*x, *y, *w, *h), *radius, *color, *gradient)
                 })?;
             }
-            Layer::Text { text, x, y, size, color, align, max_width, rotation } => {
+            Layer::Text { text, x, y, size, color, align, max_width, rotation, .. } => {
                 let mut line = clean(text);
 
                 if let Some(max) = max_width {
@@ -604,13 +614,34 @@ mod tests {
 
     #[test]
     fn render_should_center_text_on_its_anchor() {
-        let layer = |align| Layer::Text { text: "Hi".into(), x: 50.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align, max_width: None, rotation: 0.0 };
+        let layer = |align| Layer::Text { text: "Hi".into(), x: 50.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align, max_width: None, rotation: 0.0, font: None };
         let lit = |png: &[u8]| (0..100).filter(|x| (0..60).any(|y| pixel(png, *x, y) != [10, 20, 30, 255])).collect::<Vec<_>>();
         let left = lit(&render(&spec(vec![layer(Align::Left)])).unwrap());
         let right = lit(&render(&spec(vec![layer(Align::Right)])).unwrap());
 
         assert!(*left.first().unwrap() >= 49);
         assert!(*right.last().unwrap() <= 51);
+    }
+
+    fn text_layer(font: Option<Vec<u8>>) -> Layer {
+        Layer::Text { text: "Hello".into(), x: 5.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align: Align::Left, max_width: None, rotation: 0.0, font }
+    }
+
+    #[test]
+    fn render_should_fall_back_to_the_bundled_font_when_the_custom_one_is_unusable() {
+        let plain = render(&spec(vec![text_layer(None)])).unwrap();
+
+        assert_eq!(render(&spec(vec![text_layer(Some(vec![1, 2, 3]))])).unwrap(), plain);
+        assert_eq!(render(&spec(vec![text_layer(Some(vec![0; crate::draw::text::MAX_FONT_BYTES + 1]))])).unwrap(), plain);
+    }
+
+    #[test]
+    fn render_should_draw_with_a_custom_font() {
+        let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/Silkscreen-Regular.ttf")).unwrap();
+        let plain = render(&spec(vec![text_layer(None)])).unwrap();
+        let custom = render(&spec(vec![text_layer(Some(bytes))])).unwrap();
+
+        assert_ne!(custom, plain);
     }
 
     #[test]

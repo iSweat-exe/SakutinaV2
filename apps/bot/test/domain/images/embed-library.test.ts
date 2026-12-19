@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 
 import { loadNativeAddon, type SceneInput } from "@sakutina/native";
-import { assetsOf, exampleValues, parseDesign, PROFESSIONS, VARIABLES } from "@sakutina/embed-design";
+import { assetsOf, exampleValues, fontFamilyOf, fontKey, fontsOf, parseDesign, PROFESSIONS, VARIABLES } from "@sakutina/embed-design";
 
 import { EMBEDS_DIRECTORY } from "@/app/embed-library.ts";
 import { PROFESSIONS as GAME_PROFESSIONS } from "@/domain/professions/catalog.ts";
@@ -40,6 +40,12 @@ describe("shipped designs", () => {
   test.each(names)("%s is valid, named after its file, and its media exist", (name) => {
     expect(load(name).design.name).toBe(name);
   });
+
+  test.each(names)("%s only uses fonts of the Google Fonts catalogue", (name) => {
+    for (const request of fontsOf(load(name).design)) {
+      expect(fontFamilyOf(request.family), fontKey(request)).toBeDefined();
+    }
+  });
 });
 
 const native = loadNativeAddon();
@@ -56,7 +62,26 @@ describe.skipIf(!native.ok)("rendering with the native addon", () => {
     expect(rendered.format).toBe("png");
     expect(rendered.fileName).toBe("profile-card.png");
     expect(view.getUint32(16)).toBe(700);
-    expect(view.getUint32(20)).toBe(260);
+    expect(view.getUint32(20)).toBe(300);
+  });
+
+  test("a text layer is drawn with the font bytes it is given, and with the bundled font when they are unusable", async () => {
+    const { design } = load("profile-card");
+    const text = design.layers.find((layer) => layer.type === "text")!;
+    const withFont = { ...design, layers: [{ ...text, font: "Silkscreen" }] };
+    const fixture = new Uint8Array(
+      readFileSync(join(import.meta.dir, "../../../../../packages/native/tests/fixtures/Silkscreen-Regular.ttf")),
+    );
+    const key = fontKey({ family: "Silkscreen", weight: 400, italic: false });
+    const draw = (fonts: Record<string, Uint8Array>) => drawEmbed(renderer, { design: withFont, media: {} }, exampleValues(), fonts);
+    const [plain, custom, broken] = await Promise.all([
+      drawEmbed(renderer, { design: { ...design, layers: [text] }, media: {} }, exampleValues()),
+      draw({ [key]: fixture }),
+      draw({ [key]: new Uint8Array([1, 2, 3, 4]) }),
+    ]);
+
+    expect(Buffer.from(custom.bytes).equals(Buffer.from(plain.bytes))).toBe(false);
+    expect(Buffer.from(broken.bytes).equals(Buffer.from(plain.bytes))).toBe(true);
   });
 
   test("a design with a GIF layer renders an animated GIF", async () => {

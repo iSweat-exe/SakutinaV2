@@ -10,6 +10,7 @@ import {
   type SampleImageName,
 } from "@sakutina/embed-design";
 import { TEXT_LINE_HEIGHT } from "@sakutina/embed-design";
+import { textFontStyle } from "@/lib/embeds/fonts";
 
 export type MediaResolver = (asset: string) => string | null;
 
@@ -26,7 +27,7 @@ function Missing({ what }: Readonly<{ what: string }>) {
   );
 }
 
-function body(layer: Layer, values: DesignValues, media: MediaResolver) {
+function body(layer: Layer, values: DesignValues, imageUrls: Readonly<Record<string, string>>, media: MediaResolver) {
   switch (layer.type) {
     case "rect":
       return (
@@ -46,7 +47,7 @@ function body(layer: Layer, values: DesignValues, media: MediaResolver) {
           className="overflow-hidden whitespace-nowrap"
           style={{
             width: "100%",
-            fontFamily: "var(--font-geist), sans-serif",
+            ...textFontStyle(layer),
             fontSize: layer.size,
             lineHeight: `${layer.size * TEXT_LINE_HEIGHT}px`,
             color: layer.color,
@@ -67,12 +68,29 @@ function body(layer: Layer, values: DesignValues, media: MediaResolver) {
             : (() => {
                 const variable = variableOf(layer.source.name);
 
-                return variable?.type === "image" ? sampleImageDataUrl(variable.example as SampleImageName) : null;
+                return (
+                  imageUrls[layer.source.name] ??
+                  (variable?.type === "image" ? sampleImageDataUrl(variable.example as SampleImageName) : null)
+                );
               })();
 
       return source ? (
         // eslint-disable-next-line @next/next/no-img-element -- user pictures of any origin (blob: or data:), the engine never sees next/image
-        <img src={source} alt="" draggable={false} className="size-full object-cover" style={{ borderRadius: radiusOf(layer) }} />
+        <img
+          src={source}
+          alt=""
+          draggable={false}
+          className="size-full object-cover"
+          style={{ borderRadius: radiusOf(layer) }}
+          onError={(event) => {
+            // A profile picture that cannot be fetched (offline, deleted) shows the catalogue's sample instead of a broken icon.
+            const variable = layer.type === "image" && layer.source.kind === "variable" ? variableOf(layer.source.name) : undefined;
+
+            if (variable?.type === "image" && !event.currentTarget.src.startsWith("data:")) {
+              event.currentTarget.src = sampleImageDataUrl(variable.example as SampleImageName);
+            }
+          }}
+        />
       ) : (
         <Missing what={layer.type === "gif" ? "Pick a GIF" : "Missing picture"} />
       );
@@ -110,9 +128,16 @@ function body(layer: Layer, values: DesignValues, media: MediaResolver) {
 function LayerNode({
   layer,
   values,
+  imageUrls,
   media,
   inert,
-}: Readonly<{ layer: Layer; values: DesignValues; media: MediaResolver; inert: boolean }>) {
+}: Readonly<{
+  layer: Layer;
+  values: DesignValues;
+  imageUrls: Readonly<Record<string, string>>;
+  media: MediaResolver;
+  inert: boolean;
+}>) {
   if (!layer.visible) {
     return null;
   }
@@ -134,18 +159,25 @@ function LayerNode({
       }}
     >
       {layer.type === "group"
-        ? layer.children.map((child) => <LayerNode key={child.id} layer={child} values={values} media={media} inert={blocked} />)
-        : body(layer, values, media)}
+        ? layer.children.map((child) => (
+            <LayerNode key={child.id} layer={child} values={values} imageUrls={imageUrls} media={media} inert={blocked} />
+          ))
+        : body(layer, values, imageUrls, media)}
     </div>
   );
 }
 
 /** Draws the design in the browser. A quick stand-in for the engine: same boxes, colors and font, not pixel-identical. */
-export function DesignView({ design, values, media }: Readonly<{ design: EmbedDesign; values: DesignValues; media: MediaResolver }>) {
+export function DesignView({
+  design,
+  values,
+  imageUrls,
+  media,
+}: Readonly<{ design: EmbedDesign; values: DesignValues; imageUrls: Readonly<Record<string, string>>; media: MediaResolver }>) {
   return (
     <>
       {design.layers.map((layer) => (
-        <LayerNode key={layer.id} layer={layer} values={values} media={media} inert={false} />
+        <LayerNode key={layer.id} layer={layer} values={values} imageUrls={imageUrls} media={media} inert={false} />
       ))}
     </>
   );

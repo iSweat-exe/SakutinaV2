@@ -10,6 +10,7 @@ import {
   designWarnings,
   exampleValues,
   fillText,
+  fontsOf,
   parseDesign,
   placeholdersOf,
   variablesUsed,
@@ -497,5 +498,31 @@ describe("decimals and progress options", () => {
     expect(scene.layers[0]).toMatchObject({ color: "#ffffff", x: 8, y: 8, w: 104, h: 14, radius: 8 });
     expect(scene.layers[1]).toMatchObject({ color: "#333333", radius: 6, w: 100 });
     expect(scene.layers[2]).toMatchObject({ color: "#00ff00", color2: "#0000ff", gradient: "horizontal", radius: 2, w: 50 });
+  });
+});
+
+describe("groups and fonts", () => {
+  test("fontsOf and composeDesign reach text layers inside groups", () => {
+    const text = {
+      ...base,
+      id: "t",
+      name: "t",
+      type: "text",
+      x: 0,
+      y: 0,
+      w: 50,
+      h: 20,
+      text: "Hi",
+      size: 16,
+      color: "#ffffff",
+      align: "left",
+      font: "Roboto",
+      weight: 700,
+      italic: false,
+    } as const;
+    const tree = design([groupOf("g", [text])]);
+
+    expect(fontsOf(tree).map((request) => request.family)).toEqual(["Roboto"]);
+    expect(composeDesign(tree, exampleValues(), {}).scene.layers).toHaveLength(1);
   });
 });

@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
 
+import type { SceneInput } from "@sakutina/native";
+
+import { createEmbedLibrary } from "@/app/embed-library.ts";
 import { cardCommand } from "@/discord/commands/profile/card.ts";
 import { interactCommands } from "@/discord/commands/interact/interact.ts";
 import { divorceCommand } from "@/discord/commands/marry/divorce.ts";
@@ -383,31 +386,65 @@ test("/me forget efface les compteurs d'interactions et le mariage du membre, pa
 
 test("/me card : le conjoint s'affiche quand le membre est marié et que le mariage est ouvert", async () => {
   const { context, socialStore } = createContext();
-  const inputs: { stats: { label: string; value: string }[] }[] = [];
+  const scenes: SceneInput[] = [];
+  const member = {
+    id: ME,
+    displayName: "Moi",
+    joinedAt: null,
+    user: { username: "moi", createdAt: new Date("2020-01-01"), fetch: async () => ({ bannerURL: () => null }) },
+    roles: { highest: { id: "guild", name: "@everyone" } },
+    displayAvatarURL: () => "",
+    client: { users: { fetch: async (id: string) => user(id, `Membre ${id}`) } },
+    guild: {
+      id: "guild",
+      name: "Serveur",
+      memberCount: 3,
+      iconURL: () => null,
+      members: { fetch: async () => Promise.reject(new Error("unknown")) },
+    },
+  };
   const withRenderer = {
     ...context,
-    cardRenderer: {
-      render: async (input: (typeof inputs)[number]) => {
-        inputs.push(input);
+    sceneRenderer: {
+      render: async (scene: SceneInput) => {
+        scenes.push(scene);
 
         return new Uint8Array([1]);
       },
     },
+    embedLibrary: createEmbedLibrary({ revalidate: false }),
+    fontLoader: { load: async () => ({}) },
   } as unknown as Context;
   const card = async () => {
-    const interaction = commandInteraction({});
+    const interaction = commandInteraction({ guild: { members: { fetch: async () => member } } });
 
     await cardCommand.execute(interaction.fake, withRenderer, { role: "member" });
-  };
 
-  await card();
-  expect(inputs.at(-1)!.stats.map((stat) => stat.label)).toEqual(["Messages", "Vocal", "Portefeuille", "Banque"]);
+    return interaction.calls;
+  };
+  const texts = () => scenes.at(-1)!.layers.flatMap((layer) => (layer.kind === "text" ? [layer.text] : []));
+
+  const calls = await card();
+  expect(calls.edits).toHaveLength(1);
+  expect(texts()).toContain("Moi");
+  expect(texts().some((text) => text?.startsWith("Partenaire"))).toBe(false);
 
   await socialStore.marry(ME, OTHER, new Date());
   await card();
-  expect(inputs.at(-1)!.stats.at(-1)).toEqual({ label: "Partenaire", value: `Membre ${OTHER}` });
+  expect(texts()).toContain(`Partenaire : Membre ${OTHER}`);
 
   socialStore.setSettings("guild", { marriageEnabled: false });
   await card();
-  expect(inputs.at(-1)!.stats).toHaveLength(4);
+  expect(texts().some((text) => text?.startsWith("Partenaire"))).toBe(false);
+});
+
+test("/me card : sans moteur d'images, la commande répond qu'elle est indisponible", async () => {
+  const { context } = createContext();
+  const interaction = commandInteraction({});
+
+  await cardCommand.execute(interaction.fake, { ...context, sceneRenderer: null } as unknown as Context, { role: "member" });
+
+  expect(interaction.calls.replies).toHaveLength(1);
+  expect(isEphemeral(interaction.calls.replies[0])).toBe(true);
+  expect(textOf(interaction.calls.replies[0])).toContain(messages.card.unavailable);
 });

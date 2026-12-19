@@ -1,8 +1,30 @@
+import { variableOf } from "../../packages/embed-design/src/index.ts";
 import { renderDesign, valuesWith } from "../lib/embed-render.ts";
 
-const MAX_BODY = 512 * 1024;
+/** Room for the preview pictures (a few base64 images); the panel route already limits what it forwards. */
+const MAX_BODY = 16 * 1024 * 1024;
 
-type RenderRequest = Readonly<{ design?: unknown; text?: Record<string, string>; ratios?: Record<string, number> }>;
+/** `images` are base64 pictures by image variable (the panel downloaded them from Discord's CDN for the preview). */
+type RenderRequest = Readonly<{
+  design?: unknown;
+  text?: Record<string, string>;
+  ratios?: Record<string, number>;
+  images?: Record<string, string>;
+}>;
+
+const MAX_PICTURES = 6;
+
+function picturesOf(value: RenderRequest["images"]): Record<string, Uint8Array> {
+  const found: Record<string, Uint8Array> = {};
+
+  for (const [name, data] of Object.entries(value ?? {}).slice(0, MAX_PICTURES)) {
+    if (variableOf(name)?.type === "image" && typeof data === "string") {
+      found[name] = new Uint8Array(Buffer.from(data, "base64"));
+    }
+  }
+
+  return found;
+}
 
 /**
  * The editor's "real engine" preview: the panel cannot load the Rust addon (Next bundles it away and Vercel has none), so
@@ -37,7 +59,10 @@ export function startEmbedEngine(port: number) {
         return Response.json({ error: "Invalid JSON." }, { status: 400 });
       }
 
-      const outcome = await renderDesign(body.design, valuesWith({ text: body.text, ratios: body.ratios }));
+      const outcome = await renderDesign(
+        body.design,
+        valuesWith({ text: body.text, ratios: body.ratios, images: picturesOf(body.images) }),
+      );
 
       if (!outcome.ok) {
         return Response.json({ error: outcome.errors.join("; ") }, { status: 422 });

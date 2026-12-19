@@ -14,7 +14,7 @@ import type { FishingService } from "@/domain/professions/fishing-service.ts";
 import type { FishingBoard } from "@/discord/professions/fishing-board.ts";
 import type { BugService } from "@/domain/bugs/bug-service.ts";
 import type { ProgressService } from "@/domain/progress/progress-service.ts";
-import type { CardRenderer } from "@/domain/cards/card-renderer.ts";
+import type { FontLoader } from "@/domain/images/font-loader.ts";
 import type { SceneRenderer } from "@/domain/images/scene-renderer.ts";
 import type { EmbedLibrary } from "@/domain/images/embed-library.ts";
 import type { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
@@ -53,12 +53,12 @@ export type CoreContext = Readonly<{
   /** Publie les alertes de Phaéthon dans le salon des administrateurs. */
   alerts: AlertPoster;
   auditLog: AuditLog;
-  /** `null` si l'addon natif n'est pas compilé : les commandes d'image sont alors indisponibles. */
-  cardRenderer: CardRenderer | null;
   /** Custom image engine: `scene(...)` templates from `domain/images`; `null` without the native addon. */
   sceneRenderer: SceneRenderer | null;
   /** Designs made in the panel's /dev/embeds editor; put one in a message with `renderEmbed` (`discord/embeds/render-embed.ts`). */
   embedLibrary: EmbedLibrary;
+  /** Google Fonts used by designs, downloaded on demand and cached on disk; a font that cannot be had falls back to the bundled one. */
+  fontLoader: FontLoader;
   healthService: HealthService;
   inviteTracker: InviteTracker;
   /** Compteur d'invitations par membre. */

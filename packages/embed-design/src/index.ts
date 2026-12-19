@@ -5,3 +5,5 @@ export * from "./validate.ts";
 export * from "./compose.ts";
 export * from "./frame.ts";
 export * from "./samples.ts";
+export * from "./fonts.ts";
+export * from "./profile-values.ts";

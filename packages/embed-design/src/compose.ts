@@ -1,5 +1,6 @@
 import { isAnimated, isGifAsset, type EmbedDesign, type Layer } from "./design.ts";
 import { childFrame, IDENTITY_FRAME, placeBox, type Frame } from "./frame.ts";
+import { fontKey, fontRequestOf, type FontFiles } from "./fonts.ts";
 import { fillText, type DesignValues } from "./variables.ts";
 
 /**
@@ -22,6 +23,8 @@ export type ScenePlanLayer = Readonly<{
   align?: "left" | "center" | "right";
   maxWidth?: number;
   data?: Uint8Array;
+  /** Encoded TTF of the text's font; absent for the bundled font. */
+  font?: Uint8Array;
 }>;
 
 export type ScenePlan = Readonly<{ width: number; height: number; background: string; layers: readonly ScenePlanLayer[] }>;
@@ -54,7 +57,7 @@ function rotateAround(point: readonly [number, number], center: readonly [number
  * nothing is read or drawn here. A progress bar becomes two rectangles; the fill is pivoted around the bar's center so a
  * rotated bar stays one piece.
  */
-export function composeDesign(design: EmbedDesign, values: DesignValues, media: MediaFiles): ComposedDesign {
+export function composeDesign(design: EmbedDesign, values: DesignValues, media: MediaFiles, fonts: FontFiles = {}): ComposedDesign {
   const layers: ScenePlanLayer[] = [];
   const warnings: string[] = [];
   const bytes = (asset: string, where: string): Uint8Array | undefined => {
@@ -81,7 +84,7 @@ export function composeDesign(design: EmbedDesign, values: DesignValues, media: 
   }
 
   for (const layer of design.layers) {
-    layers.push(...composeTree(layer, IDENTITY_FRAME, values, bytes));
+    layers.push(...composeTree(layer, IDENTITY_FRAME, values, bytes, fonts));
   }
 
   return {
@@ -96,6 +99,7 @@ function composeTree(
   frame: Frame,
   values: DesignValues,
   bytes: (asset: string, where: string) => Uint8Array | undefined,
+  fonts: FontFiles,
 ): ScenePlanLayer[] {
   if (!layer.visible) {
     return [];
@@ -104,16 +108,17 @@ function composeTree(
   if (layer.type === "group") {
     const inner = childFrame(frame, layer);
 
-    return layer.children.flatMap((child) => composeTree(child, inner, values, bytes));
+    return layer.children.flatMap((child) => composeTree(child, inner, values, bytes, fonts));
   }
 
-  return composeLayer(placeBox(frame, layer), values, bytes);
+  return composeLayer(placeBox(frame, layer), values, bytes, fonts);
 }
 
 function composeLayer(
   layer: Exclude<Layer, { type: "group" }>,
   values: DesignValues,
   bytes: (asset: string, where: string) => Uint8Array | undefined,
+  fonts: FontFiles,
 ): ScenePlanLayer[] {
   const box = { x: layer.x, y: layer.y, w: layer.w, h: layer.h, rotation: layer.rotation };
 
@@ -129,6 +134,8 @@ function composeLayer(
         },
       ];
     case "text": {
+      const request = fontRequestOf(layer);
+      const font = request ? fonts[fontKey(request)] : undefined;
       const anchor = layer.align === "left" ? layer.x : layer.align === "center" ? layer.x + layer.w / 2 : layer.x + layer.w;
 
       return [
@@ -142,6 +149,7 @@ function composeLayer(
           maxWidth: layer.w,
           rotation: layer.rotation,
           text: fillText(layer.text, values),
+          ...(font ? { font } : {}),
         },
       ];
     }
