@@ -174,6 +174,8 @@ function Workspace({
 }>) {
   const design = history.present;
   const [rawSelection, setRawSelection] = useState<readonly string[]>([]);
+  // Below `lg` the three panels do not fit side by side: one is shown at a time.
+  const [panel, setPanel] = useState<"canvas" | "layers" | "inspector">("canvas");
   const [rawScope, setScope] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menuTarget, setMenuTarget] = useState<ContextTarget>({ layerId: null, point: null });
@@ -564,17 +566,24 @@ function Workspace({
         </Alert>
       )}
 
-      <div className="flex min-h-[620px] flex-col overflow-hidden rounded-xl border bg-card lg:h-[calc(100svh-12rem)]">
-        <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
-          <Button asChild variant="ghost" size="icon" className="size-9" aria-label="Back to designs">
+      <div className="flex h-[calc(100dvh-9rem)] min-h-[460px] flex-col overflow-hidden rounded-xl border bg-card lg:h-[calc(100svh-12rem)] lg:min-h-[620px]">
+        <div className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b p-2 lg:flex-wrap lg:overflow-visible">
+          <Button asChild variant="ghost" size="icon" className="size-9 pointer-coarse:size-10" aria-label="Back to designs">
             <Link href="/dev/embeds">
               <ArrowLeft size={16} />
             </Link>
           </Button>
-          <span className="px-1 font-display text-sm font-semibold" data-testid="design-name">
+          <span
+            className="max-w-32 shrink-0 truncate px-1 font-display text-sm font-semibold sm:max-w-56"
+            title={design.name}
+            data-testid="design-name"
+          >
             {design.name}
           </span>
-          <span className={`text-xs ${dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} data-testid="save-state">
+          <span
+            className={`shrink-0 text-xs whitespace-nowrap ${dirty ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
+            data-testid="save-state"
+          >
             {dirty ? (local ? "Unsaved changes" : "Saving draft…") : local ? "Saved" : "Draft saved"}
           </span>
 
@@ -605,13 +614,13 @@ function Workspace({
           <AddButton icon={Film} label="GIF" onClick={() => setMediaTarget({ kind: "gif", target: "new" })} />
           <AddButton icon={SlidersHorizontal} label="Progress" onClick={() => addShape("progress")} />
 
-          <div className="ml-auto flex flex-wrap items-center gap-1.5">
-            <label className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 lg:flex-wrap">
+            <label className="flex min-h-9 pointer-coarse:min-h-10 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent">
               <Grid3x3 size={14} /> Grid
               <Switch aria-label="Show grid" checked={showGrid} onCheckedChange={setShowGrid} />
             </label>
             <label
-              className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent"
+              className="flex min-h-9 pointer-coarse:min-h-10 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent"
               title="Hold Ctrl/Cmd while dragging to snap off for one move"
             >
               Snap
@@ -620,7 +629,13 @@ function Workspace({
             <ToolButton label="Keyboard shortcuts (?)" onClick={() => setHelpOpen(true)}>
               <CircleQuestionMark size={16} />
             </ToolButton>
-            <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5" onClick={() => setDataOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-9 pointer-coarse:min-h-10 gap-1.5"
+              onClick={() => setDataOpen(true)}
+            >
               <Braces size={14} /> Preview data
             </Button>
             <Tooltip>
@@ -630,7 +645,7 @@ function Workspace({
                     type="button"
                     variant={engineOn ? "default" : "outline"}
                     size="sm"
-                    className="min-h-9 gap-1.5"
+                    className="min-h-9 pointer-coarse:min-h-10 gap-1.5"
                     disabled={!local}
                     aria-pressed={engineOn}
                     onClick={() => setEngineOn((value) => !value)}
@@ -646,7 +661,13 @@ function Workspace({
               </TooltipContent>
             </Tooltip>
             {local ? (
-              <Button type="button" size="sm" className="min-h-9 gap-1.5" disabled={!dirty} onClick={() => void save()}>
+              <Button
+                type="button"
+                size="sm"
+                className="min-h-9 pointer-coarse:min-h-10 gap-1.5"
+                disabled={!dirty}
+                onClick={() => void save()}
+              >
                 <Save size={14} /> Save
               </Button>
             ) : null}
@@ -682,11 +703,27 @@ function Workspace({
           </p>
         ) : null}
 
+        <div role="tablist" aria-label="Editor panels" className="grid grid-cols-3 gap-1 border-b p-1.5 lg:hidden">
+          {(["canvas", "layers", "inspector"] as const).map((name) => (
+            <Button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={panel === name}
+              variant={panel === name ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setPanel(name)}
+            >
+              {name === "canvas" ? "Canvas" : name === "layers" ? "Layers" : "Properties"}
+            </Button>
+          ))}
+        </div>
+
         <ContextMenu>
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <ContextMenuTrigger asChild>
               <aside
-                className="flex max-h-56 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-60 lg:border-r lg:border-b-0"
+                className={`${panel === "layers" ? "flex" : "hidden"} min-h-0 w-full flex-1 flex-col lg:flex lg:w-60 lg:flex-none lg:shrink-0 lg:border-r`}
                 onContextMenuCapture={() => setMenuTarget({ layerId: null, point: null })}
               >
                 <h2 className="border-b px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layers</h2>
@@ -706,7 +743,7 @@ function Workspace({
 
             <ContextMenuTrigger asChild>
               <div
-                className="flex min-h-[320px] min-w-0 flex-1 flex-col"
+                className={`${panel === "canvas" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col lg:flex lg:min-h-[320px]`}
                 onContextMenuCapture={() => setMenuTarget({ layerId: null, point: null })}
               >
                 <EmbedCanvas
@@ -727,7 +764,9 @@ function Workspace({
                 />
               </div>
             </ContextMenuTrigger>
-            <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-t lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l">
+            <aside
+              className={`${panel === "inspector" ? "block" : "hidden"} min-h-0 w-full flex-1 overflow-y-auto overscroll-contain lg:block lg:w-72 lg:flex-none lg:shrink-0 lg:border-l`}
+            >
               <Inspector
                 design={design}
                 selection={selection}
@@ -875,7 +914,7 @@ function ToolButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={label} {...props}>
+        <Button type="button" variant="ghost" size="icon" className="size-9 pointer-coarse:size-10" aria-label={label} {...props}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -886,7 +925,14 @@ function ToolButton({
 
 function AddButton({ icon: Icon, label, onClick }: Readonly<{ icon: typeof ImageIcon; label: string; onClick: () => void }>) {
   return (
-    <Button type="button" variant="ghost" size="sm" className="min-h-9 gap-1.5" onClick={onClick} aria-label={`Add ${label.toLowerCase()}`}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="min-h-9 pointer-coarse:min-h-10 gap-1.5"
+      onClick={onClick}
+      aria-label={`Add ${label.toLowerCase()}`}
+    >
       <Icon size={16} /> <span className="hidden xl:inline">{label}</span>
     </Button>
   );
@@ -898,7 +944,7 @@ function ExportMenu({ design, store }: Readonly<{ design: EmbedDesign; store: Em
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5">
+        <Button type="button" variant="outline" size="sm" className="min-h-9 pointer-coarse:min-h-10 gap-1.5">
           <ArrowDownToLine size={14} /> Export
         </Button>
       </DropdownMenuTrigger>

@@ -176,7 +176,7 @@ function EventsSettings({
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="text-sm font-medium">{EVENT_INFO[kind].label}</span>
-                  <span className="truncate text-xs text-muted-foreground">{EVENT_INFO[kind].description}</span>
+                  <span className="line-clamp-2 text-xs text-muted-foreground">{EVENT_INFO[kind].description}</span>
                 </span>
               </button>
             );

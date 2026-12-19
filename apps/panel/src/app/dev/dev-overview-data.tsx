@@ -212,7 +212,7 @@ function RenderRows({ render }: Readonly<{ render: RenderInfo }>) {
         <Row label="Plan">{service.plan ?? "—"}</Row>
         <Row label="Address">
           {service.url ? (
-            <a href={service.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            <a href={service.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 underline underline-offset-2">
               {service.url.replace(/^https?:\/\//, "")}
             </a>
           ) : (
@@ -285,7 +285,7 @@ function Attention({ overview, now }: Readonly<{ overview: DevOverview; now: num
           {concerns.map((concern) => (
             <li key={concern.href}>
               <Status tint={concern.tint} dot className="text-sm">
-                <Link href={concern.href} className="underline underline-offset-2">
+                <Link href={concern.href} className="inline-block py-1.5 underline underline-offset-2">
                   {concern.label}
                 </Link>
               </Status>

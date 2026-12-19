@@ -25,13 +25,19 @@ export function Section({
 }>) {
   return (
     <section className={cn("flex min-w-0 flex-col rounded-xl border bg-card", className)}>
-      <header className="flex items-center gap-3 border-b px-4 py-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3">
         {icon ? <IconTile icon={icon} tint={tint} size="sm" /> : null}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate text-sm leading-tight font-semibold">{title}</h2>
-          {hint ? <p className="truncate text-xs text-muted-foreground">{hint}</p> : null}
+        <div className="flex min-w-[10rem] flex-1 flex-col">
+          <h2 className="truncate text-sm leading-tight font-semibold" title={title}>
+            {title}
+          </h2>
+          {hint ? (
+            <p className="truncate text-xs text-muted-foreground" title={hint}>
+              {hint}
+            </p>
+          ) : null}
         </div>
-        {action}
+        {action ? <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
       </header>
       <div className={cn(flush ? "" : "p-4")}>{children}</div>
     </section>

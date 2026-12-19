@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: { default: "Sakutina", template: "%s · Sakutina" },
   description: "Panneau d'administration de Sakutina : sécurité, économie, communauté et jeux de votre serveur.",
 };
+
+// `cover` lets the safe-area insets be used for the fixed bars; no `maximum-scale`: pinch-zoom stays available for accessibility.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 /** Applique le thème choisi avant le premier rendu (pas d'éclair clair). Sombre tant que rien n'est choisi. */
 const THEME_SCRIPT = `try{var t=localStorage.getItem("sakutina-theme");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}`;

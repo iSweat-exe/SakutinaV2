@@ -101,6 +101,20 @@ export function EmbedCanvas(props: CanvasProps) {
   const gesture = useRef<Gesture | null>(null);
   const space = useRef(false);
   const fitted = useRef(false);
+  // Fingers currently down, to turn two of them into a pinch-zoom + pan.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ distance: number; center: { x: number; y: number }; view: View } | null>(null);
+  const [coarse, setCoarse] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    const sync = () => setCoarse(query.matches);
+
+    sync();
+    query.addEventListener("change", sync);
+
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useLayoutEffect(() => {
     latest.current = { props, view };
@@ -218,6 +232,24 @@ export function EmbedCanvas(props: CanvasProps) {
       const current = gesture.current;
       const { props: p } = latest.current;
 
+      if (event.pointerType === "touch" && touches.current.has(event.pointerId)) {
+        touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        const start = pinch.current;
+        const element = viewport.current;
+
+        if (start && element && touches.current.size >= 2) {
+          const [a, b] = [...touches.current.values()];
+          const rect = element.getBoundingClientRect();
+          const center = { x: (a!.x + b!.x) / 2 - rect.left, y: (a!.y + b!.y) / 2 - rect.top };
+          const zoom = clampZoom((start.view.zoom * Math.hypot(a!.x - b!.x, a!.y - b!.y)) / start.distance);
+          const world = { x: (start.center.x - start.view.x) / start.view.zoom, y: (start.center.y - start.view.y) / start.view.zoom };
+
+          setView({ zoom, x: center.x - world.x * zoom, y: center.y - world.y * zoom });
+
+          return;
+        }
+      }
+
       if (!current) {
         return;
       }
@@ -329,8 +361,14 @@ export function EmbedCanvas(props: CanvasProps) {
       }
     };
 
-    const up = () => {
+    const up = (event: PointerEvent) => {
       const current = gesture.current;
+
+      touches.current.delete(event.pointerId);
+
+      if (touches.current.size < 2) {
+        pinch.current = null;
+      }
 
       if (current?.kind === "move" && !current.moved && current.collapseTo) {
         latest.current.props.onSelect([current.collapseTo]);
@@ -359,6 +397,26 @@ export function EmbedCanvas(props: CanvasProps) {
 
   function onViewportPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     const layerId = layerIdAt(event);
+
+    if (event.pointerType === "touch") {
+      touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (touches.current.size === 2) {
+        const [a, b] = [...touches.current.values()];
+        const rect = viewport.current!.getBoundingClientRect();
+
+        pinch.current = {
+          distance: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)),
+          center: { x: (a!.x + b!.x) / 2 - rect.left, y: (a!.y + b!.y) / 2 - rect.top },
+          view: latest.current.view,
+        };
+        gesture.current = null;
+        setMarquee(null);
+        setSnapped(NO_GUIDES);
+
+        return;
+      }
+    }
 
     if (event.button === 1 || (event.button === 0 && space.current)) {
       event.preventDefault();
@@ -396,6 +454,15 @@ export function EmbedCanvas(props: CanvasProps) {
           moved: false,
         };
       }
+
+      return;
+    }
+
+    if (event.pointerType === "touch") {
+      // A finger on the empty background pans; a marquee needs a mouse.
+      props.onSelect([]);
+      gesture.current = { kind: "pan", start: { x: event.clientX, y: event.clientY }, view };
+      setPanning(true);
 
       return;
     }
@@ -514,6 +581,7 @@ export function EmbedCanvas(props: CanvasProps) {
             <Handles
               box={single.box}
               unit={unit}
+              coarse={coarse}
               widthOnly={singleLayer.type === "text"}
               onResize={(handle) => (gesture.current = { kind: "resize", handle, original: design, id: single.id, moved: false })}
               onRotate={() => (gesture.current = { kind: "rotate", original: design, id: single.id, moved: false })}
@@ -545,22 +613,36 @@ export function EmbedCanvas(props: CanvasProps) {
         </div>
       </div>
 
-      <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg border bg-card/95 p-1 shadow-sm backdrop-blur">
-        <Button type="button" variant="ghost" size="icon" className="size-9" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.25)}>
+      <div className="absolute right-2 bottom-2 flex items-center gap-1 sm:right-3 sm:bottom-3 rounded-lg border bg-card/95 p-1 shadow-sm backdrop-blur">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-9 pointer-coarse:size-10"
+          aria-label="Zoom out"
+          onClick={() => zoomAt(1 / 1.25)}
+        >
           <Minus size={16} />
         </Button>
         <button
           type="button"
-          className="min-h-9 min-w-14 rounded-md px-2 text-xs tabular-nums hover:bg-accent"
+          className="min-h-9 pointer-coarse:min-h-10 min-w-14 rounded-md px-2 text-xs tabular-nums hover:bg-accent"
           title="Reset to 100%"
           onClick={() => zoomAt(1 / view.zoom)}
         >
           {Math.round(view.zoom * 100)}%
         </button>
-        <Button type="button" variant="ghost" size="icon" className="size-9" aria-label="Zoom in" onClick={() => zoomAt(1.25)}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-9 pointer-coarse:size-10"
+          aria-label="Zoom in"
+          onClick={() => zoomAt(1.25)}
+        >
           <Plus size={16} />
         </Button>
-        <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={fit}>
+        <Button type="button" variant="ghost" size="sm" className="min-h-9 pointer-coarse:min-h-10" onClick={fit}>
           Fit
         </Button>
       </div>
@@ -645,11 +727,13 @@ function Outline({
 function Handles({
   box,
   unit,
+  coarse,
   widthOnly,
   onResize,
   onRotate,
-}: Readonly<{ box: Box; unit: number; widthOnly: boolean; onResize: (handle: Handle) => void; onRotate: () => void }>) {
-  const size = 10 * unit;
+}: Readonly<{ box: Box; unit: number; coarse: boolean; widthOnly: boolean; onResize: (handle: Handle) => void; onRotate: () => void }>) {
+  // A fingertip needs a bigger target than a mouse pointer.
+  const size = (coarse ? 22 : 10) * unit;
   // Text only changes width: its height follows the font size, which lives in the properties panel.
   const handles = widthOnly ? HANDLES.filter(({ handle }) => handle === "e" || handle === "w") : HANDLES;
 

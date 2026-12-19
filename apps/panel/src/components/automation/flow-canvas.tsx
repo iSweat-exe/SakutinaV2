@@ -343,7 +343,7 @@ function Editor({
           </div>
           <div
             ref={stage}
-            className="relative h-[70vh] min-h-[560px] overflow-hidden rounded-xl border bg-background"
+            className="relative h-[75dvh] min-h-[420px] overflow-hidden rounded-xl border bg-background sm:h-[70dvh] sm:min-h-[560px]"
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes(DRAG_TYPE)) {
                 event.preventDefault();
@@ -438,18 +438,21 @@ function Editor({
         </aside>
       </div>
 
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+      <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-3">
         <p
           id="automation-save-state"
           role="status"
-          className={cn("text-sm", notice?.tone === "error" || problems.length > 0 ? "text-danger" : "text-muted-foreground")}
+          className={cn(
+            "line-clamp-2 min-w-0 flex-1 text-xs break-words sm:text-sm",
+            notice?.tone === "error" || problems.length > 0 ? "text-danger" : "text-muted-foreground",
+          )}
         >
           {notice?.text ??
             (problems.length > 0
               ? `Cannot save yet: ${problems[0]!.text}${problems.length > 1 ? ` (and ${problems.length - 1} more)` : ""}`
               : "Ready to save.")}
         </p>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Button variant="outline" disabled={busy} onClick={() => (setNotice(null), onClose())}>
             Cancel
           </Button>

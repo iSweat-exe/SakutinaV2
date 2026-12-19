@@ -62,8 +62,8 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 text-sm text-muted-foreground">
           {data.items.length} of {data.limits.maxAutomations} automations
           {data.pendingRuns > 0 ? ` · ${data.pendingRuns} waiting on a delay` : ""}.
         </p>
@@ -99,7 +99,7 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
             </div>
           }
         >
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Outline item={item} names={names} />
               <p className="text-xs text-muted-foreground">
@@ -107,7 +107,7 @@ export function AutomationView({ guildId, data }: Readonly<{ guildId: string; da
                 {item.lastRunAt ? ` · last ${when(item.lastRunAt)}` : ""}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 *:flex-1 sm:*:flex-none">
               <Button variant="outline" size="sm" onClick={() => (setNotice(null), setEditing(draftOf(item)))}>
                 <Pencil /> Edit
               </Button>

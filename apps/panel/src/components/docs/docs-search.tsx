@@ -30,10 +30,10 @@ export function DocsSearch({ entries }: Readonly<{ entries: readonly SearchEntry
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 w-44 items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground transition-colors hover:text-foreground sm:w-56"
+        className="flex h-10 w-10 items-center justify-center gap-2 rounded-lg border bg-card px-0 text-sm text-muted-foreground transition-colors hover:text-foreground sm:w-56 sm:justify-start sm:px-3"
       >
         <Search size={16} aria-hidden />
-        <span className="flex-1 text-left">Search</span>
+        <span className="hidden flex-1 text-left sm:block">Search</span>
         <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:block">Ctrl K</kbd>
       </button>
       <CommandDialog open={open} onOpenChange={setOpen} title="Search the documentation" description="Find a page or a section">

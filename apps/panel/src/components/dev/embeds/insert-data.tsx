@@ -27,7 +27,7 @@ export function InsertData({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant={variant} size="sm" className="min-h-9 gap-1.5">
+        <Button type="button" variant={variant} size="sm" className="min-h-9 pointer-coarse:min-h-10 gap-1.5">
           <Braces size={14} /> {label}
         </Button>
       </DropdownMenuTrigger>

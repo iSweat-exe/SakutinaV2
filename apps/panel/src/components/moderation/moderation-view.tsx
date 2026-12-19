@@ -195,7 +195,7 @@ function AutomodSettings({ guildId, initial }: Readonly<{ guildId: string; initi
             value={words}
             onChange={(event) => setWords(event.target.value)}
             aria-invalid={!wordsValid}
-            className="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base outline-none md:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
         </SettingRow>
       </SettingGroup>

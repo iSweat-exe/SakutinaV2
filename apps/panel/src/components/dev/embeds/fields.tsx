@@ -89,7 +89,7 @@ export function NumberField({
           inputMode="decimal"
           autoComplete="off"
           value={text}
-          className="h-9 pr-7 tabular-nums"
+          className="h-9 pr-7 tabular-nums pointer-coarse:h-10"
           onFocus={(event) => event.currentTarget.select()}
           onBlur={finish}
           onChange={(event) => {
@@ -152,14 +152,14 @@ export function ColorField({ label, value, onChange }: Readonly<{ label: string;
           type="color"
           value={rgb}
           aria-label={`${label} color`}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-1"
+          className="h-9 w-12 pointer-coarse:h-10 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-1"
           onChange={(event) => onChange(join(event.target.value, alpha))}
         />
         <div className="relative min-w-0 flex-1">
           <Input
             aria-label={`${label} opacity`}
             inputMode="numeric"
-            className="h-9 pr-7 tabular-nums"
+            className="h-9 pr-7 tabular-nums pointer-coarse:h-10"
             value={alpha}
             onChange={(event) => {
               const parsed = Number(event.target.value);

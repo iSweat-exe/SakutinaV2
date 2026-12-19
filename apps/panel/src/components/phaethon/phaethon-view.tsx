@@ -158,7 +158,7 @@ function Dossier({ guildId, entity, onDone }: Readonly<{ guildId: string; entity
               maxLength={BAN_REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base outline-none md:text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
             />
             <div className="flex gap-2">
               <Button variant="destructive" disabled={pending || reason.trim().length === 0} onClick={confirmBan}>
@@ -238,7 +238,7 @@ export function PhaethonView({ guildId, phaethon }: Readonly<{ guildId: string; 
                 {shown.map((entity) => (
                   <TableRow key={entity.id} className="cursor-pointer" onClick={() => setOpenId(entity.id)}>
                     <TableCell>
-                      <button type="button" className="text-left" onClick={() => setOpenId(entity.id)}>
+                      <button type="button" className="py-2 text-left" onClick={() => setOpenId(entity.id)}>
                         <Person name={entity.name} avatarUrl={entity.avatarUrl} />
                       </button>
                     </TableCell>
