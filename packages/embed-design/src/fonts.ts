@@ -1,6 +1,6 @@
 import catalogue from "./google-fonts.json" with { type: "json" };
 
-import type { EmbedDesign } from "./design.ts";
+import { flattenLayers, type EmbedDesign } from "./design.ts";
 
 /** Google Fonts family names are plain words: letters, digits and spaces. Strict because the name ends up in a download URL. */
 export const FONT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ]{0,59}$/;
@@ -47,7 +47,7 @@ export function fontRequestOf(
 export function fontsOf(design: EmbedDesign): readonly FontRequest[] {
   const found = new Map<string, FontRequest>();
 
-  for (const layer of design.layers) {
+  for (const layer of flattenLayers(design.layers)) {
     const request = layer.type === "text" && layer.visible ? fontRequestOf(layer) : null;
 
     if (request) {

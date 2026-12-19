@@ -9,6 +9,7 @@ import {
   Grid3x3,
   Image as ImageIcon,
   FileText,
+  Group as GroupIcon,
   RotateCcw,
   RotateCw,
   Save,
@@ -16,6 +17,8 @@ import {
   SquareStop,
   Sparkles,
   Braces,
+  CircleQuestionMark,
+  Ungroup,
 } from "runeicons-react";
 import {
   assetsOf,
@@ -38,10 +41,14 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   addLayer,
+  ancestorIds,
   canAddLayer,
+  canGroup,
   commit,
   copyLayers,
   duplicateLayers,
+  findLayer,
+  groupLayers,
   moveLayers,
   newLayer,
   pasteLayers,
@@ -52,12 +59,16 @@ import {
   startHistory,
   stepLayers,
   undo,
+  ungroupLayers,
   type History,
 } from "@/lib/embeds/model";
 import type { EmbedMode } from "@/lib/embeds/mode";
 import { previewSample, type PreviewAccount } from "@/lib/embeds/sample-data";
 import { download, designBlob, storeFor, type EmbedStore } from "@/lib/embeds/store";
-import { EmbedCanvas } from "./canvas";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { EmbedCanvas, type ContextTarget } from "./canvas";
+import { LayerContextMenu } from "./context-menu";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { Inspector } from "./inspector";
 import { LayersPanel } from "./layers-panel";
 import { MediaDialog, type MediaKind } from "./media-dialog";
@@ -162,10 +173,26 @@ function Workspace({
   account: PreviewAccount | null;
 }>) {
   const design = history.present;
+  const [rawSelection, setRawSelection] = useState<readonly string[]>([]);
+  const [rawScope, setScope] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [menuTarget, setMenuTarget] = useState<ContextTarget>({ layerId: null, point: null });
+  const [helpOpen, setHelpOpen] = useState(false);
+  // Undo, delete or an import can remove what is selected: never hand stale ids to the rest of the editor.
+  const selection = useMemo(() => rawSelection.filter((id) => findLayer(history.present, id) !== null), [rawSelection, history.present]);
+  const scope = rawScope !== null && findLayer(history.present, rawScope)?.type === "group" ? rawScope : null;
+  /** `scope` left out keeps the current group; `null` goes back to the top level. */
+  const select = useCallback((ids: readonly string[], nextScope?: string | null) => {
+    setRawSelection(ids);
+
+    if (nextScope !== undefined) {
+      setScope(nextScope);
+    }
+  }, []);
+  const setSelection = useCallback((ids: readonly string[]) => select(ids), [select]);
 
   useGoogleFonts(design);
 
-  const [selection, setSelection] = useState<readonly string[]>([]);
   const [grid, setGrid] = useState(8);
   const [showGrid, setShowGrid] = useState(false);
   const [snap, setSnap] = useState(true);
@@ -304,9 +331,9 @@ function Workspace({
       }
 
       change(addLayer(design, layer));
-      setSelection([layer.id]);
+      select([layer.id], null);
     },
-    [design, change],
+    [design, change, select],
   );
 
   const addShape = (type: Extract<LayerType, "rect" | "text" | "progress">) => add(newLayer(design, type));
@@ -318,14 +345,56 @@ function Workspace({
 
     change(result.design);
     setSelection(result.ids);
-  }, [design, selection, change]);
+  }, [design, selection, change, setSelection]);
 
   const remove = useCallback(() => {
     if (selection.length === 0) return;
 
     change(removeLayers(design, selection));
     setSelection([]);
-  }, [design, selection, change]);
+  }, [design, selection, change, setSelection]);
+
+  const group = useCallback(() => {
+    const result = groupLayers(design, selection);
+
+    if (!result) {
+      setStatus({ tone: "error", text: "Select at least one layer to group (a design has at most 64 layers, groups nest 4 deep)." });
+
+      return;
+    }
+
+    change(result.design);
+    select([result.id], ancestorIds(result.design, result.id).at(-1) ?? null);
+  }, [design, selection, change, select]);
+
+  const ungroup = useCallback(() => {
+    const result = ungroupLayers(design, selection);
+
+    if (result.ids.length === 0) {
+      return;
+    }
+
+    change(result.design);
+    select(result.ids, ancestorIds(result.design, result.ids[0]!).at(-1) ?? null);
+  }, [design, selection, change, select]);
+
+  const paste = useCallback(
+    (at?: { x: number; y: number } | null) => {
+      const pasted = pasteLayers(design, memoryClipboard, at ? { at } : {});
+
+      if (pasted) {
+        change(pasted.design);
+        select(pasted.ids, null);
+      }
+    },
+    [design, change, select],
+  );
+
+  const copy = useCallback(() => {
+    if (selection.length > 0) {
+      memoryClipboard = copyLayers(design, selection);
+    }
+  }, [design, selection]);
 
   async function onPickMedia(file: string) {
     const target = mediaTarget;
@@ -378,10 +447,25 @@ function Workspace({
 
   /* ---- Keyboard ---- */
 
-  const keys = useRef({ design, selection, duplicate, remove, save, change, history, setHistory });
+  const keys = useRef({
+    design,
+    selection,
+    scope,
+    duplicate,
+    remove,
+    group,
+    ungroup,
+    copy,
+    paste,
+    select,
+    save,
+    change,
+    history,
+    setHistory,
+  });
 
   useEffect(() => {
-    keys.current = { design, selection, duplicate, remove, save, change, history, setHistory };
+    keys.current = { design, selection, scope, duplicate, remove, group, ungroup, copy, paste, select, save, change, history, setHistory };
   });
 
   useEffect(() => {
@@ -401,7 +485,13 @@ function Workspace({
         return;
       }
 
-      if (mod && key === "z") {
+      if (mod && event.altKey && event.code === "KeyG") {
+        // Ctrl+G belongs to the browser (find next), so grouping is Ctrl+Alt+G and ungrouping adds Shift.
+        event.preventDefault();
+
+        if (event.shiftKey) k.ungroup();
+        else k.group();
+      } else if (mod && key === "z") {
         event.preventDefault();
         k.setHistory((current) => (event.shiftKey ? redo(current) : undo(current)));
       } else if (mod && key === "y") {
@@ -412,35 +502,36 @@ function Workspace({
         k.duplicate();
       } else if (mod && key === "a") {
         event.preventDefault();
-        setSelection(k.design.layers.filter((layer) => layer.visible && !layer.locked).map((layer) => layer.id));
+        const parent = k.scope ? findLayer(k.design, k.scope) : null;
+        const level = parent && parent.type === "group" ? parent.children : k.design.layers;
+
+        k.select(level.filter((layer) => layer.visible && !layer.locked).map((layer) => layer.id));
       } else if (mod && key === "c" && k.selection.length > 0) {
         event.preventDefault();
-        memoryClipboard = copyLayers(k.design, k.selection);
+        k.copy();
       } else if (mod && key === "v") {
-        const pasted = pasteLayers(k.design, memoryClipboard);
-
-        if (pasted) {
-          event.preventDefault();
-          k.change(pasted.design);
-          setSelection(pasted.ids);
-        }
-      } else if (mod && (event.key === "]" || event.key === "[")) {
         event.preventDefault();
+        k.paste();
+      } else if (mod && (event.code === "BracketRight" || event.code === "BracketLeft")) {
+        event.preventDefault();
+        const forward = event.code === "BracketRight";
+
         k.change(
-          stepLayers(
-            k.design,
-            k.selection,
-            event.key === "]" ? (event.shiftKey ? "front" : "forward") : event.shiftKey ? "back" : "backward",
-          ),
+          stepLayers(k.design, k.selection, forward ? (event.shiftKey ? "front" : "forward") : event.shiftKey ? "back" : "backward"),
         );
       } else if ((event.key === "Delete" || event.key === "Backspace") && k.selection.length > 0) {
         event.preventDefault();
         k.remove();
       } else if (event.key === "Escape") {
-        setSelection([]);
+        // Like design tools: first leave the group being edited (selecting it), then clear the selection.
+        if (k.scope) k.select([k.scope], ancestorIds(k.design, k.scope).at(-1) ?? null);
+        else k.select([]);
+      } else if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
+        event.preventDefault();
+        setHelpOpen(true);
       } else if (event.key.startsWith("Arrow") && k.selection.length > 0) {
         event.preventDefault();
-        const step = event.shiftKey ? 10 : 1;
+        const step = event.shiftKey ? 10 : event.altKey ? 0.1 : 1;
         const [dx, dy] = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key] ?? [0, 0];
 
         k.change(moveLayers(k.design, k.selection, dx, dy), "arrows");
@@ -496,6 +587,18 @@ function Workspace({
           </ToolButton>
 
           <Divider />
+          <ToolButton label="Group (Ctrl+Alt+G)" disabled={!canGroup(design, selection)} onClick={group}>
+            <GroupIcon size={16} />
+          </ToolButton>
+          <ToolButton
+            label="Ungroup (Ctrl+Alt+Shift+G)"
+            disabled={!selection.some((id) => findLayer(design, id)?.type === "group")}
+            onClick={ungroup}
+          >
+            <Ungroup size={16} />
+          </ToolButton>
+
+          <Divider />
           <AddButton icon={SquareStop} label="Rectangle" onClick={() => addShape("rect")} />
           <AddButton icon={FileText} label="Text" onClick={() => addShape("text")} />
           <AddButton icon={ImageIcon} label="Image" onClick={() => setMediaTarget({ kind: "image", target: "new" })} />
@@ -507,10 +610,16 @@ function Workspace({
               <Grid3x3 size={14} /> Grid
               <Switch aria-label="Show grid" checked={showGrid} onCheckedChange={setShowGrid} />
             </label>
-            <label className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent">
+            <label
+              className="flex min-h-9 items-center gap-2 rounded-md px-2 text-xs hover:bg-accent"
+              title="Hold Ctrl/Cmd while dragging to snap off for one move"
+            >
               Snap
               <Switch aria-label="Snap to guides and grid" checked={snap} onCheckedChange={setSnap} />
             </label>
+            <ToolButton label="Keyboard shortcuts (?)" onClick={() => setHelpOpen(true)}>
+              <CircleQuestionMark size={16} />
+            </ToolButton>
             <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5" onClick={() => setDataOpen(true)}>
               <Braces size={14} /> Preview data
             </Button>
@@ -573,43 +682,86 @@ function Workspace({
           </p>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <aside className="flex max-h-56 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-60 lg:border-r lg:border-b-0">
-            <h2 className="border-b px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layers</h2>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <LayersPanel design={design} selection={selection} onSelect={setSelection} onChange={change} />
-            </div>
-          </aside>
+        <ContextMenu>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <ContextMenuTrigger asChild>
+              <aside
+                className="flex max-h-56 w-full shrink-0 flex-col border-b lg:max-h-none lg:w-60 lg:border-r lg:border-b-0"
+                onContextMenuCapture={() => setMenuTarget({ layerId: null, point: null })}
+              >
+                <h2 className="border-b px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Layers</h2>
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  <LayersPanel
+                    design={design}
+                    selection={selection}
+                    renaming={renaming}
+                    onRename={setRenaming}
+                    onSelect={select}
+                    onChange={change}
+                    onContextTarget={setMenuTarget}
+                  />
+                </div>
+              </aside>
+            </ContextMenuTrigger>
 
-          <EmbedCanvas
+            <ContextMenuTrigger asChild>
+              <div
+                className="flex min-h-[320px] min-w-0 flex-1 flex-col"
+                onContextMenuCapture={() => setMenuTarget({ layerId: null, point: null })}
+              >
+                <EmbedCanvas
+                  design={design}
+                  selection={selection}
+                  scope={scope}
+                  onSelect={select}
+                  onScope={setScope}
+                  onChange={gesture}
+                  onContextTarget={setMenuTarget}
+                  values={values}
+                  imageUrls={profile.imageUrls}
+                  media={media}
+                  engineImage={engineOn && engine.status !== "error" ? engineImage : null}
+                  grid={grid}
+                  showGrid={showGrid}
+                  snap={snap}
+                />
+              </div>
+            </ContextMenuTrigger>
+            <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-t lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l">
+              <Inspector
+                design={design}
+                selection={selection}
+                onChange={change}
+                media={media}
+                onPickMedia={(kind, target) => setMediaTarget({ kind, target })}
+                onDuplicate={duplicate}
+                onDelete={remove}
+                onGroup={group}
+                onUngroup={ungroup}
+                grid={grid}
+                onGrid={setGrid}
+              />
+            </aside>
+          </div>
+          <LayerContextMenu
             design={design}
             selection={selection}
-            onSelect={setSelection}
-            onChange={gesture}
-            values={values}
-            imageUrls={profile.imageUrls}
-            media={media}
-            engineImage={engineOn && engine.status !== "error" ? engineImage : null}
-            grid={grid}
-            showGrid={showGrid}
-            snap={snap}
+            target={menuTarget}
+            hasClipboard={memoryClipboard !== ""}
+            onChange={change}
+            onDuplicate={duplicate}
+            onDelete={remove}
+            onGroup={group}
+            onUngroup={ungroup}
+            onCopy={copy}
+            onPaste={paste}
+            onRename={setRenaming}
+            onSelectAll={() => setSelection(design.layers.filter((layer) => layer.visible && !layer.locked).map((layer) => layer.id))}
           />
-
-          <aside className="max-h-80 w-full shrink-0 overflow-y-auto border-t lg:max-h-none lg:w-72 lg:border-t-0 lg:border-l">
-            <Inspector
-              design={design}
-              selection={selection}
-              onChange={change}
-              media={media}
-              onPickMedia={(kind, target) => setMediaTarget({ kind, target })}
-              onDuplicate={duplicate}
-              onDelete={remove}
-              grid={grid}
-              onGrid={setGrid}
-            />
-          </aside>
-        </div>
+        </ContextMenu>
       </div>
+
+      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
 
       <MediaDialog
         open={mediaTarget !== null}

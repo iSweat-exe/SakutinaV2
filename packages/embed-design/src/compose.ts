@@ -1,4 +1,5 @@
 import { isAnimated, isGifAsset, type EmbedDesign, type Layer } from "./design.ts";
+import { childFrame, IDENTITY_FRAME, placeBox, type Frame } from "./frame.ts";
 import { fontKey, fontRequestOf, type FontFiles } from "./fonts.ts";
 import { fillText, type DesignValues } from "./variables.ts";
 
@@ -83,9 +84,7 @@ export function composeDesign(design: EmbedDesign, values: DesignValues, media: 
   }
 
   for (const layer of design.layers) {
-    if (layer.visible) {
-      layers.push(...composeLayer(layer, values, bytes, fonts));
-    }
+    layers.push(...composeTree(layer, IDENTITY_FRAME, values, bytes, fonts));
   }
 
   return {
@@ -95,8 +94,28 @@ export function composeDesign(design: EmbedDesign, values: DesignValues, media: 
   };
 }
 
-function composeLayer(
+function composeTree(
   layer: Layer,
+  frame: Frame,
+  values: DesignValues,
+  bytes: (asset: string, where: string) => Uint8Array | undefined,
+  fonts: FontFiles,
+): ScenePlanLayer[] {
+  if (!layer.visible) {
+    return [];
+  }
+
+  if (layer.type === "group") {
+    const inner = childFrame(frame, layer);
+
+    return layer.children.flatMap((child) => composeTree(child, inner, values, bytes, fonts));
+  }
+
+  return composeLayer(placeBox(frame, layer), values, bytes, fonts);
+}
+
+function composeLayer(
+  layer: Exclude<Layer, { type: "group" }>,
   values: DesignValues,
   bytes: (asset: string, where: string) => Uint8Array | undefined,
   fonts: FontFiles,
@@ -146,29 +165,46 @@ function composeLayer(
     }
     case "progress": {
       const ratio = clamp01(layer.value.kind === "fixed" ? layer.value.value : (values.ratios[layer.value.name] ?? 0));
-      const track: ScenePlanLayer = { kind: "rect", ...box, radius: layer.radius, color: layer.track };
+      const center: [number, number] = [layer.x + layer.w / 2, layer.y + layer.h / 2];
+      const out: ScenePlanLayer[] = [];
+      const ring = Math.min(layer.borderWidth, layer.w / 2, layer.h / 2);
+
+      if (ring > 0) {
+        // The border is a slightly larger rectangle under the track, so the bar's own size stays the inside.
+        out.push({
+          kind: "rect",
+          x: layer.x - ring,
+          y: layer.y - ring,
+          w: layer.w + ring * 2,
+          h: layer.h + ring * 2,
+          radius: layer.trackRadius + ring,
+          color: layer.borderColor,
+          rotation: layer.rotation,
+        });
+      }
+
+      out.push({ kind: "rect", ...box, radius: layer.trackRadius, color: layer.track });
 
       if (ratio <= 0) {
-        return [track];
+        return out;
       }
 
       const fillWidth = layer.w * ratio;
-      const center: [number, number] = [layer.x + layer.w / 2, layer.y + layer.h / 2];
       const [fx, fy] = rotateAround([layer.x + fillWidth / 2, center[1]], center, layer.rotation);
 
-      return [
-        track,
-        {
-          kind: "rect",
-          x: fx - fillWidth / 2,
-          y: fy - layer.h / 2,
-          w: fillWidth,
-          h: layer.h,
-          radius: layer.radius,
-          color: layer.color,
-          rotation: layer.rotation,
-        },
-      ];
+      out.push({
+        kind: "rect",
+        x: fx - fillWidth / 2,
+        y: fy - layer.h / 2,
+        w: fillWidth,
+        h: layer.h,
+        radius: layer.radius,
+        color: layer.color,
+        ...(layer.gradient ? { color2: layer.gradient.to, gradient: layer.gradient.direction } : {}),
+        rotation: layer.rotation,
+      });
+
+      return out;
     }
   }
 }

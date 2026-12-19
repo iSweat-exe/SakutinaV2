@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Copy, Film, Image as ImageIcon, Trash } from "runeicons-react";
+import { Copy, Film, Group as GroupIcon, Image as ImageIcon, Trash, Ungroup } from "runeicons-react";
 import { LIMITS, TEXT_LINE_HEIGHT, VARIABLES, designWarnings, fontFamilyOf, type EmbedDesign, type Layer } from "@sakutina/embed-design";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,28 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { textFontStyle, weightLabel, weightsFor, withFont } from "@/lib/embeds/fonts";
-import { alignLayers, insertVariable, patchLayers, layerTypeLabel, type AlignMode } from "@/lib/embeds/model";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  alignLayers,
+  canGroup,
+  findLayer,
+  distributeLayers,
+  insertVariable,
+  patchLayers,
+  layerTypeLabel,
+  withBox,
+  type AlignMode,
+} from "@/lib/embeds/model";
+import {
+  AlignBottomIcon,
+  AlignCenterIcon,
+  AlignLeftIcon,
+  AlignMiddleIcon,
+  AlignRightIcon,
+  AlignTopIcon,
+  DistributeHorizontalIcon,
+  DistributeVerticalIcon,
+} from "./align-icons";
 import { ColorField, Field, Group, NumberField } from "./fields";
 import { FontPicker } from "./font-picker";
 import { InsertData } from "./insert-data";
@@ -28,17 +49,19 @@ export type InspectorProps = Readonly<{
   onPickMedia: (kind: MediaKind, target: string) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onGroup: () => void;
+  onUngroup: () => void;
   grid: number;
   onGrid: (grid: number) => void;
 }>;
 
-const ALIGNMENTS: ReadonlyArray<readonly [AlignMode, string]> = [
-  ["left", "Left"],
-  ["center", "Center"],
-  ["right", "Right"],
-  ["top", "Top"],
-  ["middle", "Middle"],
-  ["bottom", "Bottom"],
+const ALIGNMENTS: ReadonlyArray<readonly [AlignMode, string, () => React.JSX.Element]> = [
+  ["left", "Align left", AlignLeftIcon],
+  ["center", "Align horizontal centers", AlignCenterIcon],
+  ["right", "Align right", AlignRightIcon],
+  ["top", "Align top", AlignTopIcon],
+  ["middle", "Align vertical centers", AlignMiddleIcon],
+  ["bottom", "Align bottom", AlignBottomIcon],
 ];
 
 const imageVariables = VARIABLES.filter((variable) => variable.type === "image");
@@ -46,7 +69,11 @@ const ratioVariables = VARIABLES.filter((variable) => variable.type === "ratio")
 
 export function Inspector(props: InspectorProps) {
   const { design, selection } = props;
-  const layers = design.layers.filter((layer) => selection.includes(layer.id));
+  const layers = selection.flatMap((id) => {
+    const found = findLayer(design, id);
+
+    return found ? [found] : [];
+  });
 
   if (layers.length === 0) {
     return <CanvasSettings {...props} />;
@@ -56,22 +83,9 @@ export function Inspector(props: InspectorProps) {
     return (
       <div>
         <Group title={`${layers.length} layers selected`}>
-          <div className="grid grid-cols-3 gap-1.5">
-            {ALIGNMENTS.map(([mode, label]) => (
-              <Button
-                key={mode}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-9"
-                onClick={() => props.onChange(alignLayers(design, selection, mode))}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+          <AlignBar {...props} />
           <p className="text-xs text-muted-foreground">Aligns the layers to each other. Drag to move them together.</p>
-          <Actions onDuplicate={props.onDuplicate} onDelete={props.onDelete} />
+          <Actions {...props} grouped={false} />
         </Group>
       </div>
     );
@@ -80,15 +94,90 @@ export function Inspector(props: InspectorProps) {
   return <LayerSettings {...props} layer={layers[0]!} />;
 }
 
-function Actions({ onDuplicate, onDelete }: Readonly<{ onDuplicate: () => void; onDelete: () => void }>) {
+function IconAction({
+  label,
+  onClick,
+  disabled,
+  children,
+}: Readonly<{ label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }>) {
   return (
-    <div className="flex gap-2">
-      <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5" onClick={onDuplicate}>
-        <Copy size={14} /> Duplicate
-      </Button>
-      <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5 text-destructive" onClick={onDelete}>
-        <Trash size={14} /> Delete
-      </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" variant="outline" size="icon" className="size-9" aria-label={label} disabled={disabled} onClick={onClick}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Align to the canvas (one layer) or to each other (several), plus even spacing for three or more. */
+function AlignBar({ design, selection, onChange }: Pick<InspectorProps, "design" | "selection" | "onChange">) {
+  return (
+    <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Align and distribute">
+      {ALIGNMENTS.map(([mode, label, Icon]) => (
+        <IconAction
+          key={mode}
+          label={selection.length === 1 ? `${label} on canvas` : label}
+          onClick={() => onChange(alignLayers(design, selection, mode))}
+        >
+          <Icon />
+        </IconAction>
+      ))}
+      <IconAction
+        label="Distribute horizontally"
+        disabled={selection.length < 3}
+        onClick={() => onChange(distributeLayers(design, selection, "horizontal"))}
+      >
+        <DistributeHorizontalIcon />
+      </IconAction>
+      <IconAction
+        label="Distribute vertically"
+        disabled={selection.length < 3}
+        onClick={() => onChange(distributeLayers(design, selection, "vertical"))}
+      >
+        <DistributeVerticalIcon />
+      </IconAction>
+    </div>
+  );
+}
+
+function Actions({
+  design,
+  selection,
+  onDuplicate,
+  onDelete,
+  onGroup,
+  onUngroup,
+  grouped,
+}: Pick<InspectorProps, "design" | "selection" | "onDuplicate" | "onDelete" | "onGroup" | "onUngroup"> & Readonly<{ grouped: boolean }>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5" onClick={onDuplicate}>
+          <Copy size={14} /> Duplicate
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="min-h-9 flex-1 gap-1.5 text-destructive" onClick={onDelete}>
+          <Trash size={14} /> Delete
+        </Button>
+      </div>
+      {grouped ? (
+        <Button type="button" variant="outline" size="sm" className="min-h-9 gap-1.5" onClick={onUngroup}>
+          <Ungroup size={14} /> Ungroup <kbd className="ml-auto text-[10px] text-muted-foreground">Ctrl+Alt+Shift+G</kbd>
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-9 gap-1.5"
+          disabled={!canGroup(design, selection)}
+          onClick={onGroup}
+        >
+          <GroupIcon size={14} /> Group <kbd className="ml-auto text-[10px] text-muted-foreground">Ctrl+Alt+G</kbd>
+        </Button>
+      )}
     </div>
   );
 }
@@ -112,6 +201,7 @@ function CanvasSettings({ design, onChange, onPickMedia, grid, onGrid, media }: 
             min={LIMITS.minSide}
             max={LIMITS.maxSide}
             suffix="px"
+            integer
             onChange={(width) => onChange({ ...design, width: Math.round(width) }, "canvas-w")}
           />
           <NumberField
@@ -120,6 +210,7 @@ function CanvasSettings({ design, onChange, onPickMedia, grid, onGrid, media }: 
             min={LIMITS.minSide}
             max={LIMITS.maxSide}
             suffix="px"
+            integer
             onChange={(height) => onChange({ ...design, height: Math.round(height) }, "canvas-h")}
           />
         </div>
@@ -226,12 +317,23 @@ function LayerSettings({
   onPickMedia,
   onDuplicate,
   onDelete,
+  onGroup,
+  onUngroup,
+  selection,
 }: InspectorProps & Readonly<{ layer: Layer }>) {
   const textArea = useRef<HTMLTextAreaElement>(null);
   const [fontsOpen, setFontsOpen] = useState(false);
   const set = (change: Partial<Layer>, key: string) =>
     onChange(
       patchLayers(design, [layer.id], (current) => ({ ...current, ...change }) as Layer),
+      `${layer.id}:${key}`,
+    );
+  // Resizing a group resizes what is inside it, so size changes go through `withBox`.
+  const setBox = (change: Partial<Pick<Layer, "x" | "y" | "w" | "h" | "rotation">>, key: string) =>
+    onChange(
+      patchLayers(design, [layer.id], (current) =>
+        withBox(current, { x: current.x, y: current.y, w: current.w, h: current.h, rotation: current.rotation, ...change }),
+      ),
       `${layer.id}:${key}`,
     );
 
@@ -247,15 +349,24 @@ function LayerSettings({
             onChange={(event) => set({ name: event.target.value }, "name")}
           />
         </Field>
-        <Actions onDuplicate={onDuplicate} onDelete={onDelete} />
+        <Actions
+          design={design}
+          selection={selection}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+          onGroup={onGroup}
+          onUngroup={onUngroup}
+          grouped={layer.type === "group"}
+        />
       </Group>
 
       <Group title="Position & size">
+        <AlignBar design={design} selection={selection} onChange={onChange} />
         <div className="grid grid-cols-2 gap-2">
           <NumberField label="X" value={layer.x} onChange={(x) => set({ x }, "x")} />
           <NumberField label="Y" value={layer.y} onChange={(y) => set({ y }, "y")} />
-          <NumberField label="Width" value={layer.w} min={1} onChange={(w) => set({ w }, "w")} />
-          <NumberField label="Height" value={layer.h} min={1} onChange={(h) => set({ h }, "h")} />
+          <NumberField label="Width" value={layer.w} min={1} onChange={(w) => setBox({ w }, "w")} />
+          <NumberField label="Height" value={layer.h} min={1} onChange={(h) => setBox({ h }, "h")} />
           <NumberField
             label="Rotation"
             value={layer.rotation}
@@ -266,6 +377,15 @@ function LayerSettings({
           />
         </div>
       </Group>
+
+      {layer.type === "group" ? (
+        <Group title="Group">
+          <p className="text-xs text-muted-foreground">
+            {layer.children.length} layer{layer.children.length === 1 ? "" : "s"}. Double-click the group on the canvas to edit what is
+            inside; resizing the group resizes its content. Positions inside a group are relative to its top-left corner.
+          </p>
+        </Group>
+      ) : null}
 
       {layer.type === "rect" ? (
         <Group title="Fill">
@@ -345,7 +465,11 @@ function LayerSettings({
               suffix="px"
               onChange={(size) =>
                 onChange(
-                  patchLayers(design, [layer.id], (current) => ({ ...current, size, h: Math.round(size * TEXT_LINE_HEIGHT) }) as Layer),
+                  patchLayers(
+                    design,
+                    [layer.id],
+                    (current) => ({ ...current, size, h: Math.round(size * TEXT_LINE_HEIGHT * 100) / 100 }) as Layer,
+                  ),
                   `${layer.id}:size`,
                 )
               }
@@ -529,19 +653,74 @@ function LayerSettings({
               </Select>
             </Field>
           ) : (
-            <Field label={`Value: ${Math.round(layer.value.value * 100)}%`}>
+            <Field label={`Value: ${Math.round(layer.value.value * 1000) / 10}%`}>
               <Slider
                 min={0}
                 max={100}
-                step={1}
-                value={[Math.round(layer.value.value * 100)]}
+                step={0.5}
+                value={[layer.value.value * 100]}
                 onValueChange={([percent]) => set({ value: { kind: "fixed", value: (percent ?? 0) / 100 } }, "value")}
               />
             </Field>
           )}
           <ColorField label="Bar color" value={layer.color} onChange={(color) => set({ color }, "color")} />
           <ColorField label="Track color" value={layer.track} onChange={(track) => set({ track }, "track")} />
-          <NumberField label="Corner radius" value={layer.radius} min={0} suffix="px" onChange={(radius) => set({ radius }, "radius")} />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Bar radius" value={layer.radius} min={0} suffix="px" onChange={(radius) => set({ radius }, "radius")} />
+            <NumberField
+              label="Track radius"
+              value={layer.trackRadius}
+              min={0}
+              suffix="px"
+              onChange={(trackRadius) => set({ trackRadius }, "trackRadius")}
+            />
+            <NumberField
+              label="Border width"
+              value={layer.borderWidth}
+              min={0}
+              max={LIMITS.maxBorderWidth}
+              suffix="px"
+              onChange={(borderWidth) => set({ borderWidth }, "borderWidth")}
+            />
+          </div>
+          {layer.borderWidth > 0 ? (
+            <ColorField label="Border color" value={layer.borderColor} onChange={(borderColor) => set({ borderColor }, "borderColor")} />
+          ) : null}
+          <div className="flex items-center justify-between">
+            <Field label="Gradient">
+              <span className="text-xs text-muted-foreground">Fade the bar to a second color</span>
+            </Field>
+            <Switch
+              aria-label="Bar gradient"
+              checked={layer.gradient !== null}
+              onCheckedChange={(on) => set({ gradient: on ? { to: "#ff7ab6", direction: "horizontal" } : null }, "gradient")}
+            />
+          </div>
+          {layer.gradient ? (
+            <>
+              <ColorField
+                label="Bar end color"
+                value={layer.gradient.to}
+                onChange={(to) => set({ gradient: { ...layer.gradient!, to } }, "gradient-to")}
+              />
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={layer.gradient.direction}
+                onValueChange={(direction) =>
+                  direction &&
+                  set({ gradient: { ...layer.gradient!, direction: direction as "horizontal" | "vertical" } }, "gradient-direction")
+                }
+              >
+                <ToggleGroupItem value="horizontal" className="min-h-9 px-3">
+                  Left to right
+                </ToggleGroupItem>
+                <ToggleGroupItem value="vertical" className="min-h-9 px-3">
+                  Top to bottom
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </>
+          ) : null}
         </Group>
       ) : null}
     </div>
