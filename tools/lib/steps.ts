@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { path } from "./paths.ts";
 
-export type Area = "bot" | "panel" | "tools" | "activity";
+export type Area = "bot" | "panel" | "tools" | "activity" | "embeds";
 
 export type Step = Readonly<{
   id: string;
@@ -37,6 +37,20 @@ export const STEPS: readonly Step[] = [
     cwd: path.bot,
     command: ["bun", "test"],
     areas: ["bot"],
+  },
+  {
+    id: "embeds:types",
+    description: "TypeScript du format de design d'embeds (packages/embed-design)",
+    cwd: join(path.root, "packages/embed-design"),
+    command: ["bun", "run", "check"],
+    areas: ["embeds"],
+  },
+  {
+    id: "embeds:test",
+    description: "Tests du format de design d'embeds (validation, variables, composition)",
+    cwd: join(path.root, "packages/embed-design"),
+    command: ["bun", "run", "test"],
+    areas: ["embeds"],
   },
   {
     id: "activity:types",
@@ -109,6 +123,8 @@ export function areasOf(files: readonly string[]): ReadonlySet<Area> {
   for (const file of files) {
     // The protocol is the contract between the Activity interface and the bot's table server, so both are affected.
     if (file.startsWith("packages/activity-protocol/")) areas.add("bot").add("activity");
+    // The design format is shared by the bot and the panel's embed editor.
+    else if (file.startsWith("packages/embed-design/")) areas.add("bot").add("panel").add("embeds");
     else if (file.startsWith("apps/activity/")) areas.add("activity");
     else if (file.startsWith("apps/bot/") || file.startsWith("packages/")) areas.add("bot");
     else if (file.startsWith("apps/panel/")) areas.add("panel");

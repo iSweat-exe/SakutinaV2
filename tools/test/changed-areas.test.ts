@@ -63,6 +63,10 @@ test("le code natif lance le natif, le bot (qui le charge) et l'image Docker, pa
   expect(areasOfChange(["packages/native/src/lib.rs"])).toEqual(only("native", "bot", "docker"));
 });
 
+test("le format de design d'embeds lance le bot, le panneau (qui l'importent) et l'image Docker", () => {
+  expect(areasOfChange(["packages/embed-design/src/design.ts"])).toEqual(only("bot", "docker", "panel"));
+});
+
 test("une modification des outils ne lance que les outils", () => {
   expect(areasOfChange(["tools/new.ts"])).toEqual(only("tools"));
 });
