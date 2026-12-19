@@ -4,6 +4,7 @@ import { logMemberJoin } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
 import type { AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import { defineEvent } from "@/discord/events/types.ts";
+import { fireMemberJoin } from "@/discord/automation/hooks.ts";
 import { welcomeMember } from "@/discord/tools/onboarding.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 
@@ -75,6 +76,16 @@ export const guildMemberAdd = defineEvent({
     if (!removed) {
       await welcomeMember(context, member).catch((error: unknown) => {
         logger.warn("Welcome failed", { guildId: member.guild.id, error: error instanceof Error ? error.message : String(error) });
+      });
+    }
+
+    // Automatisations du serveur (déclencheur « un membre arrive ») : jamais pour un compte que l'anti-raid vient d'écarter.
+    if (!removed) {
+      await fireMemberJoin(context, member).catch((error: unknown) => {
+        logger.warn("Automations failed on join", {
+          guildId: member.guild.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     }
 

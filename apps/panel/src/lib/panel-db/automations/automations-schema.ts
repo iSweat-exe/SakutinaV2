@@ -1,0 +1,217 @@
+/** Shape returned by `panel_automations` and its validation (no I/O). */
+import type { Comparison, Expr, Graph, GraphNode, KeywordMatch, Trigger, TriggerKind } from "@/lib/automation/graph";
+import { parseDirectory } from "../tools/tools-schema";
+import type { Directory } from "../tools/tools-schema";
+
+export type AutomationItem = Readonly<{
+  id: string;
+  name: string;
+  enabled: boolean;
+  triggerKind: TriggerKind;
+  graph: Graph;
+  runCount: number;
+  lastRunAt: string | null;
+  updatedAt: string;
+}>;
+
+export type AutomationLimits = Readonly<{
+  maxAutomations: number;
+  maxNodes: number;
+  maxDepth: number;
+  maxDelays: number;
+  minDelaySeconds: number;
+  maxDelaySeconds: number;
+  maxPendingRuns: number;
+}>;
+
+export type Automations = Directory &
+  Readonly<{
+    limits: AutomationLimits;
+    pendingRuns: number;
+    items: readonly AutomationItem[];
+    recentLogs: readonly Readonly<{ at: string; automation: string; text: string }>[];
+  }>;
+
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const isLink = (value: unknown): value is string | null => value === null || typeof value === "string";
+const KINDS: readonly string[] = ["member_join", "message_keyword", "member_role_added", "schedule"];
+const COMPARISONS: readonly string[] = ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "has", "not_has"];
+const MATCHES: readonly string[] = ["contains", "exact", "starts"];
+
+function list<T>(value: unknown, row: (item: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) return null;
+
+  const items: T[] = [];
+
+  for (const entry of value) {
+    const parsed = row(entry);
+
+    if (parsed === null) return null;
+
+    items.push(parsed);
+  }
+
+  return items;
+}
+
+function parseExpr(value: unknown): Expr | null {
+  if (!isObject(value)) return null;
+
+  if (value.op === "and" || value.op === "or") {
+    const args = list(value.args, parseExpr);
+
+    return args ? { op: value.op, args } : null;
+  }
+
+  if (value.op === "not") {
+    const arg = parseExpr(value.arg);
+
+    return arg ? { op: "not", arg } : null;
+  }
+
+  return value.op === "cmp" &&
+    typeof value.field === "string" &&
+    typeof value.cmp === "string" &&
+    COMPARISONS.includes(value.cmp) &&
+    (typeof value.value === "string" || typeof value.value === "number")
+    ? { op: "cmp", field: value.field, cmp: value.cmp as Comparison, value: value.value }
+    : null;
+}
+
+function parseTrigger(value: unknown): Trigger | null {
+  if (!isObject(value) || typeof value.kind !== "string") return null;
+
+  switch (value.kind) {
+    case "member_join":
+      return { kind: "member_join" };
+    case "message_keyword":
+      return Array.isArray(value.keywords) &&
+        value.keywords.every((word) => typeof word === "string") &&
+        typeof value.match === "string" &&
+        MATCHES.includes(value.match) &&
+        isLink(value.channel_id)
+        ? {
+            kind: "message_keyword",
+            keywords: value.keywords as string[],
+            match: value.match as KeywordMatch,
+            channel_id: value.channel_id,
+          }
+        : null;
+    case "member_role_added":
+      return typeof value.role_id === "string" ? { kind: "member_role_added", role_id: value.role_id } : null;
+    case "schedule":
+      return isCount(value.every_minutes) ? { kind: "schedule", every_minutes: value.every_minutes } : null;
+    default:
+      return null;
+  }
+}
+
+function parseNode(value: unknown): GraphNode | null {
+  if (!isObject(value) || typeof value.id !== "string") return null;
+
+  const id = value.id;
+
+  if (value.type === "condition") {
+    const expr = parseExpr(value.expr);
+
+    return expr && isLink(value.then) && isLink(value.else) ? { id, type: "condition", expr, then: value.then, else: value.else } : null;
+  }
+
+  if (!isLink(value.next)) return null;
+
+  const next = value.next;
+
+  if (value.type === "delay") return isCount(value.seconds) ? { id, type: "delay", seconds: value.seconds, next } : null;
+
+  if (value.type !== "action") return null;
+
+  if (value.action === "send_message") {
+    return typeof value.channel_id === "string" && typeof value.text === "string"
+      ? { id, type: "action", action: "send_message", channel_id: value.channel_id, text: value.text, next }
+      : null;
+  }
+
+  if (value.action === "add_role" || value.action === "remove_role") {
+    return typeof value.role_id === "string" ? { id, type: "action", action: value.action, role_id: value.role_id, next } : null;
+  }
+
+  return value.action === "log" && typeof value.text === "string" ? { id, type: "action", action: "log", text: value.text, next } : null;
+}
+
+export function parseGraph(value: unknown): Graph | null {
+  if (!isObject(value) || !isLink(value.start)) return null;
+
+  const trigger = parseTrigger(value.trigger);
+  const nodes = list(value.nodes, parseNode);
+
+  return trigger && nodes ? { trigger, start: value.start, nodes } : null;
+}
+
+function parseLimits(value: unknown): AutomationLimits | null {
+  if (!isObject(value)) return null;
+
+  const { max_automations, max_nodes, max_depth, max_delays, min_delay_seconds, max_delay_seconds, max_pending_runs } = value;
+
+  return isCount(max_automations) &&
+    isCount(max_nodes) &&
+    isCount(max_depth) &&
+    isCount(max_delays) &&
+    isCount(min_delay_seconds) &&
+    isCount(max_delay_seconds) &&
+    isCount(max_pending_runs)
+    ? {
+        maxAutomations: max_automations,
+        maxNodes: max_nodes,
+        maxDepth: max_depth,
+        maxDelays: max_delays,
+        minDelaySeconds: min_delay_seconds,
+        maxDelaySeconds: max_delay_seconds,
+        maxPendingRuns: max_pending_runs,
+      }
+    : null;
+}
+
+export function parseAutomations(value: unknown): Automations | null {
+  if (!isObject(value)) return null;
+
+  const directory = parseDirectory(value);
+  const limits = parseLimits(value.limits);
+  const items = list(value.items, (item): AutomationItem | null => {
+    if (!isObject(item)) return null;
+
+    const graph = parseGraph(item.graph);
+
+    return typeof item.id === "string" &&
+      typeof item.name === "string" &&
+      typeof item.enabled === "boolean" &&
+      typeof item.trigger_kind === "string" &&
+      KINDS.includes(item.trigger_kind) &&
+      graph &&
+      isCount(item.run_count) &&
+      (item.last_run_at === null || typeof item.last_run_at === "string") &&
+      typeof item.updated_at === "string"
+      ? {
+          id: item.id,
+          name: item.name,
+          enabled: item.enabled,
+          triggerKind: item.trigger_kind as TriggerKind,
+          graph,
+          runCount: item.run_count,
+          lastRunAt: item.last_run_at,
+          updatedAt: item.updated_at,
+        }
+      : null;
+  });
+  const recentLogs = list(value.recent_logs, (item) =>
+    isObject(item) && typeof item.at === "string" && typeof item.text === "string"
+      ? { at: item.at, automation: typeof item.automation === "string" ? item.automation : "", text: item.text }
+      : null,
+  );
+
+  if (!directory || !limits || !items || !recentLogs || !isCount(value.pending_runs)) return null;
+
+  return { ...directory, limits, pendingRuns: value.pending_runs, items, recentLogs };
+}

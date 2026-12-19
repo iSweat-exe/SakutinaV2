@@ -3,6 +3,7 @@ import { Client, GatewayIntentBits } from "discord.js";
 import postgres from "postgres";
 
 import { composeActivity } from "@/app/composition/activity.ts";
+import { composeAutomation } from "@/app/composition/automation.ts";
 import { composeCommunity } from "@/app/composition/community.ts";
 import { composeCore } from "@/app/composition/core.ts";
 import { composeEconomy } from "@/app/composition/economy.ts";
@@ -69,6 +70,7 @@ export async function createWorld(rttMs: number): Promise<World> {
   const community = composeCommunity(storage);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
+  const automation = composeAutomation(storage, client);
   const context: HandlerContext = {
     ...core,
     ...activity,
@@ -78,6 +80,7 @@ export async function createWorld(rttMs: number): Promise<World> {
     ...community,
     ...progress,
     ...professions,
+    ...automation,
   };
   proxy.setRttMs(rttMs);
   const { activityService, phaethonService, progressService, guildService } = context;

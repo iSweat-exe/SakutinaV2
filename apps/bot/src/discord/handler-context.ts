@@ -39,6 +39,7 @@ import type { DeveloperService } from "@/domain/developers/developer-service.ts"
 import type { GuildSync } from "@/discord/guilds/guild-sync.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
 import type { ToolsService } from "@/domain/tools/tools-service.ts";
+import type { AutomationService } from "@/domain/automation/automation-service.ts";
 import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
@@ -148,6 +149,11 @@ export type ProfessionContext = Readonly<{
   bugService: BugService;
 }>;
 
+/** Automatisations des serveurs (composées dans le panneau, exécutées par le bot). */
+export type AutomationContext = Readonly<{
+  automationService: AutomationService;
+}>;
+
 /**
  * Dépendances que `app/start-application.ts` fournit aux commandes et aux événements Discord, par domaine : chaque
  * groupe est assemblé dans son fichier de `app/composition/`. Un nouveau service s'ajoute à son groupe.
@@ -159,4 +165,5 @@ export type HandlerContext = CoreContext &
   EconomyContext &
   CommunityContext &
   ProgressContext &
-  ProfessionContext;
+  ProfessionContext &
+  AutomationContext;

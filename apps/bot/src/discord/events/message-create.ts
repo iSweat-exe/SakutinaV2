@@ -4,6 +4,7 @@ import { handleEventMessage } from "@/discord/community/random-events.ts";
 import { enforceCounting } from "@/discord/community/counting.ts";
 import { rememberMessage } from "@/discord/community/message-log.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
+import { fireKeyword } from "@/discord/automation/hooks.ts";
 import { answerCustomMessage } from "@/discord/tools/custom-messages.ts";
 import { enforceAutomod } from "@/discord/automod/enforce.ts";
 import { defineEvent } from "@/discord/events/types.ts";
@@ -106,6 +107,11 @@ export const messageCreate = defineEvent({
     // Réponses automatiques écrites par les administrateurs (déclencheur -> texte), avec un délai entre deux réponses.
     await answerCustomMessage(context, message).catch((error: unknown) => {
       logger.warn("Custom message failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+
+    // Automatisations du serveur (déclencheur « un message contient un mot ») : le texte sert à comparer, puis disparaît.
+    await fireKeyword(context, message).catch((error: unknown) => {
+      logger.warn("Automations failed on message", { error: error instanceof Error ? error.message : String(error) });
     });
   },
 });

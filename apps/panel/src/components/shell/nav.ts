@@ -8,6 +8,7 @@ import {
   Users,
   ClipboardList,
   FileText,
+  GitBranch,
   Layers2,
   CircleUser,
   History,
@@ -68,6 +69,7 @@ export const NAV: ReadonlyArray<NavGroup> = [
       { name: "Tickets", slug: "tickets", icon: Tag, ready: true },
       { name: "Roles", slug: "roles", icon: Users, ready: true },
       { name: "Messages", slug: "messages", icon: MessageCircle, ready: true },
+      { name: "Automation", slug: "automation", icon: GitBranch, ready: true },
     ],
   },
   {

@@ -32,6 +32,8 @@ const PROGRESS_INTERVAL_MS = 60_000;
 const CHANGELOG_INTERVAL_MS = 5 * 60_000;
 /** Délai entre deux balayages des lignes de pêche perdues. */
 const PROFESSION_INTERVAL_MS = 30_000;
+/** Délai entre deux relevés des délais échus et des automatisations planifiées des serveurs. */
+const AUTOMATION_INTERVAL_MS = 10_000;
 /** Délai entre deux relectures du cours de l'action Nasdaq. */
 const QUOTE_INTERVAL_MS = 10 * 60_000;
 
@@ -82,6 +84,10 @@ type Dependencies = Readonly<{
   purgeSuggestions: () => Promise<number>;
   /** Tickets fermés depuis plus de 30 jours. */
   purgeTickets: () => Promise<number>;
+  /** Automatisations : reprend les délais échus, lance les automatisations planifiées, écrit leurs compteurs. */
+  runAutomations: () => Promise<void>;
+  /** Exécutions d'automatisation en attente depuis plus de 24 h après leur échéance. */
+  purgeAutomations: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
   auditLog: AuditLog;
@@ -119,6 +125,8 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     purgeRaids,
     purgeSuggestions,
     purgeTickets,
+    runAutomations,
+    purgeAutomations,
     expireShopRoles,
     celebrateAnniversaries,
     purgeShop,
@@ -172,6 +180,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       const raids = await purgeRaids();
       const suggestions = await purgeSuggestions();
       const tickets = await purgeTickets();
+      const automationRuns = await purgeAutomations();
       const shopEffects = await purgeShop();
       const progress = await purgeProgress();
       const professions = await purgeProfessions();
@@ -187,6 +196,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         raids,
         suggestions,
         tickets,
+        automationRuns,
         shopEffects,
         progress,
         professions,
@@ -267,6 +277,21 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         progressBusy = false;
       });
   }, PROGRESS_INTERVAL_MS);
+  let automationBusy = false;
+  const automationTimer = setInterval(() => {
+    if (automationBusy) {
+      return;
+    }
+
+    automationBusy = true;
+    timed("automations", AUTOMATION_INTERVAL_MS, runAutomations)()
+      .catch((error: unknown) => {
+        logger.error("Automations run failed", { error: error instanceof Error ? error.message : String(error) });
+      })
+      .finally(() => {
+        automationBusy = false;
+      });
+  }, AUTOMATION_INTERVAL_MS);
   let professionBusy = false;
   const professionTimer = setInterval(() => {
     if (professionBusy) {
@@ -326,6 +351,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       clearInterval(shopTimer);
       clearInterval(eventTimer);
       clearInterval(progressTimer);
+      clearInterval(automationTimer);
       clearInterval(changelogTimer);
       clearInterval(professionTimer);
       clearInterval(quoteTimer);
