@@ -15,7 +15,7 @@ export type ProfileCardInput = Readonly<{
 
 /** One layer of a scene; see `src/bindings/scene.rs` for which fields each `kind` uses. */
 export type SceneLayer = Readonly<{
-  kind: "rect" | "text" | "image";
+  kind: "rect" | "text" | "image" | "gif";
   x: number;
   y: number;
   w?: number;
@@ -28,6 +28,11 @@ export type SceneLayer = Readonly<{
   align?: "left" | "center" | "right";
   maxWidth?: number;
   data?: Uint8Array;
+  /** Degrees, clockwise, around the layer's center. */
+  rotation?: number;
+  /** Gradient end color (rect); `color` is the start. */
+  color2?: string;
+  gradient?: "horizontal" | "vertical";
 }>;
 
 export type SceneInput = Readonly<{
@@ -41,7 +46,7 @@ export type SceneInput = Readonly<{
 export interface NativeAddon {
   /** Dessine une carte PNG hors du thread principal. */
   renderProfileCard(input: ProfileCardInput): Promise<Uint8Array>;
-  /** Draws a generic scene (rectangles, text, images) to a PNG off the main thread. */
+  /** Draws a generic scene off the main thread: a PNG, or an animated GIF when a layer has kind `gif`. */
   renderScene(input: SceneInput): Promise<Uint8Array>;
 }
 
