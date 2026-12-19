@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.33.1",
+    date: "2026-12-19",
+    title: "Automation Canvas Update",
+    items: [
+      "L'éditeur d'automatisations devient un espace de travail libre : placez vos blocs où vous voulez, reliez-les par des câbles, et branchez les conditions vers « vrai » ou « faux ».",
+    ],
+  },
+  {
     version: "0.33.0",
     date: "2026-12-19",
     title: "Server Automations Update",

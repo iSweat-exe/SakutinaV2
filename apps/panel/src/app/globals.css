@@ -281,3 +281,30 @@
     animation: none !important;
   }
 }
+
+/* Automation canvas (React Flow): its theme variables point at the project's tokens so it follows light and dark. */
+.automation-flow {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-dots-color: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-width: 2;
+  --xy-edge-stroke-selected: var(--ring);
+  --xy-connectionline-stroke: var(--ring);
+  --xy-connectionline-stroke-width: 2;
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: color-mix(in oklch, var(--background) 65%, transparent);
+  --xy-minimap-node-background-color: var(--muted-foreground);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: transparent;
+  font-family: inherit;
+}
+.automation-flow .react-flow__handle {
+  cursor: crosshair;
+}
+.automation-flow .react-flow__attribution a {
+  color: var(--muted-foreground);
+}

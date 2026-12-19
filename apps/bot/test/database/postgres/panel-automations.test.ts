@@ -295,6 +295,84 @@ test("la structure du graphe : liens, cycles, nœuds inaccessibles, profondeur, 
   await refused(named(flow([log("a"), ...Array.from({ length: 1 }, () => ({ not: "a node" }))])));
 });
 
+test("les positions du canvas sont conservées, arrondies et bornées ; une valeur invalide est ignorée sans refuser le graphe", async () => {
+  const positioned = {
+    ...flow([
+      { ...say("a", "b"), x: 120.6, y: -40.4 },
+      { ...log("b"), x: 99999, y: -99999 },
+    ]),
+    trigger_pos: { x: 10, y: 20.5 },
+  };
+  const [saved] = items(await save(named(positioned)));
+  const [first, second] = list(obj(saved!.graph).nodes);
+
+  expect(first).toMatchObject({ id: "a", x: 121, y: -40 });
+  expect(second).toMatchObject({ id: "b", x: 20000, y: -20000 });
+  expect(obj(saved!.graph).trigger_pos).toEqual({ x: 10, y: 21 });
+  // The bot ignores the positions and still reads the same flow.
+  expect(parseGraph(saved!.graph)).toMatchObject({ start: "a", nodes: [{ id: "a" }, { id: "b" }] });
+
+  await client.exec("DELETE FROM automation");
+
+  // Missing, non-numeric or half-given coordinates are dropped; the rest of the node is untouched.
+  const invalid = {
+    ...flow([
+      { ...say("a", "b"), x: "12", y: 5 },
+      { ...log("c"), x: 1 },
+      { ...log("b", "c"), x: null, y: null },
+    ]),
+    trigger_pos: { x: 1 },
+  };
+  const [kept] = items(await save(named(invalid)));
+  const nodes = list(obj(kept!.graph).nodes);
+
+  expect(nodes).toHaveLength(3);
+  for (const node of nodes) {
+    expect(node).not.toHaveProperty("x");
+    expect(node).not.toHaveProperty("y");
+  }
+  expect(obj(kept!.graph)).not.toHaveProperty("trigger_pos");
+  expect(nodes[0]).toMatchObject({ id: "a", type: "action", action: "send_message", text: "Bienvenue {user}" });
+
+  // Positions do not weaken the validation: a broken link or a cycle is still refused, whatever the layout says.
+  await refused(
+    named({
+      ...flow([
+        { ...log("a", "b"), x: 1, y: 2 },
+        { ...log("b", "a"), x: 3, y: 4 },
+      ]),
+      trigger_pos: { x: 0, y: 0 },
+    }),
+  );
+  await refused(named(flow([{ ...log("a", "absent"), x: 1, y: 2 }])));
+  await refused(
+    named(
+      flow([
+        { ...log("a"), x: 1, y: 2 },
+        { ...log("orphan"), x: 3, y: 4 },
+      ]),
+    ),
+  );
+});
+
+test("les nettoyeurs de graphe ne sont appelables que par les fonctions du panneau", async () => {
+  for (const name of ["automation_clean_graph", "automation_clean_graph_core", "automation_coordinate", "automation_position"]) {
+    const rows = (
+      await client.query<{ acl: string | null }>(
+        "SELECT p.proacl::text AS acl FROM pg_proc p WHERE p.proname = $1 AND p.pronamespace = 'public'::regnamespace",
+        [name],
+      )
+    ).rows;
+
+    expect(rows.length).toBeGreaterThan(0);
+    // A null ACL means the default (PUBLIC may execute); a revoked one never lists the PUBLIC pseudo-role (an empty grantee).
+    for (const row of rows) {
+      expect(row.acl).not.toBeNull();
+      expect(row.acl).not.toMatch(/(^\{|,)=X/);
+    }
+  }
+});
+
 test("les délais : 10 s à 6 h, trois au plus, six heures en tout", async () => {
   const delay = (id: string, seconds: unknown, next: string | null): Json => ({ id, type: "delay", seconds, next });
 
