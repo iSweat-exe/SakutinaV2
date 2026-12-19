@@ -18,3 +18,4 @@ apps/activity/index.html
 packages/native
 supabase
 apps/panel/public
+packages/embed-design/src/google-fonts.json

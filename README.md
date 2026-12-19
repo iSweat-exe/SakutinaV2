@@ -42,7 +42,7 @@ Les migrations de la base s'appliquent seules au démarrage du bot ; les command
 ## Vérifier
 
 ```bash
-bun run native:build   # compile l'addon Rust (nécessite cargo) ; sans lui, /me card est désactivée
+bun run native:build   # compile l'addon Rust (nécessite cargo) ; sans lui, /me card et les images sont désactivées
 bun run check
 bun run test
 bun run native:test    # cargo test
@@ -56,7 +56,7 @@ Les commandes sont rangées en 7 sections (`/<section> <commande> <options>`) :
 | --- | --- | --- |
 | `/economy` | `balance`, `work`, `daily`, `deposit`, `withdraw`, `history` | tous |
 | `/market` | `view` (cours de l'action Casino), `buy`, `sell` | tous |
-| `/me` | `stats` (tes statistiques et étiquettes), `card` (image dessinée par l'addon Rust), `forget` (avec confirmation) | tous |
+| `/me` | `stats` (tes statistiques et étiquettes), `card` (image dessinée par le moteur d'images à partir du design `profile-card`), `forget` (avec confirmation) | tous |
 | `/info` | `user`, `avatar`, `ping` | tous |
 | `/server` | `info`, `leaderboard economy` | tous |
 | `/server` | `leaderboard messages\|voice\|reactions`, `channels`, `stats`, `inactive`, `health` | admin et owner |
@@ -85,7 +85,7 @@ Rôles : le propriétaire du serveur, les membres avec la permission Discord `Ad
 apps/bot/      Bot : app/ (assemblage), domain/ (règles), discord/ (commandes, événements), database/, http/ — détail dans docs/architecture.md
 apps/panel/    Panneau Next.js (Vercel)
 packages/config/  Configuration validée
-packages/native/  Addon Rust napi-rs : rendu des cartes (voir son README)
+packages/native/  Addon Rust napi-rs : rendu des images (voir son README)
 tools/         Outils internes (verify, new, dev:local, inventory, doctor)
 docs/          Architecture, inventaire généré, outils, fiches pas à pas
 ```

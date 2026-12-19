@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -54,11 +55,15 @@ import {
   type History,
 } from "@/lib/embeds/model";
 import type { EmbedMode } from "@/lib/embeds/mode";
+import { previewSample, type PreviewAccount } from "@/lib/embeds/sample-data";
 import { download, designBlob, storeFor, type EmbedStore } from "@/lib/embeds/store";
 import { EmbedCanvas } from "./canvas";
 import { Inspector } from "./inspector";
 import { LayersPanel } from "./layers-panel";
 import { MediaDialog, type MediaKind } from "./media-dialog";
+import { useGoogleFonts } from "./use-google-fonts";
+
+const NO_SERVER = "__none__";
 
 /** Copy/paste survives moving between two designs in the same tab. */
 let memoryClipboard = "";
@@ -85,7 +90,7 @@ function measure(url: string): Promise<{ w: number; h: number } | null> {
   });
 }
 
-export function EmbedEditor({ name, mode }: Readonly<{ name: string; mode: EmbedMode }>) {
+export function EmbedEditor({ name, mode, account }: Readonly<{ name: string; mode: EmbedMode; account: PreviewAccount | null }>) {
   const store = useMemo(() => storeFor(mode), [mode]);
   const [history, setHistory] = useState<History<EmbedDesign> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -136,6 +141,7 @@ export function EmbedEditor({ name, mode }: Readonly<{ name: string; mode: Embed
       setHistory={setHistory as (update: (current: History<EmbedDesign>) => History<EmbedDesign>) => void}
       saved={saved}
       setSaved={setSaved}
+      account={account}
     />
   );
 }
@@ -146,19 +152,27 @@ function Workspace({
   setHistory,
   saved,
   setSaved,
+  account,
 }: Readonly<{
   store: EmbedStore;
   history: History<EmbedDesign>;
   setHistory: (update: (current: History<EmbedDesign>) => History<EmbedDesign>) => void;
   saved: string;
   setSaved: (value: string) => void;
+  account: PreviewAccount | null;
 }>) {
   const design = history.present;
+
+  useGoogleFonts(design);
+
   const [selection, setSelection] = useState<readonly string[]>([]);
   const [grid, setGrid] = useState(8);
   const [showGrid, setShowGrid] = useState(false);
   const [snap, setSnap] = useState(true);
+  // What the developer typed in "Preview data"; it wins over their own profile, which wins over the catalogue's examples.
   const [sample, setSample] = useState<SampleValues>({ text: {}, ratios: {} });
+  const [guildId, setGuildId] = useState<string | null>(account?.guilds[0]?.guildId ?? null);
+  const profile = useMemo(() => previewSample(account, guildId), [account, guildId]);
   const [dataOpen, setDataOpen] = useState(false);
   const [mediaTarget, setMediaTarget] = useState<{ kind: MediaKind; target: string } | null>(null);
   const [mediaVersion, setMediaVersion] = useState(0);
@@ -174,8 +188,12 @@ function Workspace({
   const values: DesignValues = useMemo(() => {
     const base = exampleValues();
 
-    return { ...base, text: { ...base.text, ...sample.text }, ratios: { ...base.ratios, ...sample.ratios } };
-  }, [sample]);
+    return {
+      ...base,
+      text: { ...base.text, ...profile.text, ...sample.text },
+      ratios: { ...base.ratios, ...profile.ratios, ...sample.ratios },
+    };
+  }, [sample, profile]);
 
   const change = useCallback(
     (next: EmbedDesign, key?: string) => setHistory((current) => commit(current, next, key ?? null)),
@@ -237,7 +255,7 @@ function Workspace({
       try {
         const response = await fetch("/dev/embed-api/preview", {
           method: "POST",
-          body: JSON.stringify({ design, text: sample.text, ratios: sample.ratios }),
+          body: JSON.stringify({ design, text: values.text, ratios: values.ratios, images: profile.imageUrls }),
           signal: controller.signal,
         });
 
@@ -273,7 +291,7 @@ function Workspace({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [engineOn, local, design, sample, mediaVersion]);
+  }, [engineOn, local, design, values, profile, mediaVersion]);
 
   /* ---- Editing actions ---- */
 
@@ -569,6 +587,7 @@ function Workspace({
             onSelect={setSelection}
             onChange={gesture}
             values={values}
+            imageUrls={profile.imageUrls}
             media={media}
             engineImage={engineOn && engine.status !== "error" ? engineImage : null}
             grid={grid}
@@ -611,6 +630,33 @@ function Workspace({
               What the preview shows in place of live data. In the bot, these come from the member and the server.
             </DialogDescription>
           </DialogHeader>
+          <div className="flex flex-col gap-1.5" data-testid="preview-profile">
+            <label className="text-xs text-muted-foreground" htmlFor="preview-server">
+              Your profile on
+            </label>
+            {account && account.guilds.length > 0 ? (
+              <Select value={guildId ?? NO_SERVER} onValueChange={(value) => setGuildId(value === NO_SERVER ? null : value)}>
+                <SelectTrigger id="preview-server" className="h-9 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {account.guilds.map((guild) => (
+                    <SelectItem key={guild.guildId} value={guild.guildId}>
+                      {guild.name}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={NO_SERVER}>Example server</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              {account
+                ? account.guilds.length > 0
+                  ? `Filled with your own data${account.displayName ? ` (${account.displayName})` : ""}; what the bot has no value for keeps an example. It stays in your browser and is never saved in a design.`
+                  : "The bot has no data for you on any server yet: your name and avatar are used, the rest are examples."
+                : "Your profile could not be read: examples are shown."}
+            </p>
+          </div>
           {used.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               This design does not use any live data yet. Add some with “Insert data” on a text layer.
@@ -628,13 +674,15 @@ function Workspace({
                       {variable.label} <code>{name}</code>
                     </label>
                     {variable.type === "image" ? (
-                      <p className="text-xs text-muted-foreground">A sample picture is used.</p>
+                      <p className="text-xs text-muted-foreground">
+                        {profile.imageUrls[name] ? "Your own picture is used." : "A sample picture is used."}
+                      </p>
                     ) : variable.type === "ratio" ? (
                       <Slider
                         id={`data-${name}`}
                         min={0}
                         max={100}
-                        value={[Math.round((sample.ratios[name] ?? Number(variable.example)) * 100)]}
+                        value={[Math.round((values.ratios[name] ?? Number(variable.example)) * 100)]}
                         onValueChange={([percent]) =>
                           setSample((current) => ({ ...current, ratios: { ...current.ratios, [name]: (percent ?? 0) / 100 } }))
                         }
@@ -642,7 +690,7 @@ function Workspace({
                     ) : (
                       <Input
                         id={`data-${name}`}
-                        value={sample.text[name] ?? String(variable.example)}
+                        value={values.text[name] ?? String(variable.example)}
                         maxLength={80}
                         onChange={(event) =>
                           setSample((current) => ({ ...current, text: { ...current.text, [name]: event.target.value } }))
@@ -655,7 +703,7 @@ function Workspace({
             </div>
           )}
           <Button type="button" variant="outline" className="min-h-10 self-start" onClick={() => setSample({ text: {}, ratios: {} })}>
-            Reset to examples
+            Reset to sample
           </Button>
         </DialogContent>
       </Dialog>

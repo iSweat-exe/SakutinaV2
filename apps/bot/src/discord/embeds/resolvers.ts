@@ -3,12 +3,14 @@ import { PROFESSIONS, type DesignValues } from "@sakutina/embed-design";
 import { formatNumber, formatVoiceTime } from "@/discord/formatting.ts";
 import type { EmbedSubject } from "@/discord/embeds/subject.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
+import { messages } from "@/discord/messages.ts";
 import { progressOf, xpForLevel } from "@/domain/community/xp.ts";
+import { partnerOf } from "@/domain/social/social-types.ts";
 import { fetchBytes } from "@/shared/fetch-bytes.ts";
 
 export type EmbedServices = Pick<
   HandlerContext,
-  "activityService" | "economyService" | "communityService" | "professionService" | "shopService" | "guildService"
+  "activityService" | "economyService" | "communityService" | "professionService" | "shopService" | "guildService" | "socialService"
 >;
 
 type Partial3 = { text: Record<string, string>; images: Record<string, Uint8Array | undefined>; ratios: Record<string, number> };
@@ -81,6 +83,16 @@ const RESOLVERS: readonly Resolver[] = [
         "activity.xpNext": formatNumber(xpForLevel(level + 1)),
       });
       into.ratios["activity.progress"] = needed > 0 ? gained / needed : 0;
+    },
+  },
+  {
+    prefixes: ["social."],
+    async run(subject, { socialService }, into) {
+      // The partner is shown only while marriage is open on this server, as /me card always did.
+      const marriage = (await socialService.marriageOpen(subject.guildId)) ? await socialService.marriageOf(subject.memberId) : null;
+      const partner = marriage ? await subject.nameOf(partnerOf(marriage, subject.memberId)) : null;
+
+      into.text["social.partnerLine"] = partner ? `${messages.card.labels.partner} : ${partner}` : "";
     },
   },
   {

@@ -1,4 +1,4 @@
-import { variablesUsed } from "@sakutina/embed-design";
+import { fontsOf, variablesUsed } from "@sakutina/embed-design";
 import { AttachmentBuilder, type GuildMember } from "discord.js";
 
 import { resolveValues, type EmbedServices } from "@/discord/embeds/resolvers.ts";
@@ -21,7 +21,7 @@ export type EmbedAttachment = Readonly<{
  * Throws `EmbedDesignError` when the design is missing or invalid.
  */
 export async function renderEmbed(
-  context: Pick<HandlerContext, "embedLibrary" | "sceneRenderer"> & EmbedServices,
+  context: Pick<HandlerContext, "embedLibrary" | "sceneRenderer" | "fontLoader"> & EmbedServices,
   name: string,
   subject: Readonly<{ member: GuildMember }>,
 ): Promise<EmbedAttachment | null> {
@@ -30,8 +30,12 @@ export async function renderEmbed(
   }
 
   const loaded = await context.embedLibrary.load(name);
-  const values = await resolveValues(subjectOf(subject.member), context, variablesUsed(loaded.design));
-  const rendered = await drawEmbed(context.sceneRenderer, loaded, values);
+  // Only the fonts the design's visible texts use are fetched, in parallel with the values.
+  const [values, fonts] = await Promise.all([
+    resolveValues(subjectOf(subject.member), context, variablesUsed(loaded.design)),
+    context.fontLoader.load(fontsOf(loaded.design)),
+  ]);
+  const rendered = await drawEmbed(context.sceneRenderer, loaded, values, fonts);
 
   return {
     file: new AttachmentBuilder(Buffer.from(rendered.bytes), { name: rendered.fileName }),
