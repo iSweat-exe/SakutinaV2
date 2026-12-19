@@ -18,10 +18,24 @@ export class PostgresDeveloperStore implements DeveloperStore {
 
       await tx
         .insert(botDeveloper)
-        .values(entries.map((entry) => ({ discordId: entry.discordId, source: entry.source, syncedAt: at })))
+        .values(
+          entries.map((entry) => ({
+            discordId: entry.discordId,
+            source: entry.source,
+            displayName: entry.profile?.displayName ?? null,
+            avatarUrl: entry.profile?.avatarUrl ?? null,
+            syncedAt: at,
+          })),
+        )
         .onConflictDoUpdate({
           target: botDeveloper.discordId,
-          set: { source: sql`excluded.source`, syncedAt: sql`excluded.synced_at` },
+          set: {
+            source: sql`excluded.source`,
+            // A lookup that failed (null) keeps the name and picture stored by an earlier synchronisation.
+            displayName: sql`coalesce(excluded.display_name, ${botDeveloper.displayName})`,
+            avatarUrl: sql`coalesce(excluded.avatar_url, ${botDeveloper.avatarUrl})`,
+            syncedAt: sql`excluded.synced_at`,
+          },
         });
       await tx.delete(botDeveloper).where(
         notInArray(

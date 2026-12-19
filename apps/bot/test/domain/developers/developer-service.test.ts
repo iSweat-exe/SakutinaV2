@@ -89,3 +89,33 @@ test("une base en panne ne casse pas le bot et ne change pas les droits en mémo
 
   expect(service.isDeveloper(TEAM)).toBe(true);
 });
+
+test("le nom et la photo lus sur Discord sont recopiés ; un profil introuvable garde le dernier connu", async () => {
+  const store = new MemoryDeveloperStore();
+  const service = new DeveloperService(store, []);
+  const profile = { displayName: "Mika", avatarUrl: "https://cdn.discordapp.com/avatars/1/a.png?size=64" };
+
+  await service.refresh(
+    async () => [TEAM],
+    NOW,
+    async () => new Map([[TEAM, profile]]),
+  );
+  expect(store.entries).toEqual([{ discordId: TEAM, source: "application", profile }]);
+
+  await service.refresh(
+    async () => [TEAM],
+    NOW,
+    async () => new Map(),
+  );
+  expect(store.entries).toEqual([{ discordId: TEAM, source: "application", profile }]);
+
+  await service.refresh(
+    async () => [TEAM],
+    NOW,
+    async () => {
+      throw new Error("Discord down");
+    },
+  );
+  expect(service.isDeveloper(TEAM)).toBe(true);
+  expect(store.entries[0]?.profile).toEqual(profile);
+});

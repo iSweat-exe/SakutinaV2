@@ -8,7 +8,9 @@ import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createAnniversaryNotifier } from "@/discord/social/anniversary-notifier.ts";
-import { fetchApplicationDeveloperIds } from "@/discord/developers/application-developers.ts";
+import { fetchApplicationDeveloperIds, fetchDeveloperProfiles } from "@/discord/developers/application-developers.ts";
+import { createTodoReminderNotifier } from "@/discord/developers/todo-reminder-notifier.ts";
+import { TodoReminderService } from "@/domain/developers/todo-reminders.ts";
 import { createDiscordClient } from "@/discord/client.ts";
 import { commandPaths } from "@/discord/commands/index.ts";
 import { registerEvents } from "@/discord/events/index.ts";
@@ -102,6 +104,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   );
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const healthServer = startHealthServer(config, healthService, tables?.handler);
+  const todoReminders = new TodoReminderService(storage.todoReminderStore, createTodoReminderNotifier(client));
   const jobs = startBackgroundJobs({
     activityService,
     memberService,
@@ -139,6 +142,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
       automationService.sweep();
     },
     purgeAutomations: () => automationService.purge(new Date()),
+    // Chaque minute : les tâches de l'équipe dont l'échéance approche (une requête indexée, pas de travail par serveur).
+    runTodoReminders: async () => (client.isReady() ? await todoReminders.run(new Date()) : 0),
     payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
     purgeCandles: () => economyService.purgeCandles(),
@@ -226,7 +231,12 @@ export async function startApplication(config: AppConfig): Promise<void> {
   });
   let developerTimer: ReturnType<typeof setInterval> | undefined;
   client.once(Events.ClientReady, (ready) => {
-    const refresh = () => developers.refresh(() => fetchApplicationDeveloperIds(ready));
+    const refresh = () =>
+      developers.refresh(
+        () => fetchApplicationDeveloperIds(ready),
+        new Date(),
+        (ids) => fetchDeveloperProfiles(ready, ids),
+      );
 
     void refresh();
     developerTimer = setInterval(() => void refresh(), DEVELOPER_REFRESH_MS);

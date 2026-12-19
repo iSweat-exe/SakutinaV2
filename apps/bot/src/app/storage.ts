@@ -17,6 +17,9 @@ import type { TelemetryStore } from "@/domain/telemetry/telemetry-store.ts";
 import { MemoryTelemetryStore } from "@/database/in-memory/memory-telemetry-store.ts";
 import { PostgresTelemetryStore } from "@/database/postgres/repositories/postgres-telemetry-store.ts";
 import type { DeveloperStore } from "@/domain/developers/developer-store.ts";
+import type { TodoReminderStore } from "@/domain/developers/todo-reminders.ts";
+import { MemoryTodoReminderStore } from "@/database/in-memory/memory-todo-reminder-store.ts";
+import { PostgresTodoReminderStore } from "@/database/postgres/repositories/postgres-todo-reminder-store.ts";
 import { MemoryDeveloperStore } from "@/database/in-memory/memory-developer-store.ts";
 import { PostgresDeveloperStore } from "@/database/postgres/repositories/postgres-developer-store.ts";
 import type { ChangelogStore } from "@/domain/changelog/changelog-store.ts";
@@ -97,6 +100,8 @@ export type Storage = Readonly<{
   progressStore: ProgressStore;
   changelogStore: ChangelogStore;
   developerStore: DeveloperStore;
+  /** Tâches de l'équipe dont l'échéance approche (rappels en message privé). */
+  todoReminderStore: TodoReminderStore;
   telemetryStore: TelemetryStore;
   activityRoomStore: ActivityRoomStore;
   cosmeticStore: CosmeticStore;
@@ -138,6 +143,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       progressStore: new MemoryProgressStore(),
       changelogStore: new MemoryChangelogStore(),
       developerStore: new MemoryDeveloperStore(),
+      todoReminderStore: new MemoryTodoReminderStore(),
       telemetryStore: new MemoryTelemetryStore(),
       activityRoomStore: new MemoryActivityRoomStore(),
       cosmeticStore: new MemoryCosmeticStore(),
@@ -172,6 +178,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     progressStore: new PostgresProgressStore(postgres.db),
     changelogStore: new PostgresChangelogStore(postgres.db),
     developerStore: new PostgresDeveloperStore(postgres.db),
+    todoReminderStore: new PostgresTodoReminderStore(postgres.db),
     telemetryStore: new PostgresTelemetryStore(postgres.db),
     activityRoomStore: new PostgresActivityRoomStore(postgres.db),
     cosmeticStore: new PostgresCosmeticStore(postgres.db),
