@@ -239,7 +239,7 @@ export function DashboardView({
                 <b>{m.name}</b>
                 <small>{m.desc}</small>
               </span>
-              <Link href={`/servers/${guildId}/${m.page}`} className="cfg">
+              <Link href={`/v2/servers/${guildId}/${m.page}`} className="cfg">
                 Configure
               </Link>
               <Switch checked={modules[m.id]} label={m.name} onChange={(next) => flip(m.id, m.name, next)} />
