@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.38.0",
+    date: "2026-12-20",
+    title: "Behaviour Profiles Update",
+    items: [
+      "Le profil type de chaque membre est désormais calculé sur dix traits mesurés (activité, vocal, ouverture aux autres, régularité, activité de nuit, stabilité d'identité, réactions, partage de médias, longueur des messages, rafales), comparés au reste du serveur, et non plus par une règle unique.",
+      "Treize profils : pilier, bavard, sociable, vocal, oiseau de nuit, réacteur, partageur, sprinteur, régulier, discret, nouveau, fantôme et caméléon. Un second profil apparaît quand il est presque aussi marqué, et un indice de confiance dit combien de données soutiennent le profil.",
+      "Panneau, page Phaethon : une section « Member profiles » montre la répartition des profils du serveur et, pour chacun, les membres dont le profil est le plus sûr ; le détail d'un membre affiche son profil, sa confiance et ses dix traits.",
+      "`/phaethon profile` affiche le profil principal, le second profil et la confiance.",
+    ],
+  },
+  {
     version: "0.37.1",
     date: "2026-12-20",
     title: "Reliability Details Update",

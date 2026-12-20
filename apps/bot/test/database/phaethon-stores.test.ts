@@ -341,6 +341,9 @@ describe.each(phaethonStores)("Phaéthon : score de fiabilité et miniatures (%s
     memberId,
     score,
     profile: "lurker" as const,
+    secondary: null,
+    confidence: 40,
+    traits: { activity: 0, voice: 0, social: 0, regularity: 0, night: 0, stability: 1, reaction: 0, media: 0, verbosity: 0, burst: 0 },
     factors: [{ id: "silent" as const, points: -10 }],
     computedAt: new Date("2026-12-01T00:00:00Z"),
   });
@@ -384,5 +387,50 @@ describe.each(phaethonStores)("Phaéthon : score de fiabilité et miniatures (%s
     await store.deleteMember(g, "m");
     expect(await store.avatarCount(g, "m")).toBe(0);
     expect(await store.trustOf(g, "m")).toBeNull();
+  });
+});
+
+describe.each(phaethonStores)("Phaéthon : résumés pour le profil comportemental (%s)", (_name, create) => {
+  test("edgeSummaries compte les contacts distincts, l'envoyé et le reçu, par serveur et par fenêtre", async () => {
+    const store = create();
+    const g = `edges-${crypto.randomUUID()}`;
+    await store.add({
+      ...EMPTY_PHAETHON_BATCH,
+      edges: [
+        edge(g, "a", "b", "2026-12-10", { replies: 2, reactions: 1 }),
+        edge(g, "a", "b", "2026-12-11", { mentions: 1 }),
+        edge(g, "a", "c", "2026-12-11", { reactions: 3 }),
+        edge(g, "b", "a", "2026-12-11", { replies: 4 }),
+        edge(g, "a", "d", "2026-01-01", { replies: 99 }),
+        edge("autre", "a", "z", "2026-12-11", { replies: 50 }),
+      ],
+    });
+
+    const summaries = new Map((await store.edgeSummaries(g, "2026-12-01")).map((row) => [row.memberId, row]));
+
+    expect(summaries.get("a")).toMatchObject({ contacts: 2, sent: 7, received: 4 });
+    expect(summaries.get("b")).toMatchObject({ contacts: 1, sent: 4, received: 4 });
+    expect(summaries.get("c")).toMatchObject({ contacts: 0, sent: 0, received: 3 });
+  });
+
+  test("activeDays compte les jours distincts avec au moins un message", async () => {
+    const store = create();
+    const g = `days-${crypto.randomUUID()}`;
+    const hour = (memberId: string, day: string, h: number) => ({ guildId: g, memberId, day, hour: h, messages: 1 });
+    await store.add({
+      ...EMPTY_PHAETHON_BATCH,
+      hours: [
+        hour("a", "2026-12-10", 1),
+        hour("a", "2026-12-10", 2),
+        hour("a", "2026-12-12", 3),
+        hour("a", "2026-01-01", 3),
+        hour("b", "2026-12-12", 9),
+      ],
+    });
+
+    const days = new Map((await store.activeDays(g, "2026-12-01")).map((row) => [row.memberId, row.days]));
+
+    expect(days.get("a")).toBe(2);
+    expect(days.get("b")).toBe(1);
   });
 });

@@ -5,8 +5,8 @@ import { ban, review } from "@/app/servers/[guildId]/phaethon/actions";
 import { CATEGORIES, FACTORS, band, toEntity, type Entity, type Filter } from "@/components/phaethon/model";
 import { number } from "@/lib/format";
 import { BAN_REASON_MAX, type Phaethon, type Review } from "@/lib/panel-db/phaethon/phaethon-schema";
-import type { PhaethonTrust } from "@/lib/panel-db/phaethon-trust/phaethon-trust-schema";
-import { TrustSection } from "./trust-section";
+import type { PhaethonTrust, ProfileMix } from "@/lib/panel-db/phaethon-trust/phaethon-trust-schema";
+import { ProfileMixSection, TrustSection } from "./trust-section";
 import { AutoRefresh, Button, EmptyState, KpiStrip, Meter, Modal, Segmented, Tag, Textarea, useToast } from "@/v2";
 
 const initials = (name: string) =>
@@ -29,7 +29,12 @@ function Avatar({ entity }: Readonly<{ entity: Entity }>) {
 }
 
 /** The watchlist, scored by the database; a click opens the dossier where the decision is taken. */
-export function PhaethonView({ guildId, phaethon, trust }: Readonly<{ guildId: string; phaethon: Phaethon; trust: PhaethonTrust }>) {
+export function PhaethonView({
+  guildId,
+  phaethon,
+  trust,
+  mix,
+}: Readonly<{ guildId: string; phaethon: Phaethon; trust: PhaethonTrust; mix: ProfileMix }>) {
   const [now] = useState(() => Date.parse(phaethon.generatedAt));
   const entities = phaethon.entries.map((entry) => toEntity(entry, now)).sort((a, b) => b.score - a.score);
   const [filter, setFilter] = useState<Filter>("All");
@@ -104,6 +109,7 @@ export function PhaethonView({ guildId, phaethon, trust }: Readonly<{ guildId: s
         )}
       </section>
       <TrustSection guildId={guildId} trust={trust} />
+      <ProfileMixSection guildId={guildId} mix={mix} />
       {open && <Dossier key={open.id} guildId={guildId} entity={open} onClose={() => setOpenId(null)} />}
     </div>
   );

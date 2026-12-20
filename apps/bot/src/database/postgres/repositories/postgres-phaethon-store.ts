@@ -10,7 +10,10 @@ import {
   type IdentityEvent,
   type IdentityKind,
   type MemberHourRow,
+  type ActiveDays,
   type AvatarSnapshot,
+  type BehaviorTraits,
+  type EdgeSummary,
   type LongRetention,
   type PhaethonBatch,
   type TrustFactor,
@@ -40,6 +43,9 @@ const toTrust = (row: typeof phaethonTrust.$inferSelect): TrustRecord => ({
   memberId: row.memberId,
   score: row.score,
   profile: row.profile as TrustProfile,
+  secondary: (row.secondary as TrustProfile | null) ?? null,
+  confidence: row.confidence,
+  traits: row.traits as BehaviorTraits,
   factors: row.factors as TrustFactor[],
   computedAt: row.computedAt,
 });
@@ -220,6 +226,49 @@ export class PostgresPhaethonStore implements PhaethonStore {
     return hours;
   }
 
+  async edgeSummaries(guildId: string, sinceDay: string): Promise<readonly EdgeSummary[]> {
+    const interactions = sql<number>`sum(${socialEdgeDaily.replies} + ${socialEdgeDaily.mentions} + ${socialEdgeDaily.reactions})`.mapWith(
+      Number,
+    );
+    const [outgoing, incoming] = await Promise.all([
+      this.db
+        .select({
+          memberId: socialEdgeDaily.memberId,
+          contacts: sql<number>`count(distinct ${socialEdgeDaily.targetId})`.mapWith(Number),
+          total: interactions,
+        })
+        .from(socialEdgeDaily)
+        .where(and(eq(socialEdgeDaily.guildId, guildId), gte(socialEdgeDaily.day, sinceDay)))
+        .groupBy(socialEdgeDaily.memberId),
+      this.db
+        .select({ memberId: socialEdgeDaily.targetId, total: interactions })
+        .from(socialEdgeDaily)
+        .where(and(eq(socialEdgeDaily.guildId, guildId), gte(socialEdgeDaily.day, sinceDay)))
+        .groupBy(socialEdgeDaily.targetId),
+    ]);
+    const summaries = new Map<string, { contacts: number; sent: number; received: number }>();
+    const entry = (memberId: string) =>
+      summaries.get(memberId) ?? summaries.set(memberId, { contacts: 0, sent: 0, received: 0 }).get(memberId)!;
+
+    for (const row of outgoing) {
+      Object.assign(entry(row.memberId), { contacts: row.contacts, sent: row.total });
+    }
+
+    for (const row of incoming) {
+      entry(row.memberId).received = row.total;
+    }
+
+    return [...summaries.entries()].map(([memberId, value]) => ({ memberId, ...value }));
+  }
+
+  async activeDays(guildId: string, sinceDay: string): Promise<readonly ActiveDays[]> {
+    return this.db
+      .select({ memberId: memberHourDaily.memberId, days: sql<number>`count(distinct ${memberHourDaily.day})`.mapWith(Number) })
+      .from(memberHourDaily)
+      .where(and(eq(memberHourDaily.guildId, guildId), gte(memberHourDaily.day, sinceDay)))
+      .groupBy(memberHourDaily.memberId);
+  }
+
   async hoursByMember(guildId: string, sinceDay: string): Promise<readonly MemberHourRow[]> {
     return this.db
       .select({
@@ -313,12 +362,15 @@ export class PostgresPhaethonStore implements PhaethonStore {
     for (const rows of chunks(records)) {
       await this.db
         .insert(phaethonTrust)
-        .values(rows.map((row) => ({ ...row, factors: [...row.factors] })))
+        .values(rows.map((row) => ({ ...row, factors: [...row.factors], traits: { ...row.traits } })))
         .onConflictDoUpdate({
           target: [phaethonTrust.guildId, phaethonTrust.memberId],
           set: {
             score: sql`excluded.score`,
             profile: sql`excluded.profile`,
+            secondary: sql`excluded.secondary`,
+            confidence: sql`excluded.confidence`,
+            traits: sql`excluded.traits`,
             factors: sql`excluded.factors`,
             computedAt: sql`excluded.computed_at`,
           },

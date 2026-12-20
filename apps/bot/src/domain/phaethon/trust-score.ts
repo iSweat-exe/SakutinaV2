@@ -9,7 +9,7 @@ import {
   TRUST_GRACE_DAYS,
   TRUST_REJOINS,
 } from "./phaethon-rules.ts";
-import type { TrustFactor, TrustProfile } from "./phaethon-types.ts";
+import type { TrustFactor } from "./phaethon-types.ts";
 
 const DAY_MS = 86_400_000;
 const DISCORD_EPOCH = 1_420_070_400_000n;
@@ -32,7 +32,7 @@ export type TrustInput = Readonly<{
   now: Date;
 }>;
 
-export type TrustResult = Readonly<{ score: number; profile: TrustProfile; factors: readonly TrustFactor[] }>;
+export type TrustResult = Readonly<{ score: number; factors: readonly TrustFactor[] }>;
 
 const daysBetween = (from: Date, to: Date) => (to.getTime() - from.getTime()) / DAY_MS;
 
@@ -77,27 +77,5 @@ export function computeTrust({ profile, totals, identityChanges, now }: TrustInp
   const raw = TRUST_BASE_SCORE + factors.reduce((sum, factor) => sum + factor.points, 0);
   const score = Math.min(100, Math.max(0, raw));
 
-  return { score, profile: profileTypeOf({ totals, identityChanges, tenureDays, idleDays, active }), factors };
-}
-
-/** Le profil type : la première règle qui s'applique, de la plus parlante à la plus générale. */
-function profileTypeOf(facts: {
-  totals: Counters;
-  identityChanges: number;
-  tenureDays: number;
-  idleDays: number;
-  active: boolean;
-}): TrustProfile {
-  const { totals, identityChanges, tenureDays, idleDays, active } = facts;
-  const interactions = totals.replies + totals.reactionsGiven;
-
-  if (tenureDays < TRUST_GRACE_DAYS) return "newcomer";
-  if (identityChanges >= TRUST_CHURN_HEAVY) return "chameleon";
-  if (idleDays > 30) return "ghost";
-  if (totals.voiceSeconds >= 5 * 3_600 && totals.voiceSeconds / 60 > totals.messages) return "voice";
-  if (totals.messages >= 300) return "talker";
-  if (interactions >= 30 && interactions >= totals.messages * 0.5) return "social";
-  if (active) return "regular";
-
-  return "lurker";
+  return { score, factors };
 }

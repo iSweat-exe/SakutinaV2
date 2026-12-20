@@ -169,7 +169,12 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
             section(
               sections.trust,
               lines(
-                text.trust(dossier.trust.score, messages.phaethon.trust.profiles[dossier.trust.profile]),
+                text.trust(
+                  dossier.trust.score,
+                  messages.phaethon.trust.profiles[dossier.trust.profile],
+                  dossier.trust.secondary ? messages.phaethon.trust.profiles[dossier.trust.secondary] : null,
+                  dossier.trust.confidence,
+                ),
                 ...(dossier.avatarCount > 0 ? [text.avatarsKept(dossier.avatarCount)] : []),
               ),
             ),

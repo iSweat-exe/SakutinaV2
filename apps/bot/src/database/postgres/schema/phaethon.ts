@@ -120,7 +120,7 @@ export const phaethonReview = pgTable(
 
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea" });
 
-/** Doit rester identique à `migrations/0074_panel_phaethon_trust.sql`. */
+/** Doit rester identique à `migrations/0074_panel_phaethon_trust.sql` et `0076_phaethon_behavior_profile.sql`. */
 export const phaethonTrust = pgTable(
   "phaethon_trust",
   {
@@ -128,6 +128,9 @@ export const phaethonTrust = pgTable(
     memberId: text("member_id").notNull(),
     score: integer("score").notNull(),
     profile: text("profile").notNull(),
+    secondary: text("secondary"),
+    confidence: integer("confidence").notNull().default(0),
+    traits: jsonb("traits").$type<Record<string, number>>().notNull().default({}),
     factors: jsonb("factors").$type<{ id: string; points: number }[]>().notNull().default([]),
     computedAt: timestamp("computed_at", { withTimezone: true }).notNull(),
   },

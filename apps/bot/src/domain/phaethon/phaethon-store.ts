@@ -5,7 +5,9 @@ import type {
   IdentityEvent,
   MemberHourRow,
   PhaethonBatch,
+  ActiveDays,
   AvatarSnapshot,
+  EdgeSummary,
   LongRetention,
   TrustRecord,
   PresenceTotals,
@@ -24,6 +26,12 @@ export interface PhaethonStore {
 
   /** Membres ayant une interaction avec `memberId` (dans un sens ou l'autre). */
   contactIds(guildId: string, memberId: string, sinceDay: string): Promise<readonly string[]>;
+
+  /** Pour chaque membre : avec combien de membres il échange (réponses, mentions, réactions) et combien envoyé / reçu. */
+  edgeSummaries(guildId: string, sinceDay: string): Promise<readonly EdgeSummary[]>;
+
+  /** Jours distincts avec au moins un message, par membre. */
+  activeDays(guildId: string, sinceDay: string): Promise<readonly ActiveDays[]>;
 
   /** Messages par heure UTC (24 valeurs) d'un membre. */
   hoursForMember(guildId: string, memberId: string, sinceDay: string): Promise<readonly number[]>;

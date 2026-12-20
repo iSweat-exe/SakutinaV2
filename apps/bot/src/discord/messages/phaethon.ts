@@ -19,7 +19,8 @@ export const phaethonMessages = {
       tags: "Étiquettes",
       trust: "Fiabilité",
     },
-    trust: (score: number, profile: string) => `Score **${score}/100** · profil **${profile}**`,
+    trust: (score: number, profile: string, secondary: string | null, confidence: number) =>
+      `Score **${score}/100** · profil **${profile}**${secondary ? ` (aussi ${secondary})` : ""} · confiance ${confidence} %`,
     avatarsKept: (count: number) => `${count} photo${count > 1 ? "s" : ""} de profil conservée${count > 1 ? "s" : ""}`,
     name: "Nom",
     created: "Compte créé",
@@ -78,6 +79,11 @@ export const phaethonMessages = {
       social: "Sociable",
       regular: "Régulier",
       lurker: "Discret",
+      pillar: "Pilier",
+      "night-owl": "Oiseau de nuit",
+      reactor: "Réacteur",
+      sharer: "Partageur",
+      sprinter: "Sprinteur",
     },
     factors: {
       "account-new": "compte Discord de moins de 7 jours",

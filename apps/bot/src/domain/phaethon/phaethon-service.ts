@@ -16,6 +16,7 @@ import {
   NIGHT_OWL_SHARE,
   TRUST_LOW_BELOW,
 } from "./phaethon-rules.ts";
+import { behaviorOf, communityOf } from "./behavior-profile.ts";
 import { computeTrust } from "./trust-score.ts";
 import type { PhaethonStore } from "./phaethon-store.ts";
 import type { PhaethonTracker } from "./phaethon-tracker.ts";
@@ -295,22 +296,67 @@ export class PhaethonService {
     await this.settle();
 
     const now = this.clock();
-    const [profiles, totalsList, churn] = await Promise.all([
+    const since = windowStart(now, DOSSIER_WINDOW_DAYS);
+    const [profiles, totalsList, churn, hourRows, daysList, edgeList] = await Promise.all([
       this.members.listPresent(guildId),
       this.activity.totalsByMember(guildId, DOSSIER_WINDOW_DAYS),
       this.store.identityChangeCounts(guildId, new Date(now.getTime() - DOSSIER_WINDOW_DAYS * DAY_MS)),
+      this.store.hoursByMember(guildId, since),
+      this.store.activeDays(guildId, since),
+      this.store.edgeSummaries(guildId, since),
     ]);
     const totals = new Map(totalsList.map((row) => [row.memberId, row]));
     const changes = new Map(churn.map((row) => [row.memberId, row.count]));
-    const records = profiles.map((profile): TrustRecord => {
-      const result = computeTrust({
-        profile,
-        totals: totals.get(profile.memberId) ?? EMPTY_COUNTERS,
-        identityChanges: changes.get(profile.memberId) ?? 0,
-        now,
-      });
+    const activeDays = new Map(daysList.map((row) => [row.memberId, row.days]));
+    const edges = new Map(edgeList.map((row) => [row.memberId, row]));
+    const hoursOf = new Map<string, number[]>();
 
-      return { guildId, memberId: profile.memberId, computedAt: now, ...result };
+    for (const row of hourRows) {
+      const hours = hoursOf.get(row.memberId) ?? Array.from({ length: 24 }, () => 0);
+      hours[row.hour] = (hours[row.hour] ?? 0) + row.messages;
+      hoursOf.set(row.memberId, hours);
+    }
+
+    const community = communityOf(
+      profiles.map((profile) => ({
+        messages: totals.get(profile.memberId)?.messages ?? 0,
+        voiceSeconds: totals.get(profile.memberId)?.voiceSeconds ?? 0,
+        contacts: edges.get(profile.memberId)?.contacts ?? 0,
+        reactions: totals.get(profile.memberId)?.reactionsGiven ?? 0,
+      })),
+    );
+    const records = profiles.map((profile): TrustRecord => {
+      const memberTotals: Counters = totals.get(profile.memberId) ?? EMPTY_COUNTERS;
+      const identityChanges = changes.get(profile.memberId) ?? 0;
+      const trust = computeTrust({ profile, totals: memberTotals, identityChanges, now });
+      const edge = edges.get(profile.memberId);
+      const behavior = behaviorOf(
+        {
+          profile,
+          totals: memberTotals,
+          identityChanges,
+          hours: hoursOf.get(profile.memberId) ?? [],
+          activeDays: activeDays.get(profile.memberId) ?? 0,
+          contacts: edge?.contacts ?? 0,
+          sent: edge?.sent ?? 0,
+          received: edge?.received ?? 0,
+          windowDays: DOSSIER_WINDOW_DAYS,
+          now,
+        },
+        community,
+      );
+
+      return {
+        guildId,
+        memberId: profile.memberId,
+        computedAt: now,
+        score: trust.score,
+        factors: trust.factors,
+        profile: behavior.primary,
+        secondary: behavior.secondary,
+        confidence: behavior.confidence,
+        traits: behavior.traits,
+      };
     });
 
     await this.store.replaceTrust(guildId, records);

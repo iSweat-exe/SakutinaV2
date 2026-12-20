@@ -195,7 +195,21 @@ export type Alert = Readonly<{
   at: Date;
 }>;
 
-export const TRUST_PROFILES = ["newcomer", "ghost", "chameleon", "voice", "talker", "social", "regular", "lurker"] as const;
+export const TRUST_PROFILES = [
+  "newcomer",
+  "ghost",
+  "chameleon",
+  "voice",
+  "talker",
+  "social",
+  "regular",
+  "lurker",
+  "pillar",
+  "night-owl",
+  "reactor",
+  "sharer",
+  "sprinter",
+] as const;
 export type TrustProfile = (typeof TRUST_PROFILES)[number];
 
 export const TRUST_FACTORS = [
@@ -219,12 +233,31 @@ export type TrustFactorId = (typeof TRUST_FACTORS)[number];
 /** Un facteur du score et ses points (négatifs ou positifs). */
 export type TrustFactor = Readonly<{ id: TrustFactorId; points: number }>;
 
+/** Les traits mesurés d'un membre, de 0 à 1 (voir `behavior-profile.ts`). */
+export type BehaviorTraits = Readonly<{
+  activity: number;
+  voice: number;
+  social: number;
+  regularity: number;
+  night: number;
+  stability: number;
+  reaction: number;
+  media: number;
+  verbosity: number;
+  burst: number;
+}>;
+
 /** Score de fiabilité d'un membre (0 à 100, bas = peu fiable), son profil type et ce qui l'explique. */
 export type TrustRecord = Readonly<{
   guildId: string;
   memberId: string;
   score: number;
   profile: TrustProfile;
+  /** Second profil, quand il est presque aussi marqué que le premier. */
+  secondary: TrustProfile | null;
+  /** 0 à 100 : fiabilité du profil (quantité de données et écart avec le second). */
+  confidence: number;
+  traits: BehaviorTraits;
   factors: readonly TrustFactor[];
   computedAt: Date;
 }>;
@@ -240,3 +273,9 @@ export type AvatarSnapshot = Readonly<{
 
 /** Rétention des historiques longs, passée à la purge. */
 export type LongRetention = Readonly<{ identityBefore: Date; avatarsBefore: Date }>;
+
+/** Résumé des échanges d'un membre sur une fenêtre : avec combien de membres, et combien envoyés / reçus. */
+export type EdgeSummary = Readonly<{ memberId: string; contacts: number; sent: number; received: number }>;
+
+/** Jours distincts avec au moins un message, par membre. */
+export type ActiveDays = Readonly<{ memberId: string; days: number }>;

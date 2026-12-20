@@ -180,7 +180,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (75)
+## Migrations (76)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -261,6 +261,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0073_automation_triggers_actions.sql` | Automatisations : plus de déclencheurs, plus d'actions, des textes à variables. |
 | `0074_panel_phaethon_trust.sql` | Phaéthon : score de fiabilité (0 à 100, bas = peu fiable) et profil type de chaque membre, plus l'historique long |
 | `0075_panel_phaethon_member_history.sql` | Panneau : l'historique conservé d'un membre (changements de pseudo, de nom, d'avatar, arrivées et départs, et les |
+| `0076_phaethon_behavior_profile.sql` | Phaéthon : profil comportemental. `profile` devient le profil principal (douze archétypes mesurés sur huit traits, |
 
 ## Tables (114)
 
@@ -1017,6 +1018,9 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - profile : text
 - factors : jsonb
 - computed_at : timestamp with time zone
+- secondary : text, nullable
+- confidence : integer
+- traits : jsonb
 
 ### `presence_game_daily`
 
@@ -1423,7 +1427,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (115)
+## Fonctions du panneau (116)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1487,6 +1491,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_permissions` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_member_history` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
+| `panel_phaethon_profiles` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_phaethon_trust` | `p_guild_id text, p_below integer DEFAULT 25, p_limit integer DEFAULT 50` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
