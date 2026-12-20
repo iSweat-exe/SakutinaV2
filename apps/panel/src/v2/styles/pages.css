@@ -1198,3 +1198,211 @@
     width: 100%;
   }
 }
+
+/* Anti-Raid */
+.v2 .pg-antiraid .artabs {
+  max-width: 420px;
+  margin: 18px 0;
+}
+.v2 .pg-antiraid .arb {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.v2 .pg-antiraid .arb .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-antiraid .arb b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.v2 .pg-antiraid .arb small {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.v2 .pg-antiraid .arb .tile {
+  background: var(--surface);
+  flex: none;
+}
+.v2 .pg-antiraid .arb.lk {
+  background: var(--bad-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad-fg) 26%, transparent);
+}
+.v2 .pg-antiraid .arb.lk .tile {
+  color: var(--bad-fg);
+}
+.v2 .pg-antiraid .arb.off {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .pg-antiraid .kpis {
+  margin-bottom: 24px;
+}
+.v2 .pg-antiraid .arset {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.v2 .pg-antiraid .arset .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-antiraid .arset b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-antiraid .arset small {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.v2 .pg-antiraid .arsp {
+  margin-top: 26px;
+}
+.v2 .pg-antiraid .arseg {
+  flex: none;
+  width: 380px;
+  max-width: 100%;
+}
+.v2 .pg-antiraid .arseg .seg button {
+  white-space: nowrap;
+}
+.v2 .pg-antiraid .arch {
+  width: 260px;
+  max-width: 100%;
+}
+.v2 .pg-antiraid .arsl {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+}
+.v2 .pg-antiraid .arsl .v {
+  width: 76px;
+  text-align: right;
+  font-family: var(--v2-mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.v2 .pg-antiraid .arr {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 200px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--p), var(--line-strong) var(--p));
+  outline: 0;
+  cursor: pointer;
+}
+.v2 .pg-antiraid .arr::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.v2 .pg-antiraid .arr::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+.v2 .pg-antiraid .arr:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.v2 .pg-antiraid .arrule {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v2 .pg-antiraid .arrule p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.v2 .pg-antiraid .arneed {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-antiraid .arneed b {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 550;
+}
+.v2 .pg-antiraid .arneed span {
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.v2 .pg-antiraid .arhh,
+.v2 .pg-antiraid .arhr {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr 0.6fr 1.2fr 0.8fr 1.2fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+}
+.v2 .pg-antiraid .arhh {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+}
+.v2 .pg-antiraid .arhr {
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.v2 .pg-antiraid .arhr .mono {
+  font-family: var(--v2-mono);
+  font-size: 13px;
+}
+.v2 .pg-antiraid .arhr .e,
+.v2 .pg-antiraid .arhh .e {
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .v2 .pg-antiraid .arr {
+    width: 130px;
+  }
+}
+@media (max-width: 640px) {
+  .v2 .pg-antiraid .arb {
+    flex-wrap: wrap;
+  }
+  .v2 .pg-antiraid .arset {
+    flex-wrap: wrap;
+  }
+  .v2 .pg-antiraid .arsl,
+  .v2 .pg-antiraid .arseg,
+  .v2 .pg-antiraid .arch {
+    width: 100%;
+  }
+  .v2 .pg-antiraid .arr {
+    flex: 1;
+    width: auto;
+  }
+  .v2 .pg-antiraid .arhh {
+    display: none;
+  }
+  .v2 .pg-antiraid .arhr {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 14px;
+  }
+  .v2 .pg-antiraid .arhr .e {
+    text-align: left;
+  }
+}
