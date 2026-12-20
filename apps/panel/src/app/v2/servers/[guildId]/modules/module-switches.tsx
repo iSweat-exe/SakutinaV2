@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
 import { MODULE_IDS, type ModuleId, type Modules } from "@/lib/panel-db/modules/modules-schema";
-import { Section, Switch, Tag, Tile, useToast, type IconName } from "@/v2";
+import { Icon, PageHeader, Switch, Tag, Tile, useToast, type IconName } from "@/v2";
 
 const MODULES: ReadonlyArray<{ id: ModuleId; name: string; icon: IconName; desc: string; off: string; page: string | null }> = [
   {
@@ -21,7 +21,7 @@ const MODULES: ReadonlyArray<{ id: ModuleId; name: string; icon: IconName; desc:
   { id: "profiling", name: "Profiling", icon: "user", desc: "Member profiles and activity.", off: "Profiles hidden.", page: "profiling" },
   {
     id: "nsfw",
-    name: "NSFW images (18+)",
+    name: "NSFW images",
     icon: "message",
     desc: "Adult images, age-restricted channels only.",
     off: "/nsfw refuses.",
@@ -30,7 +30,7 @@ const MODULES: ReadonlyArray<{ id: ModuleId; name: string; icon: IconName; desc:
 ];
 
 /** Switches move at once, then follow what the database saved (or go back with a message); every change can be undone from its toast. */
-export function ModuleSwitches({ guildId, initial }: Readonly<{ guildId: string; initial: Modules }>) {
+export function ModuleSwitches({ guildId, serverName, initial }: Readonly<{ guildId: string; serverName: string; initial: Modules }>) {
   const router = useRouter();
   const toast = useToast();
   const [modules, setModules] = useState(initial);
@@ -55,33 +55,34 @@ export function ModuleSwitches({ guildId, initial }: Readonly<{ guildId: string;
   };
 
   return (
-    <Section
-      title="Modules"
-      caption="Switch a feature off to close it on this server."
-      aside={
-        <span className="when" style={{ paddingTop: 6 }}>
-          {onCount} of {MODULE_IDS.length} on
-        </span>
-      }
-    >
-      <div className="mods">
+    <>
+      <PageHeader title="Modules" description={`${serverName} · ${onCount} of ${MODULE_IDS.length} on · Changes apply in seconds`} />
+      <section className="mdl" aria-label="Modules">
         {MODULES.map((m) => (
-          <div className="mod" key={m.id}>
+          <div className={`mdr${modules[m.id] ? "" : " off"}`} key={m.id}>
             <Tile icon={m.icon} accent={modules[m.id]} />
             <span className="grow">
-              <b>{m.name}</b>
-              <small>{modules[m.id] ? m.desc : `Off · ${m.off}`}</small>
+              <b>
+                {m.name}
+                {m.id === "nsfw" && <Tag tone="warn">18+</Tag>}
+              </b>
+              <small>{modules[m.id] ? m.desc : m.off}</small>
             </span>
-            {m.page && (
-              <Link href={`/servers/${guildId}/${m.page}`} className="cfg">
-                Configure
+            <span className="mds">
+              <i />
+              {modules[m.id] ? "On" : "Off"}
+            </span>
+            {m.page ? (
+              <Link href={`/servers/${guildId}/${m.page}`} className="mdc">
+                Configure <Icon name="right" />
               </Link>
+            ) : (
+              <span className="mdc none" aria-hidden="true" />
             )}
-            {m.id === "nsfw" && <Tag tone="bad">18+</Tag>}
             <Switch checked={modules[m.id]} label={m.name} onChange={(next) => flip(m.id, m.name, next)} />
           </div>
         ))}
-      </div>
-    </Section>
+      </section>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { saveOnboarding } from "@/app/servers/[guildId]/onboarding/actions";
 import type { Onboarding, OnboardingSettings } from "@/lib/panel-db/tools/tools-schema";
-import { ChannelDropdown, Icon, PageHeader, RoleChips, SaveStatus, Segmented, Switch, Textarea, useAutoSave, type IconName } from "@/v2";
+import { ChannelDropdown, Icon, PageHeader, RoleChips, SaveStatus, Switch, Textarea, useAutoSave, type IconName } from "@/v2";
 
 type Moment = "welcome" | "dm" | "farewell";
 
@@ -50,6 +50,8 @@ const MOMENTS: Record<
     message: "farewellMessage",
   },
 };
+
+const TAB_TITLE: Record<Moment, string> = { welcome: "Welcome", dm: "Direct message", farewell: "Farewell" };
 
 const VARIABLES = [
   ["{user}", "mentions the member"],
@@ -129,16 +131,39 @@ export function OnboardingView({
       <PageHeader title="Onboarding" description={`${serverName} · What members see when they arrive and leave`}>
         <SaveStatus state={state} />
       </PageHeader>
-      <Segmented
-        label="Moment"
-        value={moment}
-        onChange={setMoment}
-        options={[
-          { value: "welcome", label: "Welcome" },
-          { value: "dm", label: "Direct message" },
-          { value: "farewell", label: "Farewell" },
-        ]}
-      />
+      <nav className="jr" role="tablist" aria-label="Moments" style={{ ["--x" as string]: Object.keys(MOMENTS).indexOf(moment) }}>
+        <span className="jrbar" aria-hidden="true" />
+        {(Object.keys(MOMENTS) as Moment[]).map((key, index) => {
+          const item = MOMENTS[key];
+          const isOn = settings[item.enabled] as boolean;
+          const channel = item.channel ? (settings[item.channel] as string | null) : null;
+          const warn = isOn && item.channel !== undefined && channel === null;
+          const detail =
+            key === "dm"
+              ? "In private"
+              : channel
+                ? `#${onboarding.channels.find((c) => c.id === channel)?.name ?? "channel"}`
+                : "No channel";
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={moment === key}
+              className={`jn${moment === key ? " sel" : ""}${isOn ? " on" : ""}${warn ? " warn" : ""}`}
+              onClick={() => setMoment(key)}
+            >
+              <span className="no">{String(index + 1).padStart(2, "0")}</span>
+              <span className="tt">{TAB_TITLE[key]}</span>
+              <span className="stt">
+                <i className="dot" />
+                {warn ? "Needs a channel" : isOn ? "On" : "Off"}
+                <span className="dt">{isOn && !warn ? `· ${detail}` : ""}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
       <div className="ob">
         <section className="ed" aria-label={def.title}>
           <div className="eh">

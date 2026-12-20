@@ -28,6 +28,7 @@ export function ChangelogView({ guildId, serverName, changelog }: Readonly<{ gui
   return (
     <>
       <PageHeader title="Changelog" description={`${serverName} · What changed in the bot and the panel`}>
+        <span className="tag">{changelog.page === 1 && changelog.items[0] ? `v${changelog.items[0].version}` : "Releases"}</span>
         <SaveStatus state={state} />
       </PageHeader>
       <Section title="Announcement" caption="Each version is posted once, within 5 minutes of its release.">

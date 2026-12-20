@@ -1,4 +1,4 @@
-import { Button, EmptyState, Section, Tag, Tile } from "./primitives";
+import { Button, EmptyState, Section, Tag } from "./primitives";
 import type { ChangelogPage } from "@/lib/panel-db/changelog/changelog-schema";
 
 const day = (iso: string) =>
@@ -7,28 +7,26 @@ const day = (iso: string) =>
 /** Release notes, newest first, five versions a page; `base` is the page's own path and the page number goes in `?page=`. `showPosted` adds the announcement state (administrators only). */
 export function Releases({ data, base, showPosted = false }: Readonly<{ data: ChangelogPage; base: string; showPosted?: boolean }>) {
   return (
-    <Section title="Releases" caption={`${data.total} ${data.total === 1 ? "version" : "versions"}, newest first.`}>
+    <Section title="Releases" caption="Newest first.">
       {data.items.length === 0 ? (
         <EmptyState icon="doc" title="No release notes yet" />
       ) : (
-        <div className="feed">
-          {data.items.map((entry) => (
-            <div className="row" key={entry.version} style={{ alignItems: "flex-start" }}>
-              <Tile icon="doc" />
-              <span className="grow">
-                <b>
-                  {entry.title}{" "}
-                  <span className="when">
-                    v{entry.version} · {day(entry.date)}
-                  </span>
-                </b>
-                <ul style={{ margin: "8px 0 0", paddingLeft: 18, color: "var(--ink-2)", fontSize: 13.5, lineHeight: 1.5 }}>
-                  {entry.items.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </span>
-              {showPosted && <Tag tone={entry.postedAt ? "ac" : undefined}>{entry.postedAt ? "Announced" : "Not announced"}</Tag>}
+        <div>
+          {data.items.map((entry, index) => (
+            <div className="clrel" key={entry.version}>
+              <div className="clh">
+                <b>v{entry.version}</b>
+                <span className="ttl">{entry.title}</span>
+                <span className="dt">{day(entry.date)}</span>
+                <span className="grow" />
+                {data.page === 1 && index === 0 && <Tag tone="ac">Latest</Tag>}
+                {showPosted && <Tag tone={entry.postedAt ? "ac" : undefined}>{entry.postedAt ? "Announced" : "Not announced"}</Tag>}
+              </div>
+              {entry.items.map((line) => (
+                <div className="clit" key={line}>
+                  <p>{line}</p>
+                </div>
+              ))}
             </div>
           ))}
         </div>

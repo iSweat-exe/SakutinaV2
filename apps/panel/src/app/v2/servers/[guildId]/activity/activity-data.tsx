@@ -1,4 +1,4 @@
-import { AutoRefresh, EmptyState, KpiStrip, Section, Status, Tile } from "@/v2";
+import { AutoRefresh, EmptyState, KpiStrip, Section, Tile } from "@/v2";
 import { GuildPage } from "@/v2/guild-page";
 import type { IconName } from "@/v2";
 import { getActivityRooms } from "@/lib/panel-db/activity-rooms/activity-rooms";
@@ -38,12 +38,7 @@ export function ActivityData({ params }: Readonly<{ params: Promise<{ guildId: s
       params={params}
       title="Activity"
       load={getActivityRooms}
-      description={(serverName, activity) =>
-        `${serverName} · ${activity.rooms.length > 0 ? `${activity.rooms.length} ${activity.rooms.length === 1 ? "room" : "rooms"} open` : "Casino rooms open in voice channels"}`
-      }
-      actions={(activity) => (
-        <Status tone={activity.rooms.length > 0 ? "ok" : "idle"}>{activity.rooms.length > 0 ? "Live" : "No room open"}</Status>
-      )}
+      description={(serverName) => `${serverName} · Casino rooms open in voice channels`}
     >
       {(activity) => {
         const now = new Date(activity.generatedAt).getTime();
@@ -51,6 +46,13 @@ export function ActivityData({ params }: Readonly<{ params: Promise<{ guildId: s
         return (
           <>
             <AutoRefresh ms={REFRESH_MS} />
+            <div className={`acb${rooms.length > 0 ? "" : " idle"}`} role="status">
+              <Tile icon="signal" accent={rooms.length > 0} />
+              <span className="grow">
+                <b>{rooms.length > 0 ? `${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} open` : "No room open"}</b>
+                <small>Live: this page refreshes every few seconds. Rooms follow voice channels where the Activity is launched.</small>
+              </span>
+            </div>
             <KpiStrip
               items={[
                 { label: "Open rooms", value: n(rooms.length) },
@@ -58,10 +60,7 @@ export function ActivityData({ params }: Readonly<{ params: Promise<{ guildId: s
                 { label: "At a table", value: n(rooms.reduce((sum, room) => sum + room.players, 0)) },
               ]}
             />
-            <Section
-              title="Rooms"
-              caption="Live. Rooms follow the voice channels where the Activity is launched. Counters only: no player, bet or card is shown."
-            >
+            <Section title="Rooms" caption="One per voice channel.">
               {rooms.length === 0 ? (
                 <EmptyState
                   icon="pulse"
@@ -69,28 +68,36 @@ export function ActivityData({ params }: Readonly<{ params: Promise<{ guildId: s
                   hint="Start it from a voice channel: its room appears here within a few seconds."
                 />
               ) : (
-                <div className="feed">
+                <div>
                   {rooms.map((room) => {
                     const game = room.game ? (GAMES[room.game] ?? { title: room.game, icon: "box" as IconName }) : null;
                     const phase = PHASES[room.phase];
                     return (
-                      <div className="row" key={room.channelId}>
+                      <div className="acr" key={room.channelId}>
                         <Tile icon={game?.icon ?? "users"} accent={room.phase === "open"} />
                         <span className="grow">
                           <b>{game?.title ?? "Lobby"}</b>
                           <small>
-                            Voice channel {room.channelId} · open for {openFor(room.openedAt, now)} · {n(room.members)} connected ·{" "}
-                            {n(room.players)} at the table
-                            {room.spectators > 0 ? ` · ${n(room.spectators)} watching` : ""}
+                            Voice channel {room.channelId} · open for {openFor(room.openedAt, now)}
                           </small>
                         </span>
-                        <Status tone={phase.tone}>{phase.label}</Status>
+                        <span className="cnt2">
+                          {n(room.members)} connected · {n(room.players)} at the table
+                          {room.spectators > 0 ? ` · ${n(room.spectators)} watching` : ""}
+                        </span>
+                        <span className={`acst ${phase.tone === "ok" ? "" : phase.tone === "warn" ? "wait" : "idle"}`}>
+                          <i />
+                          {phase.label}
+                        </span>
                       </div>
                     );
                   })}
                 </div>
               )}
             </Section>
+            <p className="acn">
+              Counters only: no player, bet or card is shown here. Money moves through the same ledger as the /casino commands.
+            </p>
           </>
         );
       }}
