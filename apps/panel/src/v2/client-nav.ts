@@ -69,8 +69,8 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
 
 const hrefOf = (guildId: string, slug: string) => `/servers/${guildId}/${slug}`;
 
-/** The client panel's menu for one server; a page whose area is locked for the administrator is marked `locked`. */
-export function buildClientNav(guildId: string, levels: Levels | null): ShellNav {
+/** The client panel's menu for one server (the developer link only for the bot's developers); a page whose area is locked for the administrator is marked `locked`. */
+export function buildClientNav(guildId: string, levels: Levels | null, developer = false): ShellNav {
   const page = ([label, slug, icon]: Page) => {
     const area = SLUG_AREA[slug];
     return { href: hrefOf(guildId, slug), label, icon, locked: Boolean(area && levels?.[area] === "none") };
@@ -79,6 +79,9 @@ export function buildClientNav(guildId: string, levels: Levels | null): ShellNav
   return {
     top: [page(["Dashboard", "dashboard", "home"])],
     groups: GROUPS.map(([id, label, pages]) => ({ id, label, items: pages.map(page) })),
-    bottom: [page(["Modules", "modules", "sliders"])],
+    bottom: [
+      page(["Modules", "modules", "sliders"]),
+      ...(developer ? [{ href: "/dev", label: "Developer panel", icon: "term" as const }] : []),
+    ],
   };
 }

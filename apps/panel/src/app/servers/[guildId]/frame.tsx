@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { guildIconUrl } from "@/lib/discord-guilds";
 import { guildIdOrNotFound } from "@/lib/guild-id";
+import { getDeveloperAccess } from "@/lib/panel-db/developer/developer";
 import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
 import type { PanelGuild } from "@/lib/panel-db/guilds/guilds-schema";
 import { getPermissions } from "@/lib/panel-db/permissions/permissions";
@@ -14,10 +15,11 @@ const nameOf = (guild: PanelGuild) => guild.name ?? `Server ${guild.id}`;
 /** Loads who is signed in, their servers and their permissions, then wraps the page in the V2 shell. Reads cookies: inside <Suspense>. */
 export async function GuildFrame({ params, children }: Readonly<{ params: Promise<{ guildId: string }>; children: ReactNode }>) {
   const guildId = guildIdOrNotFound((await params).guildId);
-  const [guilds, permissions, user] = await Promise.all([
+  const [guilds, permissions, user, developer] = await Promise.all([
     getMyGuilds().catch(() => null),
     getPermissions(guildId).catch(() => null),
     getPanelUser(),
+    getDeveloperAccess().catch(() => ({ state: "denied" as const })),
   ]);
 
   const servers: ServerChoice[] = (guilds ?? []).map((guild) => ({
@@ -32,7 +34,7 @@ export async function GuildFrame({ params, children }: Readonly<{ params: Promis
   return (
     <V2Root>
       <GuildShell
-        nav={buildClientNav(guildId, permissions?.levels ?? null)}
+        nav={buildClientNav(guildId, permissions?.levels ?? null, developer.state === "granted")}
         servers={servers}
         currentServerId={guildId}
         user={user ? { name: user.name, role: user.handle, avatarUrl: user.avatarUrl ?? undefined } : undefined}
