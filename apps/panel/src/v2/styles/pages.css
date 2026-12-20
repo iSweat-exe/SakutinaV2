@@ -1908,3 +1908,282 @@
     flex-wrap: wrap;
   }
 }
+
+/* Casino */
+.v2 .pg-casino .house {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  margin-bottom: 18px;
+  border-block: 1px solid var(--line);
+}
+.v2 .pg-casino .hs {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.v2 .pg-casino .hl2 {
+  font-size: 15px;
+  color: var(--ink-3);
+}
+.v2 .pg-casino .hv2 {
+  font-size: 26px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  transition: color 0.25s;
+}
+.v2 .pg-casino .hv2.off {
+  color: var(--ink-3);
+}
+.v2 .pg-casino .hd {
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.v2 .pg-casino .gm {
+  display: flex;
+  flex-direction: column;
+  margin-top: 28px;
+  transition:
+    opacity 0.3s var(--ease),
+    filter 0.3s var(--ease);
+}
+.v2 .pg-casino .gm.off .gb {
+  opacity: 0.5;
+  filter: saturate(0.4);
+}
+.v2 .pg-casino .gm .sh {
+  margin-bottom: 16px;
+}
+.v2 .pg-casino .cth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px 90px 90px 44px 60px;
+  padding: 0 4px 10px 48px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+}
+.v2 .pg-casino .cth .r {
+  text-align: right;
+}
+.v2 .pg-casino .gr {
+  border-bottom: 1px solid var(--line);
+}
+.v2 .pg-casino .cgl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding-right: 4px;
+}
+.v2 .pg-casino .gb {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 220px 90px 90px 44px;
+  align-items: center;
+  padding: 14px 0 14px 4px;
+  border-radius: 10px;
+  width: 100%;
+  text-align: left;
+  transition: background 0.16s;
+}
+.v2 .pg-casino .gb .tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.v2 .pg-casino .gb .tile .ic {
+  width: 18px;
+  height: 18px;
+}
+.v2 .pg-casino .gr.on .gb .tile {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+.v2 .pg-casino .gn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.v2 .pg-casino .gn b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.v2 .pg-casino .gn small {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-casino .gbet {
+  display: flex;
+  flex-direction: column;
+}
+.v2 .pg-casino .gbet b {
+  font-size: 14.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.v2 .pg-casino .gbet small {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-casino .gbet small.warn {
+  color: var(--warn-fg);
+}
+.v2 .pg-casino .gx {
+  font-size: 13.5px;
+  text-align: right;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.v2 .pg-casino .gx.bad {
+  color: var(--bad-fg);
+}
+.v2 .pg-casino .mono {
+  font-family: var(--v2-mono);
+}
+.v2 .pg-casino .gb > .ic {
+  justify-self: end;
+  color: var(--ink-3);
+  transition:
+    transform 0.3s var(--ease),
+    color 0.16s;
+}
+.v2 .pg-casino .gb:hover > .ic {
+  color: var(--ink);
+}
+.v2 .pg-casino .gb[aria-expanded="true"] > .ic {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.v2 .pg-casino .gb:hover .gn b {
+  color: var(--accent-ink);
+}
+.v2 .pg-casino .gd {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s var(--ease);
+}
+.v2 .pg-casino .gd.open {
+  grid-template-rows: 1fr;
+}
+.v2 .pg-casino .gdi {
+  overflow: hidden;
+  min-height: 0;
+}
+.v2 .pg-casino .gdc {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 18px 48px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.3s var(--ease),
+    transform 0.4s var(--ease);
+}
+.v2 .pg-casino .gd.open .gdc {
+  opacity: 1;
+  transform: none;
+}
+.v2 .pg-casino .wfld {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  max-width: 560px;
+}
+.v2 .pg-casino .wfld:first-child {
+  border-top: 0;
+}
+.v2 .pg-casino .fl {
+  display: flex;
+  flex-direction: column;
+}
+.v2 .pg-casino .fl b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-casino .fl small {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-casino .cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.v2 .pg-casino .cnote {
+  margin: 24px 0 0;
+  max-width: 640px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+@media (max-width: 900px) {
+  .v2 .pg-casino .cth {
+    display: none;
+  }
+  .v2 .pg-casino .gb {
+    grid-template-columns: 44px minmax(0, 1fr) auto 36px;
+  }
+  .v2 .pg-casino .gb .gx {
+    display: none;
+  }
+  .v2 .pg-casino .gbet {
+    align-items: flex-end;
+  }
+}
+@media (max-width: 560px) {
+  .v2 .pg-casino .gb {
+    grid-template-columns: 44px minmax(0, 1fr) 36px;
+  }
+  .v2 .pg-casino .gbet {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+  .v2 .pg-casino .gb > .ic {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .v2 .pg-casino .gb .gn {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .v2 .pg-casino .gb .tile {
+    grid-row: 1 / 3;
+  }
+  .v2 .pg-casino .house {
+    align-items: flex-start;
+  }
+  .v2 .pg-casino .hv2 {
+    font-size: 22px;
+  }
+  .v2 .pg-casino .gdc {
+    padding-left: 0;
+  }
+  .v2 .pg-casino .wfld {
+    flex-wrap: wrap;
+  }
+}
