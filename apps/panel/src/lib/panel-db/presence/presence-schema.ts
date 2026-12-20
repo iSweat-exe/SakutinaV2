@@ -4,7 +4,7 @@ export type PresenceStatus = (typeof PRESENCE_STATUSES)[number];
 
 export type PresenceSeconds = Readonly<Record<PresenceStatus, number>>;
 export type PresenceDay = PresenceSeconds & Readonly<{ day: string }>;
-export type PresenceGame = Readonly<{ name: string; kind: string; seconds: number; players: number }>;
+export type PresenceGame = Readonly<{ name: string; kind: string; seconds: number; players: number; applicationId: string | null }>;
 
 export type Presence = Readonly<{
   generatedAt: string;
@@ -63,7 +63,17 @@ export function parsePresence(value: unknown): Presence | null {
       return null;
     }
 
-    games.push({ name: entry.name, kind: entry.kind, seconds: entry.seconds, players: entry.players });
+    if (entry.application_id !== null && entry.application_id !== undefined && typeof entry.application_id !== "string") {
+      return null;
+    }
+
+    games.push({
+      name: entry.name,
+      kind: entry.kind,
+      seconds: entry.seconds,
+      players: entry.players,
+      applicationId: entry.application_id ?? null,
+    });
   }
 
   return { generatedAt: value.generated_at, days: value.days, members: value.members, totals, daily, games };

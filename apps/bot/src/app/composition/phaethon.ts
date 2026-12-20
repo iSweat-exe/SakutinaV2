@@ -20,7 +20,8 @@ export function composePhaethon(
     phaethonService: new PhaethonService(phaethonTracker, storage.phaethonStore, activityService, memberService),
     presenceSessions: new PresenceSessions({
       status: (guildId, memberId, status, seconds, at) => phaethonTracker.recordStatusSeconds(guildId, memberId, status, seconds, at),
-      game: (guildId, memberId, name, kind, seconds, at) => phaethonTracker.recordGameSeconds(guildId, memberId, name, kind, seconds, at),
+      game: (guildId, memberId, name, kind, seconds, at, applicationId) =>
+        phaethonTracker.recordGameSeconds(guildId, memberId, name, kind, seconds, at, applicationId),
     }),
     voiceCoPresence: new VoiceCoPresence(
       (guildId, memberId, otherId, seconds, at) =>

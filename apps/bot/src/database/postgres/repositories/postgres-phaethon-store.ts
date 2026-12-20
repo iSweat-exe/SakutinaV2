@@ -104,6 +104,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
         (a, b) => ({
           ...a,
           seconds: a.seconds + b.seconds,
+          applicationId: a.applicationId ?? b.applicationId ?? null,
         }),
       ),
     )) {
@@ -118,7 +119,10 @@ export class PostgresPhaethonStore implements PhaethonStore {
             presenceGameDaily.kind,
             presenceGameDaily.name,
           ],
-          set: { seconds: sql`${presenceGameDaily.seconds} + excluded.seconds` },
+          set: {
+            seconds: sql`${presenceGameDaily.seconds} + excluded.seconds`,
+            applicationId: sql`coalesce(excluded.application_id, ${presenceGameDaily.applicationId})`,
+          },
         });
     }
 

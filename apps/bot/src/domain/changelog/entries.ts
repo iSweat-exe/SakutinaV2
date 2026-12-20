@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.35.1",
+    date: "2026-12-20",
+    title: "Presence Icons Update",
+    items: [
+      "Panneau, page Presence : le classement des activités affiche l'icône de chaque jeu (une pastille avec les initiales quand le jeu n'en a pas, comme Spotify). Les icônes apparaissent au fur et à mesure que les jeux sont rejoués.",
+    ],
+  },
+  {
     version: "0.35.0",
     date: "2026-12-19",
     title: "Community Engagement Update",

@@ -21,9 +21,9 @@ beforeAll(async () => {
     INSERT INTO presence_status_daily (guild_id, member_id, day, status, seconds) VALUES
       ('g', 'a', current_date, 'online', 3600), ('g', 'b', current_date, 'online', 1800), ('g', 'a', current_date, 'idle', 600),
       ('g', 'a', current_date - 1, 'dnd', 120), ('g', 'a', current_date - 40, 'online', 99999), ('other', 'z', current_date, 'online', 7777);
-    INSERT INTO presence_game_daily (guild_id, member_id, day, kind, name, seconds) VALUES
-      ('g', 'a', current_date, 'playing', 'Celeste', 900), ('g', 'b', current_date, 'playing', 'Celeste', 300),
-      ('g', 'a', current_date, 'listening', 'Spotify', 4000), ('other', 'z', current_date, 'playing', 'Hidden', 5);
+    INSERT INTO presence_game_daily (guild_id, member_id, day, kind, name, seconds, application_id) VALUES
+      ('g', 'a', current_date, 'playing', 'Celeste', 900, '123456789012345678'), ('g', 'b', current_date, 'playing', 'Celeste', 300, NULL),
+      ('g', 'a', current_date, 'listening', 'Spotify', 4000, NULL), ('other', 'z', current_date, 'playing', 'Hidden', 5, NULL);
   `);
 });
 
@@ -39,7 +39,7 @@ test("panel_presence additionne le statut et les jeux du serveur sur la période
     members: number;
     totals: Record<string, number>;
     daily: Array<Record<string, number | string>>;
-    games: Array<{ name: string; kind: string; seconds: number; players: number }>;
+    games: Array<{ name: string; kind: string; seconds: number; players: number; application_id: string | null }>;
   };
 
   expect(result.days).toBe(7);
@@ -49,8 +49,8 @@ test("panel_presence additionne le statut et les jeux du serveur sur la période
   expect(result.daily.at(-1)).toMatchObject({ online: 5400, idle: 600 });
   expect(result.daily.at(-2)).toMatchObject({ dnd: 120 });
   expect(result.games).toEqual([
-    { name: "Spotify", kind: "listening", seconds: 4000, players: 1 },
-    { name: "Celeste", kind: "playing", seconds: 1200, players: 2 },
+    { name: "Spotify", kind: "listening", seconds: 4000, players: 1, application_id: null },
+    { name: "Celeste", kind: "playing", seconds: 1200, players: 2, application_id: "123456789012345678" },
   ]);
 });
 
