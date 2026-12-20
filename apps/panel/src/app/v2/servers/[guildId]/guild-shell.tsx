@@ -1,7 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Shell, type ServerChoice, type ShellNav, type ShellUser } from "@/v2";
+
+/** `/v2/servers/<id>/automation/<automation id or "new">`: one automation on its canvas. */
+const EDITOR_ROUTE = /^\/v2\/servers\/[^/]+\/automation\/[^/]+$/;
 
 /** Client edge of the shell: the server component above can only pass plain data. */
 export function GuildShell({
@@ -11,6 +15,9 @@ export function GuildShell({
   user,
   children,
 }: Readonly<{ nav: ShellNav; servers: readonly ServerChoice[]; currentServerId: string; user?: ShellUser; children: ReactNode }>) {
+  // The automation editor is a full-screen workspace of its own (its toolbar replaces the sidebar and the page header).
+  if (EDITOR_ROUTE.test(usePathname())) return children;
+
   return (
     <Shell
       nav={nav}

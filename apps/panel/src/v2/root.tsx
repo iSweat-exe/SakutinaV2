@@ -8,6 +8,9 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/primitives.css";
 import "./styles/components.css";
+import "./styles/automation.css";
+import "./styles/embeds.css";
+import "./styles/workflow.css";
 
 /** Runs before first paint: V2 follows the `dark` class the current panel already puts on <html> (key `sakutina-theme`). */
 const THEME_SCRIPT = `(function(){var e=document.currentScript.parentElement;e.dataset.theme=document.documentElement.classList.contains("dark")?"dark":"light"})()`;
