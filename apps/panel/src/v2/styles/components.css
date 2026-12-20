@@ -692,3 +692,13 @@
 .v2 .lbar i{display:block;height:100%;border-radius:3px;background:var(--accent);transform-origin:left;animation:v2-meter .8s var(--ease) backwards}
 .v2 .lval{width:44px;text-align:right;font-family:var(--v2-mono);font-size:13px;flex:none}
 @media (max-width:640px){.v2 .lbar{display:none}}
+
+/* Multi-select chips (roles) and the multi-line input */
+.v2 .chps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v2 .chp{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:9px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);font-size:13.5px;font-weight:550;max-width:100%;transition:background .14s,color .14s,box-shadow .14s}
+.v2 .chp:hover{background:var(--hover)}
+.v2 .chp[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.v2 .chp:disabled{opacity:.45;pointer-events:none}
+.v2 .chp i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line-2,var(--line));flex:none}
+.v2 .chp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2 textarea.inp{height:auto;min-height:120px;padding:10px 12px;line-height:1.5;resize:vertical}
