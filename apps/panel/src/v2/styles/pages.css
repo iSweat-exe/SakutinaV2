@@ -1,0 +1,49 @@
+/* Page-specific rules of the migrated pages, each under its own .pg-<page> scope. */
+
+/* Profiling */
+.v2 .pg-profiling .mrow .pfp { width: 36px; height: 36px; }
+.v2 .pg-profiling .pf-h { display: flex; align-items: center; gap: 14px; }
+.v2 .pg-profiling .pf-h .pfp { width: 52px; height: 52px; font-size: 16px; }
+.v2 .pg-profiling .pf-h .grow { flex: 1; min-width: 0; }
+.v2 .pg-profiling .pf-h b { display: block; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.v2 .pg-profiling .pf-h small { color: var(--ink-3); font-size: 13.5px; }
+.v2 .pg-profiling .pf-roles { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2 .pg-profiling .pf-k .kpis { grid-template-columns: repeat(2, 1fr); }
+.v2 .pg-profiling .pf-k .kpi:nth-child(odd) { border-left: 0; padding-left: 0; }
+.v2 .pg-profiling .pf-k .kpi:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.v2 .pg-profiling .mbars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 140px;
+  padding-top: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.v2 .pg-profiling .mbars i {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  opacity: 0.85;
+  min-height: 3px;
+  transition: height 0.5s var(--ease), opacity 0.16s;
+}
+.v2 .pg-profiling .mbars i:hover { opacity: 1; }
+.v2 .pg-profiling .mbx { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.v2 .pg-profiling .qty { font-size: 13px; color: var(--ink-2); flex: none; }
+.v2 .pg-profiling .sin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-3);
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+.v2 .pg-profiling .sin:hover { border-color: var(--ink-3); }
+.v2 .pg-profiling .sin:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.v2 .pg-profiling .sin input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14.5px; color: var(--ink); }
+.v2 .pg-profiling .sin-note { margin: 0; font-size: 13px; color: var(--ink-3); }
+.v2 .pg-profiling .sin-note.bad { color: var(--bad-fg); }
