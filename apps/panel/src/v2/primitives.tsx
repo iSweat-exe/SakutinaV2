@@ -330,3 +330,26 @@ export function Section({
     </section>
   );
 }
+
+/** Inline progress: a 4 px track with the figure next to it ("3/5"). */
+export function Meter({ value, max, label }: Readonly<{ value: number; max: number; label: string }>) {
+  const percent = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return (
+    <div className={join("meter", percent >= 100 && "done")}>
+      <i role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} style={{ ["--p" as string]: `${percent}%` }} />
+      <span>
+        {value.toLocaleString("en-GB")}/{max.toLocaleString("en-GB")}
+      </span>
+    </div>
+  );
+}
+
+/** Short mono token: amounts, ids, command names. */
+export function Tag({ tone, icon, children }: Readonly<{ tone?: "ac" | "warn" | "bad"; icon?: IconName; children: ReactNode }>) {
+  return (
+    <span className={join("tag", tone)}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </span>
+  );
+}
