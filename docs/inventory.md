@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (82)
+## Pages du panneau (92)
 
 Routes de `apps/panel/src/app`.
 
@@ -1596,10 +1596,14 @@ Routes de `apps/panel/src/app`.
 | `/v2/servers/[guildId]/automation/[automationId]` | `apps/panel/src/app/v2/servers/[guildId]/automation/[automationId]/page.tsx` |
 | `/v2/servers/[guildId]/automation` | `apps/panel/src/app/v2/servers/[guildId]/automation/page.tsx` |
 | `/v2/servers/[guildId]/changelog` | `apps/panel/src/app/v2/servers/[guildId]/changelog/page.tsx` |
+| `/v2/servers/[guildId]/community` | `apps/panel/src/app/v2/servers/[guildId]/community/page.tsx` |
 | `/v2/servers/[guildId]/dashboard` | `apps/panel/src/app/v2/servers/[guildId]/dashboard/page.tsx` |
+| `/v2/servers/[guildId]/events` | `apps/panel/src/app/v2/servers/[guildId]/events/page.tsx` |
+| `/v2/servers/[guildId]/history` | `apps/panel/src/app/v2/servers/[guildId]/history/page.tsx` |
 | `/v2/servers/[guildId]/invites` | `apps/panel/src/app/v2/servers/[guildId]/invites/page.tsx` |
 | `/v2/servers/[guildId]/jobs` | `apps/panel/src/app/v2/servers/[guildId]/jobs/page.tsx` |
 | `/v2/servers/[guildId]/market` | `apps/panel/src/app/v2/servers/[guildId]/market/page.tsx` |
+| `/v2/servers/[guildId]/messages` | `apps/panel/src/app/v2/servers/[guildId]/messages/page.tsx` |
 | `/v2/servers/[guildId]/modules` | `apps/panel/src/app/v2/servers/[guildId]/modules/page.tsx` |
 | `/v2/servers/[guildId]/onboarding` | `apps/panel/src/app/v2/servers/[guildId]/onboarding/page.tsx` |
 | `/v2/servers/[guildId]/play/achievements` | `apps/panel/src/app/v2/servers/[guildId]/play/achievements/page.tsx` |
@@ -1607,6 +1611,12 @@ Routes de `apps/panel/src/app`.
 | `/v2/servers/[guildId]/play/jobs` | `apps/panel/src/app/v2/servers/[guildId]/play/jobs/page.tsx` |
 | `/v2/servers/[guildId]/play/quests` | `apps/panel/src/app/v2/servers/[guildId]/play/quests/page.tsx` |
 | `/v2/servers/[guildId]/presence` | `apps/panel/src/app/v2/servers/[guildId]/presence/page.tsx` |
+| `/v2/servers/[guildId]/profiling` | `apps/panel/src/app/v2/servers/[guildId]/profiling/page.tsx` |
+| `/v2/servers/[guildId]/progression` | `apps/panel/src/app/v2/servers/[guildId]/progression/page.tsx` |
+| `/v2/servers/[guildId]/quests` | `apps/panel/src/app/v2/servers/[guildId]/quests/page.tsx` |
+| `/v2/servers/[guildId]/roles` | `apps/panel/src/app/v2/servers/[guildId]/roles/page.tsx` |
+| `/v2/servers/[guildId]/social` | `apps/panel/src/app/v2/servers/[guildId]/social/page.tsx` |
+| `/v2/servers/[guildId]/tickets` | `apps/panel/src/app/v2/servers/[guildId]/tickets/page.tsx` |
 | `/v2/servers` | `apps/panel/src/app/v2/servers/page.tsx` |
 
 ## Variables d'environnement
