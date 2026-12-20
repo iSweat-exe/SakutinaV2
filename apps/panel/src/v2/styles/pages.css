@@ -624,3 +624,98 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* Roles */
+.v2 .pg-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-roles .dots {
+  display: flex;
+  gap: 3px;
+}
+.v2 .pg-roles .dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.v2 .pg-roles .rl-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.v2 .pg-roles .rl-h .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-roles .rl-h b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.v2 .pg-roles .rl-h small {
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.v2 .pg-roles .rl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: v2-fade 0.3s var(--ease);
+}
+.v2 .pg-roles .fld2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.v2 .pg-roles .lr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2 .pg-roles .lb {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-roles .hn {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin: 0;
+}
+.v2 .pg-roles .hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-roles .hint.bad {
+  color: var(--bad-fg);
+}
+.v2 .pg-roles .chx {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+.v2 .pg-roles .chx:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .pg-roles .chx .ic {
+  width: 12px;
+  height: 12px;
+}
+.v2 .pg-roles .chadd {
+  width: 160px;
+}
+.v2 .pg-roles .rl-acts {
+  display: flex;
+  gap: 10px;
+}
