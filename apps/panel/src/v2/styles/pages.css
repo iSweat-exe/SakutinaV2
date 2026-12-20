@@ -234,3 +234,113 @@
     padding-left: 0;
   }
 }
+
+/* Community tools */
+.v2 .pg-community {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-community .pg-head {
+  display: contents;
+}
+.v2 .pg-community .tdet {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.v2 .pg-community .tdet .th {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.v2 .pg-community .tdet .th .tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.v2 .pg-community .tdet .th .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-community .tdet .th b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.v2 .pg-community .tdet .th small {
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.v2 .pg-community .body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: v2-fade 0.3s var(--ease);
+}
+.v2 .pg-community .fld2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.v2 .pg-community .lr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2 .pg-community .lb {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-community .hn {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-community .ferr {
+  font-size: 13px;
+  color: var(--bad-fg);
+}
+.v2 .pg-community .note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-community .set {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.v2 .pg-community .set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-community .lgrp {
+  display: flex;
+  flex-direction: column;
+}
+.v2 .pg-community .lgh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+.v2 .pg-community .lgh b {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.v2 .pg-community .sel-row > .ic:last-child {
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+.v2 .pg-community .sel-row:hover > .ic:last-child {
+  transform: translateX(3px);
+}
