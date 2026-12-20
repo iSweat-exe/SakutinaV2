@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (98)
+## Pages du panneau (110)
 
 Routes de `apps/panel/src/app`.
 
@@ -1588,8 +1588,20 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
 | `/servers/[guildId]/tickets` | `apps/panel/src/app/servers/[guildId]/tickets/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/page.tsx` |
+| `/v2/dev/bugs` | `apps/panel/src/app/v2/dev/bugs/page.tsx` |
+| `/v2/dev/commands` | `apps/panel/src/app/v2/dev/commands/page.tsx` |
+| `/v2/dev/database` | `apps/panel/src/app/v2/dev/database/page.tsx` |
 | `/v2/dev/embeds/[name]` | `apps/panel/src/app/v2/dev/embeds/[name]/page.tsx` |
 | `/v2/dev/embeds` | `apps/panel/src/app/v2/dev/embeds/page.tsx` |
+| `/v2/dev/errors` | `apps/panel/src/app/v2/dev/errors/page.tsx` |
+| `/v2/dev/growth` | `apps/panel/src/app/v2/dev/growth/page.tsx` |
+| `/v2/dev/jobs` | `apps/panel/src/app/v2/dev/jobs/page.tsx` |
+| `/v2/dev` | `apps/panel/src/app/v2/dev/page.tsx` |
+| `/v2/dev/permissions` | `apps/panel/src/app/v2/dev/permissions/page.tsx` |
+| `/v2/dev/servers` | `apps/panel/src/app/v2/dev/servers/page.tsx` |
+| `/v2/dev/shards` | `apps/panel/src/app/v2/dev/shards/page.tsx` |
+| `/v2/dev/todo` | `apps/panel/src/app/v2/dev/todo/page.tsx` |
+| `/v2/dev/uptime` | `apps/panel/src/app/v2/dev/uptime/page.tsx` |
 | `/v2/servers/[guildId]/achievements` | `apps/panel/src/app/v2/servers/[guildId]/achievements/page.tsx` |
 | `/v2/servers/[guildId]/activity` | `apps/panel/src/app/v2/servers/[guildId]/activity/page.tsx` |
 | `/v2/servers/[guildId]/anti-raid` | `apps/panel/src/app/v2/servers/[guildId]/anti-raid/page.tsx` |

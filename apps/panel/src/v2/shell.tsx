@@ -13,6 +13,8 @@ export interface NavItem {
   icon: IconName;
   /** The area is locked for this administrator: shown dimmed with a lock, not a link (the database refuses its data anyway). */
   locked?: boolean;
+  /** Active only on this exact path: for an overview whose href is the prefix of every other page. */
+  exact?: boolean;
 }
 export interface NavGroup {
   id: string;
@@ -41,7 +43,8 @@ export interface ShellUser {
   avatarUrl?: string;
 }
 
-const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const isActive = (pathname: string, { href, exact }: Pick<NavItem, "href" | "exact">) =>
+  pathname === href || (!exact && pathname.startsWith(`${href}/`));
 
 /**
  * The one shell of the panel (client and dev): `272px | 1fr` grid, sticky sidebar on --bg, a single rounded sheet on the
@@ -102,7 +105,7 @@ export function Shell({
   );
 
   const current = servers?.find((s) => s.id === currentServerId);
-  const groupOpen = (g: NavGroup) => toggled[g.id] ?? g.items.some((i) => isActive(pathname, i.href));
+  const groupOpen = (g: NavGroup) => toggled[g.id] ?? g.items.some((i) => isActive(pathname, i));
 
   return (
     <div className="shell">
@@ -169,7 +172,7 @@ export function Shell({
         <SlimScroll pathname={pathname}>
           <nav className="navs">
             {nav.top.map((i) => (
-              <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
+              <NavLink key={i.href} item={i} active={isActive(pathname, i)} />
             ))}
             {nav.groups.map((g) => {
               const open = groupOpen(g);
@@ -183,7 +186,7 @@ export function Shell({
                   <div className={`gwrap${open ? " open" : ""}`}>
                     <div className="gl">
                       {g.items.map((i, n) => (
-                        <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} index={n} tabbable={open} />
+                        <NavLink key={i.href} item={i} active={isActive(pathname, i)} index={n} tabbable={open} />
                       ))}
                     </div>
                   </div>
@@ -192,7 +195,7 @@ export function Shell({
             })}
             {nav.bottom.length > 0 && <div className="sep" style={{ margin: "12px 4px 8px" }} />}
             {nav.bottom.map((i) => (
-              <NavLink key={i.href} item={i} active={isActive(pathname, i.href)} />
+              <NavLink key={i.href} item={i} active={isActive(pathname, i)} />
             ))}
           </nav>
         </SlimScroll>

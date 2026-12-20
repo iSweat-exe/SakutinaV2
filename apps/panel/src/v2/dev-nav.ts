@@ -8,43 +8,43 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
     "health",
     "Health",
     [
-      ["Errors", "/dev/errors", "alert"],
-      ["Background jobs", "/dev/jobs", "clock"],
-      ["Availability", "/dev/uptime", "pulse"],
-      ["Shards", "/dev/shards", "grid"],
+      ["Errors", "/v2/dev/errors", "alert"],
+      ["Background jobs", "/v2/dev/jobs", "clock"],
+      ["Availability", "/v2/dev/uptime", "pulse"],
+      ["Shards", "/v2/dev/shards", "grid"],
     ],
   ],
   [
     "usage",
     "Usage",
     [
-      ["Commands", "/dev/commands", "term"],
-      ["Servers", "/dev/servers", "box"],
-      ["Growth", "/dev/growth", "chart"],
+      ["Commands", "/v2/dev/commands", "term"],
+      ["Servers", "/v2/dev/servers", "box"],
+      ["Growth", "/v2/dev/growth", "chart"],
     ],
   ],
   [
     "product",
     "Product",
     [
-      ["Bug reports", "/dev/bugs", "bug"],
-      ["TODO", "/dev/todo", "check"],
+      ["Bug reports", "/v2/dev/bugs", "bug"],
+      ["To-Do", "/v2/dev/todo", "check"],
       ["Embeds", "/v2/dev/embeds", "image"],
     ],
   ],
-  ["data", "Data", [["Database", "/dev/database", "db"]]],
-  ["access", "Access", [["Permissions", "/dev/permissions", "lock", true]]],
+  ["data", "Data", [["Database", "/v2/dev/database", "db"]]],
+  ["access", "Access", [["Permissions", "/v2/dev/permissions", "lock", true]]],
 ];
 
-/** Pages rebuilt in V2 live under `/v2/dev`; the others still open the current developer area until they are migrated. */
+/** Every page of the developer area lives under `/v2/dev`. */
 export function buildDevNav(supreme: boolean): ShellNav {
   return {
-    top: [{ href: "/dev", label: "Overview", icon: "home" }],
+    top: [{ href: "/v2/dev", label: "Overview", icon: "home", exact: true }],
     groups: GROUPS.map(([id, label, pages]) => ({
       id,
       label,
       items: pages.filter(([, , , supremeOnly]) => supreme || !supremeOnly).map(([label, href, icon]) => ({ href, label, icon })),
     })).filter((group) => group.items.length > 0),
-    bottom: [{ href: "/servers", label: "Back to client panel", icon: "door" }],
+    bottom: [{ href: "/v2/servers", label: "Back to client panel", icon: "door" }],
   };
 }
