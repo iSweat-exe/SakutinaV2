@@ -4,7 +4,7 @@ import { NIGHT_HOURS_UTC, TRUST_CHURN_HEAVY, TRUST_GRACE_DAYS } from "./phaethon
 import type { BehaviorTraits, TrustProfile } from "./phaethon-types.ts";
 
 /**
- * Profil comportemental d'un membre. Pas une règle « la première qui s'applique » : on mesure huit traits normalisés
+ * Profil comportemental d'un membre. Pas une règle « la première qui s'applique » : on mesure dix traits normalisés
  * (0 à 1), chacun mêlant la position du membre parmi les autres membres actifs du serveur (rang centile) et une
  * référence absolue (indispensable quand le serveur est petit : le rang n'y veut rien dire). Chaque archétype est
  * ensuite un mélange pondéré de ces traits ; on garde le meilleur, le second s'il est proche, et un indice de confiance
@@ -89,7 +89,7 @@ export function hourConcentration(hours: readonly number[]): number {
   return clamp(1 - entropy / Math.log2(24));
 }
 
-/** Les huit traits d'un membre. */
+/** Les dix traits d'un membre. */
 export function traitsOf(signals: MemberSignals, community: Community): BehaviorTraits {
   const { totals, hours, activeDays, contacts, sent, received, identityChanges, windowDays } = signals;
   const nightMessages = hours.reduce((sum, value, hour) => (NIGHT.has(hour) ? sum + value : sum), 0);

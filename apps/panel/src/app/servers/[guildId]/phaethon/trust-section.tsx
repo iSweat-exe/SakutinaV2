@@ -82,9 +82,9 @@ export function ProfileMixSection({ guildId, mix }: Readonly<{ guildId: string; 
         <div>
           <h2 className="t">Member profiles</h2>
           <p>
-            Each member is placed by eight measured traits (activity, voice, reach, regularity, night, stability, reactions, media) compared
-            with the rest of the server, over 30 days. A confidence says how much data stands behind it. Click a profile to see its surest
-            members.
+            Each member is placed by ten measured traits (activity, voice, reach, regularity, night, stability, reactions, media, message
+            length, bursts) compared with the rest of the server, over 30 days. A confidence says how much data stands behind it. Click a
+            profile to see its surest members.
           </p>
         </div>
       </div>

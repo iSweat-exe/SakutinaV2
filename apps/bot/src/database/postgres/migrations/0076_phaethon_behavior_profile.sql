@@ -1,4 +1,4 @@
--- Phaéthon : profil comportemental. `profile` devient le profil principal (douze archétypes mesurés sur huit traits,
+-- Phaéthon : profil comportemental. `profile` devient le profil principal (treize profils mesurés sur dix traits,
 -- voir `domain/phaethon/behavior-profile.ts`) ; `secondary` est un second profil quand il est presque aussi marqué,
 -- `confidence` (0 à 100) la fiabilité du profil (quantité de données, écart entre les deux premiers) et `traits`
 -- les traits mesurés (0 à 1), pour que le panneau montre pourquoi. Écrits par le bot, lus par le panneau.
