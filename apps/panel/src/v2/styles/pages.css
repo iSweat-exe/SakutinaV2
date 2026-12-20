@@ -963,3 +963,93 @@
     display: none;
   }
 }
+
+/* Quests */
+.v2 .pg-quests {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-quests .qsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.v2 .pg-quests .colA {
+  gap: 40px;
+}
+.v2 .pg-quests .cq {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.v2 .pg-quests .cq b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.v2 .pg-quests .cq small {
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.v2 .pg-quests .hn {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-quests .wk {
+  width: 92px;
+  flex: none;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-quests .fx {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.v2 .pg-quests .fld2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2 .pg-quests .lb {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-quests .set {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.v2 .pg-quests .set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-quests .set b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-quests .set small {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.v2 .pg-quests .qunit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.v2 .pg-quests .qunit span {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-quests .qin {
+  width: 104px;
+  text-align: right;
+  font-family: var(--v2-mono);
+}
