@@ -311,7 +311,12 @@ export function PageHeader({ title, description, children }: Readonly<{ title: s
   );
 }
 
-export function Section({ title, caption, children }: Readonly<{ title: string; caption?: string; children: ReactNode }>) {
+export function Section({
+  title,
+  caption,
+  aside,
+  children,
+}: Readonly<{ title: string; caption?: string; aside?: ReactNode; children: ReactNode }>) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div className="sh">
@@ -319,6 +324,7 @@ export function Section({ title, caption, children }: Readonly<{ title: string; 
           <h2 className="t">{title}</h2>
           {caption && <p>{caption}</p>}
         </div>
+        {aside}
       </div>
       {children}
     </section>
