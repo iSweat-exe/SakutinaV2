@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Icon, type IconName } from "./icon";
 
 /** 40 px text input. Search inputs carry a leading icon; `invalid` shows the error ring. */
@@ -58,5 +58,12 @@ export function Stepper({
         <Icon name="plus" />
       </button>
     </span>
+  );
+}
+
+/** Multi-line text input, same look as `Input`. */
+export function Textarea({ invalid, className, ...rest }: Readonly<TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }>) {
+  return (
+    <textarea className={`inp${invalid ? " err" : ""}${className ? ` ${className}` : ""}`} aria-invalid={invalid || undefined} {...rest} />
   );
 }

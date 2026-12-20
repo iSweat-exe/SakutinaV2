@@ -17,7 +17,7 @@ export function GuildShell({
       brand={{ name: "Sakutina" }}
       servers={servers}
       currentServerId={currentServerId}
-      allServersHref="/servers"
+      allServersHref="/v2/servers"
       user={user}
       signOutAction="/auth/signout"
     >

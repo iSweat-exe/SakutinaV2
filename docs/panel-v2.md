@@ -35,6 +35,12 @@ Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : r
 Les pages reconstruites vivent sous `/v2/servers/<id>/…` (même base, mêmes fonctions `panel_*`, aucune nouvelle migration) à côté de l'ancien panneau, qui reste la valeur par défaut jusqu'à ce que tout soit migré. Le menu V2 (`v2/client-nav.ts`, liste `MIGRATED`) renvoie vers l'ancien panneau pour les pages pas encore migrées.
 
 - **Tableau de bord** (`/v2/servers/<id>/dashboard`) : indicateurs clés avec variation, activité (messages ou voix, 24 h, 7 ou 30 jours), modération récente, interrupteurs de modules avec Annuler, état du bot, bandeau en cas de raid. Les « comptes signalés » (Phaethon) de l'ancien tableau de bord ne sont pas repris : absents de la maquette.
+- **Côté membre** (`play/achievements`, `play/quests`, `play/jobs`, `play/changelog`) : pas de maquette, construites avec les mêmes composants que les pages d'administration ; seule la base vérifie l'appartenance au serveur. Pages en lecture seule.
+- **Lecture seule** : Presence (jours, activités), Activity (salles ouvertes, rafraîchie toutes les 10 s), Market (graphique en chandeliers `v2/candle-chart.tsx`, actions Casino ou Nasdaq 100, actionnaires).
+- **Réglages en enregistrement automatique** (état dans l'en-tête, aucun bouton Enregistrer) : Jobs (+ tableau des 20 niveaux), Achievements, Auto-Mod, Onboarding (éditeur et aperçu Discord), Changelog (annonce + versions). Si une valeur est incomplète (salon manquant, message vide), la dernière version complète reste celle qui est envoyée.
+- **Actions avec confirmation ou Annuler** : Modules (interrupteurs avec Annuler), Invites (réinitialisation confirmée dans une fenêtre).
+- **Hors serveur** : « Vos serveurs » (`/v2/servers`, sans barre latérale) et la page 404 (`app/not-found.tsx`).
+- Aides communes : `v2/guild-page.tsx` (`GuildPage` : accès, chargement, bandeau d'erreur ; `header={false}` pour les pages dont la vue cliente dessine son en-tête avec l'état d'enregistrement), `Meter`, `Tag`, `RoleChips`, `ChannelDropdown`, `Textarea`, `Releases`, `AchievementRows`, `JobLevels`, `AutoRefresh`. `GuildPage` n'est **pas** dans le barrel `@/v2` (il importe du code serveur) : l'importer depuis `@/v2/guild-page`.
 
 ## Étapes suivantes
 
