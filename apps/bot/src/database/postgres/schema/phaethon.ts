@@ -53,6 +53,7 @@ export const presenceGameDaily = pgTable(
     kind: text("kind").notNull(),
     name: text("name").notNull(),
     seconds: integer("seconds").notNull().default(0),
+    applicationId: text("application_id"),
   },
   (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.day, table.kind, table.name] })],
 );

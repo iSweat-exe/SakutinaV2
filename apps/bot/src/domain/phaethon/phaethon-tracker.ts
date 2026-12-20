@@ -79,7 +79,15 @@ export class PhaethonTracker {
     this.statuses.set(key, { ...current, seconds: current.seconds + amount });
   }
 
-  recordGameSeconds(guildId: string, memberId: string, name: string, kind: GameKind, seconds: number, at: Date): void {
+  recordGameSeconds(
+    guildId: string,
+    memberId: string,
+    name: string,
+    kind: GameKind,
+    seconds: number,
+    at: Date,
+    applicationId?: string | null,
+  ): void {
     const amount = whole(seconds);
     const label = name.trim().slice(0, MAX_TEXT_LENGTH);
 
@@ -91,7 +99,7 @@ export class PhaethonTracker {
     const key = `${guildId}:${memberId}:${day}:${kind}:${label}`;
     const current = this.games.get(key) ?? { guildId, memberId, day, name: label, kind, seconds: 0 };
 
-    this.games.set(key, { ...current, seconds: current.seconds + amount });
+    this.games.set(key, { ...current, seconds: current.seconds + amount, applicationId: applicationId ?? current.applicationId ?? null });
   }
 
   recordIdentity(event: IdentityEvent): void {

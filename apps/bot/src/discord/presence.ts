@@ -12,7 +12,7 @@ const kinds: Readonly<Partial<Record<ActivityType, GameKind>>> = {
 };
 
 /**
- * Ce que le bot retient d'une présence Discord : le statut et le nom des activités.
+ * Ce que le bot retient d'une présence Discord : le statut, le nom des activités et l'identifiant public de leur application.
  * Le statut personnalisé (texte libre) et les détails (titre d'un morceau…) sont ignorés.
  */
 export function observePresence(presence: Presence | null | undefined): ObservedPresence {
@@ -24,7 +24,7 @@ export function observePresence(presence: Presence | null | undefined): Observed
   const games = presence.activities.flatMap((activity): ObservedGame[] => {
     const kind = kinds[activity.type];
 
-    return kind ? [{ name: activity.name, kind }] : [];
+    return kind ? [{ name: activity.name, kind, applicationId: activity.applicationId }] : [];
   });
 
   return { status, games };

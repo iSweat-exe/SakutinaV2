@@ -50,6 +50,8 @@ export type GameSnapshot = Readonly<{
   name: string;
   kind: GameKind;
   seconds: number;
+  /** Identifiant d'application Discord du jeu (public), quand l'activité en a un. */
+  applicationId?: string | null;
 }>;
 
 export const IDENTITY_KINDS = ["nickname", "username", "display-name", "avatar", "roles", "boost", "timeout"] as const;

@@ -1,5 +1,6 @@
 import { EmptyState, KpiStrip, Section } from "@/v2";
 import { GuildPage } from "@/v2/guild-page";
+import { applicationIcons } from "@/lib/discord-app-icons";
 import { getPresence } from "@/lib/panel-db/presence/presence";
 import { PRESENCE_STATUSES, type PresenceSeconds, type PresenceStatus } from "@/lib/panel-db/presence/presence-schema";
 
@@ -16,7 +17,10 @@ export function PresenceData({ params }: Readonly<{ params: Promise<{ guildId: s
     <GuildPage
       params={params}
       title="Presence"
-      load={(guildId) => getPresence(guildId, 14)}
+      load={async (guildId) => {
+        const presence = await getPresence(guildId, 14);
+        return { ...presence, icons: await applicationIcons(presence.games.map((game) => game.applicationId)) };
+      }}
       description={(serverName, presence) => `${serverName} · What members were doing, over the last ${presence.days} days`}
     >
       {(presence) => {
@@ -88,6 +92,17 @@ export function PresenceData({ params }: Readonly<{ params: Promise<{ guildId: s
                   {presence.games.map((game, index) => (
                     <div className="ta" key={`${game.kind}:${game.name}`}>
                       <span className="n">{index + 1}</span>
+                      <span className="gi" aria-hidden>
+                        {game.applicationId && presence.icons.get(game.applicationId) ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- Discord CDN icon, size fixed by the tile
+                          <img src={presence.icons.get(game.applicationId)} alt="" />
+                        ) : (
+                          game.name
+                            .replace(/[^\p{L}\p{N}]/gu, "")
+                            .slice(0, 2)
+                            .toUpperCase()
+                        )}
+                      </span>
                       <span className="grow">
                         <b>{game.name}</b>
                       </span>

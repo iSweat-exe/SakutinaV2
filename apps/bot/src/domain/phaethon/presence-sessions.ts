@@ -1,6 +1,6 @@
 import type { GameKind, PresenceStatus } from "./phaethon-types.ts";
 
-export type ObservedGame = Readonly<{ name: string; kind: GameKind }>;
+export type ObservedGame = Readonly<{ name: string; kind: GameKind; applicationId?: string | null }>;
 
 /** Ce que Discord dit d'un membre à un instant : son statut et ses activités. `offline` n'est pas conservé. */
 export type ObservedPresence = Readonly<{
@@ -10,7 +10,7 @@ export type ObservedPresence = Readonly<{
 
 export type PresenceSink = Readonly<{
   status: (guildId: string, memberId: string, status: PresenceStatus, seconds: number, at: Date) => void;
-  game: (guildId: string, memberId: string, name: string, kind: GameKind, seconds: number, at: Date) => void;
+  game: (guildId: string, memberId: string, name: string, kind: GameKind, seconds: number, at: Date, applicationId?: string | null) => void;
 }>;
 
 type Session = {
@@ -101,7 +101,7 @@ export class PresenceSessions {
     this.sink.status(session.guildId, session.memberId, session.status, seconds, at);
 
     for (const game of session.games) {
-      this.sink.game(session.guildId, session.memberId, game.name, game.kind, seconds, at);
+      this.sink.game(session.guildId, session.memberId, game.name, game.kind, seconds, at, game.applicationId);
     }
 
     session.startedAt = new Date(session.startedAt.getTime() + seconds * 1_000);
