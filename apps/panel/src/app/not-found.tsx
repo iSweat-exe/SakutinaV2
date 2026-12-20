@@ -22,7 +22,7 @@ export default function NotFound() {
             <h1>This page does not exist</h1>
             <p>The link may be broken, or the page may have moved. Pick up where you left off from one of these.</p>
             <div className="acts">
-              <Button href="/v2/servers">Back to your servers</Button>
+              <Button href="/servers">Back to your servers</Button>
               <GoBack />
             </div>
           </div>

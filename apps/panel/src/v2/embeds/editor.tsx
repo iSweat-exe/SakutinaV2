@@ -109,7 +109,7 @@ export function EmbedEditor({ name, mode, account }: Readonly<{ name: string; mo
               tone="bad"
               title="This design cannot be opened"
               action={
-                <Button href="/v2/dev/embeds" variant="soft">
+                <Button href="/dev/embeds" variant="soft">
                   Back to designs
                 </Button>
               }
@@ -615,7 +615,7 @@ function Workspace({
     <div className="wfe">
       <div className="fs">
         <header className="tb">
-          <Link className="icb" href="/v2/dev/embeds" aria-label="Back to embeds">
+          <Link className="icb" href="/dev/embeds" aria-label="Back to embeds">
             <Icon name="back" />
           </Link>
           <span className="crumb">Embeds /</span>

@@ -1,28 +1,23 @@
-import { CircleUser, Eye, ShieldX, Star, TriangleAlert, Zap } from "runeicons-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ActivityChart } from "@/components/dashboard/activity-chart";
-import { Person } from "@/components/dashboard/person";
-import { ActionTag } from "@/components/dashboard/action-tag";
-import { StatStrip } from "@/components/dashboard/stat-strip";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { memberName, tagsOf } from "@/components/phaethon/model";
+import { Suspense } from "react";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { short, timeAgo } from "@/lib/format";
+import { short } from "@/lib/format";
+import { getBotHealth } from "@/lib/bot-health";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getPanelAccess } from "@/lib/panel-db/access";
-import { getRecentModeration } from "@/lib/panel-db/audit/audit";
-import { memberLabel, toAuditLines } from "@/lib/panel-db/audit/audit-lines";
 import { getActivityTrend } from "@/lib/panel-db/activity-trend/activity-trend";
 import { isTrendPeriod, percentChange, type TrendPeriod } from "@/lib/panel-db/activity-trend/activity-trend-schema";
+import { getRecentModeration } from "@/lib/panel-db/audit/audit";
+import { memberLabel, toAuditLines } from "@/lib/panel-db/audit/audit-lines";
+import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
 import { getModules } from "@/lib/panel-db/modules/modules";
 import { getOverview } from "@/lib/panel-db/overview";
-import { getPhaethonTop } from "@/lib/panel-db/phaethon/phaethon";
+import { Banner, Button, PageHeader, SearchButton, Skeleton } from "@/v2";
+import { BotPill } from "@/v2/bot-pill";
+import { DashboardView, type FeedLine } from "./dashboard-view";
 
-/** Charge le tableau de bord avec la session de l'utilisateur (la base vérifie l'accès). Lit les cookies : à rendre dans un <Suspense>. */
+const VERSUS = { 1: "vs the previous 24 h", 7: "vs last week", 30: "vs the previous 30 days" } as const;
+
+/** Loads the dashboard with the signed-in user's session (the database checks access). Reads cookies: inside <Suspense>. */
 export async function DashboardData({
   params,
   searchParams,
@@ -34,194 +29,116 @@ export async function DashboardData({
 
   if (access.state !== "granted") {
     return (
-      <Alert variant="destructive">
-        <TriangleAlert />
-        <AlertTitle>{access.state === "denied" ? "Access denied" : "Data unavailable"}</AlertTitle>
-        <AlertDescription>
+      <>
+        <PageHeader title="Dashboard" description="Activity, moderation and modules of your server." />
+        <Banner tone="bad" title={access.state === "denied" ? "Access denied" : "Data unavailable"}>
           {access.state === "denied" ? "You do not manage this server." : "The database could not be reached. Try again in a moment."}
-        </AlertDescription>
-      </Alert>
+        </Banner>
+      </>
     );
   }
 
   const loaded = await Promise.all([
     getOverview(guildId),
     getRecentModeration(guildId, 6),
-    getPhaethonTop(guildId, 4),
     getModules(guildId),
     getActivityTrend(guildId, days),
+    getMyGuilds().catch(() => null),
   ]).then(
-    ([overview, audit, phaethon, modules, trend]) => ({ overview, audit, phaethon, modules, trend }),
+    ([overview, audit, modules, trend, guilds]) => ({ overview, audit, modules, trend, guilds }),
     () => null,
   );
 
   if (!loaded) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Data unavailable</AlertTitle>
-        <AlertDescription>The figures could not be loaded.</AlertDescription>
-      </Alert>
+      <>
+        <PageHeader title="Dashboard" description="Activity, moderation and modules of your server." />
+        <Banner tone="bad" title="Data unavailable">
+          The figures could not be loaded.
+        </Banner>
+      </>
     );
   }
 
-  const { overview, modules } = loaded;
-  const now = new Date();
-  const messages = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.messages, 0);
-  const voice = loaded.trend.buckets.reduce((sum, bucket) => sum + bucket.voiceMinutes, 0);
-  const lines = toAuditLines(loaded.audit);
-  const VERSUS = { 1: "vs the previous 24 h", 7: "vs last week", 30: "vs the previous 30 days" } as const;
-  const MODULES = [
-    { id: "antiraid", label: "Anti-Raid", icon: ShieldX, on: modules.antiraid },
-    { id: "phaethon", label: "Phaethon", icon: Eye, on: modules.phaethon },
-    { id: "casino", label: "Casino", icon: Star, on: modules.casino },
-    { id: "profiling", label: "Profiling", icon: CircleUser, on: modules.profiling },
-  ] as const;
+  const { overview, modules, trend } = loaded;
+  const serverName = loaded.guilds?.find((g) => g.id === guildId)?.name ?? `Server ${guildId}`;
+  const messages = trend.buckets.reduce((sum, b) => sum + b.messages, 0);
+  const voice = trend.buckets.reduce((sum, b) => sum + b.voiceMinutes, 0);
+  const feed: FeedLine[] = toAuditLines(loaded.audit).map((line) => ({
+    id: line.id,
+    tag: line.tag,
+    who: line.target ? memberLabel(line.target) : line.verb,
+    avatarUrl: line.target ? memberAvatarUrl(line.target.memberId, line.target.avatar) : null,
+    detail: `${line.tag}${line.detail}${line.source === "automod" ? " · by Automod" : line.actor ? ` · by ${memberLabel(line.actor)}` : line.source === "panel" ? " · by the panel" : ""}`,
+    occurredAt: line.occurredAt.toISOString(),
+  }));
 
   return (
     <>
-      {modules.raidActive ? (
-        <Alert variant="destructive">
-          <TriangleAlert />
-          <AlertTitle>Raid in progress</AlertTitle>
-          <AlertDescription>Anti-Raid is responding.</AlertDescription>
-        </Alert>
-      ) : null}
+      <PageHeader title="Dashboard" description={`${serverName} · ${days === 1 ? "Last 24 hours" : `Last ${days} days`} · UTC`}>
+        <SearchButton />
+        <Suspense fallback={<Skeleton width={120} height={40} />}>
+          <Bot />
+        </Suspense>
+      </PageHeader>
 
-      <StatStrip
-        stats={[
-          { label: "Messages", value: messages, note: VERSUS[days], change: percentChange(messages, loaded.trend.previous.messages) },
-          { label: "Voice minutes", value: voice, note: VERSUS[days], change: percentChange(voice, loaded.trend.previous.voiceMinutes) },
-          { label: "Active members", value: overview.activeMembers24h, note: `last 24 h, of ${short(overview.members)}` },
-          { label: "Coins", value: overview.coinsTotal, note: "wallets and banks" },
+      {modules.raidActive && (
+        <Banner
+          tone="bad"
+          title="Raid in progress"
+          action={
+            <Button variant="soft" href={`/servers/${guildId}/anti-raid`} icon="right">
+              Review now
+            </Button>
+          }
+        >
+          Anti-Raid is responding.
+        </Banner>
+      )}
+
+      <DashboardView
+        guildId={guildId}
+        days={days}
+        nowIso={new Date().toISOString()}
+        kpis={[
+          { label: "Messages", value: short(messages), change: percentChange(messages, trend.previous.messages), note: VERSUS[days] },
+          { label: "Voice minutes", value: short(voice), change: percentChange(voice, trend.previous.voiceMinutes), note: VERSUS[days] },
+          {
+            label: "Active members",
+            value: short(overview.activeMembers24h),
+            change: null,
+            note: `last 24 h, of ${short(overview.members)}`,
+          },
+          { label: "Coins", value: short(overview.coinsTotal), change: null, note: "wallets and banks" },
         ]}
+        buckets={trend.buckets.map((b) => ({ at: b.at, messages: b.messages, voiceMinutes: b.voiceMinutes }))}
+        feed={feed}
+        modules={{
+          antiraid: modules.antiraid,
+          casino: modules.casino,
+          phaethon: modules.phaethon,
+          profiling: modules.profiling,
+          nsfw: modules.nsfw,
+        }}
       />
-
-      <ActivityChart trend={loaded.trend} />
-
-      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent moderation</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Member</TableHead>
-                  <TableHead>By</TableHead>
-                  <TableHead className="text-right">When</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {lines.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                      Nothing yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  lines.map((line) => (
-                    <TableRow key={line.id}>
-                      <TableCell>
-                        <ActionTag tag={line.tag} />
-                      </TableCell>
-                      <TableCell className="max-w-80">
-                        <div className="flex items-center gap-2">
-                          {line.target ? (
-                            <Person name={memberLabel(line.target)} avatarUrl={memberAvatarUrl(line.target.memberId, line.target.avatar)} />
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                          {line.detail ? <span className="truncate text-muted-foreground">{line.detail.replace(/^ · /, "")}</span> : null}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {line.source === "automod" ? (
-                          <span className="inline-flex items-center gap-2 text-muted-foreground">
-                            <span className="flex size-6 items-center justify-center rounded-full">
-                              <Zap size={14} />
-                            </span>
-                            Automod
-                          </span>
-                        ) : line.actor ? (
-                          <Person name={memberLabel(line.actor)} avatarUrl={memberAvatarUrl(line.actor.memberId, line.actor.avatar)}>
-                            {line.source === "panel" ? <span className="text-xs text-muted-foreground">via panel</span> : null}
-                          </Person>
-                        ) : (
-                          <span className="text-muted-foreground">{line.source === "panel" ? "Panel" : "—"}</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground">{timeAgo(line.occurredAt, now)}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Modules</CardTitle>
-            <CardDescription>View only</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {MODULES.map((module) => (
-              <div key={module.id} className="flex items-center justify-between gap-3">
-                <label htmlFor={`module-${module.id}`} className="flex items-center gap-2.5 text-sm font-medium">
-                  <span className="flex size-7 items-center justify-center rounded-md text-muted-foreground">
-                    <module.icon size={16} />
-                  </span>
-                  {module.label}
-                </label>
-                <Switch id={`module-${module.id}`} checked={module.on} disabled />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Flagged accounts</CardTitle>
-            <CardDescription>{loaded.phaethon.count} watched in total</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {loaded.phaethon.top.length === 0 ? <p className="text-sm text-muted-foreground">No account is flagged.</p> : null}
-            {loaded.phaethon.top.map((account) => {
-              const name = memberName(account.memberId, account.name);
-              const avatar = memberAvatarUrl(account.memberId, account.avatar);
-
-              return (
-                <div key={account.memberId} className="flex items-center gap-3">
-                  <Avatar>
-                    {avatar ? <AvatarImage src={avatar} alt="" /> : null}
-                    <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium">{name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {tagsOf(account.flags).slice(0, 2).join(", ") || "Watched"}
-                    </span>
-                  </div>
-                  <span className="text-sm font-medium tabular-nums">{account.score}</span>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-      </div>
     </>
   );
 }
 
+async function Bot() {
+  return <BotPill health={await getBotHealth()} />;
+}
+
+/** Same footprint as the loaded page (header, KPI strip, two columns): nothing shifts when the data arrives. */
 export function DashboardFallback() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Skeleton className="h-20 rounded-xl sm:col-span-2 xl:col-span-4" />
+    <>
+      <div>
+        <Skeleton width={220} height={36} />
       </div>
-      <Skeleton className="h-80 rounded-xl" />
-    </div>
+      <Skeleton height={128} />
+      <Skeleton height={320} />
+      <Skeleton height={220} />
+    </>
   );
 }

@@ -51,7 +51,7 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
   const [items, setItems] = useState<readonly AutomationItem[]>(data.items);
   const [removing, setRemoving] = useState<AutomationItem | null>(null);
   const [busy, setBusy] = useState(false);
-  const base = `/v2/servers/${guildId}/automation`;
+  const base = `/servers/${guildId}/automation`;
   const full = items.length >= data.limits.maxAutomations;
   const active = items.filter((item) => item.enabled).length;
   const runs = items.reduce((total, item) => total + item.runCount, 0);

@@ -18,7 +18,7 @@ Le test `apps/panel/src/lib/layout-stability.test.ts` (dans `bun test`) garde le
 ## Règles
 
 - Bordures : toujours réservées (`border` transparent, `ring`, `outline` ou `box-shadow`), jamais 0 px puis 1 px.
-- Graisse de police identique dans tous les états ; nombres en `tabular-nums` ; libellé qui change (« Save » / « Saving… ») : `components/kit/swap-label.tsx` (les deux textes occupent la même case).
+- Graisse de police identique dans tous les états ; nombres en `tabular-nums` ; libellé qui change (« Save » / « Saving… ») : `SaveStatus` de `v2/primitives.tsx` (le créneau garde sa largeur).
 - Survol et appui : couleur, opacité, ombre ou filtre ; jamais de `translate`/`scale` sur l'élément survolé.
 - Animer `transform` et `opacity` seulement, avec les variables de `globals.css` (`--dur-fast`, `--dur`, `--dur-slow`, `--ease-out-strong`) ; `prefers-reduced-motion` les coupe toutes.
 - Défilement : `html` réserve sa gouttière ; tout `overflow-y-auto` aussi (règle globale) ; dans la coque (`.app-shell`) la page ne défile jamais, seul `.app-content` défile.

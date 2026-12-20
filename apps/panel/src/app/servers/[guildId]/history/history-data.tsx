@@ -1,52 +1,43 @@
-import { TriangleAlert } from "runeicons-react";
-import { HistoryView } from "@/components/history/history-view";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { guildIdOrNotFound } from "@/lib/guild-id";
-import { getPanelAccess } from "@/lib/panel-db/access";
+import { GuildPage } from "@/v2/guild-page";
 import { getMemberTimeline } from "@/lib/panel-db/member-timeline/member-timeline";
+import { getProfiling } from "@/lib/panel-db/profiling/profiling";
+import { HistoryView } from "./history-view";
 
-/** Loads the first page of the chosen member's timeline with the user's session. Reads cookies: render it inside <Suspense>. */
-export async function HistoryData({
+/** One member's timeline, chosen with `?member=<id>`. Reads cookies: render it inside <Suspense>. */
+export function HistoryData({
   params,
   searchParams,
 }: Readonly<{ params: Promise<{ guildId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }>) {
-  const guildId = guildIdOrNotFound((await params).guildId);
-  const access = await getPanelAccess(guildId);
-
-  if (access.state !== "granted") {
-    return (
-      <Alert variant="destructive">
-        <TriangleAlert />
-        <AlertTitle>{access.state === "denied" ? "Access denied" : "Data unavailable"}</AlertTitle>
-        <AlertDescription>
-          {access.state === "denied" ? "You do not manage this server." : "The database could not be reached. Try again in a moment."}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  const requested = (await searchParams).member;
-  const memberId = typeof requested === "string" && /^\d{5,25}$/.test(requested) ? requested : null;
-  const timeline = memberId ? await getMemberTimeline(guildId, memberId).catch(() => null) : null;
-
-  if (memberId && !timeline) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Data unavailable</AlertTitle>
-        <AlertDescription>The history could not be loaded.</AlertDescription>
-      </Alert>
-    );
-  }
-
-  return <HistoryView key={memberId ?? "none"} guildId={guildId} timeline={timeline} />;
-}
-
-export function HistoryFallback() {
   return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-72 w-full" />
-    </div>
+    <GuildPage
+      params={params}
+      title="Member history"
+      header={false}
+      description={() => ""}
+      load={async (guildId) => {
+        const requested = (await searchParams).member;
+        const memberId = typeof requested === "string" && /^\d{5,25}$/.test(requested) ? requested : null;
+        const [timeline, profiling] = await Promise.all([
+          memberId ? getMemberTimeline(guildId, memberId) : Promise.resolve(null),
+          getProfiling(guildId).catch(() => null),
+        ]);
+        return { memberId, timeline, members: profiling?.members ?? [] };
+      }}
+    >
+      {({ memberId, timeline, members }, { guildId, serverName }) => (
+        <HistoryView
+          key={memberId ?? "none"}
+          guildId={guildId}
+          serverName={serverName}
+          memberId={memberId}
+          timeline={timeline}
+          suggested={members.map((m) => ({
+            memberId: m.memberId,
+            name: m.name ?? m.username ?? `Member …${m.memberId.slice(-4)}`,
+            avatar: m.avatar,
+          }))}
+        />
+      )}
+    </GuildPage>
   );
 }

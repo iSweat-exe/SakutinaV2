@@ -30,9 +30,6 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 /** Applique le thème choisi avant le premier rendu (pas d'éclair clair). Sombre tant que rien n'est choisi. */
 const THEME_SCRIPT = `try{var t=localStorage.getItem("sakutina-theme");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}`;
 
-/** Left column width (collapsed 60 px, standard 240 px, large 340 px), set before first paint so the shell never jumps. */
-const SIDEBAR_SCRIPT = `try{var s=localStorage.getItem("sakutina-sidebar");if(s==="collapsed"||s==="large")document.documentElement.dataset.sidebar=s}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -42,7 +39,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
       </head>
       <body className="min-h-full">{children}</body>
     </html>

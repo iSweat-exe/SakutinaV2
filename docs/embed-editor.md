@@ -107,10 +107,10 @@ Un nouveau métier s'ajoute à `PROFESSIONS` du paquet (un test du bot vérifie 
 | --- | --- |
 | Format, validation, catalogue, composition (`composeDesign`) | `packages/embed-design` |
 | Moteur : calques, dégradé, rotation, GIF animé, polices | `packages/native/src/scene.rs`, `src/draw/`, `src/bindings/scene.rs`, `index.ts` |
-| Polices Google Fonts (catalogue, chargeur) | `packages/embed-design/src/fonts.ts`, `apps/bot/src/app/font-loader.ts`, `apps/panel/src/components/dev/embeds/font-picker.tsx` |
+| Polices Google Fonts (catalogue, chargeur) | `packages/embed-design/src/fonts.ts`, `apps/bot/src/app/font-loader.ts`, `apps/panel/src/v2/embeds/font-picker.tsx` |
 | Lecture des fichiers, cache | `apps/bot/src/app/embed-library.ts` (rechargé à chaque modification hors production) |
 | Résolution des variables, `renderEmbed` | `apps/bot/src/discord/embeds/` ; `domain/images/embed-library.ts` (dessin pur) |
-| Éditeur | `apps/panel/src/components/dev/embeds/`, modèle pur testé `apps/panel/src/lib/embeds/` (`model.ts` réexporte `geometry`, `tree`, `snap`) |
+| Éditeur | `apps/panel/src/v2/embeds/`, modèle pur testé `apps/panel/src/lib/embeds/` (`model.ts` réexporte `geometry`, `tree`, `snap`) |
 | Routes de l'éditeur | `apps/panel/src/app/dev/embed-api/` |
 | Aperçu réel et script | `tools/dev-local/embed-engine.ts`, `tools/embed.ts` |
 

@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { CasinoView } from "@/components/casino/casino-view";
-import { PageShell } from "@/components/shell/page-shell";
-import { getCasino } from "@/lib/panel-db/casino/casino";
-import { getModules } from "@/lib/panel-db/modules/modules";
+import { Suspense } from "react";
+import { GuildPageFallback } from "@/v2/guild-page";
+import { CasinoData } from "./casino-data";
 
 export const metadata: Metadata = { title: "Casino" };
 
 export default function CasinoPage({ params }: PageProps<"/servers/[guildId]/casino">) {
   return (
-    <PageShell title="Casino" params={params}>
-      {async (guildId) => {
-        const [casino, modules] = await Promise.all([getCasino(guildId), getModules(guildId)]);
-
-        return <CasinoView guildId={guildId} casino={casino} modules={modules} />;
-      }}
-    </PageShell>
+    <Suspense fallback={<GuildPageFallback />}>
+      <CasinoData params={params} />
+    </Suspense>
   );
 }

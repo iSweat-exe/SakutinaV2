@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
-import { DataUnavailable, DevPage } from "@/components/dev/dev-page";
-import { BugReportsView } from "@/components/dev/bug-reports-view";
+import { Suspense } from "react";
 import { getDevBugs } from "@/lib/panel-db/developer/developer";
+import { DevPage, DevPageFallback } from "@/v2/dev-page";
+import { BugsView } from "./bugs-view";
 
 export const metadata: Metadata = { title: "Bug reports · Developer" };
 
-async function BugsData() {
-  const bugs = await getDevBugs().catch(() => null);
-
-  if (!bugs) {
-    return <DataUnavailable />;
-  }
-
-  return <BugReportsView initial={bugs} />;
-}
-
 export default function BugsPage() {
   return (
-    <DevPage title="Bug reports">
-      <BugsData />
-    </DevPage>
+    <Suspense fallback={<DevPageFallback />}>
+      <DevPage title="Bug reports" description="What members reported from the bot" load={getDevBugs}>
+        {(bugs) => <BugsView initial={bugs} />}
+      </DevPage>
+    </Suspense>
   );
 }

@@ -1,47 +1,12 @@
-import { TriangleAlert } from "runeicons-react";
-import { ProgressionView } from "@/components/progression/progression-view";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
-import { guildIdOrNotFound } from "@/lib/guild-id";
-import { getPanelAccess } from "@/lib/panel-db/access";
+import { GuildPage } from "@/v2/guild-page";
 import { getProgress } from "@/lib/panel-db/progress/progress";
+import { ProgressionView } from "./progression-view";
 
-/** Loads the progression settings with the user's session. Reads cookies: render it inside <Suspense>. */
-export async function ProgressionData({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
-  const guildId = guildIdOrNotFound((await params).guildId);
-  const access = await getPanelAccess(guildId);
-
-  if (access.state !== "granted") {
-    return (
-      <Alert variant="destructive">
-        <TriangleAlert />
-        <AlertTitle>{access.state === "denied" ? "Access denied" : "Data unavailable"}</AlertTitle>
-        <AlertDescription>
-          {access.state === "denied" ? "You do not manage this server." : "The database could not be reached. Try again in a moment."}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  const progress = await getProgress(guildId).catch(() => null);
-
-  if (!progress) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Data unavailable</AlertTitle>
-        <AlertDescription>The progression settings could not be loaded.</AlertDescription>
-      </Alert>
-    );
-  }
-
-  return <ProgressionView guildId={guildId} progress={progress} />;
-}
-
-export function ProgressionFallback() {
+/** How members earn XP, what a level pays and who leads. Reads cookies: render it inside <Suspense>. */
+export function ProgressionData({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
   return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-72 w-full" />
-    </div>
+    <GuildPage params={params} title="XP & levels" header={false} description={() => ""} load={getProgress}>
+      {(progress, { guildId, serverName }) => <ProgressionView guildId={guildId} serverName={serverName} progress={progress} />}
+    </GuildPage>
   );
 }
