@@ -34,6 +34,7 @@ import {
 } from "@/lib/embeds/model";
 import { BackgroundView, DesignView, type MediaResolver } from "@/components/dev/embeds/layer-view";
 import { geist } from "@/components/dev/embeds/embed-font";
+import { wheelZoomFactor } from "@/v2/wheel-zoom";
 
 type View = Readonly<{ zoom: number; x: number; y: number }>;
 
@@ -204,7 +205,7 @@ export const EmbedCanvas = forwardRef<CanvasHandle, CanvasProps>(function EmbedC
       const rect = element.getBoundingClientRect();
 
       if (event.ctrlKey || event.metaKey) {
-        zoomAt(Math.exp(-event.deltaY * 0.01), { x: event.clientX - rect.left, y: event.clientY - rect.top });
+        zoomAt(wheelZoomFactor(event), { x: event.clientX - rect.left, y: event.clientY - rect.top });
       } else {
         setView((current) => ({ ...current, x: current.x - event.deltaX, y: current.y - event.deltaY }));
       }

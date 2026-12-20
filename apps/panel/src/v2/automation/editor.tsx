@@ -48,6 +48,7 @@ import {
 } from "@/lib/automation/graph";
 import type { Automations } from "@/lib/panel-db/automations/automations-schema";
 import { Icon } from "@/v2/icon";
+import { wheelZoomFactor } from "@/v2/wheel-zoom";
 import { Switch } from "@/v2/primitives";
 import { useToast } from "@/v2/toast";
 import { FlowProvider, type FlowContextValue } from "./context";
@@ -83,7 +84,10 @@ function Editor({
   data,
   initial,
 }: Readonly<{ guildId: string; listHref: string; data: Automations; initial: AutomationDraft }>) {
-  const { screenToFlowPosition, fitView, zoomIn, zoomOut, zoomTo, getNodes } = useReactFlow<CanvasNode, CanvasEdge>();
+  const { screenToFlowPosition, fitView, zoomIn, zoomOut, zoomTo, getNodes, getViewport, setViewport } = useReactFlow<
+    CanvasNode,
+    CanvasEdge
+  >();
   const { zoom } = useViewport();
   const router = useRouter();
   const toast = useToast();
@@ -96,6 +100,36 @@ function Editor({
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const stage = useRef<HTMLElement>(null);
+
+  // React Flow's own wheel zoom jumps by far more than 5% a notch: take the wheel over in the capture phase.
+  useEffect(() => {
+    const element = stage.current;
+
+    if (!element) {
+      return;
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+
+      if (!target?.closest(".react-flow") || target.closest(".nowheel")) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = element.getBoundingClientRect();
+      const { x, y, zoom: current } = getViewport();
+      const next = Math.min(1.5, Math.max(0.3, current * wheelZoomFactor(event)));
+      const ratio = next / current;
+      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      void setViewport({ zoom: next, x: point.x - (point.x - x) * ratio, y: point.y - (point.y - y) * ratio });
+    };
+
+    element.addEventListener("wheel", onWheel, { capture: true, passive: false });
+
+    return () => element.removeEventListener("wheel", onWheel, { capture: true });
+  }, [getViewport, setViewport]);
 
   const draft = useMemo(() => draftOf(meta, trigger, nodes, edges), [meta, trigger, nodes, edges]);
   const draftRef = useRef(draft);
