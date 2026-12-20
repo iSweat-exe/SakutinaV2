@@ -1,5 +1,6 @@
 import { GuildPage } from "@/v2/guild-page";
 import { getPhaethon } from "@/lib/panel-db/phaethon/phaethon";
+import { getPhaethonTrust } from "@/lib/panel-db/phaethon-trust/phaethon-trust";
 import { PhaethonView } from "./phaethon-view";
 
 /** Accounts that look suspicious, scored as they join. Reads cookies: render it inside <Suspense>. */
@@ -9,9 +10,13 @@ export function PhaethonData({ params }: Readonly<{ params: Promise<{ guildId: s
       params={params}
       title="Phaethon"
       description={(serverName) => `${serverName} · Accounts that look suspicious, scored as they join`}
-      load={getPhaethon}
+      load={async (guildId) => {
+        const [phaethon, trust] = await Promise.all([getPhaethon(guildId), getPhaethonTrust(guildId)]);
+
+        return { phaethon, trust };
+      }}
     >
-      {(phaethon, { guildId }) => <PhaethonView guildId={guildId} phaethon={phaethon} />}
+      {({ phaethon, trust }, { guildId }) => <PhaethonView guildId={guildId} phaethon={phaethon} trust={trust} />}
     </GuildPage>
   );
 }

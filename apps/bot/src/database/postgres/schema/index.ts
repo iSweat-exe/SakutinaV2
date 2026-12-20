@@ -18,6 +18,8 @@ export {
   identityEvent,
   memberHourDaily,
   phaethonAlert,
+  phaethonAvatar,
+  phaethonTrust,
   phaethonReview,
   presenceGameDaily,
   presenceStatusDaily,

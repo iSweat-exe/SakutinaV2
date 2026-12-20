@@ -9,7 +9,10 @@ import {
   type IdentityEvent,
   type MemberHourRow,
   type MemberHourSnapshot,
+  type AvatarSnapshot,
+  type LongRetention,
   type PhaethonBatch,
+  type TrustRecord,
   type PresenceTotals,
   type StatusSnapshot,
 } from "@/domain/phaethon/phaethon-types.ts";
@@ -24,6 +27,8 @@ export class MemoryPhaethonStore implements PhaethonStore {
   private readonly games = new Map<string, GameSnapshot>();
   private readonly identity = new Map<string, IdentityEvent>();
   private readonly alerts = new Map<string, Date>();
+  private readonly trust = new Map<string, TrustRecord>();
+  private readonly avatars = new Map<string, AvatarSnapshot>();
 
   async add(batch: PhaethonBatch): Promise<void> {
     for (const delta of batch.edges) {
@@ -212,6 +217,14 @@ export class MemoryPhaethonStore implements PhaethonStore {
     }
 
     // Clés d'alerte : `genre:membre[:jour]`.
+    this.trust.delete(`${guildId}:${memberId}`);
+
+    for (const [key, avatar] of this.avatars) {
+      if (avatar.guildId === guildId && avatar.memberId === memberId) {
+        this.avatars.delete(key);
+      }
+    }
+
     for (const key of this.alerts.keys()) {
       const [alertGuild, , alertMember] = key.split(":");
 
@@ -221,7 +234,7 @@ export class MemoryPhaethonStore implements PhaethonStore {
     }
   }
 
-  async purgeBefore(day: string, cutoff: Date): Promise<number> {
+  async purgeBefore(day: string, cutoff: Date, retention: LongRetention): Promise<number> {
     let removed = 0;
 
     for (const map of [this.edges, this.hours, this.statuses, this.games] as Map<string, { day: string }>[]) {
@@ -234,7 +247,7 @@ export class MemoryPhaethonStore implements PhaethonStore {
     }
 
     for (const [key, event] of this.identity) {
-      if (event.at.getTime() < cutoff.getTime()) {
+      if (event.at.getTime() < retention.identityBefore.getTime()) {
         this.identity.delete(key);
         removed += 1;
       }
@@ -247,6 +260,56 @@ export class MemoryPhaethonStore implements PhaethonStore {
       }
     }
 
+    for (const [key, avatar] of this.avatars) {
+      if (avatar.capturedAt.getTime() < retention.avatarsBefore.getTime()) {
+        this.avatars.delete(key);
+        removed += 1;
+      }
+    }
+
     return removed;
+  }
+
+  async replaceTrust(guildId: string, records: readonly TrustRecord[]): Promise<void> {
+    for (const [key, row] of this.trust) {
+      if (row.guildId === guildId) {
+        this.trust.delete(key);
+      }
+    }
+
+    for (const record of records) {
+      this.trust.set(`${guildId}:${record.memberId}`, record);
+    }
+  }
+
+  async lowTrust(guildId: string, below: number, limit: number): Promise<readonly TrustRecord[]> {
+    return [...this.trust.values()]
+      .filter((row) => row.guildId === guildId && row.score < below)
+      .sort((a, b) => a.score - b.score || a.memberId.localeCompare(b.memberId))
+      .slice(0, limit);
+  }
+
+  async trustOf(guildId: string, memberId: string): Promise<TrustRecord | null> {
+    return this.trust.get(`${guildId}:${memberId}`) ?? null;
+  }
+
+  async saveAvatar(avatar: AvatarSnapshot): Promise<boolean> {
+    const key = `${avatar.guildId}:${avatar.memberId}:${avatar.hash}`;
+
+    if (this.avatars.has(key)) {
+      return false;
+    }
+
+    this.avatars.set(key, avatar);
+
+    return true;
+  }
+
+  async hasAvatar(guildId: string, memberId: string, hash: string): Promise<boolean> {
+    return this.avatars.has(`${guildId}:${memberId}:${hash}`);
+  }
+
+  async avatarCount(guildId: string, memberId: string): Promise<number> {
+    return [...this.avatars.values()].filter((row) => row.guildId === guildId && row.memberId === memberId).length;
   }
 }

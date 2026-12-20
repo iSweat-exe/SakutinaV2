@@ -214,7 +214,10 @@ for (const [label, create] of phaethonStores) {
       await store.claimAlert(g, "old", new Date("2026-09-01T00:00:00Z"));
       await store.claimAlert(g, "new", new Date("2026-11-02T00:00:00Z"));
 
-      const removed = await store.purgeBefore("2026-10-06", new Date("2026-10-06T00:00:00Z"));
+      const removed = await store.purgeBefore("2026-10-06", new Date("2026-10-06T00:00:00Z"), {
+        identityBefore: new Date("2026-10-06T00:00:00Z"),
+        avatarsBefore: new Date("2026-10-06T00:00:00Z"),
+      });
 
       // Purge globale : d'autres tests partagent la base PostgreSQL, on vérifie au moins nos lignes.
       expect(removed).toBeGreaterThanOrEqual(4);
@@ -331,3 +334,55 @@ for (const [label, create] of memberStores) {
     });
   });
 }
+
+describe.each(phaethonStores)("Phaéthon : score de fiabilité et miniatures (%s)", (_name, create) => {
+  const trust = (guildId: string, memberId: string, score: number) => ({
+    guildId,
+    memberId,
+    score,
+    profile: "lurker" as const,
+    factors: [{ id: "silent" as const, points: -10 }],
+    computedAt: new Date("2026-12-01T00:00:00Z"),
+  });
+
+  test("replaceTrust remplace le serveur, lowTrust trie du moins fiable au plus fiable et isole les serveurs", async () => {
+    const store = create();
+    const g = `trust-${crypto.randomUUID()}`;
+    await store.replaceTrust(g, [trust(g, "a", 40), trust(g, "b", 3), trust(g, "c", 24)]);
+    await store.replaceTrust("autre", [trust("autre", "z", 1)]);
+
+    expect((await store.lowTrust(g, 25, 10)).map((row) => row.memberId)).toEqual(["b", "c"]);
+    expect(await store.lowTrust(g, 25, 1)).toHaveLength(1);
+
+    await store.replaceTrust(g, [trust(g, "a", 10)]);
+    expect((await store.lowTrust(g, 25, 10)).map((row) => row.memberId)).toEqual(["a"]);
+    expect(await store.trustOf(g, "b")).toBeNull();
+    expect((await store.trustOf(g, "a"))?.factors).toEqual([{ id: "silent", points: -10 }]);
+    expect(await store.lowTrust("autre", 25, 10)).toHaveLength(1);
+  });
+
+  test("les miniatures sont dédoublonnées, purgées à leur propre date et effacées avec le membre", async () => {
+    const store = create();
+    const g = `avatar-${crypto.randomUUID()}`;
+    const image = new Uint8Array([1, 2, 3]);
+    const avatar = (hash: string, capturedAt: Date) => ({ guildId: g, memberId: "m", hash, image, capturedAt });
+
+    expect(await store.saveAvatar(avatar("old", new Date("2026-01-01T00:00:00Z")))).toBe(true);
+    expect(await store.saveAvatar(avatar("old", new Date("2026-01-01T00:00:00Z")))).toBe(false);
+    expect(await store.saveAvatar(avatar("new", new Date("2026-12-01T00:00:00Z")))).toBe(true);
+    expect(await store.hasAvatar(g, "m", "old")).toBe(true);
+    expect(await store.avatarCount(g, "m")).toBe(2);
+
+    await store.purgeBefore("2000-01-01", new Date("2000-01-01T00:00:00Z"), {
+      identityBefore: new Date("2000-01-01T00:00:00Z"),
+      avatarsBefore: new Date("2026-06-01T00:00:00Z"),
+    });
+    expect(await store.avatarCount(g, "m")).toBe(1);
+    expect(await store.hasAvatar(g, "m", "old")).toBe(false);
+
+    await store.replaceTrust(g, [trust(g, "m", 5)]);
+    await store.deleteMember(g, "m");
+    expect(await store.avatarCount(g, "m")).toBe(0);
+    expect(await store.trustOf(g, "m")).toBeNull();
+  });
+});

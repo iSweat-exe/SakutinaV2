@@ -50,6 +50,7 @@ import { warningsCommand } from "@/discord/commands/moderation/warnings.ts";
 import { compareCommand } from "@/discord/commands/phaethon/compare.ts";
 import { profileCommand } from "@/discord/commands/phaethon/profile.ts";
 import { searchCommand } from "@/discord/commands/phaethon/search.ts";
+import { watchlistCommand } from "@/discord/commands/phaethon/watchlist.ts";
 import { cardCommand } from "@/discord/commands/profile/card.ts";
 import { channelsCommand } from "@/discord/commands/tracking/channels.ts";
 import { forgetMeCommand } from "@/discord/commands/tracking/forgetme.ts";
@@ -292,7 +293,7 @@ export const groups: readonly CommandGroup[] = [
   {
     name: "phaethon",
     description: messages.groups.phaethon,
-    commands: [profileCommand, searchCommand, compareCommand, activityCommand],
+    commands: [profileCommand, searchCommand, compareCommand, activityCommand, watchlistCommand],
   },
 ];
 

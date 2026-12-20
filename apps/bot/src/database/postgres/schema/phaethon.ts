@@ -1,4 +1,4 @@
-import { date, index, integer, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** Doit rester identique à `migrations/0005_phaethon.sql` (les migrations font foi). */
 
@@ -116,4 +116,32 @@ export const phaethonReview = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.guildId, table.memberId] }), index("phaethon_review_time_idx").on(table.reviewedAt)],
+);
+
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea" });
+
+/** Doit rester identique à `migrations/0074_panel_phaethon_trust.sql`. */
+export const phaethonTrust = pgTable(
+  "phaethon_trust",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    score: integer("score").notNull(),
+    profile: text("profile").notNull(),
+    factors: jsonb("factors").$type<{ id: string; points: number }[]>().notNull().default([]),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId] }), index("phaethon_trust_score_idx").on(table.guildId, table.score)],
+);
+
+export const phaethonAvatar = pgTable(
+  "phaethon_avatar",
+  {
+    guildId: text("guild_id").notNull(),
+    memberId: text("member_id").notNull(),
+    hash: text("hash").notNull(),
+    image: bytea("image").notNull(),
+    capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.memberId, table.hash] }), index("phaethon_avatar_time_idx").on(table.capturedAt)],
 );

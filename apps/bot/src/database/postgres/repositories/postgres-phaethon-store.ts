@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, notInArray, or, sql } from "drizzle-orm";
 
 import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
 import {
@@ -10,7 +10,12 @@ import {
   type IdentityEvent,
   type IdentityKind,
   type MemberHourRow,
+  type AvatarSnapshot,
+  type LongRetention,
   type PhaethonBatch,
+  type TrustFactor,
+  type TrustProfile,
+  type TrustRecord,
   type PresenceStatus,
   type PresenceTotals,
 } from "@/domain/phaethon/phaethon-types.ts";
@@ -19,6 +24,8 @@ import {
   identityEvent,
   memberHourDaily,
   phaethonAlert,
+  phaethonAvatar,
+  phaethonTrust,
   phaethonReview,
   presenceGameDaily,
   presenceStatusDaily,
@@ -27,6 +34,15 @@ import {
 
 const BATCH_SIZE = 500;
 const NAME_KINDS = ["nickname", "username", "display-name", "avatar"];
+
+const toTrust = (row: typeof phaethonTrust.$inferSelect): TrustRecord => ({
+  guildId: row.guildId,
+  memberId: row.memberId,
+  score: row.score,
+  profile: row.profile as TrustProfile,
+  factors: row.factors as TrustFactor[],
+  computedAt: row.computedAt,
+});
 
 export class PostgresPhaethonStore implements PhaethonStore {
   constructor(private readonly db: Database) {}
@@ -293,6 +309,76 @@ export class PostgresPhaethonStore implements PhaethonStore {
       .groupBy(identityEvent.memberId);
   }
 
+  async replaceTrust(guildId: string, records: readonly TrustRecord[]): Promise<void> {
+    for (const rows of chunks(records)) {
+      await this.db
+        .insert(phaethonTrust)
+        .values(rows.map((row) => ({ ...row, factors: [...row.factors] })))
+        .onConflictDoUpdate({
+          target: [phaethonTrust.guildId, phaethonTrust.memberId],
+          set: {
+            score: sql`excluded.score`,
+            profile: sql`excluded.profile`,
+            factors: sql`excluded.factors`,
+            computedAt: sql`excluded.computed_at`,
+          },
+        });
+    }
+
+    const kept = records.map((row) => row.memberId);
+    await this.db
+      .delete(phaethonTrust)
+      .where(
+        kept.length === 0
+          ? eq(phaethonTrust.guildId, guildId)
+          : and(eq(phaethonTrust.guildId, guildId), notInArray(phaethonTrust.memberId, kept)),
+      );
+  }
+
+  async lowTrust(guildId: string, below: number, limit: number): Promise<readonly TrustRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(phaethonTrust)
+      .where(and(eq(phaethonTrust.guildId, guildId), lt(phaethonTrust.score, below)))
+      .orderBy(phaethonTrust.score, phaethonTrust.memberId)
+      .limit(limit);
+
+    return rows.map(toTrust);
+  }
+
+  async trustOf(guildId: string, memberId: string): Promise<TrustRecord | null> {
+    const [row] = await this.db
+      .select()
+      .from(phaethonTrust)
+      .where(and(eq(phaethonTrust.guildId, guildId), eq(phaethonTrust.memberId, memberId)));
+
+    return row ? toTrust(row) : null;
+  }
+
+  async saveAvatar(avatar: AvatarSnapshot): Promise<boolean> {
+    const inserted = await this.db.insert(phaethonAvatar).values(avatar).onConflictDoNothing().returning({ hash: phaethonAvatar.hash });
+
+    return inserted.length > 0;
+  }
+
+  async hasAvatar(guildId: string, memberId: string, hash: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ hash: phaethonAvatar.hash })
+      .from(phaethonAvatar)
+      .where(and(eq(phaethonAvatar.guildId, guildId), eq(phaethonAvatar.memberId, memberId), eq(phaethonAvatar.hash, hash)));
+
+    return rows.length > 0;
+  }
+
+  async avatarCount(guildId: string, memberId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)`.mapWith(Number) })
+      .from(phaethonAvatar)
+      .where(and(eq(phaethonAvatar.guildId, guildId), eq(phaethonAvatar.memberId, memberId)));
+
+    return row?.count ?? 0;
+  }
+
   async claimAlert(guildId: string, key: string, at: Date): Promise<boolean> {
     const inserted = await this.db
       .insert(phaethonAlert)
@@ -313,6 +399,8 @@ export class PostgresPhaethonStore implements PhaethonStore {
       .where(and(eq(presenceStatusDaily.guildId, guildId), eq(presenceStatusDaily.memberId, memberId)));
     await this.db.delete(presenceGameDaily).where(and(eq(presenceGameDaily.guildId, guildId), eq(presenceGameDaily.memberId, memberId)));
     await this.db.delete(identityEvent).where(and(eq(identityEvent.guildId, guildId), eq(identityEvent.memberId, memberId)));
+    await this.db.delete(phaethonTrust).where(and(eq(phaethonTrust.guildId, guildId), eq(phaethonTrust.memberId, memberId)));
+    await this.db.delete(phaethonAvatar).where(and(eq(phaethonAvatar.guildId, guildId), eq(phaethonAvatar.memberId, memberId)));
     // Clés d'alerte : `genre:membre[:jour]`.
     await this.db
       .delete(phaethonAlert)
@@ -321,7 +409,7 @@ export class PostgresPhaethonStore implements PhaethonStore {
     await this.db.delete(phaethonReview).where(and(eq(phaethonReview.guildId, guildId), eq(phaethonReview.memberId, memberId)));
   }
 
-  async purgeBefore(day: string, cutoff: Date): Promise<number> {
+  async purgeBefore(day: string, cutoff: Date, retention: LongRetention): Promise<number> {
     let removed = 0;
 
     for (const table of [socialEdgeDaily, memberHourDaily, presenceStatusDaily, presenceGameDaily]) {
@@ -329,7 +417,10 @@ export class PostgresPhaethonStore implements PhaethonStore {
       removed += rows.length;
     }
 
-    const identity = await this.db.delete(identityEvent).where(lt(identityEvent.occurredAt, cutoff)).returning({ id: identityEvent.id });
+    const identity = await this.db
+      .delete(identityEvent)
+      .where(lt(identityEvent.occurredAt, retention.identityBefore))
+      .returning({ id: identityEvent.id });
     const alerts = await this.db.delete(phaethonAlert).where(lt(phaethonAlert.createdAt, cutoff)).returning({ key: phaethonAlert.key });
 
     const reviews = await this.db
@@ -337,7 +428,12 @@ export class PostgresPhaethonStore implements PhaethonStore {
       .where(lt(phaethonReview.reviewedAt, cutoff))
       .returning({ memberId: phaethonReview.memberId });
 
-    return removed + identity.length + alerts.length + reviews.length;
+    const avatars = await this.db
+      .delete(phaethonAvatar)
+      .where(lt(phaethonAvatar.capturedAt, retention.avatarsBefore))
+      .returning({ hash: phaethonAvatar.hash });
+
+    return removed + identity.length + alerts.length + reviews.length + avatars.length;
   }
 }
 

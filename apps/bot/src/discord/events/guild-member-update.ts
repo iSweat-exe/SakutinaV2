@@ -5,6 +5,8 @@ import { defineEvent } from "@/discord/events/types.ts";
 import { fireRolesAdded } from "@/discord/automation/hooks.ts";
 import { logMemberRoles } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
+import { captureAvatar } from "@/discord/members/avatar-capture.ts";
+import { AVATAR_THUMBNAIL_SIZE } from "@/domain/phaethon/phaethon-rules.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 import type { IdentityKind } from "@/domain/phaethon/phaethon-types.ts";
 
@@ -34,7 +36,7 @@ const iso = (timestamp: number | null | undefined): string | null => (timestamp 
 export const guildMemberUpdate = defineEvent({
   name: Events.GuildMemberUpdate,
   execute(context: HandlerContext, oldMember, newMember) {
-    const { phaethonTracker, guildSync, memberService, sanctionService } = context;
+    const { phaethonTracker, phaethonService, guildSync, memberService, sanctionService } = context;
 
     // Des rôles qui changent peuvent donner ou retirer l'accès au panneau.
     if (oldMember.partial || !oldMember.roles.cache.equals(newMember.roles.cache)) {
@@ -82,6 +84,13 @@ export const guildMemberUpdate = defineEvent({
 
     if (oldMember.avatar !== newMember.avatar) {
       emit("avatar", oldMember.avatar, newMember.avatar);
+      void captureAvatar(
+        phaethonService,
+        [newMember.guild.id],
+        newMember.id,
+        newMember.avatar,
+        newMember.avatarURL({ extension: "webp", size: AVATAR_THUMBNAIL_SIZE }),
+      );
     }
 
     const added = newMember.roles.cache.filter((role) => !oldMember.roles.cache.has(role.id));

@@ -54,7 +54,18 @@ export type GameSnapshot = Readonly<{
   applicationId?: string | null;
 }>;
 
-export const IDENTITY_KINDS = ["nickname", "username", "display-name", "avatar", "roles", "boost", "timeout"] as const;
+export const IDENTITY_KINDS = [
+  "nickname",
+  "username",
+  "display-name",
+  "avatar",
+  "banner",
+  "roles",
+  "boost",
+  "timeout",
+  "join",
+  "leave",
+] as const;
 export type IdentityKind = (typeof IDENTITY_KINDS)[number];
 
 /** Un changement d'identité daté. `oldValue` / `newValue` sont des noms, des empreintes ou des identifiants de rôles. */
@@ -133,6 +144,9 @@ export type Dossier = Readonly<{
   games: readonly GameTotal[];
   identity: readonly IdentityEvent[];
   monthly: readonly MonthlySummary[];
+  trust: TrustRecord | null;
+  /** Photos de profil dont une miniature est conservée. */
+  avatarCount: number;
 }>;
 
 export type SearchSort = "messages" | "voice" | "social" | "recent";
@@ -180,3 +194,49 @@ export type Alert = Readonly<{
   threshold: number;
   at: Date;
 }>;
+
+export const TRUST_PROFILES = ["newcomer", "ghost", "chameleon", "voice", "talker", "social", "regular", "lurker"] as const;
+export type TrustProfile = (typeof TRUST_PROFILES)[number];
+
+export const TRUST_FACTORS = [
+  "account-new",
+  "account-young",
+  "account-old",
+  "member-new",
+  "member-veteran",
+  "active",
+  "some-activity",
+  "silent",
+  "recent",
+  "dormant",
+  "identity-churn",
+  "identity-unstable",
+  "rejoins",
+  "no-avatar",
+] as const;
+export type TrustFactorId = (typeof TRUST_FACTORS)[number];
+
+/** Un facteur du score et ses points (négatifs ou positifs). */
+export type TrustFactor = Readonly<{ id: TrustFactorId; points: number }>;
+
+/** Score de fiabilité d'un membre (0 à 100, bas = peu fiable), son profil type et ce qui l'explique. */
+export type TrustRecord = Readonly<{
+  guildId: string;
+  memberId: string;
+  score: number;
+  profile: TrustProfile;
+  factors: readonly TrustFactor[];
+  computedAt: Date;
+}>;
+
+/** Miniature d'une photo de profil, avec l'empreinte Discord qui l'identifie. */
+export type AvatarSnapshot = Readonly<{
+  guildId: string;
+  memberId: string;
+  hash: string;
+  image: Uint8Array;
+  capturedAt: Date;
+}>;
+
+/** Rétention des historiques longs, passée à la purge. */
+export type LongRetention = Readonly<{ identityBefore: Date; avatarsBefore: Date }>;

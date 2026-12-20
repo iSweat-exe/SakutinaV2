@@ -5,6 +5,9 @@ import type {
   IdentityEvent,
   MemberHourRow,
   PhaethonBatch,
+  AvatarSnapshot,
+  LongRetention,
+  TrustRecord,
   PresenceTotals,
 } from "./phaethon-types.ts";
 
@@ -47,6 +50,25 @@ export interface PhaethonStore {
   /** Efface tout ce qui concerne un membre, comme source comme cible. */
   deleteMember(guildId: string, memberId: string): Promise<void>;
 
-  /** Supprime les jours antérieurs à `day`, ainsi que identités et alertes antérieures à `cutoff` ; renvoie le nombre de lignes retirées. */
-  purgeBefore(day: string, cutoff: Date): Promise<number>;
+  /** Remplace les scores de fiabilité du serveur : les membres absents de `records` perdent le leur. */
+  replaceTrust(guildId: string, records: readonly TrustRecord[]): Promise<void>;
+
+  /** Membres de score strictement inférieur à `below`, du moins fiable au plus fiable. */
+  lowTrust(guildId: string, below: number, limit: number): Promise<readonly TrustRecord[]>;
+
+  trustOf(guildId: string, memberId: string): Promise<TrustRecord | null>;
+
+  /** Conserve une miniature de photo ; `false` si cette photo l'est déjà. */
+  saveAvatar(avatar: AvatarSnapshot): Promise<boolean>;
+
+  hasAvatar(guildId: string, memberId: string, hash: string): Promise<boolean>;
+
+  /** Nombre de photos de profil conservées pour un membre. */
+  avatarCount(guildId: string, memberId: string): Promise<number>;
+
+  /**
+   * Supprime les jours antérieurs à `day`, ainsi que alertes et décisions antérieures à `cutoff` ; les identités et les
+   * miniatures ont leur propre durée (`retention`). Renvoie le nombre de lignes retirées.
+   */
+  purgeBefore(day: string, cutoff: Date, retention: LongRetention): Promise<number>;
 }
