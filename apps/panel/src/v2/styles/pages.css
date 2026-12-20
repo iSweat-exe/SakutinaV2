@@ -1406,3 +1406,105 @@
     text-align: left;
   }
 }
+
+/* Moderation */
+.v2 .pg-moderation .mdseg {
+  min-width: 280px;
+}
+.v2 .pg-moderation .seg button {
+  white-space: nowrap;
+}
+.v2 .pg-moderation .pfp.k-ban .sb {
+  background: var(--bad-bg);
+  color: var(--bad-fg);
+}
+.v2 .pg-moderation .pfp.k-warn .sb {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.v2 .pg-moderation .pfp img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.v2 .pg-moderation .rev {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.v2 .pg-moderation .rev:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--bad-fg);
+}
+.v2 .pg-moderation .rev:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.v2 .pg-moderation .mdfld {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.v2 .pg-moderation .mdfld.col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.v2 .pg-moderation .fl b {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+.v2 .pg-moderation .fl small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-moderation .mdmin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.v2 .pg-moderation .mdmin .inp {
+  width: 110px;
+}
+.v2 .pg-moderation .mdfld textarea {
+  width: 100%;
+  min-height: 116px;
+  height: auto;
+  resize: none;
+}
+.v2 .pg-moderation .tft {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-moderation .tft b {
+  font-family: var(--v2-mono);
+  font-weight: 400;
+}
+.v2 .pg-moderation .ferr {
+  margin: -6px 0 12px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--bad-fg);
+}
+@media (max-width: 560px) {
+  .v2 .pg-moderation .mdseg {
+    min-width: 0;
+    width: 100%;
+  }
+}
