@@ -71,6 +71,18 @@ export class AutomationService {
         fields = { ...fields, keyword };
       } else if (trigger.kind === "member_role_added" && fields.role_id !== trigger.roleId) {
         continue;
+      } else if (
+        (trigger.kind === "voice_join" || trigger.kind === "voice_leave") &&
+        trigger.channelId !== null &&
+        fields.channel_id !== trigger.channelId
+      ) {
+        continue;
+      } else if (
+        trigger.kind === "reaction_add" &&
+        ((trigger.channelId !== null && fields.channel_id !== trigger.channelId) ||
+          (trigger.emoji !== null && fields.emoji !== trigger.emoji))
+      ) {
+        continue;
       }
 
       if (!this.limiter.allow(event.guildId, automation.id, this.now())) {
@@ -182,6 +194,11 @@ export class AutomationService {
     }
 
     for (const effect of steps.effects) {
+      if (!this.limiter.allowEffect(automation.guildId, this.now())) {
+        logger.warn("Automation action dropped: too many actions this minute", { guildId: automation.guildId, automation: automation.id });
+        break;
+      }
+
       try {
         await this.runner(automation, effect, event);
       } catch (error) {

@@ -5,6 +5,7 @@ import { createEventRunner } from "@/discord/community/random-events.ts";
 import { createChangelogFinder, createChangelogRemover, createChangelogSender } from "@/discord/changelog/post.ts";
 import { settleStale } from "@/discord/professions/fishing-flow.ts";
 import { ChangelogService } from "@/domain/changelog/changelog-service.ts";
+import { fireLedgerEntry, fireProgressNotice } from "@/discord/automation/hooks.ts";
 import { createNoticeAnnouncer } from "@/discord/progress/notices.ts";
 import { createVoiceXpRunner } from "@/discord/progress/voice-xp.ts";
 import { createBirthdayRunner } from "@/discord/engagement/birthdays.ts";
@@ -65,7 +66,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const community = composeCommunity(storage, economy.economyService);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
-  const automation = composeAutomation(storage, client);
+  const automation = composeAutomation(storage, client, { ...economy, ...community, ...progress });
 
   const context: HandlerContext = {
     ...core,
@@ -208,6 +209,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     telemetry: context.telemetry,
   });
   progressService.onNotice(createNoticeAnnouncer(client, context));
+  progressService.onNotice((notice) => fireProgressNotice(context, notice));
+  economy.observeEconomy((entry, account) => fireLedgerEntry(context, entry, account));
   // Au démarrage, toute ligne de pêche encore à l'eau est abandonnée (les minuteurs ont disparu avec l'ancien processus) :
   // l'appât est rendu et le message du salon est mis à jour.
   client.once(Events.ClientReady, (ready) => {

@@ -179,7 +179,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (72)
+## Migrations (73)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -257,6 +257,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0070_dev_todo_assignee_size_deadline.sql` | TODO des développeurs : l'assigné devient un vrai compte Discord de l'équipe (`assignee_discord_id`), chaque tâche a une |
 | `0071_engagement.sql` | Messages épinglés (sticky), anniversaires, starboard et giveaways. Réglages et données par serveur (guild_id). |
 | `0072_presence_game_icons.sql` | Icône des jeux du panneau (page Presence) : le bot retient désormais l'identifiant d'application Discord de l'activité |
+| `0073_automation_triggers_actions.sql` | Automatisations : plus de déclencheurs, plus d'actions, des textes à variables. |
 
 ## Tables (112)
 

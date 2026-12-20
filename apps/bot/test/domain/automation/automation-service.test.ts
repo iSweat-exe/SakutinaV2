@@ -192,7 +192,7 @@ test("un serveur que le bot a quitté n'est pas repris", async () => {
 });
 
 test("au plus 200 exécutions en attente par serveur : la suivante est abandonnée sans casser le flux", async () => {
-  const { service, store, done, add } = setup({ limiter: new AutomationLimiter(1_000, 1_000) });
+  const { service, store, done, add } = setup({ limiter: new AutomationLimiter(1_000, 1_000, 1_000) });
 
   add("kw", GUILD_A, keywordFlow);
 

@@ -13,6 +13,11 @@ import {
   newBlock,
   newNodeId,
   outlineOf,
+  blockAllowed,
+  previewText,
+  variablesFor,
+  BLOCK_TYPES,
+  TRIGGER_KINDS,
   problemsByNode,
   problemsOf,
   reachableFrom,
@@ -302,7 +307,7 @@ describe("problemsOf", () => {
 
     expect(
       texts(draft({ trigger: schedule, nodes: [{ id: "n1", pos: at, type: "add_role", roleId: "r1" }], edges: [start("n1")] })),
-    ).toContain("Give role: A schedule has no member: it cannot give or remove roles.");
+    ).toContain("Give role: it needs a member, and this trigger has none.");
 
     const fired = { ...draft().trigger, kind: "member_role_added" as const, roleId: "vip" };
 
@@ -371,5 +376,78 @@ describe("descriptions", () => {
       "Give role · Member",
       "Send message · In #welcome: Hi {user}",
     ]);
+  });
+});
+
+describe("more triggers, more actions, more variables", () => {
+  test("every block type round-trips between the canvas and the stored graph", () => {
+    const blocks = BLOCK_TYPES.filter((type) => type !== "condition").map((type, index): FlowNode => {
+      const block = newBlock(type, `n${index + 1}`, at, "reaction_add");
+
+      return "roleId" in block ? { ...block, roleId: "r1" } : "channelId" in block ? { ...block, channelId: "c1" } : block;
+    });
+    const edges = blocks.slice(1).map((block, index) => link(blocks[index]!.id, "next", block.id));
+    const original = draft({
+      trigger: { ...draft().trigger, kind: "reaction_add", emoji: "⭐" },
+      nodes: blocks,
+      edges: [start("n1"), ...edges],
+    });
+    const graph = graphOf(original);
+
+    expect(graph.trigger).toEqual({ kind: "reaction_add", emoji: "⭐", channel_id: null });
+    expect(graph.nodes.map((node) => (node.type === "action" ? node.action : node.type))).toEqual(blocks.map((block) => block.type));
+    expect(flowOf(graph).nodes.map((node) => ({ ...node, pos: at }))).toEqual(blocks);
+  });
+
+  test("a trigger limits the blocks it can lead to, as the database does", () => {
+    expect(blockAllowed("send_dm", "member_leave")).toBe(false);
+    expect(blockAllowed("add_role", "member_ban")).toBe(false);
+    expect(blockAllowed("give_coins", "schedule")).toBe(false);
+    expect(blockAllowed("pin_message", "member_join")).toBe(false);
+    expect(blockAllowed("pin_message", "reaction_add")).toBe(true);
+    expect(blockAllowed("send_embed", "member_leave")).toBe(true);
+
+    const reaction = { ...draft().trigger, kind: "reaction_add" as const };
+
+    expect(texts(draft({ trigger: reaction, nodes: [newBlock("pin_message", "n1", at, "reaction_add")], edges: [start("n1")] }))).toEqual(
+      [],
+    );
+    expect(texts(draft({ nodes: [newBlock("pin_message", "n1", at, "member_join")], edges: [start("n1")] }))).toContain(
+      "Pin message: it needs a message, and this trigger has none.",
+    );
+  });
+
+  test("retargeting moves the event channel and direct messages out of a trigger that cannot offer them", () => {
+    const embed = { ...newBlock("send_embed", "n1", at, "voice_join"), channelId: "dm" } as FlowNode;
+    const moved = retarget(draft({ nodes: [embed, { ...newBlock("send_message", "n2", at, "voice_join") } as FlowNode] }), "member_leave");
+
+    expect(moved.nodes.map((node) => ("channelId" in node ? node.channelId : "-"))).toEqual([null, null]);
+  });
+
+  test("the bounds of the new blocks are checked before saving", () => {
+    const embed = { ...newBlock("send_embed", "n1", at, "level_up"), channelId: "c1", text: "x".repeat(501) } as FlowNode;
+    const coins = { ...newBlock("give_coins", "n2", at, "level_up"), amount: 5000 } as FlowNode;
+    const level = { ...draft().trigger, kind: "level_up" as const };
+    const found = texts(draft({ trigger: level, nodes: [embed, coins], edges: [start("n1"), link("n1", "next", "n2")] }));
+
+    expect(found).toContain("Send embed: Write the text (500 characters at most).");
+    expect(found).toContain("Give coins: Give 1 to 1000 coins.");
+  });
+
+  test("every trigger offers fields and variables, and the event ones are specific to it", () => {
+    for (const kind of TRIGGER_KINDS) {
+      expect(FIELDS[kind].length).toBeGreaterThan(0);
+      expect(variablesFor(kind).some((variable) => variable.name === "server")).toBe(true);
+    }
+
+    expect(variablesFor("level_up").map((variable) => variable.name)).toContain("previous_level");
+    expect(variablesFor("member_join").map((variable) => variable.name)).not.toContain("previous_level");
+    expect(variablesFor("schedule").map((variable) => variable.name)).not.toContain("user");
+  });
+
+  test("the preview follows the bot's syntax: defaults, random, pick, if", () => {
+    expect(previewText("Hi {name} on {server} {nope}")).toBe("Hi Mika on Uwu Server {nope}");
+    expect(previewText("{random:5-9} {pick:a|b} {if:user.level>=10|vet|new} {if:user.level<10|vet|new}")).toBe("5 a vet new");
+    expect(previewText("{name|x}")).toBe("Mika");
   });
 });

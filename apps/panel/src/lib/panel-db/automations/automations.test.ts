@@ -86,6 +86,58 @@ describe("parseAutomations", () => {
   });
 });
 
+describe("parseGraph (new triggers and blocks)", () => {
+  const node = (patch: Record<string, unknown>) => ({ id: "n1", type: "action", next: null, ...patch });
+  const read = (trigger: Record<string, unknown>, nodes: unknown[]) => parseGraph({ trigger, start: nodes.length ? "n1" : null, nodes });
+
+  test("reads every new trigger", () => {
+    for (const kind of ["member_leave", "member_ban", "level_up", "quest_completed", "job_level_up", "casino_win", "shop_purchase"]) {
+      expect(read({ kind }, [])?.trigger.kind).toBe(kind);
+    }
+
+    expect(read({ kind: "voice_join", channel_id: null }, [])?.trigger).toEqual({ kind: "voice_join", channel_id: null });
+    expect(read({ kind: "reaction_add", emoji: "⭐", channel_id: "c1" }, [])?.trigger).toEqual({
+      kind: "reaction_add",
+      emoji: "⭐",
+      channel_id: "c1",
+    });
+    expect(read({ kind: "voice_leave" }, [])).toBeNull();
+    expect(read({ kind: "reaction_add", emoji: 3, channel_id: null }, [])).toBeNull();
+  });
+
+  test("reads every new block and refuses an incomplete one", () => {
+    const embed = {
+      action: "send_embed",
+      channel_id: "dm",
+      title: null,
+      text: "x",
+      footer: null,
+      category: "profile",
+      tone: null,
+      thumbnail: "avatar",
+    };
+
+    expect(read({ kind: "level_up" }, [node(embed)])?.nodes[0]).toMatchObject({ action: "send_embed", thumbnail: "avatar", tone: null });
+    expect(read({ kind: "level_up" }, [node({ ...embed, category: "rainbow" })])).toBeNull();
+
+    for (const fields of [
+      { action: "send_dm", text: "x" },
+      { action: "add_reaction", emoji: "🎉" },
+      { action: "pin_message" },
+      { action: "create_thread", name: "t" },
+      { action: "rename_channel", channel_id: "c1", name: "n" },
+      { action: "webhook_post", channel_id: "c1", username: "u", text: "x" },
+      { action: "set_nickname", nickname: "n" },
+      { action: "give_coins", amount: 5, reason: "r" },
+    ]) {
+      expect(read({ kind: "reaction_add", emoji: null, channel_id: null }, [node(fields)])?.nodes[0]).toMatchObject(fields);
+    }
+
+    expect(read({ kind: "level_up" }, [node({ action: "give_coins", amount: "5", reason: "r" })])).toBeNull();
+    expect(read({ kind: "level_up" }, [node({ action: "teleport" })])).toBeNull();
+  });
+});
+
 describe("parseGraph", () => {
   test("accepts the four triggers and an empty draft", () => {
     for (const trigger of [

@@ -101,17 +101,15 @@ export function plan(graph: Graph, fields: Fields, from: string | null = graph.s
   return { effects, resume: null };
 }
 
+/** The action of a node, without the graph's wiring (`id`, `next`). */
 function effectOf(node: Extract<Graph["nodes"][number], { type: "action" }>): Action {
-  switch (node.action) {
-    case "send_message":
-      return { action: "send_message", channelId: node.channelId, text: node.text };
-    case "add_role":
-      return { action: "add_role", roleId: node.roleId };
-    case "remove_role":
-      return { action: "remove_role", roleId: node.roleId };
-    case "log":
-      return { action: "log", text: node.text };
-  }
+  const { id, type, next, ...effect } = node;
+
+  void id;
+  void type;
+  void next;
+
+  return effect;
 }
 
 /**

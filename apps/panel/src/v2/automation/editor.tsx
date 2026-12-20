@@ -24,6 +24,7 @@ import {
   LIMITS,
   TRIGGER_ID,
   TRIGGER_LABELS,
+  blockAllowed,
   autoLayout,
   blockDataOf,
   connect,
@@ -636,7 +637,10 @@ function AddPanel({
   const needle = query.trim().toLowerCase();
   const sections = ADD_SECTIONS.map((section) => ({
     label: section.label,
-    items: section.types.filter((type) => !needle || `${BLOCK_LABELS[type]} ${BLOCK_VIEW[type].desc}`.toLowerCase().includes(needle)),
+    items: section.types.filter(
+      (type) =>
+        blockAllowed(type, trigger.kind) && (!needle || `${BLOCK_LABELS[type]} ${BLOCK_VIEW[type].desc}`.toLowerCase().includes(needle)),
+    ),
   })).filter((section) => section.items.length > 0);
 
   const titleOf = (id: string) => {

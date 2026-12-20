@@ -1,5 +1,6 @@
 import { Events } from "discord.js";
 
+import { fireReaction } from "@/discord/automation/hooks.ts";
 import { handleEventReaction } from "@/discord/community/random-events.ts";
 import { handleFishingReaction } from "@/discord/professions/fishing-flow.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
@@ -31,6 +32,10 @@ export const messageReactionAdd = defineEvent({
     );
 
     await awardAutoXp(context, guildId, user.id, "reaction", reaction.message.channel);
+
+    void fireReaction(context, reaction, user).catch((error: unknown) =>
+      logger.warn("Automation trigger failed", { guildId, error: error instanceof Error ? error.message : String(error) }),
+    );
 
     const at = new Date();
     activityTracker.recordReactionGiven(guildId, user.id, at);

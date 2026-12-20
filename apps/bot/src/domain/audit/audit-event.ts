@@ -26,7 +26,8 @@ export type AuditAction =
   | "shop.stock"
   | "shop.give"
   | "shop.take"
-  | "automation.log";
+  | "automation.log"
+  | "automation.reward";
 
 export type AuditEvent = Readonly<{
   id: string;

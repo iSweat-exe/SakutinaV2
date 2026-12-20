@@ -1771,3 +1771,28 @@
   color: var(--ink-3);
   font-size: 14px;
 }
+
+/* Variables of a text: folded away until asked for, as there are many. */
+.v2 .pg-auto .vdet,
+.v2 .wfa .vdet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2 .pg-auto .vdet > summary,
+.v2 .wfa .vdet > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  width: fit-content;
+}
+.v2 .pg-auto .vdet[open] > summary,
+.v2 .wfa .vdet[open] > summary {
+  margin-bottom: 4px;
+}
+.v2 .pg-auto .vdet .vrow > span:first-child,
+.v2 .wfa .vdet .vrow > span:first-child {
+  min-width: 52px;
+  font-weight: 600;
+}
