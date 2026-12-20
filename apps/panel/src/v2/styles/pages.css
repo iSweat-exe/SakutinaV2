@@ -3205,3 +3205,23 @@
 .v2 .dt .tc small.dv-r {
   text-align: right;
 }
+
+/* These page roots are the only child of .in, so the section rhythm has to live on them. */
+.v2 .pg-antiraid,
+.v2 .pg-moderation,
+.v2 .pg-balance,
+.v2 .pg-casino,
+.v2 .pg-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+@media (max-width: 720px) {
+  .v2 .pg-antiraid,
+  .v2 .pg-moderation,
+  .v2 .pg-balance,
+  .v2 .pg-casino,
+  .v2 .pg-shop {
+    gap: 32px;
+  }
+}
