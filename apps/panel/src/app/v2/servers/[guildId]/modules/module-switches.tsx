@@ -73,7 +73,7 @@ export function ModuleSwitches({ guildId, serverName, initial }: Readonly<{ guil
               {modules[m.id] ? "On" : "Off"}
             </span>
             {m.page ? (
-              <Link href={`/servers/${guildId}/${m.page}`} className="mdc">
+              <Link href={`/v2/servers/${guildId}/${m.page}`} className="mdc">
                 Configure <Icon name="right" />
               </Link>
             ) : (

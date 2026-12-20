@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (92)
+## Pages du panneau (98)
 
 Routes de `apps/panel/src/app`.
 
@@ -1592,9 +1592,12 @@ Routes de `apps/panel/src/app`.
 | `/v2/dev/embeds` | `apps/panel/src/app/v2/dev/embeds/page.tsx` |
 | `/v2/servers/[guildId]/achievements` | `apps/panel/src/app/v2/servers/[guildId]/achievements/page.tsx` |
 | `/v2/servers/[guildId]/activity` | `apps/panel/src/app/v2/servers/[guildId]/activity/page.tsx` |
+| `/v2/servers/[guildId]/anti-raid` | `apps/panel/src/app/v2/servers/[guildId]/anti-raid/page.tsx` |
 | `/v2/servers/[guildId]/auto-mod` | `apps/panel/src/app/v2/servers/[guildId]/auto-mod/page.tsx` |
 | `/v2/servers/[guildId]/automation/[automationId]` | `apps/panel/src/app/v2/servers/[guildId]/automation/[automationId]/page.tsx` |
 | `/v2/servers/[guildId]/automation` | `apps/panel/src/app/v2/servers/[guildId]/automation/page.tsx` |
+| `/v2/servers/[guildId]/balance` | `apps/panel/src/app/v2/servers/[guildId]/balance/page.tsx` |
+| `/v2/servers/[guildId]/casino` | `apps/panel/src/app/v2/servers/[guildId]/casino/page.tsx` |
 | `/v2/servers/[guildId]/changelog` | `apps/panel/src/app/v2/servers/[guildId]/changelog/page.tsx` |
 | `/v2/servers/[guildId]/community` | `apps/panel/src/app/v2/servers/[guildId]/community/page.tsx` |
 | `/v2/servers/[guildId]/dashboard` | `apps/panel/src/app/v2/servers/[guildId]/dashboard/page.tsx` |
@@ -1604,8 +1607,10 @@ Routes de `apps/panel/src/app`.
 | `/v2/servers/[guildId]/jobs` | `apps/panel/src/app/v2/servers/[guildId]/jobs/page.tsx` |
 | `/v2/servers/[guildId]/market` | `apps/panel/src/app/v2/servers/[guildId]/market/page.tsx` |
 | `/v2/servers/[guildId]/messages` | `apps/panel/src/app/v2/servers/[guildId]/messages/page.tsx` |
+| `/v2/servers/[guildId]/moderation` | `apps/panel/src/app/v2/servers/[guildId]/moderation/page.tsx` |
 | `/v2/servers/[guildId]/modules` | `apps/panel/src/app/v2/servers/[guildId]/modules/page.tsx` |
 | `/v2/servers/[guildId]/onboarding` | `apps/panel/src/app/v2/servers/[guildId]/onboarding/page.tsx` |
+| `/v2/servers/[guildId]/phaethon` | `apps/panel/src/app/v2/servers/[guildId]/phaethon/page.tsx` |
 | `/v2/servers/[guildId]/play/achievements` | `apps/panel/src/app/v2/servers/[guildId]/play/achievements/page.tsx` |
 | `/v2/servers/[guildId]/play/changelog` | `apps/panel/src/app/v2/servers/[guildId]/play/changelog/page.tsx` |
 | `/v2/servers/[guildId]/play/jobs` | `apps/panel/src/app/v2/servers/[guildId]/play/jobs/page.tsx` |
@@ -1615,6 +1620,7 @@ Routes de `apps/panel/src/app`.
 | `/v2/servers/[guildId]/progression` | `apps/panel/src/app/v2/servers/[guildId]/progression/page.tsx` |
 | `/v2/servers/[guildId]/quests` | `apps/panel/src/app/v2/servers/[guildId]/quests/page.tsx` |
 | `/v2/servers/[guildId]/roles` | `apps/panel/src/app/v2/servers/[guildId]/roles/page.tsx` |
+| `/v2/servers/[guildId]/shop` | `apps/panel/src/app/v2/servers/[guildId]/shop/page.tsx` |
 | `/v2/servers/[guildId]/social` | `apps/panel/src/app/v2/servers/[guildId]/social/page.tsx` |
 | `/v2/servers/[guildId]/tickets` | `apps/panel/src/app/v2/servers/[guildId]/tickets/page.tsx` |
 | `/v2/servers` | `apps/panel/src/app/v2/servers/page.tsx` |
