@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (62)
+## Pages du panneau (63)
 
 Routes de `apps/panel/src/app`.
 
@@ -1588,6 +1588,7 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
 | `/servers/[guildId]/tickets` | `apps/panel/src/app/servers/[guildId]/tickets/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/page.tsx` |
+| `/v2/servers/[guildId]/dashboard` | `apps/panel/src/app/v2/servers/[guildId]/dashboard/page.tsx` |
 
 ## Variables d'environnement
 

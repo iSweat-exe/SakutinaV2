@@ -11,6 +11,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: IconName;
+  /** The area is locked for this administrator: shown dimmed with a lock, not a link (the database refuses its data anyway). */
+  locked?: boolean;
 }
 export interface NavGroup {
   id: string;
@@ -29,6 +31,8 @@ export interface ServerChoice {
   name: string;
   subtitle: string;
   initials: string;
+  /** Server picture; the initials show when there is none. */
+  iconUrl?: string;
   href: string;
 }
 export interface ShellUser {
@@ -50,7 +54,7 @@ export function Shell({
   currentServerId,
   allServersHref,
   user,
-  onSignOut,
+  signOutAction,
   children,
 }: Readonly<{
   nav: ShellNav;
@@ -59,7 +63,8 @@ export function Shell({
   currentServerId?: string;
   allServersHref?: string;
   user?: ShellUser;
-  onSignOut?: () => void;
+  /** Route that signs out when POSTed (`/auth/signout`). */
+  signOutAction?: string;
   children: ReactNode;
 }>) {
   const pathname = usePathname();
@@ -89,9 +94,9 @@ export function Shell({
 
   const entries = useMemo(
     () => [
-      ...nav.top.map((i) => ({ ...i, group: "Overview" })),
-      ...nav.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))),
-      ...nav.bottom.map((i) => ({ ...i, group: "More" })),
+      ...nav.top.filter((i) => !i.locked).map((i) => ({ ...i, group: "Overview" })),
+      ...nav.groups.flatMap((g) => g.items.filter((i) => !i.locked).map((i) => ({ ...i, group: g.label }))),
+      ...nav.bottom.filter((i) => !i.locked).map((i) => ({ ...i, group: "More" })),
     ],
     [nav],
   );
@@ -122,7 +127,7 @@ export function Shell({
               aria-expanded={serverMenu}
               onClick={() => setServerMenu((o) => !o)}
             >
-              <span className="av">{current.initials}</span>
+              <ServerPicture server={current} />
               <span className="grow">
                 <b>{current.name}</b>
                 <small>{current.subtitle}</small>
@@ -136,7 +141,7 @@ export function Shell({
                   <div className="lbl">Switch server</div>
                   {servers.map((s) => (
                     <Link key={s.id} href={s.href} className="opt" role="option" aria-selected={s.id === currentServerId}>
-                      <span className="av">{s.initials}</span>
+                      <ServerPicture server={s} />
                       <span className="grow">
                         <b>{s.name}</b>
                         <small>{s.subtitle}</small>
@@ -208,10 +213,12 @@ export function Shell({
           <button type="button" className="icb" aria-label="Toggle theme" onClick={toggleV2Theme}>
             <Icon name="sparkle" />
           </button>
-          {onSignOut && (
-            <button type="button" className="icb" aria-label="Log out" onClick={onSignOut}>
-              <Icon name="logout" />
-            </button>
+          {signOutAction && (
+            <form action={signOutAction} method="post">
+              <button type="submit" className="icb" aria-label="Log out">
+                <Icon name="logout" />
+              </button>
+            </form>
           )}
         </div>
       </aside>
@@ -248,6 +255,19 @@ export function SearchButton() {
       <span>Search or jump to…</span>
       <kbd>Ctrl K</kbd>
     </button>
+  );
+}
+
+function ServerPicture({ server }: Readonly<{ server: ServerChoice }>) {
+  return (
+    <span className="av">
+      {server.iconUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Discord CDN icon, size fixed by the tile
+        <img src={server.iconUrl} alt="" />
+      ) : (
+        server.initials
+      )}
+    </span>
   );
 }
 

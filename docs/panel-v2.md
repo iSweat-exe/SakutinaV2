@@ -30,6 +30,12 @@ Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : r
 
 Écarts assumés par rapport au brief : CSS global scopé plutôt que CSS Modules (les noms de classes du design sont conservés), et l'accent Dev en sombre est un indigo éclairci choisi à l'œil, à valider. Le brief déconseille Tailwind et shadcn pour V2 : les composants V2 n'en utilisent pas ; l'ancien panneau garde les siens jusqu'à son remplacement.
 
+## Pages migrées
+
+Les pages reconstruites vivent sous `/v2/servers/<id>/…` (même base, mêmes fonctions `panel_*`, aucune nouvelle migration) à côté de l'ancien panneau, qui reste la valeur par défaut jusqu'à ce que tout soit migré. Le menu V2 (`v2/client-nav.ts`, liste `MIGRATED`) renvoie vers l'ancien panneau pour les pages pas encore migrées.
+
+- **Tableau de bord** (`/v2/servers/<id>/dashboard`) : indicateurs clés avec variation, activité (messages ou voix, 24 h, 7 ou 30 jours), modération récente, interrupteurs de modules avec Annuler, état du bot, bandeau en cas de raid. Les « comptes signalés » (Phaethon) de l'ancien tableau de bord ne sont pas repris : absents de la maquette.
+
 ## Étapes suivantes
 
 1. Lire le « MIGRATION BRIEF » de `AGENTS.md`.
