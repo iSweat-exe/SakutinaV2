@@ -745,3 +745,22 @@
 .v2 .chat .sys .ic{width:13px;height:13px;stroke-width:2}
 .v2 .chat .offv{position:absolute;inset:44px 0 0;display:grid;place-items:center;font-size:14px;font-weight:550;color:var(--ink-2)}
 @media (max-width:900px){.v2 .ob{grid-template-columns:minmax(0,1fr)}.v2 .ob .ed{padding-right:0}.v2 .ob .pv{padding-left:0;border-left:0;position:static;margin-top:32px}}
+
+/* Stand-alone pages (server list, 404): no sidebar, one centred column */
+.v2 .solo{min-height:100dvh;background:var(--bg,var(--surface));color:var(--ink)}
+.v2 .solo main{max-width:720px;margin:0 auto;padding:72px 24px 48px;display:flex;flex-direction:column;gap:32px}
+.v2 .solo .brandrow{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px}
+.v2 .solo .brandrow .mark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.v2 .solo .brandrow .mark .ic{width:17px;height:17px}
+.v2 a.row.pick{border-radius:14px;padding:14px 12px;margin:0 -12px;border-top-color:transparent;transition:background .16s}
+.v2 a.row.pick:hover,.v2 a.row.pick:focus-visible{background:var(--hover)}
+.v2 a.row.pick:first-child{padding-top:14px}
+.v2 .solo .row .go{width:16px;height:16px;color:var(--ink-3);transition:transform .18s var(--ease)}
+.v2 a.row.pick:hover .go{transform:translateX(3px);color:var(--ink)}
+.v2 .solo .row .av{width:44px;height:44px;border-radius:12px;font-size:14px;overflow:hidden}
+.v2 .solo .row .av img{width:100%;height:100%;object-fit:cover}
+.v2 .solo .nf{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.v2 .solo .nf .big{font-family:var(--v2-mono);font-size:13px;color:var(--ink-3)}
+.v2 .solo .nf h1{margin:0;font-size:36px;font-weight:650;letter-spacing:-.03em;line-height:1.1}
+.v2 .solo .nf p{margin:0;font-size:16px;color:var(--ink-3);max-width:46ch;line-height:1.5}
+.v2 .solo .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
