@@ -50,7 +50,9 @@ export type ProgressNotice =
   | Readonly<{ kind: "achievement"; guildId: string; memberId: string; id: string; xp: number; coins: number }>
   | Readonly<{ kind: "quest"; guildId: string; memberId: string; id: string; period: QuestPeriod; xp: number; coins: number }>
   | Readonly<{ kind: "community"; guildId: string; id: string; minted: number; contributors: number }>
-  | Readonly<{ kind: "job"; guildId: string; memberId: string; id: string; level: number; xp: number; coins: number }>;
+  | Readonly<{ kind: "job"; guildId: string; memberId: string; id: string; level: number; xp: number; coins: number }>
+  /** A member reached `level` (announced by the level-up message itself; automations listen to it). */
+  | Readonly<{ kind: "level"; guildId: string; memberId: string; level: number }>;
 
 /** Un métier vu par un membre : son niveau, l'avancement vers le niveau suivant et ce que ce niveau demande. */
 export type JobView = Readonly<{ def: JobDef; level: number; progress: number; target: number | null; active: boolean }>;
@@ -150,6 +152,10 @@ export class ProgressService {
           at,
         });
         levelUps.push({ level: next, coins });
+
+        for (const listener of this.listeners) {
+          listener({ kind: "level", guildId, memberId, level: next });
+        }
       }
     }
 

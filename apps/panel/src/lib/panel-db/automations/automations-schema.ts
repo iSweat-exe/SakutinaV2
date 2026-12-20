@@ -1,5 +1,21 @@
 /** Shape returned by `panel_automations` and its validation (no I/O). */
-import type { Comparison, Expr, Graph, GraphNode, KeywordMatch, Position, Trigger, TriggerKind } from "@/lib/automation/graph";
+import {
+  EMBED_CATEGORIES,
+  EMBED_THUMBNAILS,
+  EMBED_TONES,
+  TRIGGER_KINDS,
+  type Comparison,
+  type EmbedCategory,
+  type EmbedThumbnail,
+  type EmbedTone,
+  type Expr,
+  type Graph,
+  type GraphNode,
+  type KeywordMatch,
+  type Position,
+  type Trigger,
+  type TriggerKind,
+} from "@/lib/automation/graph";
 import { parseDirectory } from "../tools/tools-schema";
 import type { Directory } from "../tools/tools-schema";
 
@@ -37,7 +53,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isLink = (value: unknown): value is string | null => value === null || typeof value === "string";
-const KINDS: readonly string[] = ["member_join", "message_keyword", "member_role_added", "schedule"];
+const KINDS: readonly string[] = TRIGGER_KINDS;
 const COMPARISONS: readonly string[] = ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "has", "not_has"];
 const MATCHES: readonly string[] = ["contains", "exact", "starts"];
 
@@ -104,6 +120,21 @@ function parseTrigger(value: unknown): Trigger | null {
       return typeof value.role_id === "string" ? { kind: "member_role_added", role_id: value.role_id } : null;
     case "schedule":
       return isCount(value.every_minutes) ? { kind: "schedule", every_minutes: value.every_minutes } : null;
+    case "voice_join":
+    case "voice_leave":
+      return isLink(value.channel_id) ? { kind: value.kind, channel_id: value.channel_id } : null;
+    case "reaction_add":
+      return isLink(value.channel_id) && isLink(value.emoji)
+        ? { kind: "reaction_add", emoji: value.emoji, channel_id: value.channel_id }
+        : null;
+    case "member_leave":
+    case "member_ban":
+    case "level_up":
+    case "quest_completed":
+    case "job_level_up":
+    case "casino_win":
+    case "shop_purchase":
+      return { kind: value.kind };
     default:
       return null;
   }
@@ -155,7 +186,60 @@ function parseBareNode(value: unknown): GraphNode | null {
     return typeof value.role_id === "string" ? { id, type: "action", action: value.action, role_id: value.role_id, next } : null;
   }
 
-  return value.action === "log" && typeof value.text === "string" ? { id, type: "action", action: "log", text: value.text, next } : null;
+  const text = typeof value.text === "string" ? value.text : null;
+
+  switch (value.action) {
+    case "log":
+    case "send_dm":
+      return text === null ? null : { id, type: "action", action: value.action, text, next };
+    case "send_embed":
+      return typeof value.channel_id === "string" &&
+        text !== null &&
+        isLink(value.title) &&
+        isLink(value.footer) &&
+        typeof value.category === "string" &&
+        (EMBED_CATEGORIES as readonly string[]).includes(value.category) &&
+        (value.tone === null || value.tone === undefined || (EMBED_TONES as readonly string[]).includes(String(value.tone))) &&
+        (value.thumbnail === null ||
+          value.thumbnail === undefined ||
+          (EMBED_THUMBNAILS as readonly string[]).includes(String(value.thumbnail)))
+        ? {
+            id,
+            type: "action",
+            action: "send_embed",
+            channel_id: value.channel_id,
+            title: value.title,
+            text,
+            footer: value.footer,
+            category: value.category as EmbedCategory,
+            tone: (value.tone ?? null) as EmbedTone | null,
+            thumbnail: (value.thumbnail ?? null) as EmbedThumbnail | null,
+            next,
+          }
+        : null;
+    case "add_reaction":
+      return typeof value.emoji === "string" ? { id, type: "action", action: "add_reaction", emoji: value.emoji, next } : null;
+    case "pin_message":
+      return { id, type: "action", action: "pin_message", next };
+    case "create_thread":
+      return typeof value.name === "string" ? { id, type: "action", action: "create_thread", name: value.name, next } : null;
+    case "rename_channel":
+      return typeof value.channel_id === "string" && typeof value.name === "string"
+        ? { id, type: "action", action: "rename_channel", channel_id: value.channel_id, name: value.name, next }
+        : null;
+    case "webhook_post":
+      return typeof value.channel_id === "string" && typeof value.username === "string" && text !== null
+        ? { id, type: "action", action: "webhook_post", channel_id: value.channel_id, username: value.username, text, next }
+        : null;
+    case "set_nickname":
+      return typeof value.nickname === "string" ? { id, type: "action", action: "set_nickname", nickname: value.nickname, next } : null;
+    case "give_coins":
+      return isCount(value.amount) && typeof value.reason === "string"
+        ? { id, type: "action", action: "give_coins", amount: value.amount, reason: value.reason, next }
+        : null;
+    default:
+      return null;
+  }
 }
 
 export function parseGraph(value: unknown): Graph | null {

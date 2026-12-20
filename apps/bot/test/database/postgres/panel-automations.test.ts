@@ -496,6 +496,74 @@ test("le journal écrit par une action est relu par le panneau, sans exposer d'a
   expect(logs[0]).toMatchObject({ automation: "Accueil", text: "Bienvenue noté" });
 });
 
+test("les nouveaux déclencheurs et actions sont validés puis relus par le moteur du bot", async () => {
+  const embed: Json = {
+    id: "e1",
+    type: "action",
+    action: "send_embed",
+    channel_id: "dm",
+    title: "Bravo {user}",
+    text: "Niveau {level}",
+    footer: "",
+    category: "profile",
+    tone: "success",
+    thumbnail: "avatar",
+    next: "coins",
+  };
+  const coins: Json = { id: "coins", type: "action", action: "give_coins", amount: 50, reason: "Niveau {level}", next: "dm" };
+  const dm: Json = { id: "dm", type: "action", action: "send_dm", text: "Merci {user.name}", next: null };
+
+  const saved = items(await save(named(flow([embed, coins, dm], { kind: "level_up" }))));
+  const parsed = parseGraph(saved[0]!.graph);
+
+  expect(parsed?.trigger.kind).toBe("level_up");
+  expect(parsed?.nodes.map((node) => (node.type === "action" ? node.action : node.type))).toEqual(["send_embed", "give_coins", "send_dm"]);
+  expect(list(obj(saved[0]!.graph).nodes)[0]).toMatchObject({ footer: null, title: "Bravo {user}", channel_id: "dm" });
+
+  // Reaction triggers carry a message: reactions, pins and threads are theirs only.
+  const react: Json = { id: "r", type: "action", action: "add_reaction", emoji: "🎉", next: "pin" };
+  const pin: Json = { id: "pin", type: "action", action: "pin_message", next: "thread" };
+  const thread: Json = { id: "thread", type: "action", action: "create_thread", name: "Discussion {user.name}", next: null };
+
+  expect(items(await save(named(flow([react, pin, thread], { kind: "reaction_add", emoji: "⭐", channel_id: "c1" }))))).toHaveLength(2);
+  await refused(named(flow([react, pin, thread], { kind: "member_join" })));
+  await refused(named(flow([{ ...react, emoji: "two words", next: null }], { kind: "reaction_add" })));
+
+  // Departures have no member left to reach; `dm` needs one.
+  await refused(named(flow([dm], { kind: "member_leave" })));
+  await refused(named(flow([{ id: "r", type: "action", action: "add_role", role_id: "r2", next: null }], { kind: "member_ban" })));
+  await refused(named(flow([{ ...embed, channel_id: "dm", next: null }], { kind: "schedule", every_minutes: 60 })));
+  await refused(named(flow([{ ...embed, channel_id: "event", next: null }], { kind: "level_up" })));
+  await refused(named(flow([{ ...coins, amount: 1001, next: null }], { kind: "casino_win" })));
+  await refused(named(flow([{ ...embed, category: "rainbow", next: null }], { kind: "level_up" })));
+  expect(items(await save(named(flow([{ ...embed, channel_id: "c1", next: null }], { kind: "member_leave" }))))).toHaveLength(3);
+
+  // Voice triggers: an optional channel; `event` is the voice channel.
+  expect(items(await save(named(flow([say("v")], { kind: "voice_join", channel_id: null }))))).toHaveLength(4);
+  await refused(named(flow([say("v")], { kind: "voice_join", channel_id: "c9" })));
+
+  const rename: Json = {
+    id: "n",
+    type: "action",
+    action: "rename_channel",
+    channel_id: "c1",
+    name: "membres-{server.members}",
+    next: null,
+  };
+  const hook: Json = {
+    id: "w",
+    type: "action",
+    action: "webhook_post",
+    channel_id: "c1",
+    username: "Sakutina",
+    text: "{date}",
+    next: null,
+  };
+
+  expect(items(await save(named(flow([rename], { kind: "schedule", every_minutes: 60 }))))).toHaveLength(5);
+  expect(items(await save(named(flow([hook], { kind: "casino_win" }))))).toHaveLength(6);
+});
+
 test("le catalogue des champs du bot est celui de la base", async () => {
   for (const kind of TRIGGER_KINDS) {
     for (const [field, fieldKind] of Object.entries(TRIGGER_FIELDS[kind])) {

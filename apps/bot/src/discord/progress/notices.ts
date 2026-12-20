@@ -24,6 +24,11 @@ export function createNoticeAnnouncer(
   context: Pick<HandlerContext, "progressService" | "guildService">,
 ): (notice: ProgressNotice) => void {
   return (notice) => {
+    // A level-up is announced with the XP gain that caused it, not here.
+    if (notice.kind === "level") {
+      return;
+    }
+
     void (async () => {
       const channelId = await context.progressService.announceChannel(notice.guildId);
       const channel = channelId ? client.guilds.cache.get(notice.guildId)?.channels.cache.get(channelId) : undefined;

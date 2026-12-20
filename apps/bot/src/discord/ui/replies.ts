@@ -8,7 +8,10 @@ import {
   type ChatInputCommandInteraction,
   type MessageComponentInteraction,
   type ModalSubmitInteraction,
+  type WebhookMessageCreateOptions,
 } from "discord.js";
+
+import { clamp } from "@/discord/ui/panels.ts";
 
 import type { Panel } from "@/discord/ui/panels.ts";
 
@@ -183,4 +186,16 @@ export async function sendDirect(
   panel: Panel,
 ): Promise<void> {
   await target.send({ components: [...panel.components], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
+}
+
+/**
+ * Publishes a plain text through a webhook under a name chosen by the server's staff (automations): the custom sender name is the
+ * point, and it is the one place where the bot sends plain text. No mention notifies anyone.
+ */
+export async function postViaWebhook(
+  hook: Readonly<{ send: (options: WebhookMessageCreateOptions) => Promise<unknown> }>,
+  username: string,
+  text: string,
+): Promise<void> {
+  await hook.send({ content: clamp(text, 2_000), username: clamp(username, 80), allowedMentions: { parse: [] } });
 }

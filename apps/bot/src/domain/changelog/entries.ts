@@ -15,6 +15,19 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.36.0",
+    date: "2026-12-20",
+    title: "Automation & Variables Update",
+    items: [
+      "Automatisations, dix nouveaux déclencheurs : un membre part ou est banni, entre ou sort d'un vocal, une réaction est ajoutée (émoji et salon au choix), un niveau est franchi, une quête ou un niveau de métier est atteint, un gain au casino, un achat en boutique.",
+      "Automatisations, neuf nouvelles actions : envoyer un embed (titre, texte, pied de page, couleur, vignette avatar ou icône du serveur) dans un salon ou en message privé, envoyer un message privé, publier via un webhook sous un nom choisi, réagir à un message, l'épingler, créer un fil, renommer un salon, changer le pseudo d'un membre et verser des pièces.",
+      "Verser des pièces se fait toujours depuis la réserve du serveur, dans la limite du budget de récompenses du jour : aucune pièce n'est créée, un membre ne reçoit qu'un versement par heure et par automatisation, et chaque versement est écrit dans le journal.",
+      "Variables dans tous les textes d'une automatisation : le membre (`{user.level}`, `{user.balance}`, `{user.job}`, `{user.joined}`…), le serveur (`{server.members}`, `{server.boosts}`), la date et l'heure, et les données de l'événement (`{level}`, `{amount}`, `{emoji}`…).",
+      "Syntaxe enrichie : valeur par défaut `{user.job|aucun}`, nombre aléatoire `{random:1-100}`, choix au hasard `{pick:a|b|c}` et texte conditionnel `{if:user.level>=10|vétéran|débutant}`.",
+      "Panneau, éditeur d'automatisations : les nouveaux blocs et déclencheurs, un sélecteur de variables propre à chaque déclencheur, un aperçu du texte avec des valeurs d'exemple et trois modèles prêts à l'emploi (au revoir, récompense de niveau, épingler les messages étoilés).",
+    ],
+  },
+  {
     version: "0.35.1",
     date: "2026-12-20",
     title: "Presence Icons Update",

@@ -25,9 +25,13 @@ function setup() {
     },
   };
   const service = new ProgressService(store, payer, () => new Date(Date.UTC(2026, 11, 1, 10)));
-  const notices: ProgressNotice[] = [];
+  const notices: Exclude<ProgressNotice, { kind: "level" }>[] = [];
 
-  service.onNotice((notice) => notices.push(notice));
+  service.onNotice((notice) => {
+    if (notice.kind !== "level") {
+      notices.push(notice);
+    }
+  });
 
   return { store, service, paid, notices };
 }

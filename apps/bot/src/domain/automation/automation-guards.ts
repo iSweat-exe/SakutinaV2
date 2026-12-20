@@ -10,10 +10,12 @@ const WINDOW_MS = 60_000;
 export class AutomationLimiter {
   private readonly perAutomation = new Map<string, number[]>();
   private readonly perGuild = new Map<string, number[]>();
+  private readonly effectsPerGuild = new Map<string, number[]>();
 
   constructor(
     private readonly automationLimit: number = AUTOMATION_LIMITS.runsPerMinutePerAutomation,
     private readonly guildLimit: number = AUTOMATION_LIMITS.runsPerMinutePerGuild,
+    private readonly effectLimit: number = AUTOMATION_LIMITS.effectsPerMinutePerGuild,
   ) {}
 
   /** Autorise (et compte) une exécution, ou la refuse sans rien compter. */
@@ -31,8 +33,24 @@ export class AutomationLimiter {
     return true;
   }
 
+  /**
+   * Counts one action that calls Discord. Whatever the number of automations, a server never sends more than the cap per minute:
+   * this keeps one busy server from using up the bot's share of Discord's rate limits.
+   */
+  allowEffect(guildId: string, at: number): boolean {
+    const dates = this.fresh(this.effectsPerGuild, guildId, at);
+
+    if (dates.length >= this.effectLimit) {
+      return false;
+    }
+
+    dates.push(at);
+
+    return true;
+  }
+
   sweep(at: number): void {
-    for (const windows of [this.perAutomation, this.perGuild]) {
+    for (const windows of [this.perAutomation, this.perGuild, this.effectsPerGuild]) {
       for (const [key, dates] of windows) {
         if (dates.every((date) => at - date >= WINDOW_MS)) {
           windows.delete(key);
@@ -42,7 +60,7 @@ export class AutomationLimiter {
   }
 
   get size(): number {
-    return this.perAutomation.size + this.perGuild.size;
+    return this.perAutomation.size + this.perGuild.size + this.effectsPerGuild.size;
   }
 
   private fresh(windows: Map<string, number[]>, key: string, at: number): number[] {

@@ -1,5 +1,6 @@
 import { Events } from "discord.js";
 
+import { fireVoice } from "@/discord/automation/hooks.ts";
 import { logVoice } from "@/discord/community/server-log.ts";
 import { handleTempVoice } from "@/discord/community/temp-voice.ts";
 import { logger } from "@/shared/logger.ts";
@@ -12,6 +13,13 @@ export const voiceStateUpdate = defineEvent({
 
     // Le journal du serveur (s'il est ouvert) annonce connexions, déconnexions et changements de salon.
     void logVoice(context, oldState, newState);
+
+    void fireVoice(context, oldState, newState).catch((error: unknown) =>
+      logger.warn("Automation trigger failed", {
+        guildId: newState.guild.id,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
 
     const member = newState.member ?? oldState.member;
 

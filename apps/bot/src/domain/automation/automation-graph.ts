@@ -1,7 +1,13 @@
 import {
+  EMBED_CATEGORIES,
+  EMBED_THUMBNAILS,
+  EMBED_TONES,
   TRIGGER_FIELDS,
   TRIGGER_KINDS,
   type Comparison,
+  type EmbedCategory,
+  type EmbedThumbnail,
+  type EmbedTone,
   type Expr,
   type FieldValue,
   type Fields,
@@ -56,6 +62,26 @@ function parseTrigger(value: unknown): Trigger | null {
 
       return everyMinutes ? { kind: "schedule", everyMinutes } : null;
     }
+    case "voice_join":
+    case "voice_leave": {
+      const channelId = link(value.channel_id);
+
+      return channelId === undefined ? null : { kind: value.kind, channelId };
+    }
+    case "reaction_add": {
+      const channelId = link(value.channel_id);
+      const emoji = link(value.emoji);
+
+      return channelId === undefined || emoji === undefined ? null : { kind: "reaction_add", emoji, channelId };
+    }
+    case "member_leave":
+    case "member_ban":
+    case "level_up":
+    case "quest_completed":
+    case "job_level_up":
+    case "casino_win":
+    case "shop_purchase":
+      return { kind: value.kind };
     default:
       return null;
   }
@@ -143,6 +169,82 @@ function parseNode(value: unknown): GraphNode | null {
       const body = text(value.text);
 
       return body ? { id, type: "action", next, action: "log", text: body } : null;
+    }
+    case "send_embed": {
+      const channelId = text(value.channel_id);
+      const body = text(value.text);
+      const title = link(value.title);
+      const footer = link(value.footer);
+      const thumbnail = link(value.thumbnail);
+      const tone = link(value.tone);
+
+      if (
+        !channelId ||
+        !body ||
+        title === undefined ||
+        footer === undefined ||
+        typeof value.category !== "string" ||
+        !(EMBED_CATEGORIES as readonly string[]).includes(value.category) ||
+        (thumbnail !== null && thumbnail !== undefined && !(EMBED_THUMBNAILS as readonly string[]).includes(thumbnail)) ||
+        (tone !== null && tone !== undefined && !(EMBED_TONES as readonly string[]).includes(tone))
+      ) {
+        return null;
+      }
+
+      return {
+        id,
+        type: "action",
+        next,
+        action: "send_embed",
+        channelId,
+        title,
+        text: body,
+        footer,
+        category: value.category as EmbedCategory,
+        tone: (tone ?? null) as EmbedTone | null,
+        thumbnail: (thumbnail ?? null) as EmbedThumbnail | null,
+      };
+    }
+    case "send_dm": {
+      const body = text(value.text);
+
+      return body ? { id, type: "action", next, action: "send_dm", text: body } : null;
+    }
+    case "add_reaction": {
+      const emoji = text(value.emoji);
+
+      return emoji ? { id, type: "action", next, action: "add_reaction", emoji } : null;
+    }
+    case "pin_message":
+      return { id, type: "action", next, action: "pin_message" };
+    case "create_thread": {
+      const name = text(value.name);
+
+      return name ? { id, type: "action", next, action: "create_thread", name } : null;
+    }
+    case "rename_channel": {
+      const channelId = text(value.channel_id);
+      const name = text(value.name);
+
+      return channelId && name ? { id, type: "action", next, action: "rename_channel", channelId, name } : null;
+    }
+    case "webhook_post": {
+      const channelId = text(value.channel_id);
+      const username = text(value.username);
+      const body = text(value.text);
+
+      return channelId && username && body ? { id, type: "action", next, action: "webhook_post", channelId, username, text: body } : null;
+    }
+    case "set_nickname": {
+      const nickname = text(value.nickname);
+
+      return nickname ? { id, type: "action", next, action: "set_nickname", nickname } : null;
+    }
+    case "give_coins": {
+      const amount = integer(value.amount);
+      const reason = text(value.reason);
+
+      return amount && amount > 0 && reason ? { id, type: "action", next, action: "give_coins", amount, reason } : null;
     }
     default:
       return null;

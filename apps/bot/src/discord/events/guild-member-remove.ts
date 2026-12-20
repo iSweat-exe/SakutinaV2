@@ -2,6 +2,7 @@ import { Events } from "discord.js";
 
 import { logMemberLeave } from "@/discord/community/server-log.ts";
 import { logger } from "@/shared/logger.ts";
+import { fireMemberLeave } from "@/discord/automation/hooks.ts";
 import { farewellMember } from "@/discord/tools/onboarding.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 
@@ -19,6 +20,10 @@ export const guildMemberRemove = defineEvent({
     if (member.user?.bot) {
       return;
     }
+
+    void fireMemberLeave(context, member).catch((error: unknown) => {
+      logger.warn("Automation trigger failed", { guildId: member.guild.id, error: error instanceof Error ? error.message : String(error) });
+    });
 
     void farewellMember(context, member).catch((error: unknown) => {
       logger.warn("Farewell failed", { guildId: member.guild.id, error: error instanceof Error ? error.message : String(error) });

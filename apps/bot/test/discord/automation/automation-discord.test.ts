@@ -15,7 +15,7 @@ import { automation, graph } from "../../domain/automation/fixtures.ts";
 
 type Sent = { components?: unknown[]; allowedMentions?: unknown };
 
-function world() {
+function world(services: unknown = {}) {
   const posted: Sent[] = [];
   const roleCalls: string[] = [];
   const memberRoles = new Set<string>();
@@ -51,7 +51,7 @@ function world() {
   const client = { guilds: { cache: new Map([["g1", guild]]) } } as unknown as Client;
   const audit = new MemoryAuditLog();
   const origins = new OriginTracker();
-  const run = createEffectRunner(client, audit, origins);
+  const run = createEffectRunner(client, audit, origins, services as never);
   const found: Automation = automation("a1", "g1", graph({ kind: "member_join" }, []), "Accueil");
   const event: EventContext = { guildId: "g1", kind: "member_join", memberId: "m1", channelId: "c9", fields: { keyword: "faq" }, depth: 0 };
 
@@ -125,6 +125,56 @@ test("log : écrit une ligne d'audit sans auteur, avec le membre concerné", asy
     targetId: "m1",
     metadata: { automation: "Accueil", text: "Bienvenue noté" },
   });
+});
+
+test("send_embed : titre, texte et pied rendus avec les variables du serveur, des valeurs par défaut lisibles", async () => {
+  const { posted, run, found, event } = world({ progressService: { jobBoard: async () => ({ jobs: [] }) } });
+
+  await run(
+    found,
+    {
+      action: "send_embed",
+      channelId: "c1",
+      title: "Bienvenue {name}",
+      text: "{server} compte {server.members} membres. {if:server.members>=40|Beau monde|Venez nombreux} {user.job|rien}",
+      footer: "Niveau {level}",
+      category: "community",
+      tone: "success",
+      thumbnail: null,
+    },
+    { ...event, kind: "level_up", fields: { level: 7 } },
+  );
+
+  const text = textOf(posted[0] as never);
+
+  expect(text).toContain("Bienvenue Ana");
+  expect(text).toContain("Uwu compte 42 membres. Beau monde");
+  expect(text).toContain("Niveau 7");
+  expect(text).toContain("Beau monde rien");
+  expect(posted[0]?.allowedMentions).toEqual({ parse: [] });
+});
+
+test("give_coins : paie depuis la réserve par le budget de récompenses, une fois par heure, et journalise", async () => {
+  const calls: unknown[][] = [];
+  let granted = 50;
+  const { run, found, event, audit } = world({
+    progressService: { payCoins: async (...args: unknown[]) => (calls.push(args), granted) },
+  });
+
+  await run(found, { action: "give_coins", amount: 50, reason: "Merci {server}" }, event);
+  granted = 0;
+  await run(found, { action: "give_coins", amount: 50, reason: "Refusé" }, event);
+  await run(found, { action: "give_coins", amount: 50, reason: "Sans membre" }, { ...event, memberId: null });
+
+  expect(calls).toHaveLength(2);
+  expect(calls[0]?.slice(0, 4)).toEqual(["g1", "m1", 50, "automation:a1"]);
+  expect(String(calls[0]?.[4])).toMatch(/^automation:a1:m1:\d+$/);
+  expect(calls[0]?.[4]).toBe(calls[1]?.[4]);
+
+  const entries = await audit.listForGuild("g1", 10);
+
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({ action: "automation.reward", targetId: "m1", metadata: { amount: 50, reason: "Merci Uwu" } });
 });
 
 test("un serveur que le bot a quitté ne fait rien", async () => {
