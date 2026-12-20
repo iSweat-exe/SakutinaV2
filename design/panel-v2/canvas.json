@@ -1,0 +1,1311 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Automation.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Automation · List · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "automation"
+    },
+    "AutomationCanvas.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Automation · Workflow · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 1620,
+      "page": "automation"
+    },
+    "AutomationCanvasAdd.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Automation · Workflow · Add step",
+      "w": 1440,
+      "x": 0,
+      "y": 2640,
+      "page": "automation"
+    },
+    "AutomationCanvasInspector.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Automation · Workflow · Step panel",
+      "w": 1440,
+      "x": 1520,
+      "y": 1620,
+      "page": "automation"
+    },
+    "AutomationCanvasNew.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Automation · Workflow · New (empty)",
+      "w": 1440,
+      "x": 1520,
+      "y": 2640,
+      "page": "automation"
+    },
+    "AutomationMobile.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Automation · List · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "automation"
+    },
+    "Casino.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "is_interactive": true,
+      "title": "Casino · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 8510,
+      "page": "client"
+    },
+    "CasinoMobile.dc.html": {
+      "expand": "fill",
+      "h": 1610,
+      "is_interactive": true,
+      "title": "Casino · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 8510,
+      "page": "client"
+    },
+    "Dev.dc.html": {
+      "expand": "fill",
+      "h": 1190,
+      "is_interactive": true,
+      "title": "Developers · Overview · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "dev"
+    },
+    "DevMobile.dc.html": {
+      "expand": "fill",
+      "h": 2310,
+      "is_interactive": true,
+      "title": "Developers · Overview · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "dev"
+    },
+    "EmbedEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Overview",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "editor"
+    },
+    "EmbedEditorAdd.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Add element",
+      "w": 1440,
+      "x": 0,
+      "y": 1020,
+      "page": "editor"
+    },
+    "EmbedEditorCanvas.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Canvas settings",
+      "w": 1440,
+      "x": 1520,
+      "y": 1020,
+      "page": "editor"
+    },
+    "EmbedEditorGroup.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Group + align",
+      "w": 1440,
+      "x": 0,
+      "y": 2040,
+      "page": "editor"
+    },
+    "EmbedEditorImport.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Import modal",
+      "w": 1440,
+      "x": 0,
+      "y": 3060,
+      "page": "editor"
+    },
+    "EmbedEditorInspector.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Inspector",
+      "w": 1440,
+      "x": 1520,
+      "y": 0,
+      "page": "editor"
+    },
+    "EmbedEditorMobile.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Mobile",
+      "w": 390,
+      "x": 3040,
+      "y": 0,
+      "page": "editor"
+    },
+    "EmbedEditorMobileImport.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Mobile import",
+      "w": 390,
+      "x": 3040,
+      "y": 1020,
+      "page": "editor"
+    },
+    "EmbedEditorMobileInspector.dc.html": {
+      "expand": "fill",
+      "h": 844,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Mobile inspector",
+      "w": 390,
+      "x": 3510,
+      "y": 0,
+      "page": "editor"
+    },
+    "Embeds.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Dev · Embeds · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 5750,
+      "page": "dev"
+    },
+    "EmbedsMobile.dc.html": {
+      "expand": "fill",
+      "h": 2220,
+      "is_interactive": true,
+      "title": "Dev · Embeds · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 5750,
+      "page": "dev"
+    },
+    "Invites.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Invites · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 3510,
+      "page": "client"
+    },
+    "InvitesMobile.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "Invites · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 3510,
+      "page": "client"
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1210,
+      "is_interactive": true,
+      "title": "Dashboard · Light · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "client"
+    },
+    "Mobile.dc.html": {
+      "expand": "fill",
+      "h": 1830,
+      "is_interactive": true,
+      "title": "Dashboard · Light · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "client"
+    },
+    "Moderation.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Moderation · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 5030,
+      "page": "client"
+    },
+    "ModerationMobile.dc.html": {
+      "expand": "fill",
+      "h": 1810,
+      "is_interactive": true,
+      "title": "Moderation · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 5030,
+      "page": "client"
+    },
+    "NotFound.dc.html": {
+      "expand": "fill",
+      "h": 780,
+      "is_interactive": true,
+      "title": "404 · Page not found · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "states"
+    },
+    "NotFoundMobile.dc.html": {
+      "expand": "fill",
+      "h": 670,
+      "is_interactive": true,
+      "title": "404 · Page not found · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "states"
+    },
+    "Onboarding.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "is_interactive": true,
+      "title": "Onboarding · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 6960,
+      "page": "client"
+    },
+    "OnboardingMobile.dc.html": {
+      "expand": "fill",
+      "h": 1430,
+      "is_interactive": true,
+      "title": "Onboarding · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 6960,
+      "page": "client"
+    },
+    "Servers.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "is_interactive": true,
+      "title": "All servers · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 1890,
+      "page": "client"
+    },
+    "ServersMobile.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "All servers · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 1890,
+      "page": "client"
+    },
+    "Todo.dc.html": {
+      "expand": "fill",
+      "h": 1980,
+      "is_interactive": true,
+      "title": "Dev · To-Do · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 2430,
+      "page": "dev"
+    },
+    "TodoMobile.dc.html": {
+      "expand": "fill",
+      "h": 3200,
+      "is_interactive": true,
+      "title": "Dev · To-Do · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 2430,
+      "page": "dev"
+    },
+    "EmbedEditorRotate.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Rotate + dimensions",
+      "w": 1440,
+      "x": 1520,
+      "y": 2040,
+      "page": "editor"
+    },
+    "EmbedEditorPicker.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dev · Embed editor · Color picker",
+      "w": 1440,
+      "x": 1520,
+      "y": 3060,
+      "page": "editor"
+    },
+    "Profiling.dc.html": {
+      "expand": "fill",
+      "h": 1280,
+      "is_interactive": true,
+      "title": "Profiling · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "community"
+    },
+    "ProfilingMobile.dc.html": {
+      "expand": "fill",
+      "h": 1950,
+      "is_interactive": true,
+      "title": "Profiling · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "community"
+    },
+    "Social.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Social · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 2070,
+      "page": "community"
+    },
+    "SocialMobile.dc.html": {
+      "expand": "fill",
+      "h": 1130,
+      "is_interactive": true,
+      "title": "Social · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 2070,
+      "page": "community"
+    },
+    "CommunityTools.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Community tools · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 3320,
+      "page": "community"
+    },
+    "CommunityToolsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1330,
+      "is_interactive": true,
+      "title": "Community tools · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 3320,
+      "page": "community"
+    },
+    "RandomEvents.dc.html": {
+      "expand": "fill",
+      "h": 1420,
+      "is_interactive": true,
+      "title": "Random events · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 4770,
+      "page": "community"
+    },
+    "RandomEventsMobile.dc.html": {
+      "expand": "fill",
+      "h": 2400,
+      "is_interactive": true,
+      "title": "Random events · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 4770,
+      "page": "community"
+    },
+    "Presence.dc.html": {
+      "expand": "fill",
+      "h": 1560,
+      "is_interactive": true,
+      "title": "Presence · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 7290,
+      "page": "community"
+    },
+    "PresenceMobile.dc.html": {
+      "expand": "fill",
+      "h": 1850,
+      "is_interactive": true,
+      "title": "Presence · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 7290,
+      "page": "community"
+    },
+    "Tickets.dc.html": {
+      "expand": "fill",
+      "h": 1040,
+      "is_interactive": true,
+      "title": "Tickets · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 9260,
+      "page": "community"
+    },
+    "TicketsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1860,
+      "is_interactive": true,
+      "title": "Tickets · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 9260,
+      "page": "community"
+    },
+    "Roles.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Roles · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 11240,
+      "page": "community"
+    },
+    "RolesMobile.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Roles · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 11240,
+      "page": "community"
+    },
+    "Messages.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Messages · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 12860,
+      "page": "community"
+    },
+    "MessagesMobile.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "title": "Messages · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 12860,
+      "page": "community"
+    },
+    "AntiRaid.dc.html": {
+      "expand": "fill",
+      "h": 1130,
+      "is_interactive": true,
+      "title": "Anti-Raid · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "security"
+    },
+    "AntiRaidMobile.dc.html": {
+      "expand": "fill",
+      "h": 1110,
+      "is_interactive": true,
+      "title": "Anti-Raid · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "security"
+    },
+    "Phaethon.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Phaethon · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 1250,
+      "page": "security"
+    },
+    "PhaethonMobile.dc.html": {
+      "expand": "fill",
+      "h": 815,
+      "is_interactive": true,
+      "title": "Phaethon · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 1250,
+      "page": "security"
+    },
+    "AutoMod.dc.html": {
+      "expand": "fill",
+      "h": 1310,
+      "is_interactive": true,
+      "title": "Auto-Mod · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 2270,
+      "page": "security"
+    },
+    "AutoModMobile.dc.html": {
+      "expand": "fill",
+      "h": 2060,
+      "is_interactive": true,
+      "title": "Auto-Mod · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 2270,
+      "page": "security"
+    },
+    "Changelog.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Changelog · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "updates"
+    },
+    "ChangelogMobile.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Changelog · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "updates"
+    },
+    "Balance.dc.html": {
+      "expand": "fill",
+      "h": 1260,
+      "is_interactive": true,
+      "title": "Balance · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "economy"
+    },
+    "BalanceMobile.dc.html": {
+      "expand": "fill",
+      "h": 1760,
+      "is_interactive": true,
+      "title": "Balance · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "economy"
+    },
+    "Market.dc.html": {
+      "expand": "fill",
+      "h": 1280,
+      "is_interactive": true,
+      "title": "Market · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 1880,
+      "page": "economy"
+    },
+    "MarketMobile.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "title": "Market · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 1880,
+      "page": "economy"
+    },
+    "Shop.dc.html": {
+      "expand": "fill",
+      "h": 1420,
+      "is_interactive": true,
+      "title": "Shop · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 3600,
+      "page": "economy"
+    },
+    "ShopMobile.dc.html": {
+      "expand": "fill",
+      "h": 1560,
+      "is_interactive": true,
+      "title": "Shop · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 3600,
+      "page": "economy"
+    },
+    "Activity.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Activity · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 5280,
+      "page": "economy"
+    },
+    "ActivityMobile.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "is_interactive": true,
+      "title": "Activity · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 5280,
+      "page": "economy"
+    },
+    "Modules.dc.html": {
+      "expand": "fill",
+      "h": 700,
+      "is_interactive": true,
+      "title": "Modules · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "config"
+    },
+    "ModulesMobile.dc.html": {
+      "expand": "fill",
+      "h": 880,
+      "is_interactive": true,
+      "title": "Modules · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "config"
+    },
+    "XpLevels.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "XP & levels · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "progression"
+    },
+    "XpLevelsMobile.dc.html": {
+      "expand": "fill",
+      "h": 2070,
+      "is_interactive": true,
+      "title": "XP & levels · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "progression"
+    },
+    "Achievements.dc.html": {
+      "expand": "fill",
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Achievements · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 2190,
+      "page": "progression"
+    },
+    "AchievementsMobile.dc.html": {
+      "expand": "fill",
+      "h": 2400,
+      "is_interactive": true,
+      "title": "Achievements · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 2190,
+      "page": "progression"
+    },
+    "Quests.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Quests · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 4710,
+      "page": "progression"
+    },
+    "QuestsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1750,
+      "is_interactive": true,
+      "title": "Quests · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 4710,
+      "page": "progression"
+    },
+    "Jobs.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Jobs · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 6580,
+      "page": "progression"
+    },
+    "JobsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1790,
+      "is_interactive": true,
+      "title": "Jobs · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 6580,
+      "page": "progression"
+    },
+    "MemberHistory.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Member history · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 8490,
+      "page": "progression"
+    },
+    "MemberHistoryMobile.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Member history · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 8490,
+      "page": "progression"
+    },
+    "DevErrors.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "is_interactive": true,
+      "title": "Errors · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 0,
+      "page": "devpages"
+    },
+    "DevErrorsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1360,
+      "is_interactive": true,
+      "title": "Errors · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 0,
+      "page": "devpages"
+    },
+    "DevJobs.dc.html": {
+      "expand": "fill",
+      "h": 1450,
+      "is_interactive": true,
+      "title": "Background jobs · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 1480,
+      "page": "devpages"
+    },
+    "DevJobsMobile.dc.html": {
+      "expand": "fill",
+      "h": 2650,
+      "is_interactive": true,
+      "title": "Background jobs · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 1480,
+      "page": "devpages"
+    },
+    "DevUptime.dc.html": {
+      "expand": "fill",
+      "h": 1150,
+      "is_interactive": true,
+      "title": "Availability · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 4250,
+      "page": "devpages"
+    },
+    "DevUptimeMobile.dc.html": {
+      "expand": "fill",
+      "h": 1215,
+      "is_interactive": true,
+      "title": "Availability · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 4250,
+      "page": "devpages"
+    },
+    "DevShards.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Shards · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 5585,
+      "page": "devpages"
+    },
+    "DevShardsMobile.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Shards · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 5585,
+      "page": "devpages"
+    },
+    "DevCommands.dc.html": {
+      "expand": "fill",
+      "h": 3050,
+      "is_interactive": true,
+      "title": "Commands · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 6705,
+      "page": "devpages"
+    },
+    "DevCommandsMobile.dc.html": {
+      "expand": "fill",
+      "h": 5600,
+      "is_interactive": true,
+      "title": "Commands · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 6705,
+      "page": "devpages"
+    },
+    "DevServers.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Servers · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 12425,
+      "page": "devpages"
+    },
+    "DevServersMobile.dc.html": {
+      "expand": "fill",
+      "h": 1250,
+      "is_interactive": true,
+      "title": "Servers · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 12425,
+      "page": "devpages"
+    },
+    "DevGrowth.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Growth · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 13795,
+      "page": "devpages"
+    },
+    "DevGrowthMobile.dc.html": {
+      "expand": "fill",
+      "h": 1430,
+      "is_interactive": true,
+      "title": "Growth · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 13795,
+      "page": "devpages"
+    },
+    "DevBugs.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Bug reports · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 15345,
+      "page": "devpages"
+    },
+    "DevBugsMobile.dc.html": {
+      "expand": "fill",
+      "h": 1030,
+      "is_interactive": true,
+      "title": "Bug reports · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 15345,
+      "page": "devpages"
+    },
+    "DevDatabase.dc.html": {
+      "expand": "fill",
+      "h": 1350,
+      "is_interactive": true,
+      "title": "Database · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 16495,
+      "page": "devpages"
+    },
+    "DevDatabaseMobile.dc.html": {
+      "expand": "fill",
+      "h": 2270,
+      "is_interactive": true,
+      "title": "Database · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 16495,
+      "page": "devpages"
+    },
+    "DevPermissions.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "Permissions · no server · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 18885,
+      "page": "devpages"
+    },
+    "DevPermissionsMobile.dc.html": {
+      "expand": "fill",
+      "h": 800,
+      "is_interactive": true,
+      "title": "Permissions · no server · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 18885,
+      "page": "devpages"
+    },
+    "DevPermissionsList.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "Permissions · server chosen · Desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 20005,
+      "page": "devpages"
+    },
+    "DevPermissionsListMobile.dc.html": {
+      "expand": "fill",
+      "h": 2750,
+      "is_interactive": true,
+      "title": "Permissions · server chosen · Mobile",
+      "w": 390,
+      "x": 1520,
+      "y": 20005,
+      "page": "devpages"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-19T20:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas",
+    "page": "client"
+  },
+  "notes": {
+    "t_client": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Client panel",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "client"
+    },
+    "t_automation": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Automation",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "automation"
+    },
+    "t_dev": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Dev panel",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "dev"
+    },
+    "t_editor": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Embed editor",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "editor"
+    },
+    "t_states": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "States",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "states"
+    },
+    "t_community": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Community",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "community"
+    },
+    "t_security": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Security",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "security"
+    },
+    "t_updates": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Updates",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "updates"
+    },
+    "t_economy": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Economy",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "economy"
+    },
+    "t_config": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Configuration",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "config"
+    },
+    "t_progression": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Progression",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "progression"
+    },
+    "t_devpages": {
+      "kind": "title1",
+      "maxW": 1910,
+      "text": "Dev pages",
+      "w": 240,
+      "x": 0,
+      "y": -300,
+      "page": "devpages"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Mobile.dc.html",
+    "Servers.dc.html",
+    "ServersMobile.dc.html",
+    "Invites.dc.html",
+    "InvitesMobile.dc.html",
+    "Moderation.dc.html",
+    "ModerationMobile.dc.html",
+    "Onboarding.dc.html",
+    "OnboardingMobile.dc.html",
+    "Casino.dc.html",
+    "CasinoMobile.dc.html",
+    "Automation.dc.html",
+    "AutomationMobile.dc.html",
+    "AutomationCanvas.dc.html",
+    "AutomationCanvasInspector.dc.html",
+    "AutomationCanvasAdd.dc.html",
+    "AutomationCanvasNew.dc.html",
+    "Dev.dc.html",
+    "DevMobile.dc.html",
+    "Todo.dc.html",
+    "TodoMobile.dc.html",
+    "Embeds.dc.html",
+    "EmbedsMobile.dc.html",
+    "EmbedEditor.dc.html",
+    "EmbedEditorInspector.dc.html",
+    "EmbedEditorAdd.dc.html",
+    "EmbedEditorCanvas.dc.html",
+    "EmbedEditorMobile.dc.html",
+    "EmbedEditorMobileInspector.dc.html",
+    "EmbedEditorGroup.dc.html",
+    "EmbedEditorImport.dc.html",
+    "EmbedEditorMobileImport.dc.html",
+    "EmbedEditorRotate.dc.html",
+    "EmbedEditorPicker.dc.html",
+    "NotFound.dc.html",
+    "NotFoundMobile.dc.html",
+    "Profiling.dc.html",
+    "ProfilingMobile.dc.html",
+    "Social.dc.html",
+    "SocialMobile.dc.html",
+    "CommunityTools.dc.html",
+    "CommunityToolsMobile.dc.html",
+    "RandomEvents.dc.html",
+    "RandomEventsMobile.dc.html",
+    "Presence.dc.html",
+    "PresenceMobile.dc.html",
+    "Tickets.dc.html",
+    "TicketsMobile.dc.html",
+    "Roles.dc.html",
+    "RolesMobile.dc.html",
+    "Messages.dc.html",
+    "MessagesMobile.dc.html",
+    "AntiRaid.dc.html",
+    "AntiRaidMobile.dc.html",
+    "Phaethon.dc.html",
+    "PhaethonMobile.dc.html",
+    "AutoMod.dc.html",
+    "AutoModMobile.dc.html",
+    "Changelog.dc.html",
+    "ChangelogMobile.dc.html",
+    "Balance.dc.html",
+    "BalanceMobile.dc.html",
+    "Market.dc.html",
+    "MarketMobile.dc.html",
+    "Shop.dc.html",
+    "ShopMobile.dc.html",
+    "Activity.dc.html",
+    "ActivityMobile.dc.html",
+    "Modules.dc.html",
+    "ModulesMobile.dc.html",
+    "XpLevels.dc.html",
+    "XpLevelsMobile.dc.html",
+    "Achievements.dc.html",
+    "AchievementsMobile.dc.html",
+    "Quests.dc.html",
+    "QuestsMobile.dc.html",
+    "Jobs.dc.html",
+    "JobsMobile.dc.html",
+    "MemberHistory.dc.html",
+    "MemberHistoryMobile.dc.html",
+    "DevErrors.dc.html",
+    "DevErrorsMobile.dc.html",
+    "DevJobs.dc.html",
+    "DevJobsMobile.dc.html",
+    "DevUptime.dc.html",
+    "DevUptimeMobile.dc.html",
+    "DevShards.dc.html",
+    "DevShardsMobile.dc.html",
+    "DevCommands.dc.html",
+    "DevCommandsMobile.dc.html",
+    "DevServers.dc.html",
+    "DevServersMobile.dc.html",
+    "DevGrowth.dc.html",
+    "DevGrowthMobile.dc.html",
+    "DevBugs.dc.html",
+    "DevBugsMobile.dc.html",
+    "DevDatabase.dc.html",
+    "DevDatabaseMobile.dc.html",
+    "DevPermissions.dc.html",
+    "DevPermissionsMobile.dc.html",
+    "DevPermissionsList.dc.html",
+    "DevPermissionsListMobile.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "client",
+      "name": "Client panel"
+    },
+    {
+      "id": "automation",
+      "name": "Automation"
+    },
+    {
+      "id": "dev",
+      "name": "Dev panel"
+    },
+    {
+      "id": "devpages",
+      "name": "Dev pages"
+    },
+    {
+      "id": "editor",
+      "name": "Embed editor"
+    },
+    {
+      "id": "states",
+      "name": "States"
+    },
+    {
+      "id": "community",
+      "name": "Community"
+    },
+    {
+      "id": "security",
+      "name": "Security"
+    },
+    {
+      "id": "updates",
+      "name": "Updates"
+    },
+    {
+      "id": "economy",
+      "name": "Economy"
+    },
+    {
+      "id": "config",
+      "name": "Configuration"
+    },
+    {
+      "id": "progression",
+      "name": "Progression"
+    }
+  ],
+  "title": "Sakutina Panel — Direction check"
+}

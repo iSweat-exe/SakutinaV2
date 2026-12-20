@@ -1,0 +1,9 @@
+    const nf = (n) => Number(n).toLocaleString('en-US');
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dayList = (endM, endD, n) => { const out = []; const d0 = new Date(Date.UTC(2026, endM, endD)); for (let i = n - 1; i >= 0; i--) { const d = new Date(d0.getTime() - i * 864e5); out.push(MON[d.getUTCMonth()] + ' ' + d.getUTCDate()); } return out; };
+    const mkTicks = (max, lab) => [0, 1, 2, 3, 4].map((k) => ({ pos: (k * 25) + '%', label: lab(max * k / 4), cls: k === 0 ? 'z' : '' }));
+    const mkCols = (vals, labels, max, tip, cls) => vals.map((v, i) => ({ h: v == null ? 0 : Math.round(v / max * 1000) / 10 + '%', tip: v == null ? labels[i] + ' · No data' : tip(v, i, labels[i]), dl: (i * 22) + 'ms', cls: cls ? cls(v, i) : '' }));
+    const mkLbls = (labels, every, off) => labels.map((t, i) => ({ t: (i - (off || 0)) % every === 0 ? t : '', cls: ((i - (off || 0)) % (every * 2) === 0 ? '' : 'alt') + ((i - (off || 0)) % (every * 4) === 0 ? '' : ' q') }));
+    const mkCurve = (vals, max) => { const pts = vals.map((v, i) => [(i + 0.5) * 100, 100 - v / max * 100]); let d = 'M' + pts[0][0] + ',' + pts[0][1]; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2; const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]; d += ' C' + c1.map((n) => Math.round(n * 10) / 10).join(',') + ' ' + c2.map((n) => Math.round(n * 10) / 10).join(',') + ' ' + p2[0] + ',' + p2[1]; } return { line: d, area: d + ' L' + pts[pts.length - 1][0] + ',100 L' + pts[0][0] + ',100 Z', vb: '0 0 ' + (vals.length * 100) + ' 100' }; };
+    const X = s.x || {};
+    const dvSet = (p) => this.dvSet(p);
