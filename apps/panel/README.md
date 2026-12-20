@@ -24,7 +24,7 @@ Toutes les lectures et écritures passent par les fonctions SQL `panel_*` avec l
 - **Composants** : `src/components/ui/*` = sources shadcn ; les briques du produit sont dans `src/components/kit/`. Ajouter un composant shadcn : `bunx shadcn@latest add <nom>` (`components.json` est prêt), puis remplacer ses imports `lucide-react` par `runeicons-react`.
 - **Pages** : `src/app/servers/[guildId]/<page>/` (une page serveur sous `<Suspense>` : `page.tsx` + `<page>-data.tsx` qui charge, la vue reçoit ses données en paramètres). La navigation est dans `src/components/shell/nav.ts`. Anciens liens `/servers/<id>/manage/<page>` : redirigés par `next.config.ts`.
 - **Activity** : la page montre les salons ouverts. L'état des tables vit en mémoire dans le bot, qui en publie toutes les 15 s un instantané de simples compteurs (`activity_room`), lu par `panel_activity_rooms` ; une ligne non rafraîchie depuis 90 s est ignorée.
-- **Qualité** : `bun run lint` (ESLint Next, `any` interdit), `bun run test`, `bun run build` ; Prettier et oxlint se lancent à la racine (`bun run format:check`, `bun run lint`).
+- **Qualité** : `bun run lint` (ESLint Next, `any` interdit), `bun run test`, `bun run build` ; le format (`bun fmt`) et `bun lint` se lancent à la racine (`bun run format:check`, `bun run lint`).
 
 ## Anti « IA slop » : ce qui a été corrigé et pourquoi
 

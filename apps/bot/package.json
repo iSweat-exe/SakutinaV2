@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
-    "check": "tsc --noEmit -p tsconfig.json",
+    "check": "bun check --no-script -p tsconfig.json",
     "test": "bun test",
     "commands:register": "bun src/scripts/register-commands.ts",
     "db:migrate": "bun src/scripts/migrate-database.ts"

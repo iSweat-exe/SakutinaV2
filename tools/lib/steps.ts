@@ -30,7 +30,7 @@ const PANEL_BUILD_ENV = {
  * l'inventaire. Ajouter une vérification = une ligne ici.
  */
 export const STEPS: readonly Step[] = [
-  { id: "bot:types", description: "TypeScript du bot (tsc)", cwd: path.bot, command: ["bun", "run", "check"], areas: ["bot"] },
+  { id: "bot:types", description: "TypeScript du bot (bun check)", cwd: path.bot, command: ["bun", "run", "check"], areas: ["bot"] },
   {
     id: "bot:test",
     description: "Tests du bot (règles d'architecture, base PGlite, commandes)",
@@ -54,7 +54,7 @@ export const STEPS: readonly Step[] = [
   },
   {
     id: "activity:types",
-    description: "TypeScript de l'interface de l'Activity (tsc)",
+    description: "TypeScript de l'interface de l'Activity (bun check)",
     cwd: path.activity,
     command: ["bun", "run", "check"],
     areas: ["activity"],
@@ -72,7 +72,7 @@ export const STEPS: readonly Step[] = [
     id: "panel:types",
     description: "TypeScript du panneau (génère d'abord les types de routes Next)",
     cwd: path.panel,
-    command: ["sh", "-c", "bunx next typegen > /dev/null && bunx tsc --noEmit -p ."],
+    command: ["sh", "-c", "bunx next typegen > /dev/null && bun check --no-script -p ."],
     areas: ["panel"],
   },
   { id: "panel:test", description: "Tests unitaires du panneau", cwd: path.panel, command: ["bun", "run", "test"], areas: ["panel"] },
@@ -87,14 +87,14 @@ export const STEPS: readonly Step[] = [
   },
   {
     id: "lint:any",
-    description: "Aucun `any` explicite (oxlint : bot, Activity, outils, paquets, panneau)",
+    description: "Aucun `any` explicite (bun lint : bot, Activity, outils, paquets, panneau)",
     cwd: path.root,
     command: ["bun", "run", "lint"],
     areas: ["bot", "panel", "tools", "activity"],
   },
   {
     id: "format:check",
-    description: "Mise en forme Prettier",
+    description: "Mise en forme (bun fmt, config Prettier)",
     cwd: path.root,
     command: ["bun", "run", "format:check"],
     areas: ["bot", "panel", "tools", "activity"],
