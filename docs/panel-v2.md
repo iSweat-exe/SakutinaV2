@@ -25,6 +25,7 @@ Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : r
 - `styles/tokens.css`, `base.css`, `primitives.css` : jetons et classes du design, **tous scopés sous `.v2`** (l'ancien panneau définit déjà `--accent`, `.grid`, `.row`… globalement). Le thème suit la classe `dark` de `<html>` (même clé `sakutina-theme`) : aucune bascule à écrire.
 - Polices Schibsted Grotesk et Martian Mono auto-hébergées (`fonts/`, licence OFL).
 - `V2Root` (jetons, polices, sprite d'icônes, toasts), `Shell` (grille 272 px, sidebar à groupes animés, tiroir mobile, palette `Ctrl K`), `useToast` (pile, priorité, Annuler, clé de remplacement), `useAutoSave` + `SaveStatus`, primitives (Button, Switch, Segmented, Dropdown, Tile, Banner, Status, Skeleton, EmptyState, KpiStrip, PageHeader, Section).
+- Données et surcouches : `BarChart` et `AreaChart` (axes arrondis, jours sans donnée masqués, limite en pointillés, étiquettes éclaircies sur mobile), `DataTable` (lignes à filets, empilée sous 760 px, squelettes, état vide), `ExpandableRow`, `DatePicker` (clavier complet, calcul en UTC), `Input`, `Field`, `Stepper`, `Tooltip`, `Modal` et `ConfirmDialog` (focus piégé, feuille basse sur mobile). Calculs purs testés : `calendar.ts`, `chart-math.ts`.
 - Référence vivante : `/design-system` (réservée aux développeurs), pour contrôler chaque composant en clair et en sombre.
 
 Écarts assumés par rapport au brief : CSS global scopé plutôt que CSS Modules (les noms de classes du design sont conservés), et l'accent Dev en sombre est un indigo éclairci choisi à l'œil, à valider. Le brief déconseille Tailwind et shadcn pour V2 : les composants V2 n'en utilisent pas ; l'ancien panneau garde les siens jusqu'à son remplacement.
@@ -32,8 +33,7 @@ Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : r
 ## Étapes suivantes
 
 1. Lire le « MIGRATION BRIEF » de `AGENTS.md`.
-2. Calendrier personnalisé, graphiques (barres, courbe), tableau de données, tooltip, modale/bottom sheet.
-3. Traduire les pages dans l'ordre du brief (tableau de bord, modération…), en gardant les fonctions `panel_*` existantes.
-4. Retirer l'ancien panneau une fois la parité atteinte.
+2. Traduire les pages dans l'ordre du brief (tableau de bord, modération…), en gardant les fonctions `panel_*` existantes.
+3. Retirer l'ancien panneau une fois la parité atteinte.
 
 Les règles de `CLAUDE.md` (panneau sans secret de base, fonctions `panel_*`, Next.js 16, etc.) restent valables pour la V2.
