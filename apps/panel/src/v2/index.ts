@@ -7,6 +7,7 @@ export {
   Banner,
   Button,
   Dropdown,
+  Flag,
   EmptyState,
   KpiStrip,
   Meter,

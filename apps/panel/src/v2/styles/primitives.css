@@ -319,3 +319,16 @@
   border-radius: inherit;
   object-fit: cover;
 }
+.v2 .flag {
+  flex: none;
+  width: 20px;
+  height: 15px;
+  margin-right: 10px;
+  border-radius: 3px;
+  object-fit: cover;
+  vertical-align: -3px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.v2 .ddm .opt .flag {
+  margin-right: 12px;
+}

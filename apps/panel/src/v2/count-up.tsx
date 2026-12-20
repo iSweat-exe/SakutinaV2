@@ -31,7 +31,7 @@ function parse(token: string): Shape | null {
   const clean = text
     .split(group || "\u0000")
     .join("")
-    .replace(point, ".")
+    .replace(point || "\u0000", ".")
     .replace(/[\u202f\u00a0]/g, "");
   const value = Number(clean);
   if (!Number.isFinite(value)) return null;
