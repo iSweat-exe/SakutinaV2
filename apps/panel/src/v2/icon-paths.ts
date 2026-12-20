@@ -45,6 +45,7 @@ export const ICON_PATHS = {
   lnk: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>',
   lock: '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path>',
   logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"></path>',
+  minus: '<path d="M5 12h14"></path>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"></path>',
   message: '<path d="M4 5h16v11H9l-5 4z"></path>',
   mic: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"></path>',

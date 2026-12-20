@@ -19,6 +19,12 @@ export default function DesignSystemPage() {
               <small>Buttons, switch, segmented, dropdown, banner, toasts, auto-save, skeleton, empty state.</small>
             </span>
           </Link>
+          <Link className="row" href="/design-system/data">
+            <span className="grow">
+              <b>Data and overlays</b>
+              <small>Charts, data table, expandable rows, date picker, inputs, tooltip, dialog.</small>
+            </span>
+          </Link>
         </div>
       </Section>
     </>

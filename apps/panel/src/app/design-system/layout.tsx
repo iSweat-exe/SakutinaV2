@@ -15,6 +15,7 @@ const NAV: ShellNav = {
       items: [
         { href: "/design-system/tokens", label: "Tokens", icon: "sparkle" },
         { href: "/design-system/components", label: "Components", icon: "grid" },
+        { href: "/design-system/data", label: "Data and overlays", icon: "chart" },
       ],
     },
   ],
