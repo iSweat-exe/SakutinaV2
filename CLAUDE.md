@@ -24,8 +24,8 @@ Bot Discord **multi-serveur** (né sur Uwu Server) + panneau d'administration we
 | Exposer une donnée au panneau | `bun run new panel-fn <nom>` |
 | Voir le panneau sans Discord ni Supabase | `bun run dev:local` puis ouvrir `http://localhost:54321/__dev` |
 | Diagnostiquer l'environnement | `bun run doctor` (`--online` teste la base et le jeton) |
-| Formater (Prettier) / vérifier le format | `bun run format` / `bun run format:check` |
-| Interdire `any` (oxlint, plus ESLint dans le panneau) | `bun run lint` |
+| Formater (`bun fmt`) / vérifier le format | `bun run format` / `bun run format:check` |
+| Interdire `any` (`bun lint`, plus ESLint dans le panneau) | `bun run lint` |
 | Régénérer l'inventaire | `bun run inventory` (la CI échoue s'il est périmé) |
 
 Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchent l'enregistrement, mettent à jour les tests et l'inventaire, vérifient, puis listent ce qu'il reste à écrire. **Les utiliser plutôt que de copier un fichier existant à la main.**
@@ -34,7 +34,7 @@ Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchen
 
 - **Multi-serveur** : toute donnée est rangée par `guild_id` ; une commande agit sur le serveur de l'interaction (`guildIdOf(interaction)`), jamais sur un serveur fixé. Réglages par serveur : `guild_settings`.
 - **Couches** (`apps/bot/src`) : `domain` n'importe ni `discord.js`, ni base, ni HTTP ; `discord` n'importe pas `database`. `test/architecture.test.ts` le vérifie.
-- **Pas de `any`** : le type `any` et `@ts-ignore` sont interdits (oxlint à la racine, ESLint dans `apps/panel`, tous deux en CI) ; utiliser `unknown` et le rétrécir. Pas de commentaire pour désactiver la règle. **Format** : Prettier (`.prettierrc.json`), vérifié en CI.
+- **Pas de `any`** : le type `any` et `@ts-ignore` sont interdits (`bun lint` à la racine, qui lit `.oxlintrc.json`, et ESLint dans `apps/panel`, tous deux en CI) ; utiliser `unknown` et le rétrécir. Pas de commentaire pour désactiver la règle. **Format** : `bun fmt` (il lit `.prettierrc.json`), vérifié en CI.
 - **Commentaires de code** : en **anglais**, et seulement pour un « pourquoi » que le code ne dit pas (contrainte, piège, décision) ; jamais pour paraphraser ce que fait la ligne. Les textes affichés restent en français (voir ci-dessous).
 - **Textes** : tout texte affiché à un utilisateur du bot est en **français** dans `discord/messages/<domaine>.ts` (assemblé par `discord/messages.ts`) ; la mise en forme est dans `discord/ui/` (Components V2, pas d'embed, pas d'emoji décoratif, couleurs par catégorie). Toute réponse passe par `ui/replies.ts`.
 - **Données** : le contenu d'un message n'est **jamais écrit en base**. Seule exception : le journal du serveur, pour ses messages (`domain/community/message-cache.ts`), copie en **mémoire du processus**, par serveur qui l'a ouvert, 24 h au plus, effacée par `/me forget`. Activité conservée 30 jours (purge dans `app/background-jobs.ts`) ; `/me forget` doit pouvoir tout effacer.

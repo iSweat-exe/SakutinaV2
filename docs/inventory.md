@@ -1696,6 +1696,6 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `embed` | `bun tools/embed.ts` |
 | `dev:local` | `bun tools/dev-local/main.ts` |
 | `tools:test` | `bun run --cwd tools test` |
-| `lint` | `oxlint apps packages tools` |
-| `format` | `prettier --write .` |
-| `format:check` | `prettier --check .` |
+| `lint` | `bun lint --no-script apps packages tools` |
+| `format` | `bun fmt --no-script` |
+| `format:check` | `bun fmt --no-script --check` |

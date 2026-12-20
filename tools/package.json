@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Outils internes : vérification, génération de code, pile locale, inventaire. Voir docs/dev-tools.md.",
   "scripts": {
-    "check": "tsc --noEmit -p tsconfig.json",
+    "check": "bun check --no-script -p tsconfig.json",
     "test": "bun test"
   },
   "dependencies": {

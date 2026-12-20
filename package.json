@@ -26,13 +26,11 @@
     "embed": "bun tools/embed.ts",
     "dev:local": "bun tools/dev-local/main.ts",
     "tools:test": "bun run --cwd tools test",
-    "lint": "oxlint apps packages tools",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "lint": "bun lint --no-script apps packages tools",
+    "format": "bun fmt --no-script",
+    "format:check": "bun fmt --no-script --check"
   },
   "devDependencies": {
-    "oxlint": "^1.97.0",
-    "prettier": "^3.10.2",
     "typescript": "^7"
   }
 }
