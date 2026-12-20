@@ -870,3 +870,96 @@
   display: flex;
   gap: 10px;
 }
+
+/* XP & levels */
+.v2 .pg-progression {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-progression .xpsw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.v2 .pg-progression .colA {
+  gap: 20px;
+}
+.v2 .pg-progression .set {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.v2 .pg-progression .feed > .set:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.v2 .pg-progression .set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-progression .set b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-progression .set small {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.v2 .pg-progression .xpunit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.v2 .pg-progression .xpunit span {
+  font-size: 13px;
+  color: var(--ink-3);
+  width: 64px;
+}
+.v2 .pg-progression .xpin {
+  width: 120px;
+  text-align: right;
+  font-family: var(--v2-mono);
+}
+.v2 .pg-progression .xperr {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--bad-fg);
+}
+.v2 .pg-progression .lb .rk {
+  width: 20px;
+  text-align: center;
+  font-family: var(--v2-mono);
+  font-size: 12.5px;
+  color: var(--ink-3);
+  flex: none;
+}
+.v2 .pg-progression .lb .pb {
+  width: 72px;
+  flex: none;
+}
+.v2 .pg-progression .lvn {
+  width: 56px;
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  flex: none;
+}
+@media (max-width: 760px) {
+  .v2 .pg-progression .xpunit span {
+    display: none;
+  }
+  .v2 .pg-progression .xpin {
+    width: 104px;
+  }
+  .v2 .pg-progression .lb .pb {
+    display: none;
+  }
+}
