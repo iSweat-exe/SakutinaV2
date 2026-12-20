@@ -5,7 +5,7 @@ import { saveQuestSettings } from "@/app/servers/[guildId]/quests/actions";
 import { number, short } from "@/lib/format";
 import { COMMUNITY_MINT_BP, type ProgressFeatures } from "@/lib/panel-db/achievements/achievements-schema";
 import type { Quests } from "@/lib/panel-db/quests/quests-schema";
-import { Dropdown, EmptyState, Input, KpiStrip, Meter, PageHeader, SaveStatus, Section, Switch, Tag, useAutoSave } from "@/v2";
+import { Dropdown, EmptyState, Flag, Input, KpiStrip, Meter, PageHeader, SaveStatus, Section, Switch, Tag, useAutoSave } from "@/v2";
 
 const ZONES = [
   "Europe/Paris",
@@ -21,6 +21,21 @@ const ZONES = [
   "Australia/Sydney",
   "UTC",
 ];
+
+/** Country shown beside a time zone; zones without one (UTC) show none. */
+const FLAGS: Readonly<Record<string, string>> = {
+  "Europe/Paris": "fr",
+  "Europe/London": "gb",
+  "Europe/Brussels": "be",
+  "Europe/Zurich": "ch",
+  "America/Montreal": "ca",
+  "America/New_York": "us",
+  "America/Los_Angeles": "us",
+  "Africa/Casablanca": "ma",
+  "Africa/Abidjan": "ci",
+  "Asia/Tokyo": "jp",
+  "Australia/Sydney": "au",
+};
 
 type Form = Readonly<{ enabled: boolean; timezone: string; bp: string }>;
 
@@ -134,7 +149,7 @@ export function QuestsView({
               <Dropdown
                 label="Server time zone"
                 value={form.timezone}
-                options={zones.map((zone) => ({ value: zone, label: zone }))}
+                options={zones.map((zone) => ({ value: zone, label: zone, lead: FLAGS[zone] ? <Flag code={FLAGS[zone]} /> : undefined }))}
                 onChange={(timezone) => setForm({ ...form, timezone })}
               />
             </div>

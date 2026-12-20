@@ -103,7 +103,7 @@ export function Dropdown<T extends string>({
   invalid,
   disabled,
 }: Readonly<{
-  options: ReadonlyArray<{ value: T; label: string; hint?: string }>;
+  options: ReadonlyArray<{ value: T; label: string; hint?: string; lead?: ReactNode }>;
   value: T | null;
   onChange: (next: T) => void;
   label: string;
@@ -182,7 +182,10 @@ export function Dropdown<T extends string>({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
       >
-        <span className={join("v", !current && "ph")}>{current ? current.label : placeholder}</span>
+        <span className={join("v", !current && "ph")}>
+          {current?.lead}
+          {current ? current.label : placeholder}
+        </span>
         <Icon name="down" />
       </button>
       {open && (
@@ -197,6 +200,7 @@ export function Dropdown<T extends string>({
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(o.value)}
             >
+              {o.lead}
               <span className="grow">
                 <b>{o.label}</b>
                 {o.hint && <small>{o.hint}</small>}
@@ -207,6 +211,24 @@ export function Dropdown<T extends string>({
         </div>
       )}
     </div>
+  );
+}
+
+/** A country flag from its ISO 3166 code. An image, not an emoji: Windows draws flag emoji as two letters. */
+export function Flag({ code }: Readonly<{ code: string }>) {
+  const lower = code.toLowerCase();
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- tiny static flag, size fixed by the CSS
+    <img
+      className="flag"
+      src={`https://flagcdn.com/w40/${lower}.png`}
+      srcSet={`https://flagcdn.com/w80/${lower}.png 2x`}
+      width={20}
+      height={15}
+      alt=""
+      loading="lazy"
+    />
   );
 }
 
