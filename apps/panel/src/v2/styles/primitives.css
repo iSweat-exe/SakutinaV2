@@ -1,0 +1,275 @@
+/* Primitives the design export repeats inside several pages (dropdown, ghost button, input, empty state, skeleton).
+   Extracted once here; values are the ones of the mockups. Scoped under `.v2` like base.css. */
+.v2 .btn.quiet {
+  background: transparent;
+  color: var(--ink-2);
+}
+.v2 .btn.quiet:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .btn.ghost {
+  background: transparent;
+  color: var(--bad-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad-fg) 35%, transparent);
+}
+.v2 .btn.ghost:hover {
+  background: color-mix(in srgb, var(--bad-fg) 10%, transparent);
+}
+.v2 .btn:disabled,
+.v2 .btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.v2 .btn.busy {
+  position: relative;
+  color: transparent;
+  pointer-events: none;
+}
+.v2 .btn.busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--on-accent);
+  border-right-color: transparent;
+  animation: v2-spin 0.7s linear infinite;
+}
+.v2 .btn.soft.busy::after {
+  border-color: var(--accent-ink);
+  border-right-color: transparent;
+}
+@keyframes v2-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.v2 .dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 14.5px;
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.v2 .dd .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform 0.22s var(--ease);
+}
+.v2 .dd[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+.v2 .dd .v {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.v2 .dd .v.ph {
+  color: var(--ink-3);
+}
+.v2 .dd.sm {
+  height: 34px;
+  font-size: 13.5px;
+  padding: 0 10px;
+  border-radius: 9px;
+}
+.v2 .dd:hover {
+  border-color: var(--ink-3);
+}
+.v2 .dd[aria-expanded="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.v2 .dd.err {
+  border-color: var(--bad-fg);
+  box-shadow: 0 0 0 3px var(--bad-bg);
+}
+.v2 .dd:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.v2 .ddm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 31;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: var(--shadow-float);
+  animation: v2-pop 0.16s var(--ease);
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.v2 .ddm::-webkit-scrollbar {
+  display: none;
+}
+.v2 .ddm .opt.act {
+  background: var(--hover);
+}
+.v2 .ddw {
+  position: relative;
+}
+
+.v2 .inp {
+  height: 40px;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14.5px;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.v2 .inp::placeholder {
+  color: var(--ink-3);
+}
+.v2 .inp:hover {
+  border-color: var(--ink-3);
+}
+.v2 .inp:focus {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.v2 .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 16px;
+  text-align: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+}
+.v2 .empty-state .tile {
+  margin-bottom: 6px;
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent-ink);
+}
+.v2 .empty-state b {
+  font-weight: 600;
+  font-size: 15px;
+}
+.v2 .empty-state span {
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.v2 .sk {
+  display: block;
+  border-radius: 8px;
+  background: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+}
+.v2 .sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--hover), transparent);
+  transform: translateX(-100%);
+  animation: v2-shimmer 1.4s var(--ease) infinite;
+}
+@keyframes v2-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.v2 .st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.v2 .st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.v2 .st.warn::before {
+  background: var(--warn-fg);
+}
+.v2 .st.bad::before {
+  background: var(--bad-fg);
+}
+.v2 .st.idle::before {
+  background: var(--line-strong);
+}
+
+.v2 .save-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  font-size: 14px;
+  color: var(--ink-3);
+  min-width: 132px;
+  justify-content: flex-end;
+}
+.v2 .save-slot[data-state="error"] {
+  color: var(--bad-fg);
+}
+
+/* Segmented control for 2 to 4 options: the thumb is sized from --n and moved by --i. */
+.v2 .seg.n {
+  grid-template-columns: repeat(var(--n), 1fr);
+}
+.v2 .seg.n::before {
+  width: calc((100% - 6px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+}
+.v2 .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--scrim);
+  animation: v2-fade 0.2s;
+}
+
+/* AGENTS.md section 3.5: at 560 px and below the KPI strip stacks in one column. */
+@media (max-width: 560px) {
+  .v2 .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v2 .kpis .kpi,
+  .v2 .kpis .kpi:nth-child(n) {
+    padding: 18px 0 16px;
+    border-left: 0;
+  }
+  .v2 .kpis .kpi + .kpi {
+    border-top: 1px solid var(--line);
+  }
+}

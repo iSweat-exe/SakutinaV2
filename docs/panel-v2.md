@@ -18,11 +18,22 @@ Le dossier est exclu de Prettier (`.prettierignore`) : ce sont des exports repri
 
 Clair d'abord, un seul accent par panneau (vert client `#2B5846`, indigo Dev `#3B4694`), jamais de couleur, rayon, ombre ou easing en dur (variables CSS), enregistrement automatique avec toast et Annuler, composants personnalisés uniquement (pas de `<select>` natif), desktop et mobile livrés ensemble, textes d'interface en anglais.
 
-## Étapes suivantes (non commencées)
+## Socle (fait)
+
+Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : rien de l'existant n'est modifié.
+
+- `styles/tokens.css`, `base.css`, `primitives.css` : jetons et classes du design, **tous scopés sous `.v2`** (l'ancien panneau définit déjà `--accent`, `.grid`, `.row`… globalement). Le thème suit la classe `dark` de `<html>` (même clé `sakutina-theme`) : aucune bascule à écrire.
+- Polices Schibsted Grotesk et Martian Mono auto-hébergées (`fonts/`, licence OFL).
+- `V2Root` (jetons, polices, sprite d'icônes, toasts), `Shell` (grille 272 px, sidebar à groupes animés, tiroir mobile, palette `Ctrl K`), `useToast` (pile, priorité, Annuler, clé de remplacement), `useAutoSave` + `SaveStatus`, primitives (Button, Switch, Segmented, Dropdown, Tile, Banner, Status, Skeleton, EmptyState, KpiStrip, PageHeader, Section).
+- Référence vivante : `/design-system` (réservée aux développeurs), pour contrôler chaque composant en clair et en sombre.
+
+Écarts assumés par rapport au brief : CSS global scopé plutôt que CSS Modules (les noms de classes du design sont conservés), et l'accent Dev en sombre est un indigo éclairci choisi à l'œil, à valider. Le brief déconseille Tailwind et shadcn pour V2 : les composants V2 n'en utilisent pas ; l'ancien panneau garde les siens jusqu'à son remplacement.
+
+## Étapes suivantes
 
 1. Lire le « MIGRATION BRIEF » de `AGENTS.md`.
-2. Brancher `tokens.css` et les polices (Schibsted Grotesk, Martian Mono) dans `apps/panel`.
-3. Traduire les composants (shell, palette de commandes, toasts, switch, dropdown…) puis les pages, en gardant les fonctions `panel_*` existantes.
+2. Calendrier personnalisé, graphiques (barres, courbe), tableau de données, tooltip, modale/bottom sheet.
+3. Traduire les pages dans l'ordre du brief (tableau de bord, modération…), en gardant les fonctions `panel_*` existantes.
 4. Retirer l'ancien panneau une fois la parité atteinte.
 
 Les règles de `CLAUDE.md` (panneau sans secret de base, fonctions `panel_*`, Next.js 16, etc.) restent valables pour la V2.

@@ -1,0 +1,98 @@
+/* Panel V2 design tokens. Values come from design/panel-v2/tokens.css; only the selectors differ: they are scoped under
+   `.v2` (instead of `:root`) because the current panel already defines --accent, --border... globally. */
+.v2 {
+  --bg: #eef0f1;
+  --surface: #fcfcfd;
+  --surface-2: #f4f5f6;
+  --hover: rgba(20, 24, 27, 0.055);
+  --line: #e3e6e9;
+  --line-strong: #cfd5d9;
+  --ink: #14181b;
+  --ink-2: #444e54;
+  --ink-3: #5b666c;
+  --accent: #2b5846;
+  --accent-hover: #214637;
+  --accent-soft: #e3eee8;
+  --accent-ink: #1c4333;
+  --on-accent: #ffffff;
+  --warn-fg: #8a5200;
+  --warn-bg: #fbefd9;
+  --bad-fg: #a3362e;
+  --bad-bg: #fbe7e4;
+  --bar: #6a9983;
+  --bar-hi: #2b5846;
+  --tip-fg: #f4f5f6;
+  --scrim: rgba(20, 24, 27, 0.38);
+  --shadow-float: 0 18px 40px -12px rgba(20, 24, 27, 0.22), 0 2px 8px rgba(20, 24, 27, 0.08);
+  --shadow-xs: 0 1px 2px rgba(20, 24, 27, 0.06);
+  --focus: #3c7a60;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --toast-ok: #78c9a2;
+  --toast-info: #a3adb3;
+  --toast-warn: #ebb454;
+  --toast-bad: #f28f85;
+  --toast-bg: var(--ink);
+  --toast-fg: #f2f4f3;
+  --toast-shadow: 0 18px 36px -14px rgba(20, 24, 27, 0.38), 0 2px 6px rgba(20, 24, 27, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --v2-sans: var(--font-v2-sans), "Schibsted Grotesk", system-ui, sans-serif;
+  --v2-mono: var(--font-v2-mono), "Martian Mono", ui-monospace, monospace;
+  font-family: var(--v2-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-gutter: stable;
+  min-height: 100vh;
+}
+.v2[data-theme="dark"] {
+  --bg: #0a0c0d;
+  --surface: #121516;
+  --surface-2: #1a1e1f;
+  --hover: rgba(255, 255, 255, 0.055);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --ink: #edeeec;
+  --ink-2: #b3b8b6;
+  --ink-3: #868d8b;
+  --accent: #8db9a3;
+  --accent-hover: #a5cdb8;
+  --accent-soft: rgba(141, 185, 163, 0.11);
+  --accent-ink: #b9d8c7;
+  --on-accent: #0b1410;
+  --warn-fg: #e3b565;
+  --warn-bg: rgba(227, 181, 101, 0.11);
+  --bad-fg: #ee9a90;
+  --bad-bg: rgba(238, 154, 144, 0.11);
+  --bar: #4e7f69;
+  --bar-hi: #a9d4be;
+  --tip-fg: #101213;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow-float: 0 28px 56px -18px rgba(0, 0, 0, 0.75), 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --focus: #a5cdb8;
+  --toast-bg: #1e2224;
+  --toast-fg: #edeeec;
+  --toast-shadow:
+    0 22px 44px -16px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+/* Developer panel: same system, accent only. The dark values are lighter indigos picked by eye, still to validate. */
+.v2.dev {
+  --accent: #3b4694;
+  --accent-hover: #2e3878;
+  --accent-soft: #e8eaf6;
+  --accent-ink: #2a3379;
+  --bar: #8f98d0;
+  --bar-hi: #3b4694;
+  --focus: #5460b8;
+}
+.v2.dev[data-theme="dark"] {
+  --accent: #a3ace6;
+  --accent-hover: #bcc3f0;
+  --accent-soft: rgba(163, 172, 230, 0.12);
+  --accent-ink: #c5cbf2;
+  --bar: #6670b8;
+  --bar-hi: #b4bceb;
+  --focus: #bcc3f0;
+}
