@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getBotHealth } from "@/lib/bot-health";
 import { measureBotPing } from "@/lib/bot-ping";
-import { getDevOverview } from "@/lib/panel-db/developer/developer";
+import { getDevJobs, getDevOverview, getDevShards, getDevUptime } from "@/lib/panel-db/developer/developer";
 import { getRenderInfo } from "@/lib/render/render";
 import { DevPage, DevPageFallback } from "@/v2/dev-page";
 import { OverviewView } from "./overview-view";
@@ -14,15 +14,19 @@ export default function V2DevOverviewPage() {
     <Suspense fallback={<DevPageFallback />}>
       <DevPage
         title="Overview"
-        description="Everything the bot runs on, at a glance"
+        description="Developer console · Everything the bot runs on, at a glance"
         load={async () => {
-          const [overview, health, pingMs, render] = await Promise.all([
+          const [overview, health, pingMs, render, jobs, uptime, shards] = await Promise.all([
             getDevOverview(),
             getBotHealth(),
             measureBotPing(),
             getRenderInfo(),
+            // These three only feed the health cards: the overview still shows without them.
+            getDevJobs().catch(() => null),
+            getDevUptime().catch(() => null),
+            getDevShards().catch(() => null),
           ]);
-          return { overview, health, pingMs, render };
+          return { overview, health, pingMs, render, jobs, uptime, shards };
         }}
         actions={({ health }) => (
           <span className="pill">
@@ -31,8 +35,17 @@ export default function V2DevOverviewPage() {
           </span>
         )}
       >
-        {({ overview, health, pingMs, render }, now) => (
-          <OverviewView overview={overview} health={health} pingMs={pingMs} render={render} now={now} />
+        {({ overview, health, pingMs, render, jobs, uptime, shards }, now) => (
+          <OverviewView
+            overview={overview}
+            health={health}
+            pingMs={pingMs}
+            render={render}
+            jobs={jobs}
+            uptime={uptime}
+            shards={shards}
+            now={now}
+          />
         )}
       </DevPage>
     </Suspense>

@@ -3,6 +3,7 @@ import { formatUptime, number } from "@/lib/format";
 import { guildIconUrl } from "@/lib/discord-guilds";
 import type { BotHealth } from "@/lib/bot-health";
 import type { DevOverview } from "@/lib/panel-db/developer/developer-schema";
+import type { DevJob, DevShards, DevUptime } from "@/lib/panel-db/developer/telemetry-schema";
 import type { RenderInfo } from "@/lib/render/render";
 import { deployState, regionLabel } from "@/lib/render/render-schema";
 import { Banner, Icon, KpiStrip, Section, Status, type IconName } from "@/v2";
@@ -43,38 +44,52 @@ export function OverviewView({
   health,
   pingMs,
   render,
+  jobs,
+  uptime,
+  shards,
   now,
-}: Readonly<{ overview: DevOverview; health: BotHealth; pingMs: number | null; render: RenderInfo; now: number }>) {
+}: Readonly<{
+  overview: DevOverview;
+  health: BotHealth;
+  pingMs: number | null;
+  render: RenderInfo;
+  jobs: ReadonlyArray<DevJob> | null;
+  uptime: DevUptime | null;
+  shards: DevShards | null;
+  now: number;
+}>) {
   const concerns = concernsOf(overview, now);
   const silentMinutes = overview.lastHeartbeatAt ? Math.round((now - new Date(overview.lastHeartbeatAt).getTime()) / 60_000) : null;
+  const shardPings = (shards?.shards ?? []).flatMap((shard) => (shard.pingMs === null ? [] : [shard.pingMs]));
+  const shardPing = shardPings.length > 0 ? Math.max(...shardPings) : null;
   const checks: ReadonlyArray<Readonly<{ icon: IconName; label: string; value: string; note: string; href: string }>> = [
     {
       icon: "alert",
       label: "Errors",
       value: number(overview.errors24h),
-      note: overview.errors24h === 0 ? "None in 24 hours" : "In the last 24 hours",
+      note: "In the last 24 hours",
       href: "/v2/dev/errors",
     },
     {
       icon: "clock",
       label: "Background jobs",
-      value: overview.jobsLate === 0 ? "On time" : `${number(overview.jobsLate)} late`,
-      note: overview.jobsLate === 0 ? "Every job ran" : "Not running",
+      value: jobs ? `${number(jobs.length - overview.jobsLate)} / ${number(jobs.length)}` : "—",
+      note: overview.jobsLate === 0 ? "All healthy" : `${number(overview.jobsLate)} not running`,
       href: "/v2/dev/jobs",
     },
     {
       icon: "pulse",
       label: "Availability",
-      value: silentMinutes === null ? "—" : silentMinutes > 3 ? "Silent" : "Alive",
-      note: silentMinutes === null ? "No heartbeat yet" : `Last heartbeat ${silentMinutes} min ago`,
+      value: uptime?.uptime30d == null ? "—" : `${uptime.uptime30d}%`,
+      note: silentMinutes !== null && silentMinutes > 3 ? "No heartbeat now" : "Last 30 days",
       href: "/v2/dev/uptime",
     },
     {
-      icon: "db",
-      label: "Database",
-      value: overview.dbBytes === null ? "—" : megabytes(overview.dbBytes),
-      note: "Of 500 MB",
-      href: "/v2/dev/database",
+      icon: "grid",
+      label: "Shards",
+      value: shards ? `${number(shards.shards.filter((shard) => shard.status === "ready").length)} ready` : "—",
+      note: shardPing === null ? "No ping yet" : `Ping ${number(shardPing)} ms`,
+      href: "/v2/dev/shards",
     },
   ];
 
@@ -146,6 +161,10 @@ export function OverviewView({
             </Row>
             {health.state !== "unreachable" && (
               <>
+                <Row label="Running">
+                  {health.version ? `v${health.version}` : "—"}
+                  {shortCommit(health.commit) ? ` · ${shortCommit(health.commit)}` : ""}
+                </Row>
                 <Row label="Uptime">{formatUptime(health.uptimeSeconds)}</Row>
                 <Row label="Discord">
                   {health.discordConnected ? `Connected${health.pingMs === null ? "" : ` · ${health.pingMs} ms`}` : "Disconnected"}
