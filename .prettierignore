@@ -14,6 +14,7 @@ docs/inventory.md
 **/*.sql
 **/*.md
 apps/activity/src/**/*.css
+apps/panel/src/v2/styles
 apps/activity/index.html
 packages/native
 supabase

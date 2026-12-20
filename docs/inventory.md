@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (58)
+## Pages du panneau (61)
 
 Routes de `apps/panel/src/app`.
 
@@ -1528,6 +1528,9 @@ Routes de `apps/panel/src/app`.
 | --- | --- |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
+| `/design-system/components` | `apps/panel/src/app/design-system/components/page.tsx` |
+| `/design-system` | `apps/panel/src/app/design-system/page.tsx` |
+| `/design-system/tokens` | `apps/panel/src/app/design-system/tokens/page.tsx` |
 | `/dev/bugs` | `apps/panel/src/app/dev/bugs/page.tsx` |
 | `/dev/commands` | `apps/panel/src/app/dev/commands/page.tsx` |
 | `/dev/database` | `apps/panel/src/app/dev/database/page.tsx` |
