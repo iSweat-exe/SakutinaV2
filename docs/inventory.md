@@ -261,7 +261,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0073_automation_triggers_actions.sql` | Automatisations : plus de déclencheurs, plus d'actions, des textes à variables. |
 | `0074_panel_phaethon_trust.sql` | Phaéthon : score de fiabilité (0 à 100, bas = peu fiable) et profil type de chaque membre, plus l'historique long |
 | `0075_panel_phaethon_member_history.sql` | Panneau : l'historique conservé d'un membre (changements de pseudo, de nom, d'avatar, arrivées et départs, et les |
-| `0076_phaethon_behavior_profile.sql` | Phaéthon : profil comportemental. `profile` devient le profil principal (douze archétypes mesurés sur huit traits, |
+| `0076_phaethon_behavior_profile.sql` | Phaéthon : profil comportemental. `profile` devient le profil principal (treize profils mesurés sur dix traits, |
 
 ## Tables (114)
 
