@@ -68,7 +68,7 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
 ];
 
 /** Pages already rebuilt in V2 live under `/v2`; the others still open the current panel until they are migrated. */
-const MIGRATED: ReadonlySet<string> = new Set(["dashboard", "play/achievements", "play/quests", "play/jobs", "play/changelog", "presence", "activity", "market", "modules"]);
+const MIGRATED: ReadonlySet<string> = new Set(["dashboard", "play/achievements", "play/quests", "play/jobs", "play/changelog", "presence", "activity", "market", "modules", "jobs"]);
 
 const hrefOf = (guildId: string, slug: string) => (MIGRATED.has(slug) ? `/v2/servers/${guildId}/${slug}` : `/servers/${guildId}/${slug}`);
 

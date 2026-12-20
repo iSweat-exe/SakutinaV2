@@ -25,6 +25,7 @@ export async function GuildPage<T>({
   title,
   description,
   scope = "admin",
+  header = true,
   load,
   actions,
   children,
@@ -34,6 +35,8 @@ export async function GuildPage<T>({
   /** The line under the title; most pages start with the server name. */
   description: (serverName: string, data: T) => string;
   scope?: "admin" | "member";
+  /** `false` for the autosaving settings pages: their client view draws the header itself so the save status can sit in it. */
+  header?: boolean;
   load: (guildId: string) => Promise<T>;
   /** The right side of the header: the status slot or the one primary action. */
   actions?: (data: T, context: Context) => ReactNode;
@@ -76,9 +79,11 @@ export async function GuildPage<T>({
   const context = { guildId, serverName: loaded.serverName };
   return (
     <>
-      <PageHeader title={title} description={description(loaded.serverName, loaded.data)}>
-        {actions?.(loaded.data, context)}
-      </PageHeader>
+      {header && (
+        <PageHeader title={title} description={description(loaded.serverName, loaded.data)}>
+          {actions?.(loaded.data, context)}
+        </PageHeader>
+      )}
       {children(loaded.data, context)}
     </>
   );
