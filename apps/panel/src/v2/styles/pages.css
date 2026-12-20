@@ -515,3 +515,112 @@
     display: none;
   }
 }
+
+/* Tickets */
+.v2 .pg-tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-tickets .tksw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.v2 .pg-tickets .row.closed b {
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.v2 .pg-tickets .fx {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.v2 .pg-tickets .fld2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.v2 .pg-tickets .lr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2 .pg-tickets .lb {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-tickets .hn {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-tickets .hn.bad {
+  color: var(--bad-fg);
+}
+.v2 .pg-tickets .set {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.v2 .pg-tickets .set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-tickets .set b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .pg-tickets .set small {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.v2 .pg-tickets textarea.inp {
+  min-height: 96px;
+}
+.v2 .pg-tickets .msgp {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .pg-tickets .msgp .pfp {
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.v2 .pg-tickets .msgp .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 14.5px;
+}
+.v2 .pg-tickets .msgp .who .tag {
+  height: 18px;
+  font-size: 10px;
+  padding: 0 5px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.v2 .pg-tickets .msgp .ptitle {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+.v2 .pg-tickets .msgp p {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
