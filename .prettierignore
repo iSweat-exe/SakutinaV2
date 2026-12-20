@@ -19,3 +19,6 @@ packages/native
 supabase
 apps/panel/public
 packages/embed-design/src/google-fonts.json
+
+# Design du panneau V2 (exports de maquettes repris tels quels)
+design
