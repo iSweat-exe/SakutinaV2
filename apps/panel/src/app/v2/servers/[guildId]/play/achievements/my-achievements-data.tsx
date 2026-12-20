@@ -1,4 +1,5 @@
-import { EmptyState, GuildPage, Meter, Section, Tag, Tile } from "@/v2";
+import { EmptyState, Meter, Section, Tag, Tile } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import { getMyAchievements } from "@/lib/panel-db/achievements/achievements";
 import { acquisitionPercent } from "@/lib/panel-db/achievements/achievements-schema";
 

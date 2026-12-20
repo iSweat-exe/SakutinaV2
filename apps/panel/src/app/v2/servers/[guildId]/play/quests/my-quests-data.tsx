@@ -1,4 +1,5 @@
-import { EmptyState, GuildPage, Meter, Section, Tag, Tile } from "@/v2";
+import { EmptyState, Meter, Section, Tag, Tile } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import { getMyQuests } from "@/lib/panel-db/quests/quests";
 import type { MyQuest } from "@/lib/panel-db/quests/quests-schema";
 

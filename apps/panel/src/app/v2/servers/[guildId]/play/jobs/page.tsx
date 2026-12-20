@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GuildPageFallback } from "@/v2";
+import { GuildPageFallback } from "@/v2/guild-page";
 import { MyJobsData } from "./my-jobs-data";
 
 export const metadata: Metadata = { title: "My jobs" };

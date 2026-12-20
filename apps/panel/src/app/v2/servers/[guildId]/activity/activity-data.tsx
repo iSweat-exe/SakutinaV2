@@ -1,4 +1,5 @@
-import { AutoRefresh, EmptyState, GuildPage, KpiStrip, Section, Status, Tile } from "@/v2";
+import { AutoRefresh, EmptyState, KpiStrip, Section, Status, Tile } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import type { IconName } from "@/v2";
 import { getActivityRooms } from "@/lib/panel-db/activity-rooms/activity-rooms";
 import type { ActivityRoom } from "@/lib/panel-db/activity-rooms/activity-rooms-schema";

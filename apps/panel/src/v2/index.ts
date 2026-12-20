@@ -28,7 +28,6 @@ export { ExpandableRow } from "./expandable-row";
 export { ConfirmDialog, Modal } from "./modal";
 export { DatePicker } from "./date-picker";
 export { Field, Input, Stepper } from "./inputs";
-export { GuildPage, GuildPageFallback } from "./guild-page";
 export { JobLevels } from "./job-levels";
 export { Releases } from "./releases";
 export { AutoRefresh } from "./auto-refresh";

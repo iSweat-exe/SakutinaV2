@@ -1,4 +1,5 @@
-import { EmptyState, GuildPage, KpiStrip, Section } from "@/v2";
+import { EmptyState, KpiStrip, Section } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import { getPresence } from "@/lib/panel-db/presence/presence";
 import { PRESENCE_STATUSES, type PresenceSeconds, type PresenceStatus } from "@/lib/panel-db/presence/presence-schema";
 

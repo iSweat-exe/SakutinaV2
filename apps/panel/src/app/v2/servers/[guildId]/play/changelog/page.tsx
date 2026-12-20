@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GuildPageFallback } from "@/v2";
+import { GuildPageFallback } from "@/v2/guild-page";
 import { MyChangelogData } from "./my-changelog-data";
 
 export const metadata: Metadata = { title: "What's new" };

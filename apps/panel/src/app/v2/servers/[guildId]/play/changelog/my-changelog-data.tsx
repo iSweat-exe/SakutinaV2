@@ -1,4 +1,5 @@
-import { GuildPage, Releases } from "@/v2";
+import { Releases } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import { getMyChangelog } from "@/lib/panel-db/changelog/changelog";
 
 /** What changed in the bot, for a member of the server (read-only). Reads cookies: render it inside <Suspense>. */

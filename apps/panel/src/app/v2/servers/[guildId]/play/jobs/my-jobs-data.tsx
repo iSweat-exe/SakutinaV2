@@ -1,4 +1,5 @@
-import { EmptyState, GuildPage, JobLevels, Meter, Section, Tag, Tile } from "@/v2";
+import { EmptyState, JobLevels, Meter, Section, Tag, Tile } from "@/v2";
+import { GuildPage } from "@/v2/guild-page";
 import { getMyJobs } from "@/lib/panel-db/jobs/jobs";
 
 const when = (iso: string) => `${new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`;
