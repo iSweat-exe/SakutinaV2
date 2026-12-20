@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
-import { DataUnavailable, DevPage } from "@/components/dev/dev-page";
-import { TodoView } from "@/components/dev/todo-view";
+import { Suspense } from "react";
 import { getDevTodos } from "@/lib/panel-db/developer/developer";
+import { DevPage, DevPageFallback } from "@/v2/dev-page";
+import { TodoView } from "./todo-view";
 
 export const metadata: Metadata = { title: "TODO · Developer" };
 
-async function TodoData() {
-  const todos = await getDevTodos().catch(() => null);
-
-  if (!todos) {
-    return <DataUnavailable />;
-  }
-
-  return <TodoView initial={todos} />;
-}
-
 export default function TodoPage() {
   return (
-    <DevPage title="TODO">
-      <TodoData />
-    </DevPage>
+    <Suspense fallback={<DevPageFallback />}>
+      <DevPage title="To-Do" description="Bugs to fix, ideas, and things to check before a release" load={getDevTodos}>
+        {(todos) => <TodoView initial={todos} />}
+      </DevPage>
+    </Suspense>
   );
 }

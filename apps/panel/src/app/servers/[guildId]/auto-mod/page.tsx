@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { AutomodView } from "@/components/tools/automod-view";
-import { PageShell } from "@/components/shell/page-shell";
-import { getAutomod } from "@/lib/panel-db/tools/tools";
+import { Suspense } from "react";
+import { GuildPageFallback } from "@/v2/guild-page";
+import { AutomodData } from "./automod-data";
 
 export const metadata: Metadata = { title: "Auto-Mod" };
 
-export default function Page({ params }: PageProps<"/servers/[guildId]/auto-mod">) {
+export default function AutoModPage({ params }: PageProps<"/servers/[guildId]/auto-mod">) {
   return (
-    <PageShell title="Auto-Mod" params={params}>
-      {async (guildId) => <AutomodView guildId={guildId} automod={await getAutomod(guildId)} />}
-    </PageShell>
+    <Suspense fallback={<GuildPageFallback />}>
+      <AutomodData params={params} />
+    </Suspense>
   );
 }

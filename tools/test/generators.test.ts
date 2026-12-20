@@ -27,7 +27,7 @@ const TOUCHED = [
   "apps/bot/src/database/postgres/schema/guild.ts",
   "apps/panel/src/lib/panel-db/casino/casino-schema.ts",
   "apps/panel/src/lib/panel-db/treasury/treasury-schema.ts",
-  "apps/panel/src/components/casino/casino-view.tsx",
+  "apps/panel/src/app/servers/[guildId]/casino/casino-view.tsx",
   "apps/bot/src/discord/events/index.ts",
   "apps/bot/src/database/postgres/schema/index.ts",
   "apps/bot/test/discord/commands/registry.test.ts",
@@ -224,7 +224,9 @@ test("casino-game : crée le jeu, le branche partout (règles, service, commande
   );
   expect(read("apps/panel/src/lib/panel-db/casino/casino-schema.ts")).toContain('"plinko", "crash"] as const;');
   expect(read("apps/panel/src/lib/panel-db/treasury/treasury-schema.ts")).toContain('crash: "Crash",');
-  expect(read("apps/panel/src/components/casino/casino-view.tsx")).toContain('crash: { title: "Crash", command: "/casino crash"');
+  expect(read("apps/panel/src/app/servers/[guildId]/casino/casino-view.tsx")).toContain(
+    'crash: { title: "Crash", command: "/casino crash"',
+  );
   expect(read("apps/bot/src/discord/commands/index.ts")).toMatch(/pokerCommand,\s+crashCommand,?\s*\]/);
   expect(read("apps/bot/test/discord/commands/registry.test.ts")).toContain('"plinko", "des", "poker", "crash"]');
 

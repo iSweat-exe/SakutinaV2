@@ -165,7 +165,7 @@ export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
 
     if (!saved.ok) return toast.bad(saved.errors.join(" "));
 
-    router.push(`/v2/dev/embeds/${name}`);
+    router.push(`/dev/embeds/${name}`);
   }
 
   async function remove(name: string) {
@@ -241,7 +241,7 @@ export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
         <section className="dgs" aria-label="Designs">
           {designs.map((design, index) => (
             <article key={design.name} className="dg" style={{ ["--d" as string]: `${90 + index * 40}ms` }} data-testid="design-card">
-              <Link className="dth" href={`/v2/dev/embeds/${design.name}`} aria-label={`Open ${design.name}`}>
+              <Link className="dth" href={`/dev/embeds/${design.name}`} aria-label={`Open ${design.name}`}>
                 <Thumbnail store={store} name={design.name} width={design.width} height={design.height} />
               </Link>
               <div className="dm">

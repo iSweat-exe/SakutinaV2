@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { NAV } from "@/components/shell/nav";
+import { buildClientNav } from "@/v2/client-nav";
 import { AREAS, areaOfPath, SLUG_AREA } from "./areas";
 import { levelOf, parsePermissions, parseSupremePermissions, permissionList } from "./permissions-schema";
 
@@ -8,7 +8,13 @@ const levels = { moderation: "none", economy: "view", shop: "manage", community:
 test("chaque page de gestion du menu a une zone, sauf le tableau de bord et les pages de membre", () => {
   const open = new Set(["dashboard"]);
 
-  for (const item of NAV.flatMap((group) => group.items)) {
+  const nav = buildClientNav("123456", null);
+  const slugs = [...nav.top, ...nav.groups.flatMap((group) => group.items), ...nav.bottom].map((item) =>
+    item.href.replace("/servers/123456/", ""),
+  );
+
+  for (const slug of slugs) {
+    const item = { slug };
     if (item.slug.startsWith("play/") || open.has(item.slug)) {
       expect(areaOfPath(`/servers/123456/${item.slug}`)).toBeNull();
     } else {

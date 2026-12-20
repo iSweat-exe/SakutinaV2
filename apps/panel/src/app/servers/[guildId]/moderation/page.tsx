@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { ModerationView } from "@/components/moderation/moderation-view";
-import { PageShell } from "@/components/shell/page-shell";
-import { getModeration } from "@/lib/panel-db/moderation/moderation";
+import { Suspense } from "react";
+import { GuildPageFallback } from "@/v2/guild-page";
+import { ModerationData } from "./moderation-data";
 
 export const metadata: Metadata = { title: "Moderation" };
 
 export default function ModerationPage({ params }: PageProps<"/servers/[guildId]/moderation">) {
   return (
-    <PageShell title="Moderation" params={params}>
-      {async (guildId) => <ModerationView guildId={guildId} moderation={await getModeration(guildId)} />}
-    </PageShell>
+    <Suspense fallback={<GuildPageFallback />}>
+      <ModerationData params={params} />
+    </Suspense>
   );
 }

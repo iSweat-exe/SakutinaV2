@@ -67,43 +67,7 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
   ["updates", "Updates", [["Changelog", "changelog", "doc"]]],
 ];
 
-/** Pages already rebuilt in V2 live under `/v2`; the others still open the current panel until they are migrated. */
-const MIGRATED: ReadonlySet<string> = new Set([
-  "dashboard",
-  "play/achievements",
-  "play/quests",
-  "play/jobs",
-  "play/changelog",
-  "presence",
-  "activity",
-  "market",
-  "modules",
-  "jobs",
-  "achievements",
-  "invites",
-  "auto-mod",
-  "onboarding",
-  "changelog",
-  "automation",
-  "profiling",
-  "social",
-  "community",
-  "events",
-  "tickets",
-  "roles",
-  "messages",
-  "progression",
-  "quests",
-  "history",
-  "anti-raid",
-  "moderation",
-  "phaethon",
-  "balance",
-  "casino",
-  "shop",
-]);
-
-const hrefOf = (guildId: string, slug: string) => (MIGRATED.has(slug) ? `/v2/servers/${guildId}/${slug}` : `/servers/${guildId}/${slug}`);
+const hrefOf = (guildId: string, slug: string) => `/servers/${guildId}/${slug}`;
 
 /** The client panel's menu for one server; a page whose area is locked for the administrator is marked `locked`. */
 export function buildClientNav(guildId: string, levels: Levels | null): ShellNav {

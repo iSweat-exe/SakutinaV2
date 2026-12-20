@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { DevPage } from "@/components/dev/dev-page";
-import { EmbedsHome } from "@/components/dev/embeds/embeds-home";
+import { Suspense } from "react";
 import { embedMode } from "@/lib/embeds/mode";
+import { Skeleton } from "@/v2";
+import { EmbedsList } from "@/v2/embeds/list-view";
 
 export const metadata: Metadata = { title: "Embeds · Developer" };
 
@@ -10,13 +11,13 @@ async function EmbedsData() {
   // The mode comes from the runtime environment, never from the build.
   await connection();
 
-  return <EmbedsHome mode={embedMode()} />;
+  return <EmbedsList mode={embedMode()} />;
 }
 
-export default function EmbedsPage() {
+export default function V2EmbedsPage() {
   return (
-    <DevPage title="Embeds">
+    <Suspense fallback={<Skeleton height={240} />}>
       <EmbedsData />
-    </DevPage>
+    </Suspense>
   );
 }

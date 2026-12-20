@@ -8,7 +8,7 @@ Bot Discord **multi-serveur** (né sur Uwu Server) + panneau d'administration we
 - **[docs/inventory.md](docs/inventory.md)** : ce qui existe (commandes, événements, migrations, tables et colonnes, fonctions `panel_*`, pages et sections verrouillées du panneau, variables d'environnement). Généré : le lire plutôt que d'explorer le code.
 - [docs/architecture.md](docs/architecture.md) : les règles et leur « pourquoi » (couches, données conservées, panneau, modération).
 - [docs/embed-editor.md](docs/embed-editor.md) : images dynamiques (cartes, GIF) dessinées dans l'éditeur `/dev/embeds`, branchées par `renderEmbed(context, "nom", { member })`.
-- [docs/panel-v2.md](docs/panel-v2.md) : panneau V2 (qui remplacera l'actuel) ; son système de design et ses maquettes sont dans `design/panel-v2/` (lire `AGENTS.md` de ce dossier avant de toucher une page V2).
+- [docs/panel-v2.md](docs/panel-v2.md) : panneau (design V2, seul panneau en production) ; son système de design et ses maquettes sont dans `design/panel-v2/` (lire `AGENTS.md` de ce dossier avant de toucher une page).
 - [Tasks.md](Tasks.md) : feuille de route et décisions. [docs/dev-tools.md](docs/dev-tools.md) : les outils ci-dessous en détail.
 - [docs/playbooks/](docs/playbooks) : une fiche pas à pas par tâche courante (ajouter une commande, une migration, une fonction du panneau, une page ; vérifier ; lancer la pile locale). **Les lire avant de commencer la tâche correspondante.**
 
@@ -55,8 +55,8 @@ Tous les générateurs acceptent `--dry-run`. Ils créent les fichiers, branchen
 
 Ce n'est pas le Next.js de votre mémoire. Lire `apps/panel/node_modules/next/dist/docs/` avant d'écrire du code Next (voir `apps/panel/AGENTS.md`). En bref : `middleware` s'appelle `proxy.ts` ; `cacheComponents` est actif, donc tout accès aux cookies/à la session se fait **sous `<Suspense>`** ; la page précédente reste montée (`<Activity>`).
 
-- Interface en **shadcn/ui** (`components/ui`, sources du projet) et icônes `runeicons-react` ; les briques du produit sont dans `components/kit`. Pas de bloc de maquette : une page n'existe que si elle a ses données (`lib/panel-db/`).
-- Pages de gestion à `/servers/<id>/<page>` ; pages de membre sous `/servers/<id>/play/…`. Navigation : `components/shell/nav.ts`. Les anciens liens `…/manage/<page>` redirigent (`next.config.ts`) ; `/` renvoie vers `/servers`.
+- Interface du **design V2** (`src/v2/` : primitives, shell, graphiques, styles scopés sous `.v2`, sans Tailwind ni shadcn ; `components/ui` ne sert plus qu'à la connexion et à la documentation) et icônes du sprite `v2/icon.tsx`. Pas de bloc de maquette : une page n'existe que si elle a ses données (`lib/panel-db/`).
+- Pages de gestion à `/servers/<id>/<page>` ; pages de membre sous `/servers/<id>/play/…`. Navigation : `v2/client-nav.ts` (client) et `v2/dev-nav.ts` (développeurs, `/dev`). Les anciens liens `/v2/…` redirigent aussi. Les anciens liens `…/manage/<page>` redirigent (`next.config.ts`) ; `/` renvoie vers `/servers`.
 - Les composants de vue reçoivent leurs données **en paramètres** (voir `app/servers/[guildId]/anti-raid/anti-raid-data.tsx`) : le serveur charge, le client affiche.
 - Textes du panneau en **anglais**. Tailwind 4 via PostCSS, jetons de couleur dans `globals.css`.
 

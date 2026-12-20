@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { CountUp } from "./count-up";
 import { Icon, type IconName } from "./icon";
 import type { SaveState } from "./use-auto-save";
 
@@ -277,10 +278,10 @@ export interface Kpi {
 export function KpiStrip({ items }: Readonly<{ items: readonly Kpi[] }>) {
   return (
     <div className="kpis" style={{ ["--k" as string]: items.length }}>
-      {items.map((k) => (
+      {items.map((k, i) => (
         <div className="kpi" key={k.label}>
           <span className="l">{k.label}</span>
-          <span className="v">{k.value}</span>
+          <span className="v">{typeof k.value === "string" ? <CountUp text={k.value} index={i} /> : k.value}</span>
           {k.context && <span className="f">{k.context}</span>}
         </div>
       ))}

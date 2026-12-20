@@ -1,6 +1,6 @@
 # Panneau V2 — design et plan de migration
 
-Le panneau V2 remplacera le panneau actuel (`apps/panel`). Cette étape ne fait qu'**apporter le design système et les maquettes** ; aucune migration de code n'est commencée.
+Le panneau V2 est **le panneau de production** (`apps/panel`) : l'ancien panneau (shadcn/Tailwind) a été supprimé et les pages V2 vivent désormais aux adresses d'origine (`/servers/<id>/…`, `/dev/…`). Les anciennes adresses `/v2/…` redirigent (`next.config.ts`).
 
 ## Contenu de `design/panel-v2/`
 
@@ -20,7 +20,7 @@ Clair d'abord, un seul accent par panneau (vert client `#2B5846`, indigo Dev `#3
 
 ## Socle (fait)
 
-Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : rien de l'existant n'est modifié.
+Le socle vit dans `apps/panel/src/v2/`.
 
 - `styles/tokens.css`, `base.css`, `primitives.css` : jetons et classes du design, **tous scopés sous `.v2`** (l'ancien panneau définit déjà `--accent`, `.grid`, `.row`… globalement). Le thème suit la classe `dark` de `<html>` (même clé `sakutina-theme`) : aucune bascule à écrire.
 - Polices Schibsted Grotesk et Martian Mono auto-hébergées (`fonts/`, licence OFL).
@@ -32,25 +32,25 @@ Le socle vit dans `apps/panel/src/v2/` et **cohabite** avec l'ancien panneau : r
 
 ## Pages migrées
 
-Les pages reconstruites vivent sous `/v2/servers/<id>/…` (même base, mêmes fonctions `panel_*`, aucune nouvelle migration) à côté de l'ancien panneau, qui reste la valeur par défaut jusqu'à ce que tout soit migré. Le menu V2 (`v2/client-nav.ts`, liste `MIGRATED`) renvoie vers l'ancien panneau pour les pages pas encore migrées (toutes les pages du client le sont désormais).
+Toutes les pages vivent sous `/servers/<id>/…` (même base, mêmes fonctions `panel_*`, aucune migration). Les actions serveur (`actions.ts`) de l'ancien panneau ont été conservées à côté de chaque page.
 
-- **Tableau de bord** (`/v2/servers/<id>/dashboard`) : indicateurs clés avec variation, activité (messages ou voix, 24 h, 7 ou 30 jours), modération récente, interrupteurs de modules avec Annuler, état du bot, bandeau en cas de raid. Les « comptes signalés » (Phaethon) de l'ancien tableau de bord ne sont pas repris : absents de la maquette.
+- **Tableau de bord** (`/servers/<id>/dashboard`) : indicateurs clés avec variation, activité (messages ou voix, 24 h, 7 ou 30 jours), modération récente, interrupteurs de modules avec Annuler, état du bot, bandeau en cas de raid. Les « comptes signalés » (Phaethon) de l'ancien tableau de bord ne sont pas repris : absents de la maquette.
 - **Côté membre** (`play/achievements`, `play/quests`, `play/jobs`, `play/changelog`) : pas de maquette, construites avec les mêmes composants que les pages d'administration ; seule la base vérifie l'appartenance au serveur. Pages en lecture seule.
 - **Lecture seule** : Presence (jours, activités), Activity (salles ouvertes, rafraîchie toutes les 10 s), Market (graphique en chandeliers `v2/candle-chart.tsx`, actions Casino ou Nasdaq 100, actionnaires).
 - **Réglages en enregistrement automatique** (état dans l'en-tête, aucun bouton Enregistrer) : Jobs (+ tableau des 20 niveaux), Achievements, Auto-Mod, Onboarding (éditeur et aperçu Discord), Changelog (annonce + versions). Si une valeur est incomplète (salon manquant, message vide), la dernière version complète reste celle qui est envoyée.
 - **Actions avec confirmation ou Annuler** : Modules (interrupteurs avec Annuler), Invites (réinitialisation confirmée dans une fenêtre).
-- **Automation** (`/v2/servers/<id>/automation`, éditeur plein écran à `…/automation/<id ou new>`) : liste (indicateurs, chaînes d'étapes, modèles) et éditeur de flux (React Flow pour la logique, présentation V2 dans `v2/automation/`). Les actions serveur de l'ancien panneau sont réutilisées. Le bouton « Test workflow » de la maquette n'existe pas : aucun moteur de test côté bot.
-- **Embeds** (zone développeur, `/v2/dev/embeds` et éditeur plein écran `/v2/dev/embeds/<nom>`) : coque `app/v2/dev/` (accent indigo, `v2/dev-nav.ts`). Même logique que l'ancien éditeur (`lib/embeds/`), présentation dans `v2/embeds/`. Pas de menu contextuel (raccourcis clavier et barre d'alignement à la place) ni d'onglet « Lien » (le format ne connaît que fichiers et données).
+- **Automation** (`/servers/<id>/automation`, éditeur plein écran à `…/automation/<id ou new>`) : liste (indicateurs, chaînes d'étapes, modèles) et éditeur de flux (React Flow pour la logique, présentation V2 dans `v2/automation/`). Les actions serveur de l'ancien panneau sont réutilisées. Le bouton « Test workflow » de la maquette n'existe pas : aucun moteur de test côté bot.
+- **Embeds** (zone développeur, `/dev/embeds` et éditeur plein écran `/dev/embeds/<nom>`) : coque `app/dev/` (accent indigo, `v2/dev-nav.ts`). Même logique que l'ancien éditeur (`lib/embeds/`), présentation dans `v2/embeds/`. Pas de menu contextuel (raccourcis clavier et barre d'alignement à la place) ni d'onglet « Lien » (le format ne connaît que fichiers et données).
 - **Communauté et progression** (Profiling, Social, Community tools, Random events, Tickets, Roles, Messages, XP & levels, Quests, Member history) : mêmes données et actions serveur que l'ancien panneau, styles propres à chaque page dans `v2/styles/pages.css` (portée `.pg-<page>`). Réglages en enregistrement automatique ; Roles et Messages enregistrent un élément existant au fil des changements et demandent un bouton « Create » pour un nouvel élément. Écarts avec les maquettes, faute de données ou d'action côté panneau : pas de « Close/Reopen » ni de « Send panel » (Tickets, le bot gère), pas de courbe de niveaux ni de récompenses par rôle (XP & levels), pas de « Clear history » (Member history, la lecture d'un historique est journalisée), pas de rotation des quêtes (Quests : réglage du fuseau et du plafond hebdomadaire seulement), « On arrival » reste dans Onboarding (Roles).
 - **Sécurité et économie** (Anti-Raid, Moderation, Phaethon, Balance, Casino, Shop) : mêmes données et actions serveur que l'ancien panneau. Réglages en enregistrement automatique (règles Anti-Raid, auto-modération, règles de l'économie, réglages de la boutique) ; les actions ponctuelles (verrouillage, levée d'une sanction, bannissement, versement depuis la réserve, don d'objet, archivage) passent par une confirmation et un toast. Le curseur est partagé (`v2/range.tsx`). Écarts avec les maquettes : pas de plage de mise modifiable au Casino (les plafonds sont fixés par le bot ; la plage est affichée en lecture seule), dossier Phaethon et éditeur d'objet de la boutique dans une fenêtre (pas de maquette dédiée), l'édition d'un objet reste un formulaire complet avec bouton « Save item ».
-- **Zone développeur** (Overview, Errors, Background jobs, Availability, Shards, Commands, Servers, Growth, Bug reports, To-Do, Database, Permissions, Embeds) : toutes sous `/v2/dev/…`, mêmes chargeurs `lib/panel-db/developer` et mêmes actions serveur que l'ancien `/dev`. `v2/dev-page.tsx` (`DevPage` : chargement, bandeau d'erreur, heure de lecture dans l'en-tête) joue le rôle de `GuildPage`. Les actions (résoudre un rapport, déplacer une tâche, changer les permissions) se font avec un toast et Annuler. Écarts avec les maquettes : To-Do choisit une date d'échéance sans heure (fin de journée UTC, l'heure déjà enregistrée est conservée si le jour ne change pas), Commands marque les jours où 10 % des exécutions ou plus ont échoué (le graphique n'a qu'une série), Permissions enregistre à chaque changement (pas de bouton).
-- **Hors serveur** : « Vos serveurs » (`/v2/servers`, sans barre latérale) et la page 404 (`app/not-found.tsx`).
+- **Zone développeur** (Overview, Errors, Background jobs, Availability, Shards, Commands, Servers, Growth, Bug reports, To-Do, Database, Permissions, Embeds) : toutes sous `/dev/…`, mêmes chargeurs `lib/panel-db/developer` et mêmes actions serveur que l'ancien `/dev`. `v2/dev-page.tsx` (`DevPage` : chargement, bandeau d'erreur, heure de lecture dans l'en-tête) joue le rôle de `GuildPage`. Les actions (résoudre un rapport, déplacer une tâche, changer les permissions) se font avec un toast et Annuler. Écarts avec les maquettes : To-Do choisit une date d'échéance sans heure (fin de journée UTC, l'heure déjà enregistrée est conservée si le jour ne change pas), Commands marque les jours où 10 % des exécutions ou plus ont échoué (le graphique n'a qu'une série), Permissions enregistre à chaque changement (pas de bouton).
+- **Hors serveur** : « Vos serveurs » (`/servers`, sans barre latérale) et la page 404 (`app/not-found.tsx`).
 - Aides communes : `v2/guild-page.tsx` (`GuildPage` : accès, chargement, bandeau d'erreur ; `header={false}` pour les pages dont la vue cliente dessine son en-tête avec l'état d'enregistrement), `Meter`, `Tag`, `RoleChips`, `ChannelDropdown`, `Textarea`, `Releases`, `AchievementRows`, `JobLevels`, `AutoRefresh`. `GuildPage` n'est **pas** dans le barrel `@/v2` (il importe du code serveur) : l'importer depuis `@/v2/guild-page`.
 
-## Étapes suivantes
+## Animations des chiffres
 
-1. Lire le « MIGRATION BRIEF » de `AGENTS.md`.
-2. Traduire les pages dans l'ordre du brief (tableau de bord, modération…), en gardant les fonctions `panel_*` existantes.
-3. Retirer l'ancien panneau une fois la parité atteinte.
+Les indicateurs (`KpiStrip`) comptent de zéro à leur valeur avec un flou qui se dissipe (`v2/count-up.tsx`, reprise de `cnt`/`blr` des maquettes : 1,5 s, décalage de 80 ms par indicateur, une seule fois à l'arrivée), sauf sous `prefers-reduced-motion`.
 
-Les règles de `CLAUDE.md` (panneau sans secret de base, fonctions `panel_*`, Next.js 16, etc.) restent valables pour la V2.
+## Suite
+
+Les règles de `CLAUDE.md` (panneau sans secret de base, fonctions `panel_*`, Next.js 16, etc.) restent valables.

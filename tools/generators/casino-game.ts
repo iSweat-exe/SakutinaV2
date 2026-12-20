@@ -413,11 +413,11 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     .edit(join(paths.panelSrc, "lib/panel-db/treasury/treasury-schema.ts"), "noms des jeux du panneau (treasury-schema.ts)", (source) =>
       insertInBlock(source, /const GAMES: Record<string, string> = \{/, `  ${name}: ${str(title)},`, "noms des jeux"),
     )
-    .edit(join(paths.panelSrc, "components/casino/casino-view.tsx"), "tuiles des jeux (casino-view.tsx)", (source) =>
+    .edit(join(paths.panelSrc, "app/servers/[guildId]/casino/casino-view.tsx"), "tuiles des jeux (casino-view.tsx)", (source) =>
       insertInBlock(
         source,
         /const GAME_INFO: [^=]+= \{/,
-        `  ${name}: { title: ${str(title)}, command: ${str(`/casino ${name}`)}, blurb: ${str(description)}, icon: Star, tint: "amber" },`,
+        `  ${name}: { title: ${str(title)}, command: ${str(`/casino ${name}`)}, blurb: ${str(description)}, icon: "star" },`,
         "casino-view.tsx",
       ),
     );
@@ -436,7 +436,7 @@ export function planCasinoGame(o: CasinoGameOptions, paths: Paths = path): Gener
     ],
     next: [
       `Écrire les vraies règles dans apps/bot/src/domain/casino/${kebab(name)}.ts : le modèle généré est un pile ou face à 49 %. Garder \`theoreticalReturn\` < 1 et le pire gain net sous WORST_NET.${name} (casino-rules.ts), puis adapter son test.`,
-      `Compléter les textes de messages/casino.ts (« ${id} ») et la tuile de apps/panel/src/components/casino/casino-view.tsx (icône, teinte, description).`,
+      `Compléter les textes de messages/casino.ts (« ${id} ») et la tuile de apps/panel/src/app/servers/[guildId]/casino/casino-view.tsx (icône, description).`,
       "Ajouter le jeu à la phrase de `messages.groups.casino` (messages/groups.ts).",
       "Le panneau liste les jeux depuis la base : la migration générée réécrit `panel_casino` et `panel_set_casino_game`. Version du bot : nouvelle commande = version mineure (apps/bot/package.json).",
     ],
