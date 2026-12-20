@@ -96,3 +96,39 @@ export function parsePhaethonTrust(value: unknown): PhaethonTrust | null {
 
   return { generatedAt: v.generated_at, below: v.below, total: v.total, members: members as TrustMember[] };
 }
+
+export type HistoryEvent = Readonly<{ kind: string; oldValue: string | null; newValue: string | null; at: string }>;
+export type HistoryAvatar = Readonly<{ hash: string; at: string; image: string }>;
+export type MemberHistory = Readonly<{ identity: ReadonlyArray<HistoryEvent>; avatars: ReadonlyArray<HistoryAvatar> }>;
+
+/** Shape returned by `panel_phaethon_member_history`. Refuses (null) anything unexpected. */
+export function parseMemberHistory(value: unknown): MemberHistory | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+
+  const v = value as Record<string, unknown>;
+
+  if (!Array.isArray(v.identity) || !Array.isArray(v.avatars)) {
+    return null;
+  }
+
+  const identity: HistoryEvent[] = [];
+  const avatars: HistoryAvatar[] = [];
+
+  for (const item of v.identity) {
+    const e = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+
+    if (typeof e.kind !== "string" || typeof e.at !== "string") return null;
+    identity.push({ kind: e.kind, oldValue: text(e.old), newValue: text(e.new), at: e.at });
+  }
+
+  for (const item of v.avatars) {
+    const a = typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {};
+
+    if (typeof a.hash !== "string" || typeof a.at !== "string" || typeof a.image !== "string") return null;
+    avatars.push({ hash: a.hash, at: a.at, image: a.image });
+  }
+
+  return { identity, avatars };
+}

@@ -103,7 +103,7 @@ export function PhaethonView({ guildId, phaethon, trust }: Readonly<{ guildId: s
           </div>
         )}
       </section>
-      <TrustSection trust={trust} />
+      <TrustSection guildId={guildId} trust={trust} />
       {open && <Dossier key={open.id} guildId={guildId} entity={open} onClose={() => setOpenId(null)} />}
     </div>
   );

@@ -180,7 +180,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (74)
+## Migrations (75)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -260,6 +260,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0072_presence_game_icons.sql` | Icône des jeux du panneau (page Presence) : le bot retient désormais l'identifiant d'application Discord de l'activité |
 | `0073_automation_triggers_actions.sql` | Automatisations : plus de déclencheurs, plus d'actions, des textes à variables. |
 | `0074_panel_phaethon_trust.sql` | Phaéthon : score de fiabilité (0 à 100, bas = peu fiable) et profil type de chaque membre, plus l'historique long |
+| `0075_panel_phaethon_member_history.sql` | Panneau : l'historique conservé d'un membre (changements de pseudo, de nom, d'avatar, arrivées et départs, et les |
 
 ## Tables (114)
 
@@ -1422,7 +1423,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (114)
+## Fonctions du panneau (115)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1485,6 +1486,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_permission_level` | `p_guild_id text, p_area text` | oui |
 | `panel_permissions` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
+| `panel_phaethon_member_history` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_phaethon_trust` | `p_guild_id text, p_below integer DEFAULT 25, p_limit integer DEFAULT 50` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |

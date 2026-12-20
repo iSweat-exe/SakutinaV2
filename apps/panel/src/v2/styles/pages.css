@@ -1514,6 +1514,34 @@
 }
 
 /* Phaethon */
+.v2 .pg-phaethon {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.v2 .pg-phaethon .sh {
+  margin-bottom: 14px;
+}
+.v2 .pg-phaethon .sh p {
+  max-width: 70ch;
+}
+.v2 .phthumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.v2 .phthumbs figure {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.v2 .phthumbs img {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line);
+}
 .v2 .pg-phaethon .phf {
   max-width: 520px;
   margin: 2px 0 10px;
