@@ -760,7 +760,7 @@
 .v2 .solo .row .av{width:44px;height:44px;border-radius:12px;font-size:14px;overflow:hidden}
 .v2 .solo .row .av img{width:100%;height:100%;object-fit:cover}
 .v2 .solo .nf{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
-.v2 .solo .nf .big{font-family:var(--v2-mono);font-size:13px;color:var(--ink-3)}
-.v2 .solo .nf h1{margin:0;font-size:36px;font-weight:650;letter-spacing:-.03em;line-height:1.1}
+.v2 .solo .nf .big{font-size:clamp(88px,18vw,160px);font-weight:700;letter-spacing:-.05em;line-height:.9;color:var(--accent);margin-bottom:8px}
+.v2 .solo .nf h1{margin:0;font-size:28px;font-weight:650;letter-spacing:-.03em;line-height:1.1}
 .v2 .solo .nf p{margin:0;font-size:16px;color:var(--ink-3);max-width:46ch;line-height:1.5}
 .v2 .solo .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
