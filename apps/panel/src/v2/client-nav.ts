@@ -84,6 +84,7 @@ const MIGRATED: ReadonlySet<string> = new Set([
   "auto-mod",
   "onboarding",
   "changelog",
+  "automation",
 ]);
 
 const hrefOf = (guildId: string, slug: string) => (MIGRATED.has(slug) ? `/v2/servers/${guildId}/${slug}` : `/servers/${guildId}/${slug}`);

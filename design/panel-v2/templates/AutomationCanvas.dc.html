@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sakutina Panel — Automation workflow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&amp;family=Martian+Mono:wght@400;500&amp;display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.app{--bg:#EEF0F1;--surface:#FCFCFD;--surface-2:#F4F5F6;--hover:rgba(20,24,27,.055);--line:#E3E6E9;--line-strong:#CFD5D9;--ink:#14181B;--ink-2:#444E54;--ink-3:#5B666C;--accent:#2B5846;--accent-hover:#214637;--accent-soft:#E3EEE8;--accent-ink:#1C4333;--on-accent:#FFFFFF;--warn-fg:#8A5200;--warn-bg:#FBEFD9;--bad-fg:#A3362E;--bad-bg:#FBE7E4;--bar:#6A9983;--bar-hi:#2B5846;--tip-bg:#14181B;--tip-fg:#F4F5F6;--scrim:rgba(20,24,27,.38);--shadow-float:0 18px 40px -12px rgba(20,24,27,.22),0 2px 8px rgba(20,24,27,.08);--shadow-xs:0 1px 2px rgba(20,24,27,.06);--focus:#3C7A60;--ease:cubic-bezier(.2,.7,.2,1);--toast-ok:#78C9A2;--toast-info:#A3ADB3;--toast-warn:#EBB454;--toast-bad:#F28F85;--toast-bg:#14181B;--toast-fg:#F2F4F3;--toast-shadow:0 18px 36px -14px rgba(20,24,27,.38),0 2px 6px rgba(20,24,27,.14),inset 0 1px 0 rgba(255,255,255,.09);
+font-family:'Schibsted Grotesk',system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;scrollbar-gutter:stable;min-height:100vh}
+.app[data-theme=dark]{--bg:#0A0C0D;--surface:#121516;--surface-2:#1A1E1F;--hover:rgba(255,255,255,.055);--line:rgba(255,255,255,.075);--line-strong:rgba(255,255,255,.15);--ink:#EDEEEC;--ink-2:#B3B8B6;--ink-3:#868D8B;--accent:#8DB9A3;--accent-hover:#A5CDB8;--accent-soft:rgba(141,185,163,.11);--accent-ink:#B9D8C7;--on-accent:#0B1410;--warn-fg:#E3B565;--warn-bg:rgba(227,181,101,.11);--bad-fg:#EE9A90;--bad-bg:rgba(238,154,144,.11);--bar:#4E7F69;--bar-hi:#A9D4BE;--tip-bg:#EDEEEC;--tip-fg:#101213;--scrim:rgba(0,0,0,.62);--shadow-float:0 28px 56px -18px rgba(0,0,0,.75),0 2px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);--shadow-xs:inset 0 1px 0 rgba(255,255,255,.05);--focus:#A5CDB8;--toast-bg:#1E2224;--toast-fg:#EDEEEC;--toast-shadow:0 22px 44px -16px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.07)}
+:where(.app) :is(button,a,input){font:inherit;color:inherit}
+:where(.app) button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+:where(.app) a{text-decoration:none}
+.app :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.opt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;transition:background .12s}
+.opt:hover{background:var(--hover)}.opt .grow{flex:1;min-width:0}.opt b{font-weight:550;font-size:14.5px;display:block;line-height:1.25}.opt small{font-size:12.5px;color:var(--ink-3);line-height:1.25}
+.opt .tick{color:var(--accent)}
+.icb{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink-3);transition:background .14s,color .14s}.icb:hover{background:var(--hover);color:var(--ink)}
+kbd{font-family:'Martian Mono',ui-monospace,monospace;font-size:11.5px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 6px;line-height:1.3}
+.btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14.5px;background:var(--accent);color:var(--on-accent);transition:background .16s,transform .16s var(--ease)}
+.btn:hover{background:var(--accent-hover)}.btn:active{transform:scale(.97)}
+.btn.soft{background:var(--surface);color:var(--accent-ink);box-shadow:inset 0 0 0 1px rgba(43,88,70,.18)}.btn.soft:hover{background:var(--surface-2)}
+.btn .ic{width:16px;height:16px;transition:transform .2s var(--ease)}.btn:hover .ic{transform:translateX(2px)}
+@keyframes numIn{from{opacity:.25;transform:translateY(6px)}}
+.seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:10px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:7px;background:var(--surface);box-shadow:var(--shadow-xs),inset 0 0 0 1px var(--line);transition:transform .38s cubic-bezier(.16,1,.3,1)}
+.seg.s2::before{transform:translateX(100%)}
+.seg button{height:32px;padding:0 14px;border-radius:7px;font-size:14px;font-weight:550;color:var(--ink-3);text-align:center;transition:background .16s,color .16s,box-shadow .16s}
+.seg button:hover{color:var(--ink)}.seg button{position:relative;z-index:1}.seg button[aria-pressed=true]{color:var(--ink)}
+.tile{width:36px;height:36px;border-radius:10px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);display:grid;place-items:center;flex:none}
+.tile.ac{background:var(--accent-soft);box-shadow:none;color:var(--accent-ink)}
+.switch{position:relative;width:44px;height:26px;border-radius:999px;background:var(--line-strong);flex:none;transition:background .2s var(--ease)}
+.switch .k{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .24s var(--ease)}
+.switch[aria-checked=true]{background:var(--accent)}.switch[aria-checked=true] .k{transform:translateX(18px)}
+.switch:active .k{width:24px}.switch[aria-checked=true]:active .k{transform:translateX(14px)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;background:var(--tip-bg);color:var(--tip-fg);padding:10px 10px 10px 18px;border-radius:12px;box-shadow:var(--shadow-float);font-size:14.5px;animation:up .3s var(--ease)}
+.toast button{height:32px;padding:0 12px;border-radius:8px;font-weight:600;background:rgba(127,127,127,.22);color:inherit}.toast button:hover{background:rgba(127,127,127,.34)}
+.icb:hover .ic{transform:scale(1.14)}.icb:active .ic{transform:scale(.82);transition-duration:.08s}
+.icb[aria-label="Log out"]:hover .ic{transform:translateX(3px)}
+.opt:hover .ic{transform:scale(1.12)}.opt .tick{animation:draw .4s var(--ease)}
+@keyframes draw{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+.app[data-theme=dark] .switch[aria-checked=true] .k{background:#0B1410}
+.app[data-theme=dark] .switch .k{background:#EDEEEC;box-shadow:none}
+.tstack{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));z-index:60;transition:height .45s var(--ease)}
+.tstack .toast{position:absolute;left:0;right:0;bottom:0;height:52px;gap:12px;padding:0 8px 0 18px;animation:none;pointer-events:auto;transform-origin:50% 100%;font-size:14.5px;line-height:1.3;transition:transform .72s cubic-bezier(.16,1,.3,1),opacity .3s var(--ease),filter .55s var(--ease),border-radius .6s var(--ease);will-change:transform,filter}
+.tstack .toast.out{pointer-events:none;transition:transform .42s cubic-bezier(.5,0,.75,0),opacity .34s var(--ease),filter .34s var(--ease),border-radius .34s var(--ease)}
+.tstack .toast{padding:0 10px 0 12px;align-items:center;background:var(--toast-bg);color:var(--toast-fg);box-shadow:var(--toast-shadow)}
+.tstack .toast .ic{display:block}
+.toast.k-success{--tc:var(--toast-ok)}.toast.k-info{--tc:var(--toast-info)}.toast.k-warning{--tc:var(--toast-warn)}.toast.k-error{--tc:var(--toast-bad)}
+.tstack .toast .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tstack .toast .ti{width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--tc) 17%,transparent);color:var(--tc);display:grid;place-items:center;flex:none}
+.tstack .toast .ti .ic{width:16px;height:16px;stroke-width:2}
+.tstack .toast .tn{font-family:'Martian Mono',ui-monospace,monospace;font-size:11.5px;line-height:1;padding:5px 7px;border-radius:6px;background:rgba(127,127,127,.24);animation:fade .25s var(--ease)}
+.tstack .toast.k-error{font-weight:550}
+.tstack .toast::before{content:'';position:absolute;left:10%;right:10%;bottom:-30px;height:40px;background:var(--toast-bg);border-radius:50%;transform:scale(.45,.15);opacity:0;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.16,1,.3,1),opacity .6s var(--ease);pointer-events:none;z-index:-1}
+.tstack .toast.wet::before{transform:scale(1.08,1);opacity:1;transition:none}
+.tstack .toast .tu{height:32px;padding:0 12px;border-radius:8px;font-weight:600;background:transparent;color:inherit;transition:background .14s,transform .14s}
+.tstack .toast .tu:hover{background:rgba(127,127,127,.24)}.tstack .toast .tu:active{transform:scale(.95)}
+.tstack .toast .tclose{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:none;color:inherit;opacity:.55;transition:opacity .14s,background .14s}
+.tstack .toast .tclose,.tstack .toast .tclose:hover{background:transparent}.tstack .toast .tclose:hover{opacity:1}.tstack .toast .tclose .ic{width:16px;height:16px}
+.tp{position:absolute;left:18px;right:18px;bottom:5px;height:2px;border-radius:2px;background:currentColor;opacity:.26;transform-origin:left;animation-timing-function:linear;animation-fill-mode:forwards}
+.tp.a0{animation-name:tpA}.tp.a1{animation-name:tpB}
+.tstack.hov .tp{animation-play-state:paused}
+.tclear{position:absolute;right:0;top:-40px;height:30px;padding:0 12px;border-radius:8px;background:var(--surface);color:var(--ink-2);font-size:13.5px;font-weight:550;box-shadow:inset 0 0 0 1px var(--line-strong);pointer-events:auto;animation:fade .2s var(--ease);transition:color .14s,background .14s}
+.tclear:hover{color:var(--ink);background:var(--surface-2)}
+@keyframes tpA{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes tpB{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}
+@keyframes grow{from{transform:scaleY(0)}}
+.tpls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tpl{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface);transition:border-color .16s,transform .22s var(--ease),box-shadow .22s var(--ease)}
+.tpl:hover{border-color:var(--line-strong);transform:translateY(-2px);box-shadow:var(--shadow-float)}.tpl:active{transform:none}
+.tpl b{font-size:15px;font-weight:620}.tpl small{font-size:13.5px;color:var(--ink-3);line-height:1.4}
+.sw-l{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:550;color:var(--ink-2)}
+.btn.ghost{background:transparent;color:var(--bad-fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad-fg) 35%,transparent)}.btn.ghost:hover{background:color-mix(in srgb,var(--bad-fg) 10%,transparent)}
+.btn.dng{background:var(--bad-fg);color:var(--surface)}.btn.dng:hover{background:color-mix(in srgb,var(--bad-fg) 86%,var(--ink))}
+.f2{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}.f2>span{font-size:13px;font-weight:550;color:var(--ink-3)}
+.dd{display:flex;align-items:center;gap:8px;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font-size:14.5px;color:var(--ink);transition:border-color .16s,box-shadow .16s}
+.dd:hover{border-color:var(--ink-3)}.dd[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.dd.err{border-color:var(--bad-fg);box-shadow:0 0 0 3px var(--bad-bg)}
+.dd .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd .v.ph{color:var(--ink-3)}
+.dd .ic{width:16px;height:16px;color:var(--ink-3);transition:transform .22s var(--ease)}.dd[aria-expanded=true] .ic{transform:rotate(180deg)}
+.ddm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:31;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:var(--shadow-float);animation:pop .16s var(--ease);max-height:260px;overflow:auto;scrollbar-width:none}.ddm::-webkit-scrollbar{display:none}
+.ti2{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font:inherit;font-size:14.5px;color:var(--ink);outline:0;transition:border-color .16s,box-shadow .16s}
+.ti2:hover{border-color:var(--ink-3)}.ti2:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.ti2.err{border-color:var(--bad-fg);box-shadow:0 0 0 3px var(--bad-bg)}.ti2.num{width:120px;font-family:'Martian Mono',ui-monospace,monospace;text-align:right}
+.ta{width:100%;min-height:96px;resize:none;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font:inherit;font-size:14.5px;line-height:1.55;color:var(--ink);outline:0;scrollbar-width:none;transition:border-color .16s,box-shadow .16s}
+.ta::-webkit-scrollbar{display:none}.ta:hover{border-color:var(--ink-3)}.ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.ta.err{border-color:var(--bad-fg);box-shadow:0 0 0 3px var(--bad-bg)}
+.vrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}.vrow .sp{flex:1}
+.vr{font-family:'Martian Mono',ui-monospace,monospace;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);transition:background .14s,color .14s}.vr:hover{background:var(--accent-soft);color:var(--accent-ink)}.vr:active{transform:scale(.95)}
+.wrow{display:flex;align-items:center;gap:12px}
+.app{--dot:#C3CBD0;min-height:0}
+.app[data-theme=dark]{--dot:rgba(255,255,255,.12)}
+.fs{display:grid;grid-template-rows:56px minmax(0,1fr);height:100vh;min-height:560px;overflow:hidden;position:relative}
+.tb{display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line);position:relative;z-index:20}
+.tb .crumb{font-size:14px;color:var(--ink-3);padding:0 2px 0 0}
+.tb .nmi{width:clamp(160px,24vw,340px);height:36px;padding:0 10px;border:0;outline:0;border-radius:9px;background:transparent;font:inherit;font-size:16px;font-weight:620;letter-spacing:-.01em;color:var(--ink);transition:background .16s,box-shadow .16s}
+.tb .nmi:hover{background:var(--hover)}.tb .nmi:focus{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tb .sp{flex:1}
+.tb .st{font-family:'Martian Mono',ui-monospace,monospace;font-size:11.5px;color:var(--ink-3);min-width:132px;text-align:right;transition:color .2s}.tb .st.dirty{color:var(--warn-fg)}
+.tb .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.tb .btn{height:36px;padding:0 14px}
+.btn.off{background:var(--surface-2);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.tb a.btn.soft{box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--ink-2)}.tb a.btn.soft:hover{color:var(--ink)}
+
+.cv{position:relative;overflow:hidden;background-color:var(--bg);background-image:radial-gradient(circle,var(--dot) 1.15px,transparent 1.5px);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:contain}
+.cv.pan{cursor:grabbing}.cv.smooth{transition:background-position .5s var(--ease),background-size .5s var(--ease)}
+.lay{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.cv.smooth .lay{transition:transform .5s var(--ease)}
+
+.nd{position:absolute;width:216px;display:flex;align-items:center;gap:12px;padding:0 14px 0 12px;background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--line-strong),var(--shadow-xs);cursor:grab;outline:none;transition:box-shadow .2s var(--ease),background .2s}
+.cv.anim .nd{transition:left .55s var(--ease),top .55s var(--ease),box-shadow .2s var(--ease)}
+.nd:hover{box-shadow:0 0 0 1px var(--ink-3),0 10px 22px -12px rgba(20,24,27,.28)}
+.nd.sel{box-shadow:0 0 0 2px var(--accent),0 0 0 7px var(--accent-soft)}
+.nd:focus-visible{box-shadow:0 0 0 2px var(--focus),0 0 0 6px color-mix(in srgb,var(--focus) 22%,transparent)}
+.nd.drag{cursor:grabbing;box-shadow:0 0 0 2px var(--accent),var(--shadow-float)}
+.nd.trig{border-radius:34px 16px 16px 34px;background:var(--accent-soft);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent)}
+.nd.trig:hover{box-shadow:0 0 0 1px var(--accent),0 10px 22px -12px rgba(20,24,27,.28)}
+.nd.trig.sel{box-shadow:0 0 0 2px var(--accent),0 0 0 7px color-mix(in srgb,var(--accent) 14%,transparent)}
+.nd.runn{box-shadow:0 0 0 2px var(--accent),0 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent)}
+.nd.done:not(.sel):not(.trig){box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,var(--line-strong))}
+.nd.drop{box-shadow:0 0 0 2px var(--accent),0 0 0 8px var(--accent-soft)}
+.nic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);transition:transform .22s var(--ease)}
+.nd:hover .nic{transform:scale(1.05)}
+.nic.tr{background:var(--accent);color:var(--on-accent);box-shadow:none}.nic.fl{background:var(--ink);color:var(--surface);box-shadow:none}
+.nic .ic{width:19px;height:19px}
+.ntx{min-width:0;flex:1}.nd.cond .ntx{padding-right:30px}
+.ntx b{display:block;font-size:14.5px;font-weight:620;line-height:1.25;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntx small{display:block;font-size:12.5px;line-height:1.3;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nd.trig .ntx small{color:var(--accent-ink);opacity:.75}
+.nd.cond{align-items:center}
+.pt{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 2px var(--ink-3);transition:transform .18s var(--ease),background .16s,box-shadow .16s}
+.pt.in{left:-6px;top:calc(50% - 6px)}
+.nd.drop .pt.in,.pt.in:hover{background:var(--accent);box-shadow:none;transform:scale(1.5)}
+.po{position:absolute;right:0;width:0;height:0}
+.pt.out{right:-6px;top:-6px;background:var(--ink-3);box-shadow:none;cursor:crosshair}
+.pt.out::after{content:'';position:absolute;inset:-9px}
+.pt.out:hover{background:var(--accent);transform:scale(1.4)}
+.stub{position:absolute;left:6px;top:-1px;width:36px;height:2px;border-radius:2px;background:var(--line-strong);animation:wipe .3s var(--ease)}
+.padd{position:absolute;left:42px;top:-13px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line-strong);cursor:pointer;transition:background .16s,color .16s,transform .22s var(--ease),box-shadow .16s;animation:fade .3s var(--ease)}
+.padd .ic{width:14px;height:14px;stroke-width:2}
+.padd:hover{background:var(--accent);color:var(--on-accent);box-shadow:none;transform:scale(1.12)}.padd:active{transform:scale(.94)}
+.plab{position:absolute;right:15px;top:-8px;font-family:'Martian Mono',ui-monospace,monospace;font-size:10.5px;line-height:16px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.plab.y{color:var(--accent-ink)}
+.nst{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;display:none;place-items:center;background:var(--surface);animation:pop .25s var(--ease)}
+.nst.ok{display:grid;background:var(--accent);color:var(--on-accent)}
+.nst.run{display:grid;box-shadow:inset 0 0 0 1px var(--line-strong)}
+.nst.warn{display:grid;background:var(--warn-bg);color:var(--warn-fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn-fg) 35%,transparent)}
+.nst .ic{width:12px;height:12px;stroke-width:2.4}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--accent);animation:spin .7s linear infinite}
+.ntime{position:absolute;left:14px;bottom:-22px;font-family:'Martian Mono',ui-monospace,monospace;font-size:11px;color:var(--accent-ink);animation:fade .3s var(--ease)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dash{to{stroke-dashoffset:-14}}
+
+.edge{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.edge svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.edge .ep{fill:none;stroke:var(--line-strong);stroke-width:2;stroke-linecap:round;transition:stroke .3s var(--ease)}
+.edge .eh{fill:none;stroke:transparent;stroke-width:24;pointer-events:stroke}
+.edge:hover .ep{stroke:var(--ink-3)}
+.edge.done .ep{stroke:var(--accent)}
+.edge.go .ep{stroke:var(--accent);stroke-dasharray:7 7;animation:dash .45s linear infinite}
+.edge.tmp .ep{stroke:var(--accent);stroke-dasharray:1 7}
+.ebar{position:absolute;display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface);box-shadow:var(--shadow-float),inset 0 0 0 1px var(--line);transform:translate(-50%,-50%) scale(.82);opacity:0;pointer-events:none;transition:opacity .15s,transform .24s var(--ease)}
+.edge:hover .ebar,.edge:focus-within .ebar{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+.ebar button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ink-3);cursor:pointer;transition:background .14s,color .14s,transform .14s}
+.ebar button:hover{background:var(--hover);color:var(--ink)}.ebar button:active{transform:scale(.9)}
+.ebar button.del:hover{background:var(--bad-bg);color:var(--bad-fg)}
+.ebar .ic{width:15px;height:15px;stroke-width:1.9}
+
+.ctl{position:absolute;z-index:6;display:flex;align-items:center;gap:2px;padding:4px;border-radius:13px;background:var(--surface);box-shadow:var(--shadow-xs),inset 0 0 0 1px var(--line-strong)}
+.ctl.tl{left:16px;top:16px}.ctl.bl{left:16px;bottom:16px}
+.ctl button{height:32px;min-width:32px;padding:0 9px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;font-weight:560;color:var(--ink-2);transition:background .14s,color .14s,transform .14s}
+.ctl button:hover{background:var(--hover);color:var(--ink)}.ctl button:active{transform:scale(.95)}
+.ctl .ic{width:16px;height:16px}.ctl .zv{font-family:'Martian Mono',ui-monospace,monospace;font-size:12px;min-width:54px;padding:0 4px;cursor:default}
+.ctl i{width:1px;height:18px;background:var(--line);margin:0 3px}
+.runb{position:absolute;z-index:6;bottom:16px;left:50%;margin-left:-82px;height:46px;padding:0 22px 0 16px;border-radius:14px;display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:var(--on-accent);font-weight:620;font-size:15px;box-shadow:0 14px 28px -12px color-mix(in srgb,var(--ink) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.14);transition:background .16s,transform .2s var(--ease),left .55s cubic-bezier(.16,1,.3,1)}
+.runb.shift{left:calc(50% - 192px)}
+.runb:hover{background:var(--accent-hover)}.runb:active{transform:scale(.97)}.runb .ic{width:17px;height:17px;fill:currentColor;stroke-width:1.4}
+.runb.busy{pointer-events:none;background:var(--ink);color:var(--surface)}.runb .spin{border-color:rgba(127,127,127,.4);border-top-color:currentColor;width:15px;height:15px}
+
+.first{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2}
+.fbtn{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:200px;padding:34px 20px 26px;border-radius:20px;background:color-mix(in srgb,var(--surface) 70%,transparent);box-shadow:inset 0 0 0 1.5px var(--line-strong);text-align:center;cursor:pointer;transition:transform .26s var(--ease),box-shadow .2s,background .2s}
+.fbtn:hover{transform:translateY(-3px);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent),var(--shadow-float)}
+.fbtn .pl2{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);margin-bottom:6px;transition:transform .3s var(--ease)}.fbtn:hover .pl2{transform:rotate(90deg) scale(1.05)}
+.fbtn .pl2 .ic{width:24px;height:24px;stroke-width:1.8}
+.fbtn b{font-size:15.5px;font-weight:640}.fbtn small{font-size:13px;color:var(--ink-3);line-height:1.4}
+
+.dr{position:absolute;z-index:8;top:12px;right:12px;bottom:12px;width:360px;display:flex;flex-direction:column;background:var(--surface);border-radius:18px;box-shadow:var(--shadow-float),inset 0 0 0 1px var(--line);transform:translateX(calc(100% + 28px));opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.16,1,.3,1),opacity .28s var(--ease);cursor:default}
+.dr.on{transform:none;opacity:1;pointer-events:auto}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 12px 14px 16px;box-shadow:inset 0 -1px 0 var(--line)}
+.dh .tile{width:38px;height:38px}.dh .tile.tr{background:var(--accent);color:var(--on-accent);box-shadow:none}.dh .tile.fl{background:var(--ink);color:var(--surface);box-shadow:none}
+.dh .grow{flex:1;min-width:0}
+.dh .k{display:block;font-family:'Martian Mono',ui-monospace,monospace;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);line-height:1.3}
+.dh b{display:block;font-size:16.5px;font-weight:640;letter-spacing:-.01em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:16px 16px 20px;display:flex;flex-direction:column;gap:16px;overscroll-behavior:contain}
+.db::-webkit-scrollbar{display:none}
+.df{display:flex;gap:8px;padding:12px 16px;box-shadow:inset 0 1px 0 var(--line)}
+.df .btn{height:38px;flex:1;justify-content:center}.df .btn .ic{transform:none!important}
+.fl2{font-size:13px;font-weight:550;color:var(--ink-3)}
+.hint{font-size:12.5px;line-height:1.4;color:var(--ink-3)}.hint.bad{color:var(--bad-fg)}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:11px;background:var(--warn-bg);color:var(--warn-fg);font-size:13.5px;line-height:1.4;animation:fade .25s var(--ease)}.todo .ic{width:16px;height:16px;margin-top:2px}
+.rs{display:flex;flex-direction:column;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;animation:rise .35s var(--ease)}
+.rs .oh{display:flex;align-items:center;gap:8px;padding:8px 12px;font-family:'Martian Mono',ui-monospace,monospace;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-ink);box-shadow:inset 0 -1px 0 var(--line)}.rs .oh span{flex:1}
+.rs .oh .ic{width:14px;height:14px;stroke-width:2}
+.rs .or{display:flex;gap:12px;padding:7px 12px;font-family:'Martian Mono',ui-monospace,monospace;font-size:12px;line-height:1.5}
+.rs .or:not(:last-child){box-shadow:inset 0 -1px 0 var(--line)}.rs .or em{font-style:normal;color:var(--ink-3);min-width:56px}.rs .or b{font-weight:400;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.mute{font-size:13px;line-height:1.5;color:var(--ink-3);padding:10px 12px;border-radius:11px;box-shadow:inset 0 0 0 1px var(--line);border:0}
+.sch{display:flex;align-items:center;gap:10px;margin:14px 14px 4px;padding:0 12px;height:42px;border-radius:12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-3);transition:box-shadow .16s,background .16s}
+.sch:focus-within{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent),0 0 0 3px var(--accent-soft)}
+.sch input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font-size:15px;color:var(--ink)}.sch input::placeholder{color:var(--ink-3)}
+.al{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 8px 12px;overscroll-behavior:contain}.al::-webkit-scrollbar{display:none}
+.sec{font-family:'Martian Mono',ui-monospace,monospace;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);padding:14px 10px 6px}
+.al .opt{padding:8px 10px;gap:12px;animation:rise .3s var(--ease) both}.al .opt:hover{background:var(--accent-soft)}
+.al .opt .tile.tr{background:var(--accent);color:var(--on-accent);box-shadow:none}.al .opt .tile.fl{background:var(--ink);color:var(--surface);box-shadow:none}
+.al .opt small{display:block;margin-top:1px}
+.ctxn{margin:6px 16px 0;font-size:12.5px;color:var(--ink-3)}
+.noat{padding:28px 16px;text-align:center;color:var(--ink-3);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</helmet>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V4h9l3 2v15M3 21h18M12 12h.01"></path></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"></path></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 14c2 .6 3 2.3 3 5"></path></symbol>
+<symbol id="i-gavel" viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6zM11 8l-7 7 3 3 7-7M3 21h9"></path></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"></path></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2"></path></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3"></path></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><path d="M5 5h5v5H5zM14 14h5v5h-5zM10 7.5h4a2 2 0 0 1 2 2V14"></path></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"></path></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 8h.01"></path></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2"></path></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-tidy" viewBox="0 0 24 24"><path d="M3 6h6v4H3zM15 4h6v4h-6zM15 16h6v4h-6zM9 8h3v10h3M12 6h3"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><path d="M6 4v9M6 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 10c0 4-5 3-12 3"/></symbol>
+<symbol id="i-useradd" viewBox="0 0 24 24"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-3.5 3-6 7-6M18 14v6M15 17h6"/></symbol>
+<symbol id="i-userminus" viewBox="0 0 24 24"><path d="M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20c0-3.5 3-6 7-6M15 17h6"/></symbol>
+</defs></svg>
+<div class="app" data-theme="{{ theme }}">
+<div class="fs">
+<header class="tb">
+<a class="icb" href="Automation.dc.html" aria-label="Back to automations"><svg class="ic" aria-hidden="true"><use href="#i-back"></use></svg></a>
+<span class="crumb">Automation /</span>
+<input class="nmi" type="text" aria-label="Automation name" placeholder="Untitled automation" value="{{ name }}" onInput="{{ onName }}">
+<span class="sp"></span>
+<span class="st {{ stCls }}" aria-live="polite">{{ stText }}</span>
+<span class="sep"></span>
+<label class="sw-l"><span>{{ activeTxt }}</span><button class="switch" role="switch" aria-checked="{{ on }}" aria-label="Active" onClick="{{ toggleOn }}"><span class="k"></span></button></label>
+<button class="btn {{ saveCls }}" onClick="{{ save }}">Save</button>
+</header>
+
+<main class="cv {{ cvCls }}" style="background-size:{{ gs }}px {{ gs }}px;background-position:{{ gx }}px {{ gy }}px" onMouseDown="{{ cvDown }}" onWheel="{{ cvWheel }}">
+<div class="lay" style="transform:translate({{ vx }}px,{{ vy }}px) scale({{ vk }})">
+<sc-for list="{{ edges }}" as="e" hint-placeholder-count="4">
+<div class="edge {{ e.cls }}"><svg aria-hidden="true"><path class="eh" d="{{ e.d }}"></path><path class="ep" d="{{ e.d }}"></path></svg>
+<div class="ebar" style="left:{{ e.mx }}px;top:{{ e.my }}px"><button aria-label="Insert a step here" onClick="{{ e.add }}"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button><button class="del" aria-label="Remove this connection" onClick="{{ e.cut }}"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg></button></div></div>
+</sc-for>
+<sc-if value="{{ linkOn }}" hint-placeholder-val="{{ false }}"><div class="edge tmp"><svg aria-hidden="true"><path class="ep" d="{{ linkD }}"></path></svg></div></sc-if>
+<sc-for list="{{ nodes }}" as="n" hint-placeholder-count="6">
+<div class="nd {{ n.cls }}" style="left:{{ n.x }}px;top:{{ n.y }}px;height:{{ n.h }}px;z-index:{{ n.z }}" tabindex="0" role="button" aria-label="{{ n.aria }}" onMouseDown="{{ n.down }}" onKeyDown="{{ n.key }}">
+<sc-if value="{{ n.hasIn }}" hint-placeholder-val="{{ true }}"><span class="pt in"></span></sc-if>
+<span class="nic {{ n.tone }}"><svg class="ic" aria-hidden="true"><use href="#i-{{ n.icon }}"></use></svg></span>
+<span class="ntx"><b>{{ n.title }}</b><small>{{ n.sub }}</small></span>
+<span class="nst {{ n.stCls }}"><sc-if value="{{ n.isRun }}" hint-placeholder-val="{{ false }}"><i class="spin"></i></sc-if><sc-if value="{{ n.isOk }}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></sc-if><sc-if value="{{ n.isWarn }}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true"><use href="#i-alert"></use></svg></sc-if></span>
+<sc-if value="{{ n.hasMs }}" hint-placeholder-val="{{ false }}"><span class="ntime">{{ n.ms }}</span></sc-if>
+<sc-for list="{{ n.outs }}" as="o" hint-placeholder-count="1">
+<span class="po" style="top:{{ o.y }}px"><sc-if value="{{ o.hasLab }}" hint-placeholder-val="{{ false }}"><span class="plab {{ o.labCls }}">{{ o.lab }}</span></sc-if><button class="pt out" aria-label="{{ o.aria }}" onMouseDown="{{ o.down }}"></button><sc-if value="{{ o.free }}" hint-placeholder-val="{{ true }}"><i class="stub"></i><button class="padd" aria-label="Add the next step" onClick="{{ o.add }}"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button></sc-if></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="first"><button class="fbtn" onClick="{{ addFirst }}"><span class="pl2"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></span><b>Add first step</b><small>Pick the event that starts this automation</small></button></div></sc-if>
+
+<div class="ctl tl"><button onClick="{{ addTool }}"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add step</button><i></i><button onClick="{{ tidy }}"><svg class="ic" aria-hidden="true"><use href="#i-tidy"></use></svg>Tidy up</button></div>
+<div class="ctl bl"><button aria-label="Zoom out" onClick="{{ zoomOut }}"><svg class="ic" aria-hidden="true"><use href="#i-minus"></use></svg></button><button class="zv" aria-label="Reset zoom" onClick="{{ zoomReset }}">{{ zoomTxt }}</button><button aria-label="Zoom in" onClick="{{ zoomIn }}"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></button><i></i><button aria-label="Fit to screen" onClick="{{ fit }}"><svg class="ic" aria-hidden="true"><use href="#i-fit"></use></svg></button></div>
+
+<button class="runb {{ runCls }}" onClick="{{ runTest }}"><sc-if value="{{ running }}" hint-placeholder-val="{{ false }}"><i class="spin"></i>Running…</sc-if><sc-if value="{{ notRunning }}" hint-placeholder-val="{{ true }}"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg>Test workflow</sc-if></button>
+
+<aside class="dr {{ drCls }}" aria-label="Step panel" onMouseDown="{{ stop }}" onWheel="{{ stop }}">
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<div class="dh"><span class="tile ac"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg></span><span class="grow"><span class="k">{{ addKicker }}</span><b>{{ addTitle }}</b></span><button class="icb" aria-label="Close panel" onClick="{{ closeDr }}"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+<label class="sch"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="text" aria-label="Search steps" placeholder="Search steps…" value="{{ q }}" onInput="{{ onQ }}" onKeyDown="{{ onQKey }}"></label>
+<div class="ctxn">{{ addHint }}</div>
+<div class="al">
+<sc-for list="{{ sections }}" as="sc" hint-placeholder-count="2">
+<div class="sec">{{ sc.label }}</div>
+<sc-for list="{{ sc.items }}" as="it" hint-placeholder-count="3">
+<button class="opt" onClick="{{ it.pick }}" style="animation-delay:{{ it.dl }}"><span class="tile {{ it.tone }}"><svg class="ic" aria-hidden="true"><use href="#i-{{ it.icon }}"></use></svg></span><span class="grow"><b>{{ it.label }}</b><small>{{ it.desc }}</small></span></button>
+</sc-for>
+</sc-for>
+<sc-if value="{{ noRes }}" hint-placeholder-val="{{ false }}"><div class="noat">No step matches “{{ q }}”.</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ isInsp }}" hint-placeholder-val="{{ false }}">
+<div class="dh"><span class="tile {{ iTone }}"><svg class="ic" aria-hidden="true"><use href="#i-{{ iIcon }}"></use></svg></span><span class="grow"><span class="k">{{ iKind }}</span><b>{{ iTitle }}</b></span><button class="icb" aria-label="Close panel" onClick="{{ closeDr }}"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+<div class="db">
+<sc-if value="{{ iErr }}" hint-placeholder-val="{{ false }}"><div class="todo" role="status"><svg class="ic" aria-hidden="true"><use href="#i-alert"></use></svg><span>{{ iErrText }}</span></div></sc-if>
+<sc-for list="{{ fields }}" as="f" hint-placeholder-count="2">
+<div class="f2">
+<span class="fl2">{{ f.label }}</span>
+<sc-if value="{{ f.isSel }}" hint-placeholder-val="{{ true }}">
+<button class="dd {{ f.errCls }}" aria-haspopup="listbox" aria-expanded="{{ f.open }}" onClick="{{ f.toggle }}"><span class="v {{ f.phCls }}">{{ f.text }}</span><svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}"><div class="ddm" role="listbox"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="3"><button class="opt" role="option" aria-selected="{{ o.sel }}" onClick="{{ o.pick }}"><span class="grow"><b>{{ o.label }}</b></span><sc-if value="{{ o.sel }}" hint-placeholder-val="{{ false }}"><svg class="ic tick" aria-hidden="true"><use href="#i-check"></use></svg></sc-if></button></sc-for></div></sc-if>
+</sc-if>
+<sc-if value="{{ f.isArea }}" hint-placeholder-val="{{ false }}">
+<textarea class="ta {{ f.errCls }}" aria-label="{{ f.label }}" placeholder="{{ f.ph }}" value="{{ f.value }}" onInput="{{ f.onInput }}"></textarea>
+<div class="vrow"><span>Insert</span><sc-for list="{{ f.chips }}" as="c" hint-placeholder-count="3"><button class="vr" onClick="{{ c.add }}">{{ c.label }}</button></sc-for></div>
+</sc-if>
+<sc-if value="{{ f.isWait }}" hint-placeholder-val="{{ false }}">
+<div class="wrow"><input class="ti2 num {{ f.errCls }}" type="text" inputmode="numeric" aria-label="Duration" value="{{ f.value }}" onInput="{{ f.onInput }}"><div class="seg {{ f.segCls }}"><button aria-pressed="{{ f.isMin }}" onClick="{{ f.setMin }}">Minutes</button><button aria-pressed="{{ f.isHr }}" onClick="{{ f.setHr }}">Hours</button></div></div>
+</sc-if>
+<sc-if value="{{ f.hasHint }}" hint-placeholder-val="{{ false }}"><span class="hint {{ f.hintCls }}">{{ f.hint }}</span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ hasOut }}" hint-placeholder-val="{{ false }}"><div class="rs"><div class="oh"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg><span>Test output</span><span style="flex:none">{{ outMs }}</span></div><sc-for list="{{ outRows }}" as="r" hint-placeholder-count="3"><div class="or"><em>{{ r.k }}</em><b>{{ r.v }}</b></div></sc-for></div></sc-if>
+<sc-if value="{{ noOut }}" hint-placeholder-val="{{ true }}"><p class="mute">Run <b>Test workflow</b> to see sample output for this step.</p></sc-if>
+</div>
+<div class="df"><button class="btn ghost" onClick="{{ delSel }}"><svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg>Delete step</button></div>
+</sc-if>
+</aside>
+</main>
+</div>
+
+<div class="tstack {{ tHovCls }}" role="region" aria-label="Notifications" aria-live="polite" style="height:{{ stackH }};pointer-events:{{ stackPE }}" onMouseEnter="{{ tEnter }}" onMouseLeave="{{ tLeave }}" onFocus="{{ tEnter }}" onBlur="{{ tLeave }}">
+<sc-if value="{{ showClear }}" hint-placeholder-val="{{ false }}"><button class="tclear" onClick="{{ tClear }}">Clear all</button></sc-if>
+<sc-for list="{{ toasts }}" as="t" hint-placeholder-count="2">
+<div class="toast {{ t.cls }}" role="{{ t.role }}" style="transform:{{ t.tf }};opacity:{{ t.op }};filter:blur({{ t.bl }});border-radius:{{ t.rad }};z-index:{{ t.z }};transition-delay:{{ t.dl }}"><span class="ti"><svg class="ic" aria-hidden="true"><use href="#i-{{ t.icon }}"></use></svg></span><span class="tt">{{ t.text }}</span><sc-if value="{{ t.hasMore }}" hint-placeholder-val="{{ false }}"><span class="tn">{{ t.more }}</span></sc-if><sc-if value="{{ t.hasUndo }}"><button class="tu" onClick="{{ t.undo }}">Undo</button></sc-if><button class="tclose" aria-label="Dismiss" onClick="{{ t.close }}"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button><i class="tp {{ t.pc }}" style="animation-duration:{{ t.dur }}"></i></div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;},&quot;start&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;overview&quot;,&quot;inspector&quot;,&quot;add&quot;],&quot;default&quot;:&quot;overview&quot;},&quot;data&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;filled&quot;,&quot;empty&quot;],&quot;default&quot;:&quot;filled&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const empty = (props && props.data) === 'empty';
+    const g = empty ? { nodes: [], edges: [] } : this.seedGraph();
+    const st = (props && props.start) || 'overview';
+    const insp = st === 'inspector' && !empty;
+    const add = st === 'add';
+    const open = insp || add;
+    this._nid = 20; this._eid = 20;
+    this.state = {
+      nodes: g.nodes, edges: g.edges, view: this.fitView(g.nodes, 1440, 844, open ? 384 : 0),
+      sel: insp ? 'n3' : '', dr: insp ? 'insp' : add ? 'add' : '', drm: add ? 'add' : 'insp', addCtx: null, q: '', dd: '',
+      name: empty ? '' : 'Welcome new members', on: !empty, dirty: false, tried: false, link: null, run: null, dragId: '', panning: false, smooth: false, anim: false,
+      tHover: false, tv: 0
+    };
+  }
+  seedGraph() {
+    const nodes = [
+      { id: 'n1', type: 'trigger', x: 48, y: 236, cfg: { ev: 'join' } },
+      { id: 'n2', type: 'cond', x: 328, y: 224, cfg: { kind: 'young', role: '' } },
+      { id: 'n3', type: 'msg', x: 608, y: 100, cfg: { channel: '#welcome', text: 'Welcome {user} to {server}!' } },
+      { id: 'n4', type: 'wait', x: 888, y: 100, cfg: { n: '5', unit: 'min' } },
+      { id: 'n5', type: 'give', x: 1168, y: 100, cfg: { role: 'Newcomer' } },
+      { id: 'n6', type: 'log', x: 608, y: 372, cfg: { text: '{user} joined without a welcome' } }
+    ];
+    const edges = [
+      { id: 'e1', from: 'n1', port: 'out', to: 'n2' }, { id: 'e2', from: 'n2', port: 'yes', to: 'n3' },
+      { id: 'e3', from: 'n3', port: 'out', to: 'n4' }, { id: 'e4', from: 'n4', port: 'out', to: 'n5' },
+      { id: 'e5', from: 'n2', port: 'no', to: 'n6' }
+    ];
+    return { nodes, edges };
+  }
+  nh(n) { return n.type === 'cond' ? 88 : 64; }
+  outsOf(n) { return n.type === 'cond' ? [{ p: 'yes', y: 28, lab: 'Yes' }, { p: 'no', y: 60, lab: 'No' }] : [{ p: 'out', y: 32, lab: '' }]; }
+  outPt(n, port) { const o = this.outsOf(n).find((x) => x.p === port) || this.outsOf(n)[0]; return { x: n.x + 216, y: n.y + o.y }; }
+  inPt(n) { return { x: n.x, y: n.y + this.nh(n) / 2 }; }
+  curve(a, b) { const dx = Math.max(56, Math.abs(b.x - a.x) * 0.5); return 'M' + a.x + ' ' + a.y + ' C' + (a.x + dx) + ' ' + a.y + ' ' + (b.x - dx) + ' ' + b.y + ' ' + b.x + ' ' + b.y; }
+  fitView(nodes, w, h, rsv) {
+    if (!nodes.length) return { x: 0, y: 0, k: 1 };
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    nodes.forEach((n) => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + 216 + 70); y1 = Math.max(y1, n.y + this.nh(n) + 24); });
+    const pad = 48, top = 76, bot = 84;
+    const aw = w - rsv - 2 * pad, ah = h - top - bot, bw = x1 - x0, bh = y1 - y0;
+    const k = Math.max(0.35, Math.min(1.1, aw / bw, ah / bh));
+    return { k, x: pad + (aw - bw * k) / 2 - x0 * k, y: top + (ah - bh * k) / 2 - y0 * k };
+  }
+  size() { const el = this._cvEl; if (el && el.getBoundingClientRect) { const r = el.getBoundingClientRect(); if (r.width > 100) return { w: r.width, h: r.height }; } return { w: 1440, h: 844 }; }
+  smoothly() { clearTimeout(this._sm); this.setState({ smooth: true }); this._sm = setTimeout(() => this.setState({ smooth: false }), 560); }
+  info(n) {
+    const c = n.cfg;
+    const T = { join: ['Member joins', 'door'], leave: ['Member leaves', 'logout'], role: ['Member gets a role', 'users'], sanction: ['Sanction applied', 'gavel'] };
+    if (n.type === 'trigger') return { title: T[c.ev][0], sub: 'Trigger', icon: T[c.ev][1], tone: 'tr', kind: 'Trigger' };
+    if (n.type === 'cond') return { title: 'Condition', sub: c.kind === 'young' ? 'Account under 7 days' : c.kind === 'noroles' ? 'Member has no roles' : (c.role ? 'Has the ' + c.role + ' role' : 'Has a role'), icon: 'branch', tone: 'fl', kind: 'Flow' };
+    if (n.type === 'wait') { const v = parseInt(c.n, 10); return { title: 'Wait', sub: (/^\d+$/.test(String(c.n).trim()) && v >= 1 ? v + ' ' + (c.unit === 'hr' ? (v === 1 ? 'hour' : 'hours') : (v === 1 ? 'minute' : 'minutes')) : 'Set a duration'), icon: 'clock', tone: 'fl', kind: 'Flow' }; }
+    if (n.type === 'msg') return { title: 'Send message', sub: c.channel ? c.channel + (c.text ? ' · ' + c.text : '') : 'Choose a channel', icon: 'message', tone: '', kind: 'Action' };
+    if (n.type === 'give') return { title: 'Give role', sub: c.role || 'Choose a role', icon: 'useradd', tone: '', kind: 'Action' };
+    if (n.type === 'remove') return { title: 'Remove role', sub: c.role || 'Choose a role', icon: 'userminus', tone: '', kind: 'Action' };
+    return { title: 'Write to log', sub: c.text || 'Add the text to log', icon: 'doc', tone: '', kind: 'Action' };
+  }
+  check(n) {
+    const c = n.cfg;
+    if (n.type === 'cond' && c.kind === 'role' && !c.role) return 'Pick a role.';
+    if (n.type === 'msg') { if (!c.channel) return 'Pick a channel.'; if (!c.text.trim()) return 'Write a message.'; }
+    if ((n.type === 'give' || n.type === 'remove') && !c.role) return 'Pick a role.';
+    if (n.type === 'log' && !c.text.trim()) return 'Add the text to log.';
+    if (n.type === 'wait') { const v = String(c.n).trim(); const x = parseInt(v, 10); if (!(/^\d+$/.test(v) && x >= 1 && x <= 999)) return 'Enter a duration from 1 to 999.'; }
+    return '';
+  }
+  blankCfg(t, ev) {
+    if (t === 'trigger') return { ev };
+    if (t === 'cond') return { kind: 'noroles', role: '' };
+    if (t === 'msg') return { channel: '', text: '' };
+    if (t === 'give' || t === 'remove') return { role: '' };
+    if (t === 'log') return { text: '' };
+    return { n: '5', unit: 'min' };
+  }
+  down(id) {
+    const out = {}; const q = [id];
+    while (q.length) { const x = q.shift(); if (out[x]) continue; out[x] = 1; this.state.edges.forEach((e) => { if (e.from === x) q.push(e.to); }); }
+    return out;
+  }
+  collide(n, nodes) {
+    let g = 0;
+    while (g++ < 30 && nodes.some((m) => m.id !== n.id && Math.abs(m.x - n.x) < 232 && Math.abs(m.y - n.y) < (this.nh(m) + this.nh(n)) / 2 + 24)) n.y += 96;
+  }
+  select(id) { this.setState({ sel: id, dr: 'insp', drm: 'insp', dd: '' }); }
+  closeDr() { this.setState({ dr: '', dd: '' }); }
+  openAdd(ctx) { this.setState({ dr: 'add', drm: 'add', addCtx: ctx || null, q: '', dd: '' }); }
+  setCfg(id, patch, closeDd) {
+    this.setState({ nodes: this.state.nodes.map((n) => n.id === id ? Object.assign({}, n, { cfg: Object.assign({}, n.cfg, patch) }) : n), dirty: true, run: null, dd: closeDd ? '' : this.state.dd });
+  }
+  addNode(item) {
+    const s = this.state; const ctx = item.t === 'trigger' ? null : s.addCtx;
+    const nodes = s.nodes.slice(); let edges = s.edges.slice();
+    const byId = {}; nodes.forEach((n) => { byId[n.id] = n; });
+    const id = 'n' + (++this._nid);
+    const n = { id, type: item.t, x: 48, y: 236, cfg: this.blankCfg(item.t, item.ev) };
+    const h = this.nh(n);
+    const firstOut = (item.t === 'cond') ? 'yes' : 'out';
+    const link = (a, port) => { edges.push({ id: 'e' + (++this._eid), from: a, port, to: id }); };
+    if (ctx && ctx.edge) {
+      const e = edges.find((x) => x.id === ctx.edge); const a = byId[e.from], b = byId[e.to];
+      const sh = this.down(b.id);
+      nodes.forEach((m, i) => { if (sh[m.id]) nodes[i] = Object.assign({}, m, { x: m.x + 280 }); });
+      n.x = b.x; n.y = this.outPt(a, e.port).y - h / 2;
+      edges = edges.filter((x) => x.id !== e.id);
+      link(a.id, e.port);
+      edges.push({ id: 'e' + (++this._eid), from: id, port: firstOut, to: e.to });
+    } else if (ctx && ctx.from) {
+      const a = byId[ctx.from];
+      if (ctx.at) { n.x = ctx.at.x - 8; n.y = ctx.at.y - h / 2; } else { const p = this.outPt(a, ctx.port); n.x = a.x + 280; n.y = p.y - h / 2; }
+      link(a.id, ctx.port);
+    } else if (item.t !== 'trigger') {
+      const sn = byId[s.sel];
+      const free = sn && this.outsOf(sn).find((o) => !edges.some((e) => e.from === sn.id && e.port === o.p));
+      if (sn && free) { const p = this.outPt(sn, free.p); n.x = sn.x + 280; n.y = p.y - h / 2; link(sn.id, free.p); }
+      else if (nodes.length) { const sz = this.size(); const v = s.view; n.x = Math.round((sz.w * 0.42 - v.x) / v.k); n.y = Math.round((sz.h * 0.5 - v.y) / v.k - h / 2); }
+    }
+    this.collide(n, nodes);
+    nodes.push(n);
+    this.setState({ nodes, edges, sel: id, dr: 'insp', drm: 'insp', addCtx: null, dirty: true, run: null, dd: '', q: '' });
+  }
+  connect(from, port, to) {
+    const s = this.state;
+    if (from === to) return;
+    const reach = this.down(to);
+    if (reach[from]) { this.say('That connection would loop back on itself', null, 'link', 'warning'); return; }
+    let edges = s.edges.filter((e) => !(e.from === from && e.port === port));
+    edges.push({ id: 'e' + (++this._eid), from, port, to });
+    this.setState({ edges, dirty: true, run: null });
+  }
+  delNode(id) {
+    const s = this.state; const prev = { nodes: s.nodes, edges: s.edges, sel: s.sel };
+    const ins = s.edges.filter((e) => e.to === id), outs = s.edges.filter((e) => e.from === id);
+    let edges = s.edges.filter((e) => e.from !== id && e.to !== id);
+    if (ins.length === 1 && outs.length === 1) edges.push({ id: 'e' + (++this._eid), from: ins[0].from, port: ins[0].port, to: outs[0].to });
+    this.setState({ nodes: s.nodes.filter((n) => n.id !== id), edges, sel: '', dr: s.dr === 'insp' ? '' : s.dr, dirty: true, run: null, dd: '' });
+    this.say('Step deleted', () => this.setState({ nodes: prev.nodes, edges: prev.edges, sel: prev.sel, dirty: true, run: null }), 'del', 'info');
+  }
+  startLink(e, id, port) {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const el = e.currentTarget.closest('.cv'); this._cvEl = el; const d = el.ownerDocument;
+    const sx = e.clientX, sy = e.clientY; let moved = false;
+    const W = (ev) => { const r = el.getBoundingClientRect(), v = this.state.view; return { x: (ev.clientX - r.left - v.x) / v.k, y: (ev.clientY - r.top - v.y) / v.k }; };
+    const hit = (p) => this.state.nodes.find((n) => n.id !== id && n.type !== 'trigger' && p.x >= n.x - 16 && p.x <= n.x + 232 && p.y >= n.y - 16 && p.y <= n.y + this.nh(n) + 16);
+    const mv = (ev) => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return; moved = true; const p = W(ev); const t = hit(p); this.setState({ link: { from: id, port, x: p.x, y: p.y, to: t ? t.id : '' } }); };
+    const up = (ev) => {
+      d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up);
+      this.setState({ link: null });
+      if (!moved) { this.openAdd({ from: id, port }); return; }
+      const p = W(ev); const t = hit(p);
+      if (t) this.connect(id, port, t.id); else this.openAdd({ from: id, port, at: p });
+    };
+    d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+  }
+  startDrag(e, id) {
+    if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest('.pt,.padd')) return;
+    e.stopPropagation();
+    const el = e.currentTarget.closest('.cv'); this._cvEl = el; const d = el.ownerDocument;
+    const n0 = this.state.nodes.find((n) => n.id === id); const sx = e.clientX, sy = e.clientY, ox = n0.x, oy = n0.y; let moved = false;
+    const mv = (ev) => {
+      const k = this.state.view.k; const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
+      if (!moved && Math.hypot(dx, dy) * k < 4) return;
+      if (!moved) { moved = true; this.setState({ dragId: id, sel: id, dd: '' }); }
+      this.setState({ nodes: this.state.nodes.map((n) => n.id === id ? Object.assign({}, n, { x: Math.round(ox + dx), y: Math.round(oy + dy) }) : n) });
+    };
+    const up = () => {
+      d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up);
+      if (moved) this.setState({ dragId: '', dirty: true }); else this.select(id);
+    };
+    d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+  }
+  tidyLayout() {
+    const s = this.state; const nodes = s.nodes; if (!nodes.length) return;
+    const depth = {}; const q = nodes.filter((n) => n.type === 'trigger').map((n) => n.id); q.forEach((i) => { depth[i] = 0; });
+    while (q.length) { const x = q.shift(); s.edges.forEach((e) => { if (e.from === x && depth[e.to] === undefined) { depth[e.to] = depth[x] + 1; q.push(e.to); } }); }
+    let extra = 0; nodes.forEach((n) => { if (depth[n.id] === undefined) depth[n.id] = extra++ === 0 ? 0 : 0; });
+    const cols = {}; nodes.forEach((n) => { (cols[depth[n.id]] = cols[depth[n.id]] || []).push(n); });
+    const pos = {};
+    Object.keys(cols).forEach((c) => {
+      const list = cols[c].sort((a, b) => a.y - b.y); const gap = 116;
+      list.forEach((n, i) => { pos[n.id] = { x: 48 + Number(c) * 280, y: 250 + (i - (list.length - 1) / 2) * gap - this.nh(n) / 2 + 32 }; });
+    });
+    const next = nodes.map((n) => Object.assign({}, n, pos[n.id]));
+    const sz = this.size();
+    clearTimeout(this._an);
+    this.setState({ nodes: next, anim: true, smooth: true, view: this.fitView(next, sz.w, sz.h, s.dr ? 384 : 0), dirty: true });
+    this._an = setTimeout(() => this.setState({ anim: false, smooth: false }), 620);
+  }
+  condPort(n) { return n.cfg.kind === 'role' ? 'no' : 'yes'; }
+  sample(n) {
+    const c = n.cfg; const r = (t) => String(t || '').replace('{user}', 'iSweat').replace('{server}', 'Uwu Server').replace('{count}', '412');
+    if (n.type === 'trigger') return [{ k: 'event', v: { join: 'member.join', leave: 'member.leave', role: 'member.role', sanction: 'sanction.applied' }[c.ev] }, { k: 'user', v: 'iSweat' }, { k: 'server', v: 'Uwu Server' }];
+    if (n.type === 'cond') return [{ k: 'result', v: this.condPort(n) === 'yes' ? 'true' : 'false' }, { k: 'branch', v: this.condPort(n) === 'yes' ? 'Yes' : 'No' }];
+    if (n.type === 'msg') return [{ k: 'channel', v: c.channel }, { k: 'text', v: r(c.text) }, { k: 'sent', v: 'true' }];
+    if (n.type === 'wait') return [{ k: 'waited', v: c.n + ' ' + (c.unit === 'hr' ? 'h' : 'min') }, { k: 'mode', v: 'skipped in test' }];
+    if (n.type === 'give' || n.type === 'remove') return [{ k: 'role', v: c.role }, { k: 'user', v: 'iSweat' }, { k: 'done', v: 'true' }];
+    return [{ k: 'entry', v: r(c.text) }];
+  }
+  runTest() {
+    const s = this.state; if (s.run && s.run.active) return;
+    const trig = s.nodes.find((n) => n.type === 'trigger');
+    if (!trig) { this.say('Add a trigger first', null, 'run', 'warning'); this.openAdd(null); return; }
+    const bad = s.nodes.filter((n) => this.check(n));
+    if (bad.length) { this.setState({ tried: true }); this.say(bad.length === 1 ? '1 step needs attention' : bad.length + ' steps need attention', null, 'run', 'warning'); this.select(bad[0].id); return; }
+    const byId = {}; s.nodes.forEach((n) => { byId[n.id] = n; });
+    const steps = [{ id: trig.id, via: '' }]; const seen = {}; seen[trig.id] = 1;
+    for (let i = 0; i < steps.length; i++) {
+      const n = byId[steps[i].id];
+      s.edges.forEach((e) => { if (e.from !== n.id || seen[e.to]) return; if (n.type === 'cond' && e.port !== this.condPort(n)) return; seen[e.to] = 1; steps.push({ id: e.to, via: e.id }); });
+    }
+    const R = { active: true, cur: '', res: {}, edges: {}, n: steps.length };
+    this.setState({ run: Object.assign({}, R), dd: '' });
+    const t0 = Date.now();
+    const go = (i) => {
+      if (i >= steps.length) { R.active = false; R.cur = ''; this.setState({ run: Object.assign({}, R) }); this.say('Test passed · ' + steps.length + ' steps in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s', null, 'run', 'success'); return; }
+      const st = steps[i]; R.cur = st.id; if (st.via) R.edges[st.via] = true;
+      this.setState({ run: Object.assign({}, R, { res: Object.assign({}, R.res), edges: Object.assign({}, R.edges) }) });
+      setTimeout(() => {
+        R.res[st.id] = { ms: 9 + ((i * 17 + 23) % 61), rows: this.sample(byId[st.id]) };
+        R.cur = '';
+        this.setState({ run: Object.assign({}, R, { res: Object.assign({}, R.res), edges: Object.assign({}, R.edges) }) });
+        setTimeout(() => go(i + 1), 140);
+      }, byId[st.id].type === 'wait' ? 480 : 600);
+    };
+    go(0);
+  }
+  save() {
+    const s = this.state; if (!s.dirty) return;
+    const bad = s.nodes.filter((n) => this.check(n));
+    if (!s.name.trim()) { this.say('Give the automation a name', null, 'save', 'warning'); return; }
+    if (!s.nodes.some((n) => n.type === 'trigger')) { this.say('Add a trigger before saving', null, 'save', 'warning'); return; }
+    if (bad.length) { this.setState({ tried: true }); this.say(bad.length === 1 ? '1 step is not finished' : bad.length + ' steps are not finished', null, 'save', 'warning'); this.select(bad[0].id); return; }
+    this.setState({ dirty: false, tried: false });
+    this.say('Automation saved', null, 'save', 'success');
+  }
+  tBump() { this.setState({ tv: (this.state.tv || 0) + 1 }); }
+  tStart(id, ms) {
+    this._tm = this._tm || {};
+    const o = this._tm[id] || (this._tm[id] = {});
+    clearTimeout(o.h);
+    o.left = ms; o.start = Date.now();
+    if (!this._hov) o.h = setTimeout(() => this.tClose(id), ms);
+  }
+  tPause() {
+    const m = this._tm || {};
+    Object.keys(m).forEach((k) => { const o = m[k]; if (o.h) { clearTimeout(o.h); o.h = null; o.left = Math.max(400, o.left - (Date.now() - o.start)); } });
+  }
+  tResume() {
+    const m = this._tm || {};
+    Object.keys(m).forEach((k) => { const o = m[k]; if (!o.h) { o.start = Date.now(); o.h = setTimeout(() => this.tClose(Number(k)), o.left); } });
+  }
+  tClose(id) {
+    const ts = this._ts || [];
+    const t = ts.find((x) => x.id === id);
+    if (!t || t.leaving) return;
+    t.leaving = true;
+    if (this._tm && this._tm[id]) { clearTimeout(this._tm[id].h); delete this._tm[id]; }
+    this.tBump();
+    setTimeout(() => {
+      this._ts = (this._ts || []).filter((x) => x.id !== id);
+      if (this._ts.filter((x) => !x.leaving).length === 0) { this._hov = false; this.setState({ tHover: false }); }
+      this.tBump();
+    }, 440);
+  }
+  say(text, undo, key, tone) {
+    this._ts = this._ts || [];
+    this._tid = this._tid || 0;
+    this._seq = (this._seq || 0) + 1;
+    tone = tone || 'info';
+    const dur = tone === 'error' ? 8000 : tone === 'warning' ? 6000 : 4500;
+    const found = key ? this._ts.find((x) => x.key === key && !x.leaving) : null;
+    let t = found;
+    if (t) { t.text = text; t.undo = undo || null; t.rev = (t.rev || 0) + 1; t.tone = tone; t.dur = dur; t.seq = this._seq; }
+    else {
+      t = { id: ++this._tid, seq: this._seq, tone, dur, key: key || null, text, undo: undo || null, entered: false, leaving: false, rev: 0 };
+      this._ts.push(t);
+      const live = this._ts.filter((x) => !x.leaving);
+      if (live.length > 5) this.tClose(live[0].id);
+      setTimeout(() => { t.entered = true; this.tBump(); }, 40);
+    }
+    this.tStart(t.id, t.dur);
+    this.tBump();
+  }
+  tView(hov) {
+    const ts = this._ts || [];
+    const rank = { error: 3, warning: 2, success: 1, info: 0 };
+    const live = ts.filter((x) => !x.leaving).sort((a, b) => (rank[a.tone] - rank[b.tone]) || (a.seq - b.seq));
+    const n = live.length;
+    const list = ts.map((t) => {
+      const idx = t.leaving ? (t.idx || 0) : n - 1 - live.indexOf(t);
+      t.idx = idx;
+      let tf, op, bl, rad;
+      if (!t.entered) { tf = 'translateY(150%) scale(0.62,1.42)'; op = 0; bl = 8; rad = 30; }
+      else if (t.leaving) { tf = 'translateY(80%) scale(0.82,0.5)'; op = 0; bl = 6; rad = 26; }
+      else if (hov) { tf = 'translateY(' + (-idx * 62) + 'px)'; op = 1; bl = 0; rad = 16; }
+      else { tf = 'translateY(' + (-idx * 9) + 'px) scale(' + (1 - idx * 0.055) + ')'; op = idx === 0 ? 1 : Math.max(0, 0.9 - idx * 0.28); bl = 0; rad = 16; }
+      const icon = { success: 'check', info: 'info', warning: 'alert', error: 'alert' }[t.tone];
+      return { text: t.text, icon, role: t.tone === 'error' ? 'alert' : 'status', hasMore: !hov && idx === 0 && n > 1 && !t.leaving, more: '+' + (n - 1), hasUndo: !!t.undo, undo: () => { if (t.undo) t.undo(); this.tClose(t.id); }, close: () => this.tClose(t.id), cls: 'k-' + t.tone + ' ' + (t.leaving ? 'out ' : '') + (t.entered ? '' : 'wet'), tf, op, bl: bl + 'px', rad: rad + 'px', z: 100 - idx, dl: (hov && t.entered && !t.leaving) ? (idx * 30) + 'ms' : '0ms', dur: t.dur + 'ms', pc: 'a' + ((t.rev || 0) % 2) };
+    });
+    return { toasts: list, n };
+  }
+  renderVals() {
+    const s = this.state; const v = s.view;
+    const byId = {}; s.nodes.forEach((n) => { byId[n.id] = n; });
+    const run = s.run; const running = !!(run && run.active);
+    const nodes = s.nodes.map((n, idx) => {
+      const inf = this.info(n); const err = this.check(n); const cond = n.type === 'cond';
+      const res = run && run.res[n.id]; const isRun = !!(run && run.cur === n.id);
+      const sel = s.sel === n.id && s.dr === 'insp';
+      const st = isRun ? 'run' : res ? 'ok' : err ? 'warn' : '';
+      return {
+        x: n.x, y: n.y, h: this.nh(n), z: s.dragId === n.id ? 40 : sel ? 30 : 2 + idx % 20,
+        cls: (n.type === 'trigger' ? 'trig ' : '') + (cond ? 'cond ' : '') + (sel ? 'sel ' : '') + (s.dragId === n.id ? 'drag ' : '') + (isRun ? 'runn ' : '') + (res ? 'done ' : '') + (s.link && s.link.to === n.id ? 'drop' : ''),
+        aria: inf.title + '. ' + inf.sub + (err ? '. Not finished.' : ''), title: inf.title, sub: inf.sub, icon: inf.icon, tone: inf.tone, hasIn: n.type !== 'trigger',
+        stCls: st, isRun, isOk: !!res && !isRun, isWarn: !res && !isRun && !!err, hasMs: !!res, ms: res ? res.ms + ' ms' : '',
+        down: (e) => this.startDrag(e, n.id),
+        key: (e) => { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.delNode(n.id); } else if (e.key === 'Enter') { this.select(n.id); } else if (e.key === 'Escape') { this.setState({ sel: '', dr: '' }); } },
+        outs: this.outsOf(n).map((o) => ({
+          y: o.y, hasLab: !!o.lab, lab: o.lab, labCls: o.p === 'yes' ? 'y' : '', free: !s.edges.some((e) => e.from === n.id && e.port === o.p),
+          aria: o.lab ? 'Connect the ' + o.lab + ' branch' : 'Connect the next step',
+          down: (e) => this.startLink(e, n.id, o.p),
+          add: (e) => { e.stopPropagation(); this.openAdd({ from: n.id, port: o.p }); }
+        }))
+      };
+    });
+    const edges = s.edges.map((e) => {
+      const a = byId[e.from], b = byId[e.to]; if (!a || !b) return null;
+      const p1 = this.outPt(a, e.port), p2 = this.inPt(b);
+      const taken = run && run.edges[e.id];
+      return { d: this.curve(p1, p2), mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2, cls: taken ? (run.cur === e.to ? 'go' : 'done') : '', add: () => this.openAdd({ edge: e.id }), cut: () => { this.setState({ edges: this.state.edges.filter((x) => x.id !== e.id), dirty: true, run: null }); } };
+    }).filter(Boolean);
+    const L = s.link; let linkD = '';
+    if (L && byId[L.from]) { const t = L.to ? this.inPt(byId[L.to]) : { x: L.x, y: L.y }; linkD = this.curve(this.outPt(byId[L.from], L.port), t); }
+
+    // right drawer
+    const sn = byId[s.sel]; const isInsp = s.drm === 'insp' && !!sn; const isAdd = s.drm === 'add';
+    let fields = []; let iErrText = '', inf2 = { title: '', kind: '', icon: 'flow', tone: '' };
+    const F = (o) => Object.assign({ isSel: false, isArea: false, isWait: false, hasHint: false, hint: '', hintCls: '', label: '', errCls: '', phCls: '', open: false, text: '', opts: [], chips: [], value: '', ph: '', segCls: '', isMin: false, isHr: false }, o);
+    if (isInsp) {
+      const c = sn.cfg, id = sn.id, err = this.check(sn), tried = s.tried;
+      inf2 = this.info(sn); iErrText = err;
+      const sel = (key, label, opts, prop, ph, bad) => { const f = opts.find((o) => o[0] === c[prop]); return F({ isSel: true, label, text: f ? f[1] : ph, phCls: f ? '' : 'ph', open: s.dd === key, errCls: (bad && tried && !f) ? 'err' : '', toggle: () => this.setState({ dd: s.dd === key ? '' : key }), opts: opts.map((o) => ({ label: o[1], sel: o[0] === c[prop], pick: () => this.setCfg(id, { [prop]: o[0] }, true) })) }); };
+      const roles = ['Newcomer', 'Member', 'Moderator', 'Muted', 'VIP'].map((r) => [r, r]);
+      const chans = ['#welcome', '#general', '#announcements', '#rules', '#logs'].map((r) => [r, r]);
+      const chips = (prop) => ['{user}', '{server}', '{count}'].map((t) => ({ label: t, add: () => this.setCfg(id, { [prop]: (c[prop] || '') + t }) }));
+      if (sn.type === 'trigger') fields.push(sel('ev', 'Event', [['join', 'A member joins'], ['leave', 'A member leaves'], ['role', 'A member gets a role'], ['sanction', 'A sanction is applied']], 'ev', 'Choose an event'), F({ isSel: false, hasHint: true, hint: 'The automation starts every time this happens on the server.' }));
+      if (sn.type === 'cond') { fields.push(sel('kind', 'Continue on Yes when', [['noroles', 'The member has no roles'], ['young', 'The account is under 7 days old'], ['role', 'The member has a role']], 'kind', 'Choose a rule')); if (c.kind === 'role') fields.push(sel('role', 'Role', roles, 'role', 'Choose a role', true)); fields.push(F({ hasHint: true, hint: 'Members who do not match follow the No branch.' })); }
+      if (sn.type === 'msg') { fields.push(sel('chan', 'Channel', chans, 'channel', 'Choose a channel', true)); fields.push(F({ isArea: true, label: 'Message', value: c.text, ph: 'Write the message…', errCls: (tried && !c.text.trim()) ? 'err' : '', onInput: (e) => this.setCfg(id, { text: e.target.value }), chips: chips('text') })); }
+      if (sn.type === 'give' || sn.type === 'remove') fields.push(sel('role', 'Role', roles, 'role', 'Choose a role', true));
+      if (sn.type === 'log') fields.push(F({ isArea: true, label: 'Log entry', value: c.text, ph: 'What should be logged?', errCls: (tried && !c.text.trim()) ? 'err' : '', onInput: (e) => this.setCfg(id, { text: e.target.value }), chips: chips('text') }));
+      if (sn.type === 'wait') { const bad = !!err; fields.push(F({ isWait: true, label: 'Duration', value: c.n, errCls: (bad && tried) ? 'err' : '', onInput: (e) => this.setCfg(id, { n: e.target.value }), isMin: c.unit === 'min', isHr: c.unit === 'hr', segCls: c.unit === 'hr' ? 's2' : '', setMin: () => this.setCfg(id, { unit: 'min' }), setHr: () => this.setCfg(id, { unit: 'hr' }), hasHint: true, hint: 'Between 1 and 999. Skipped when you test.', hintCls: (bad && tried) ? 'bad' : '' })); }
+    }
+    fields = fields.map((f) => (!f.label && f.hasHint) ? Object.assign(f, { label: '' }) : f);
+    const res = (run && sn && run.res[sn.id]) || null;
+
+    // add panel
+    const has = s.nodes.some((n) => n.type === 'trigger');
+    const cat = has ? [['Flow', [{ t: 'cond', label: 'Condition', desc: 'Split into Yes and No', icon: 'branch', tone: 'fl' }, { t: 'wait', label: 'Wait', desc: 'Pause before the next step', icon: 'clock', tone: 'fl' }]], ['Actions', [{ t: 'msg', label: 'Send message', desc: 'Post in a channel', icon: 'message', tone: '' }, { t: 'give', label: 'Give role', desc: 'Add a role to the member', icon: 'useradd', tone: '' }, { t: 'remove', label: 'Remove role', desc: 'Take a role away', icon: 'userminus', tone: '' }, { t: 'log', label: 'Write to log', desc: 'Add an entry to the log', icon: 'doc', tone: '' }]]]
+      : [['Triggers', [{ t: 'trigger', ev: 'join', label: 'Member joins', desc: 'When someone enters the server', icon: 'door', tone: 'tr' }, { t: 'trigger', ev: 'leave', label: 'Member leaves', desc: 'When someone leaves the server', icon: 'logout', tone: 'tr' }, { t: 'trigger', ev: 'role', label: 'Member gets a role', desc: 'When a role is assigned', icon: 'users', tone: 'tr' }, { t: 'trigger', ev: 'sanction', label: 'Sanction applied', desc: 'When a mute, ban or warn lands', icon: 'gavel', tone: 'tr' }]]];
+    const q = (s.q || '').trim().toLowerCase(); let di = 0;
+    const sections = cat.map(([label, items]) => ({ label, items: items.filter((i) => !q || (i.label + ' ' + i.desc).toLowerCase().indexOf(q) >= 0).map((i) => ({ label: i.label, desc: i.desc, icon: i.icon, tone: i.tone, dl: (di++ * 22) + 'ms', pick: () => this.addNode(i), _i: i })) })).filter((x) => x.items.length);
+    const flat = []; sections.forEach((x) => x.items.forEach((i) => flat.push(i)));
+    const ctx = s.addCtx; let addHint = has ? 'Pick the next step.' : 'Every automation starts with an event.';
+    if (ctx && ctx.edge) { const e = s.edges.find((x) => x.id === ctx.edge); if (e) addHint = 'Inserted between ' + this.info(byId[e.from]).title + ' and ' + this.info(byId[e.to]).title + '.'; }
+    else if (ctx && ctx.from && byId[ctx.from]) addHint = 'Connects after ' + this.info(byId[ctx.from]).title + (this.outsOf(byId[ctx.from]).length > 1 ? ' (' + (ctx.port === 'yes' ? 'Yes' : 'No') + ')' : '') + '.';
+
+    const tvw = this.tView(s.tHover);
+    const zs = 24 * v.k;
+    return {
+      theme: this.props.theme || 'light',
+      name: s.name, onName: (e) => this.setState({ name: e.target.value, dirty: true }),
+      stText: s.dirty ? 'Unsaved changes' : 'All changes saved', stCls: s.dirty ? 'dirty' : '',
+      on: s.on, activeTxt: s.on ? 'Active' : 'Paused', toggleOn: () => { const on = !this.state.on; this.setState({ on, dirty: true }); this.say(on ? 'Automation activated' : 'Automation paused', null, 'on', on ? 'success' : 'info'); },
+      saveCls: s.dirty ? '' : 'off', save: () => this.save(),
+      cvCls: (s.panning ? 'pan ' : '') + (s.smooth ? 'smooth ' : '') + (s.anim ? 'anim' : ''),
+      gs: zs.toFixed(2), gx: v.x.toFixed(1), gy: v.y.toFixed(1), vx: v.x.toFixed(1), vy: v.y.toFixed(1), vk: v.k.toFixed(3),
+      nodes, edges, linkOn: !!(L && linkD), linkD, isEmpty: s.nodes.length === 0,
+      cvDown: (e) => {
+        if (e.button !== 0 && e.button !== 1) return;
+        if (e.target.closest && e.target.closest('.nd,.ebar,.ctl,.runb,.dr,.fbtn')) return;
+        const el = e.currentTarget; this._cvEl = el; const d = el.ownerDocument; const sx = e.clientX, sy = e.clientY, v0 = this.state.view; let moved = false;
+        const mv = (ev) => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return; if (!moved) { moved = true; this.setState({ panning: true }); } this.setState({ view: { k: v0.k, x: v0.x + ev.clientX - sx, y: v0.y + ev.clientY - sy } }); };
+        const up = () => { d.removeEventListener('mousemove', mv); d.removeEventListener('mouseup', up); this.setState({ panning: false }); if (!moved) this.setState({ sel: '', dr: '', dd: '' }); };
+        d.addEventListener('mousemove', mv); d.addEventListener('mouseup', up);
+      },
+      cvWheel: (e) => {
+        const el = e.currentTarget; this._cvEl = el; const r = el.getBoundingClientRect(); const v0 = this.state.view;
+        if (e.ctrlKey || e.metaKey) { const k2 = Math.max(0.35, Math.min(1.6, v0.k * Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.0014))); const mx = e.clientX - r.left, my = e.clientY - r.top; this.setState({ view: { k: k2, x: mx - (mx - v0.x) * k2 / v0.k, y: my - (my - v0.y) * k2 / v0.k } }); }
+        else this.setState({ view: { k: v0.k, x: v0.x - e.deltaX, y: v0.y - e.deltaY } });
+      },
+      stop: (e) => e.stopPropagation(),
+      addFirst: () => this.openAdd(null), addTool: (e) => { this._cvEl = e.currentTarget.closest('.cv'); this.openAdd(null); },
+      tidy: (e) => { this._cvEl = e.currentTarget.closest('.cv'); this.tidyLayout(); },
+      zoomTxt: Math.round(v.k * 100) + '%',
+      zoomBy: null,
+      zoomIn: (e) => this.zoomTo(e, 1.1), zoomOut: (e) => this.zoomTo(e, 1 / 1.1), zoomReset: (e) => this.zoomTo(e, 0),
+      fit: (e) => { this._cvEl = e.currentTarget.closest('.cv'); const sz = this.size(); this.smoothly(); this.setState({ view: this.fitView(this.state.nodes, sz.w, sz.h, this.state.dr ? 384 : 0) }); },
+      runTest: () => this.runTest(), running, notRunning: !running, runCls: (running ? 'busy ' : '') + (s.dr ? 'shift' : ''),
+      drCls: s.dr ? 'on' : '', isAdd, isInsp, closeDr: () => this.closeDr(),
+      addKicker: has ? 'Add step' : 'Start here', addTitle: has ? 'What happens next?' : 'Choose a trigger', addHint, q: s.q, sections, noRes: flat.length === 0,
+      onQ: (e) => this.setState({ q: e.target.value }), onQKey: (e) => { if (e.key === 'Enter' && flat[0]) flat[0].pick(); if (e.key === 'Escape') this.closeDr(); },
+      iTone: inf2.tone, iIcon: inf2.icon, iKind: inf2.kind, iTitle: inf2.title, iErr: !!iErrText, iErrText: iErrText ? 'Not finished yet. ' + iErrText : '', fields,
+      hasOut: !!res, outMs: res ? res.ms + ' ms' : '', outRows: res ? res.rows : [], noOut: isInsp && !res && !running,
+      delSel: () => { if (sn) this.delNode(sn.id); },
+      toasts: tvw.toasts, stackH: (s.tHover ? Math.max(52, this.tView(true).n * 62 - 10) : 52) + 'px', stackPE: s.tHover ? 'auto' : 'none', tHovCls: s.tHover ? 'hov' : '', showClear: s.tHover && this.tView(true).n > 1,
+      tEnter: () => { clearTimeout(this._lt); if (this._hov) return; this._hov = true; this.tPause(); this.setState({ tHover: true }); },
+      tLeave: () => { clearTimeout(this._lt); this._lt = setTimeout(() => { if (!this._hov) return; this._hov = false; this.tResume(); this.setState({ tHover: false }); }, 180); },
+      tClear: () => { (this._ts || []).filter((x) => !x.leaving).forEach((x) => this.tClose(x.id)); }
+    };
+  }
+  zoomTo(e, f) {
+    this._cvEl = e.currentTarget.closest('.cv'); const sz = this.size(); const v = this.state.view;
+    const k2 = f === 0 ? 1 : Math.max(0.35, Math.min(1.6, v.k * f)); const cx = sz.w / 2, cy = sz.h / 2;
+    this.smoothly(); this.setState({ view: { k: k2, x: cx - (cx - v.x) * k2 / v.k, y: cy - (cy - v.y) * k2 / v.k } });
+  }
+}
+</script>
+</body>
+</html>

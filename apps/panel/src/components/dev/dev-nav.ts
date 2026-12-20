@@ -48,7 +48,7 @@ export const DEV_NAV: ReadonlyArray<DevNavGroup> = [
     items: [
       { name: "Bug reports", href: "/dev/bugs", icon: MessageCircleWarning },
       { name: "TODO", href: "/dev/todo", icon: ClipboardList },
-      { name: "Embeds", href: "/dev/embeds", icon: Picture },
+      { name: "Embeds", href: "/v2/dev/embeds", icon: Picture },
     ],
   },
   { label: "Data", tint: "amber", items: [{ name: "Database", href: "/dev/database", icon: Box }] },

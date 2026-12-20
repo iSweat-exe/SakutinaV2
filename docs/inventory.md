@@ -1520,7 +1520,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (78)
+## Pages du panneau (82)
 
 Routes de `apps/panel/src/app`.
 
@@ -1588,9 +1588,13 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
 | `/servers/[guildId]/tickets` | `apps/panel/src/app/servers/[guildId]/tickets/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/page.tsx` |
+| `/v2/dev/embeds/[name]` | `apps/panel/src/app/v2/dev/embeds/[name]/page.tsx` |
+| `/v2/dev/embeds` | `apps/panel/src/app/v2/dev/embeds/page.tsx` |
 | `/v2/servers/[guildId]/achievements` | `apps/panel/src/app/v2/servers/[guildId]/achievements/page.tsx` |
 | `/v2/servers/[guildId]/activity` | `apps/panel/src/app/v2/servers/[guildId]/activity/page.tsx` |
 | `/v2/servers/[guildId]/auto-mod` | `apps/panel/src/app/v2/servers/[guildId]/auto-mod/page.tsx` |
+| `/v2/servers/[guildId]/automation/[automationId]` | `apps/panel/src/app/v2/servers/[guildId]/automation/[automationId]/page.tsx` |
+| `/v2/servers/[guildId]/automation` | `apps/panel/src/app/v2/servers/[guildId]/automation/page.tsx` |
 | `/v2/servers/[guildId]/changelog` | `apps/panel/src/app/v2/servers/[guildId]/changelog/page.tsx` |
 | `/v2/servers/[guildId]/dashboard` | `apps/panel/src/app/v2/servers/[guildId]/dashboard/page.tsx` |
 | `/v2/servers/[guildId]/invites` | `apps/panel/src/app/v2/servers/[guildId]/invites/page.tsx` |
