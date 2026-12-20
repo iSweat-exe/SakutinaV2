@@ -1508,3 +1508,145 @@
     width: 100%;
   }
 }
+
+/* Phaethon */
+.v2 .pg-phaethon .phf {
+  max-width: 520px;
+  margin: 2px 0 10px;
+}
+.v2 .pg-phaethon .phf .seg button {
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.v2 .pg-phaethon .phrow {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.v2 .pg-phaethon .pfp img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.v2 .pg-phaethon .phscore {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.v2 .pg-phaethon .phscore b {
+  width: 24px;
+  font-weight: 600;
+}
+.v2 .pg-phaethon .phscore small {
+  font-size: 12px;
+}
+.v2 .pg-phaethon .phscore .up {
+  color: var(--bad-fg);
+}
+.v2 .pg-phaethon .phscore .dn {
+  color: var(--accent-ink);
+}
+.v2 .pg-phaethon .phbar {
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.v2 .pg-phaethon .phbar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.v2 .pg-phaethon .phbar i.md {
+  background: var(--warn-fg);
+}
+.v2 .pg-phaethon .phbar i.hi {
+  background: var(--bad-fg);
+}
+.v2 .pg-phaethon .phdec {
+  min-width: 96px;
+  display: inline-flex;
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .v2 .pg-phaethon .phbar {
+    display: none;
+  }
+  .v2 .pg-phaethon .phdec {
+    min-width: 0;
+  }
+}
+/* The dossier renders inside the modal, outside .pg-phaethon. */
+.v2 .phdos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.v2 .phdos h3 {
+  margin: 14px 0 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.v2 .phdos .phv {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.v2 .phdos .phfacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.v2 .phdos .phfacts dt {
+  color: var(--ink-3);
+}
+.v2 .phdos .phfacts dd {
+  margin: 0;
+}
+.v2 .phdos .phfac {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.v2 .phdos .phline {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.v2 .phdos .phtime {
+  color: var(--ink-3);
+}
+.v2 .phdos .phact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.v2 .phdos .phban {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2 .phdos .phban label {
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.v2 .phdos .phbad {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bad-fg);
+}
