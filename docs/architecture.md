@@ -130,7 +130,9 @@ Conservation : compteurs, détails par salon et agrégats horaires sont purgés 
 | Rythme (messages par heure UTC et par membre) | `message-create` | `member_hour_daily` | 30 j |
 | Temps en ligne / absent / ne pas déranger | `presence-update` (si `TRACK_PRESENCE`) | `presence_status_daily` | 30 j |
 | Activités Discord (jeu, musique, stream) | `presence-update` | `presence_game_daily` | 30 j |
-| Changements de pseudo, nom, avatar, rôles, boost, timeout | `guild-member-update`, `user-update` | `identity_event` | 30 j |
+| Changements de pseudo, nom, avatar, bannière, rôles, boost, timeout, arrivées et départs | `guild-member-update`, `user-update`, `guild-member-add`, `guild-member-remove` | `identity_event` | 1 an (`IDENTITY_RETENTION_DAYS`) |
+| Miniature de chaque photo de profil vue (WebP 128 px, réduite par Discord, 40 Ko au plus, clé = empreinte Discord) | `captureAvatar` (`discord/members/avatar-capture.ts`) | `phaethon_avatar` | 90 j (`AVATAR_RETENTION_DAYS`), effacée par `/me forget` |
+| Score de fiabilité, profil type et facteurs | `PhaethonService.refreshTrust` | `phaethon_trust` | remplacé toutes les 30 min, effacé par `/me forget` |
 | Résumé mensuel (les 11 compteurs + jours actifs) | purge du détail quotidien | `activity_monthly` | tant que le membre est présent, +30 j après son départ |
 | Alertes déjà émises | `PhaethonService` | `phaethon_alert` | 30 j |
 
@@ -140,6 +142,8 @@ Consultation (admin et owner, toujours en privé et **journalisée** dans `audit
 - `/phaethon profile member` : dossier complet (identité, activité, rythme, salons, relations, présence, jeux, chronologie d'identité, mois précédents, étiquettes) ;
 - `/phaethon search` : membres par critères combinés (messages, vocal, oiseau de nuit, ancienneté, inactivité, jeu, étiquette, échanges avec un membre) ;
 - `/phaethon compare` : deux membres côte à côte (activité, échanges entre eux, contacts et jeux en commun, ressemblance de rythme).
+
+Fiabilité (`domain/phaethon/trust-score.ts`, seuils dans `phaethon-rules.ts`) : un score de 0 à 100 (100 = très fiable) part d'une base de 50 ; chaque facteur ajoute ou retire des points (âge du compte lu dans l'identifiant, ancienneté, activité 30 j, dernière activité, changements de nom ou d'avatar, allers-retours, photo absente) et chaque facteur est conservé avec ses points : le score reste explicable. Le même passage donne un profil type (nouveau, fantôme, caméléon, vocal, bavard, sociable, régulier, discret). Le bot calcule, un serveur à la fois, dans la boucle des alertes ; le panneau ne fait que lire `panel_phaethon_trust`. `/phaethon watchlist` et la section « Low reliability » du panneau listent les membres présents sous 25. Ce score est distinct du score de risque du panneau (`panel_phaethon`, calculé à la lecture) et ne déclenche aucune sanction. Les avertissements ne comptent pas encore dans le score. Les miniatures ne sont jamais décodées par le bot : Discord les réduit (`size=128`, `.webp`).
 
 Alertes (`ALERT_CHANNEL_ID`, évaluées toutes les 30 min, jamais deux fois la même grâce à `phaethon_alert`) : compte Discord créé depuis moins de 7 jours qui rejoint, au moins 4 changements de nom ou d'avatar en 24 h, membre régulier sans aucune activité depuis 5 jours, pic de messages supérieur à 5 fois sa moyenne. Seuils dans `phaethon-rules.ts`, mesure et seuil toujours affichés.
 

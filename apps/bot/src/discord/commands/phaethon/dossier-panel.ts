@@ -45,6 +45,12 @@ export function describeIdentityEvent(event: IdentityEvent): string {
           .map((part) => `${part[0]}<@&${part.slice(1)}>`)
           .join(" "),
       );
+    case "banner":
+      return text.banner();
+    case "join":
+      return text.join();
+    case "leave":
+      return text.leave();
     case "boost":
       return text.boost(event.newValue !== null);
     case "timeout":
@@ -158,6 +164,17 @@ export function buildDossierPanel(dossier: Dossier, live: LiveIdentity, showIden
       ...(timeline.length ? [section(sections.timeline, timeline.join("\n"))] : []),
       ...(monthly.length ? [section(sections.monthly, monthly.join("\n"))] : []),
       section(sections.tags, tagLines.length ? bullets(tagLines) : messages.tracking.stats.noTags),
+      ...(dossier.trust
+        ? [
+            section(
+              sections.trust,
+              lines(
+                text.trust(dossier.trust.score, messages.phaethon.trust.profiles[dossier.trust.profile]),
+                ...(dossier.avatarCount > 0 ? [text.avatarsKept(dossier.avatarCount)] : []),
+              ),
+            ),
+          ]
+        : []),
     ],
     footer: text.footer(dossier.days),
     timestamp: true,

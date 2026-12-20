@@ -22,6 +22,7 @@ function setup(
   const welcomes: unknown[][] = [];
   const alerts: unknown[][] = [];
   const joins: unknown[][] = [];
+  const identity: string[] = [];
   const activityTracker = new ActivityTracker();
   const context = {
     activityTracker,
@@ -40,6 +41,7 @@ function setup(
       setIdentity: async () => void calls.push("setIdentity"),
     },
     phaethonService: { checkNewcomer: async () => options.alert ?? null },
+    phaethonTracker: { recordIdentity: (event: { kind: string }) => void identity.push(event.kind) },
     alerts: async (...args: unknown[]) => void alerts.push(args),
     economyService: {
       welcome: async (...args: unknown[]) => {
@@ -51,7 +53,7 @@ function setup(
     raidGuard: { onJoin: async () => (calls.push("raidGuard"), options.removed ?? false) },
   } as unknown as HandlerContext;
 
-  return { context, calls, audit, welcomes, alerts, activityTracker, joins };
+  return { context, calls, audit, welcomes, alerts, activityTracker, joins, identity };
 }
 
 const member = (bot = false) =>
@@ -59,7 +61,15 @@ const member = (bot = false) =>
     id: "m1",
     displayName: "Ana",
     guild: { id: "g1", memberCount: 3 },
-    user: { id: "m1", bot, username: "ana", avatar: null, createdAt: new Date("2026-01-01"), displayAvatarURL: () => "" },
+    user: {
+      id: "m1",
+      bot,
+      username: "ana",
+      avatar: null,
+      createdAt: new Date("2026-01-01"),
+      displayAvatarURL: () => "",
+      avatarURL: () => null,
+    },
     roles: { cache: new Collection() },
   }) as never;
 
@@ -74,10 +84,11 @@ test("un bot qui arrive n'est ni enregistré, ni doté, ni audité", async () =>
 });
 
 test("l'anti-raid passe avant tout, puis la fiche, le solde de départ et le journal", async () => {
-  const { context, calls, audit, welcomes } = setup({ startingBalance: 300 });
+  const { context, calls, audit, welcomes, identity } = setup({ startingBalance: 300 });
 
   await guildMemberAdd.execute(context, member());
 
+  expect(identity).toEqual(["join"]);
   expect(calls).toEqual(["raidGuard", "markJoined", "setIdentity"]);
   expect(welcomes).toEqual([["g1", "m1", 300]]);
   expect(audit).toHaveLength(1);

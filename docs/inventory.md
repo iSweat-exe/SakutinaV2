@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (134)
+## Commandes Discord (135)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -143,6 +143,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/phaethon search` | admin | — | `apps/bot/src/discord/commands/phaethon/search.ts` |
 | `/phaethon compare` | admin | member_a*: membre, member_b*: membre | `apps/bot/src/discord/commands/phaethon/compare.ts` |
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
+| `/phaethon watchlist` | admin | — | `apps/bot/src/discord/commands/phaethon/watchlist.ts` |
 
 ## Événements Discord (28)
 
@@ -179,7 +180,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (73)
+## Migrations (74)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -258,8 +259,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0071_engagement.sql` | Messages épinglés (sticky), anniversaires, starboard et giveaways. Réglages et données par serveur (guild_id). |
 | `0072_presence_game_icons.sql` | Icône des jeux du panneau (page Presence) : le bot retient désormais l'identifiant d'application Discord de l'activité |
 | `0073_automation_triggers_actions.sql` | Automatisations : plus de déclencheurs, plus d'actions, des textes à variables. |
+| `0074_panel_phaethon_trust.sql` | Phaéthon : score de fiabilité (0 à 100, bas = peu fiable) et profil type de chaque membre, plus l'historique long |
 
-## Tables (112)
+## Tables (114)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -989,6 +991,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **key** : text
 - created_at : timestamp with time zone
 
+### `phaethon_avatar`
+
+- **guild_id** : text
+- **member_id** : text
+- **hash** : text
+- image : bytea
+- captured_at : timestamp with time zone
+
 ### `phaethon_review`
 
 - **guild_id** : text
@@ -997,6 +1007,15 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - score : integer
 - reviewed_by : text
 - reviewed_at : timestamp with time zone
+
+### `phaethon_trust`
+
+- **guild_id** : text
+- **member_id** : text
+- score : integer
+- profile : text
+- factors : jsonb
+- computed_at : timestamp with time zone
 
 ### `presence_game_daily`
 
@@ -1403,7 +1422,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (113)
+## Fonctions du panneau (114)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1467,6 +1486,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_permissions` | `p_guild_id text` | oui |
 | `panel_phaethon` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
+| `panel_phaethon_trust` | `p_guild_id text, p_below integer DEFAULT 25, p_limit integer DEFAULT 50` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_progress` | `p_guild_id text` | oui |

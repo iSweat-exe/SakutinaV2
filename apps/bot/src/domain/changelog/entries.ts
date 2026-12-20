@@ -15,6 +15,18 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.37.0",
+    date: "2026-12-20",
+    title: "Trust & Member Profiles Update",
+    items: [
+      "Chaque membre reçoit un score de fiabilité de 0 à 100, recalculé toutes les 30 minutes à partir de l'âge de son compte Discord, de son ancienneté, de son activité et de ses changements de nom ou d'avatar, avec un profil type (nouveau, fantôme, caméléon, vocal, bavard, sociable, régulier ou discret).",
+      "Nouvelle commande `/phaethon watchlist` (administrateurs) : les membres sous 25/100, du moins fiable au plus fiable, avec les facteurs qui pèsent sur chaque score. Le score est une indication à vérifier, jamais un jugement.",
+      "Panneau, page Phaethon : une section « Low reliability » liste ces mêmes membres avec leur profil type et les raisons de leur score.",
+      "Le dossier d'un membre (`/phaethon profile`) affiche son score et son profil type, et sa chronologie garde désormais un an les anciens pseudos, noms, changements de bannière, arrivées et départs.",
+      "Les photos de profil sont conservées en miniature pendant 90 jours pour retrouver d'anciennes photos ; `/me forget` les efface avec le reste.",
+    ],
+  },
+  {
     version: "0.36.0",
     date: "2026-12-20",
     title: "Automation & Variables Update",

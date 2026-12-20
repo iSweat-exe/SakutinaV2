@@ -6,6 +6,8 @@ import type { AuditEvent, AuditLog } from "@/domain/audit/audit-event.ts";
 import { defineEvent } from "@/discord/events/types.ts";
 import { fireMemberJoin } from "@/discord/automation/hooks.ts";
 import { welcomeMember } from "@/discord/tools/onboarding.ts";
+import { captureAvatar } from "@/discord/members/avatar-capture.ts";
+import { AVATAR_THUMBNAIL_SIZE } from "@/domain/phaethon/phaethon-rules.ts";
 import { identityOf } from "@/discord/members/identity.ts";
 
 async function appendAuditEvent(auditLog: AuditLog, event: AuditEvent): Promise<void> {
@@ -30,6 +32,7 @@ export const guildMemberAdd = defineEvent({
       guildSync,
       memberService,
       phaethonService,
+      phaethonTracker,
       alerts,
       economyService,
       guildService,
@@ -57,6 +60,24 @@ export const guildMemberAdd = defineEvent({
       });
     });
     await memberService.setIdentity(member.guild.id, member.id, identityOf(member)).catch(() => undefined);
+
+    // Phaéthon : l'arrivée est datée, et la photo actuelle est conservée comme point de départ de l'historique.
+    phaethonTracker.recordIdentity({
+      id: crypto.randomUUID(),
+      guildId: member.guild.id,
+      memberId: member.id,
+      kind: "join",
+      oldValue: null,
+      newValue: null,
+      at: occurredAt,
+    });
+    void captureAvatar(
+      phaethonService,
+      [member.guild.id],
+      member.id,
+      member.user.avatar,
+      member.user.avatarURL({ extension: "webp", size: AVATAR_THUMBNAIL_SIZE }),
+    );
 
     // Dotation d'arrivée versée à la réserve, puis solde de départ payé par elle : une seule fois par membre.
     // Un compte expulsé ou banni par l'anti-raid n'en reçoit pas.

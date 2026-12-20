@@ -148,6 +148,7 @@ function member(options: {
     user: { bot: options.bot ?? false },
     nickname: options.nickname ?? null,
     avatar: options.avatar ?? null,
+    avatarURL: () => null,
     premiumSinceTimestamp: options.premium ?? null,
     communicationDisabledUntilTimestamp: options.timeout ?? null,
     roles: { cache: new Collection((options.roles ?? []).map((id) => [id, { id }] as const)) },
@@ -192,6 +193,7 @@ test("un changement de compte n'est suivi que pour les membres du serveur", () =
       username: "ancien",
       globalName: "Nom",
       avatar: "a1",
+      avatarURL: () => null,
       client: {
         guilds: {
           cache: new Map([

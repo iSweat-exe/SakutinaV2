@@ -7,7 +7,16 @@ import { inactivityReference, type MemberProfile } from "@/domain/members/member
 import type { MemberService } from "@/domain/members/member-service.ts";
 import { logger } from "@/shared/logger.ts";
 import { activitySpike, alertKey, goneQuiet, identityChurn, suspiciousAccount } from "./phaethon-alerts.ts";
-import { DOSSIER_WINDOW_DAYS, NIGHT_OWL_MIN_MESSAGES, NIGHT_OWL_SHARE } from "./phaethon-rules.ts";
+import {
+  AVATAR_MAX_BYTES,
+  AVATAR_RETENTION_DAYS,
+  DOSSIER_WINDOW_DAYS,
+  IDENTITY_RETENTION_DAYS,
+  NIGHT_OWL_MIN_MESSAGES,
+  NIGHT_OWL_SHARE,
+  TRUST_LOW_BELOW,
+} from "./phaethon-rules.ts";
+import { computeTrust } from "./trust-score.ts";
 import type { PhaethonStore } from "./phaethon-store.ts";
 import type { PhaethonTracker } from "./phaethon-tracker.ts";
 import {
@@ -18,6 +27,7 @@ import {
   type MemberHourRow,
   type SearchCriteria,
   type SearchHit,
+  type TrustRecord,
 } from "./phaethon-types.ts";
 
 import { contactsOf, nightShareOf, rhythmSimilarity, sorter, sumDirection } from "./phaethon-analysis.ts";
@@ -78,19 +88,22 @@ export class PhaethonService {
     const now = this.clock();
     const since = windowStart(now, days);
     const window = Math.min(days, DOSSIER_WINDOW_DAYS);
-    const [profile, totals, tagTotals, textChannels, voiceChannels, hours, edges, presence, games, identity, monthly] = await Promise.all([
-      this.members.find(guildId, memberId),
-      this.activity.totalsForMember(guildId, memberId, window),
-      this.activity.totalsForMember(guildId, memberId, TAG_WINDOW_DAYS),
-      this.activity.channelsForMember(guildId, memberId, "messages", window, DOSSIER_CHANNELS),
-      this.activity.channelsForMember(guildId, memberId, "voiceSeconds", window, DOSSIER_CHANNELS),
-      this.store.hoursForMember(guildId, memberId, since),
-      this.store.edgesForMember(guildId, memberId, since),
-      this.store.presenceForMember(guildId, memberId, since),
-      this.store.gamesForMember(guildId, memberId, since, DOSSIER_GAMES),
-      this.store.identityHistory(guildId, memberId, DOSSIER_IDENTITY),
-      this.activity.monthlyForMember(guildId, memberId, DOSSIER_MONTHS),
-    ]);
+    const [profile, totals, tagTotals, textChannels, voiceChannels, hours, edges, presence, games, identity, monthly, trust, avatarCount] =
+      await Promise.all([
+        this.members.find(guildId, memberId),
+        this.activity.totalsForMember(guildId, memberId, window),
+        this.activity.totalsForMember(guildId, memberId, TAG_WINDOW_DAYS),
+        this.activity.channelsForMember(guildId, memberId, "messages", window, DOSSIER_CHANNELS),
+        this.activity.channelsForMember(guildId, memberId, "voiceSeconds", window, DOSSIER_CHANNELS),
+        this.store.hoursForMember(guildId, memberId, since),
+        this.store.edgesForMember(guildId, memberId, since),
+        this.store.presenceForMember(guildId, memberId, since),
+        this.store.gamesForMember(guildId, memberId, since, DOSSIER_GAMES),
+        this.store.identityHistory(guildId, memberId, DOSSIER_IDENTITY),
+        this.activity.monthlyForMember(guildId, memberId, DOSSIER_MONTHS),
+        this.store.trustOf(guildId, memberId),
+        this.store.avatarCount(guildId, memberId),
+      ]);
 
     return {
       guildId,
@@ -108,6 +121,8 @@ export class PhaethonService {
       games,
       identity,
       monthly,
+      trust,
+      avatarCount,
     };
   }
 
@@ -226,6 +241,7 @@ export class PhaethonService {
   /** Évalue les règles périodiques et renvoie les alertes nouvelles (jamais deux fois la même). */
   async evaluateAlerts(guildId: string): Promise<readonly Alert[]> {
     await this.settle();
+    await this.refreshTrust(guildId);
 
     const now = this.clock();
     const alerts: Alert[] = [];
@@ -271,6 +287,59 @@ export class PhaethonService {
     return alerts;
   }
 
+  /**
+   * Recalcule le score de fiabilité et le profil type de chaque membre présent du serveur. Un seul passage par serveur,
+   * appelé par la boucle des alertes : le coût suit le serveur, jamais le nombre de serveurs.
+   */
+  async refreshTrust(guildId: string): Promise<number> {
+    await this.settle();
+
+    const now = this.clock();
+    const [profiles, totalsList, churn] = await Promise.all([
+      this.members.listPresent(guildId),
+      this.activity.totalsByMember(guildId, DOSSIER_WINDOW_DAYS),
+      this.store.identityChangeCounts(guildId, new Date(now.getTime() - DOSSIER_WINDOW_DAYS * DAY_MS)),
+    ]);
+    const totals = new Map(totalsList.map((row) => [row.memberId, row]));
+    const changes = new Map(churn.map((row) => [row.memberId, row.count]));
+    const records = profiles.map((profile): TrustRecord => {
+      const result = computeTrust({
+        profile,
+        totals: totals.get(profile.memberId) ?? EMPTY_COUNTERS,
+        identityChanges: changes.get(profile.memberId) ?? 0,
+        now,
+      });
+
+      return { guildId, memberId: profile.memberId, computedAt: now, ...result };
+    });
+
+    await this.store.replaceTrust(guildId, records);
+
+    return records.length;
+  }
+
+  /** Les membres de fiabilité inférieure à `below` (25 par défaut), du moins fiable au plus fiable. */
+  lowTrust(guildId: string, limit: number, below = TRUST_LOW_BELOW): Promise<readonly TrustRecord[]> {
+    return this.store.lowTrust(guildId, below, limit);
+  }
+
+  trustOf(guildId: string, memberId: string): Promise<TrustRecord | null> {
+    return this.store.trustOf(guildId, memberId);
+  }
+
+  /** Conserve la miniature d'une photo de profil (déjà réduite) ; ignore ce qui est vide, trop lourd ou déjà conservé. */
+  async saveAvatar(guildId: string, memberId: string, hash: string, image: Uint8Array): Promise<boolean> {
+    if (image.byteLength === 0 || image.byteLength > AVATAR_MAX_BYTES) {
+      return false;
+    }
+
+    return this.store.saveAvatar({ guildId, memberId, hash, image, capturedAt: this.clock() });
+  }
+
+  hasAvatar(guildId: string, memberId: string, hash: string): Promise<boolean> {
+    return this.store.hasAvatar(guildId, memberId, hash);
+  }
+
   /** Efface tout ce que Phaéthon sait d'un membre, en attente comme enregistré. */
   async forget(guildId: string, memberId: string): Promise<void> {
     this.tracker.forget(guildId, memberId);
@@ -292,6 +361,9 @@ export class PhaethonService {
   async purgeExpired(now = this.clock()): Promise<number> {
     const cutoff = retentionCutoff(now);
 
-    return this.store.purgeBefore(dayOf(cutoff), cutoff);
+    return this.store.purgeBefore(dayOf(cutoff), cutoff, {
+      identityBefore: retentionCutoff(now, IDENTITY_RETENTION_DAYS),
+      avatarsBefore: retentionCutoff(now, AVATAR_RETENTION_DAYS),
+    });
   }
 }

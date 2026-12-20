@@ -205,7 +205,10 @@ test("/me forget efface les décisions du panneau sur le membre ; la purge retir
   await client.query(`UPDATE phaethon_review SET reviewed_at = now() - interval '40 days' WHERE member_id = '${RAID[1]}'`);
 
   await store.deleteMember("g", RAID[2]!);
-  await store.purgeBefore("2000-01-01", new Date(NOW - 30 * DAY));
+  await store.purgeBefore("2000-01-01", new Date(NOW - 30 * DAY), {
+    identityBefore: new Date(NOW - 30 * DAY),
+    avatarsBefore: new Date(NOW - 30 * DAY),
+  });
 
   const left = await client.query<{ member_id: string }>("SELECT member_id FROM phaethon_review ORDER BY member_id");
   expect(left.rows.map((r) => r.member_id)).toEqual([RAID[3]!]);

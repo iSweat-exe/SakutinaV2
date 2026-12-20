@@ -148,4 +148,49 @@ export async function seedPhaethon(client: PGlite, guildId: string, now: number)
     );
   }
   await messages(echo, now - hour, 14);
+
+  // Score de fiabilité (écrit par le bot en production) : quelques membres sous 25 pour voir la section du panneau.
+  const trust = (id: string, score: number, profile: string, factors: { id: string; points: number }[]) =>
+    client.query(
+      "INSERT INTO phaethon_trust (guild_id, member_id, score, profile, factors, computed_at) VALUES ($1, $2, $3, $4, $5::jsonb, now()) ON CONFLICT DO NOTHING",
+      [guildId, id, score, profile, JSON.stringify(factors)],
+    );
+  const { rows: present } = await client.query<{ member_id: string }>(
+    "SELECT member_id FROM member_profile WHERE guild_id = $1 AND left_at IS NULL ORDER BY joined_at DESC NULLS LAST LIMIT 3",
+    [guildId],
+  );
+  const examples = [
+    [
+      4,
+      "chameleon",
+      [
+        { id: "account-new", points: -25 },
+        { id: "identity-unstable", points: -20 },
+      ],
+    ],
+    [
+      14,
+      "newcomer",
+      [
+        { id: "account-young", points: -12 },
+        { id: "member-new", points: -8 },
+      ],
+    ],
+    [
+      22,
+      "ghost",
+      [
+        { id: "silent", points: -10 },
+        { id: "dormant", points: -10 },
+      ],
+    ],
+  ] as const;
+
+  for (const [index, row] of present.entries()) {
+    const example = examples[index];
+
+    if (example) {
+      await trust(row.member_id, example[0], example[1], [...example[2]]);
+    }
+  }
 }
