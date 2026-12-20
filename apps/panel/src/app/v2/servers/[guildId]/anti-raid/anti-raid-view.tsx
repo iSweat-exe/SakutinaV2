@@ -21,6 +21,7 @@ import {
   EmptyState,
   KpiStrip,
   PageHeader,
+  Range,
   SaveStatus,
   Segmented,
   Switch,
@@ -203,30 +204,33 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
             <Setting title="Join threshold" hint="Joins that make a raid">
               <Range
                 label="Join threshold"
-                limit={LIMITS.joinThreshold}
+                min={LIMITS.joinThreshold.min}
+                max={LIMITS.joinThreshold.max}
                 step={1}
                 value={draft.joinThreshold}
-                unit="joins"
+                text={`${draft.joinThreshold} joins`}
                 onChange={(v) => set("joinThreshold", v)}
               />
             </Setting>
             <Setting title="Time window" hint="Span the joins are counted in">
               <Range
                 label="Time window"
-                limit={LIMITS.windowSeconds}
+                min={LIMITS.windowSeconds.min}
+                max={LIMITS.windowSeconds.max}
                 step={5}
                 value={draft.windowSeconds}
-                unit="s"
+                text={`${draft.windowSeconds} s`}
                 onChange={(v) => set("windowSeconds", v)}
               />
             </Setting>
             <Setting title="Young account age" hint="Younger accounts are flagged">
               <Range
                 label="Young account age"
-                limit={LIMITS.minAccountAgeDays}
+                min={LIMITS.minAccountAgeDays.min}
+                max={LIMITS.minAccountAgeDays.max}
                 step={1}
                 value={draft.minAccountAgeDays}
-                unit="days"
+                text={`${draft.minAccountAgeDays} days`}
                 onChange={(v) => set("minAccountAgeDays", v)}
               />
             </Setting>
@@ -354,40 +358,5 @@ function Setting({ title, hint, children }: Readonly<{ title: string; hint: stri
       </span>
       {children}
     </div>
-  );
-}
-
-function Range({
-  label,
-  limit,
-  step,
-  value,
-  unit,
-  onChange,
-}: Readonly<{
-  label: string;
-  limit: { min: number; max: number };
-  step: number;
-  value: number;
-  unit: string;
-  onChange: (value: number) => void;
-}>) {
-  return (
-    <span className="arsl">
-      <input
-        className="arr"
-        type="range"
-        aria-label={label}
-        min={limit.min}
-        max={limit.max}
-        step={step}
-        value={value}
-        style={{ ["--p" as string]: `${Math.round(((value - limit.min) / (limit.max - limit.min)) * 100)}%` }}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      <span className="v">
-        {value} {unit}
-      </span>
-    </span>
   );
 }

@@ -29,6 +29,7 @@ export { ConfirmDialog, Modal } from "./modal";
 export { DatePicker } from "./date-picker";
 export { Field, Input, Stepper, Textarea } from "./inputs";
 export { RoleChips } from "./role-chips";
+export { Range } from "./range";
 export { JobLevels } from "./job-levels";
 export { Releases } from "./releases";
 export { AutoRefresh } from "./auto-refresh";
