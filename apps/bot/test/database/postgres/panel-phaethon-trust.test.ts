@@ -54,3 +54,21 @@ test("un seuil plus haut élargit la liste, sans jamais montrer un membre parti"
 
   expect(rows[0]?.result.members.map((member) => member.member_id)).toEqual(["low", "high"]);
 });
+
+test("panel_phaethon_member_history rend l'historique et les miniatures du membre demandé seulement", async () => {
+  await client.exec(`
+    INSERT INTO identity_event (id, guild_id, member_id, kind, old_value, new_value, occurred_at) VALUES
+      (gen_random_uuid(), 'g', 'low', 'nickname', 'A', 'B', now() - interval '2 days'),
+      (gen_random_uuid(), 'g', 'low', 'roles', NULL, '+1', now()),
+      (gen_random_uuid(), 'g', 'high', 'nickname', 'X', 'Y', now());
+    INSERT INTO phaethon_avatar (guild_id, member_id, hash, image, captured_at) VALUES
+      ('g', 'low', 'h1', '\\x010203', now()), ('g', 'high', 'h2', '\\x01', now());
+  `);
+  await actAs(client, ADMIN);
+  const { rows } = await client.query<{ result: { identity: { kind: string }[]; avatars: { hash: string; image: string }[] } }>(
+    "SELECT panel_phaethon_member_history('g', 'low') AS result",
+  );
+
+  expect(rows[0]?.result.identity.map((event) => event.kind)).toEqual(["nickname"]);
+  expect(rows[0]?.result.avatars).toEqual([expect.objectContaining({ hash: "h1", image: "AQID" })]);
+});

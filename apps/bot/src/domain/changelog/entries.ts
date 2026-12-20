@@ -15,6 +15,14 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.37.1",
+    date: "2026-12-20",
+    title: "Reliability Details Update",
+    items: [
+      "Panneau, page Phaethon : un clic sur un membre peu fiable ouvre son détail (facteurs du score avec leurs points, photos de profil conservées, historique des pseudos, noms, arrivées et départs) et la page est mieux espacée.",
+    ],
+  },
+  {
     version: "0.37.0",
     date: "2026-12-20",
     title: "Trust & Member Profiles Update",

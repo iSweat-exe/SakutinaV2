@@ -28,3 +28,16 @@ test("parsePhaethonTrust refuse ce qui n'a pas la forme attendue", () => {
   expect(parsePhaethonTrust({ generated_at: "x", below: 25, total: 0 })).toBeNull();
   expect(parsePhaethonTrust({ generated_at: "x", below: 25, total: 1, members: [{ ...member, profile: "boss" }] })).toBeNull();
 });
+
+test("parseMemberHistory accepte la forme de la fonction SQL et refuse le reste", async () => {
+  const { parseMemberHistory } = await import("./phaethon-trust-schema");
+  const parsed = parseMemberHistory({
+    identity: [{ kind: "nickname", old: "a", new: null, at: "2026-12-01T00:00:00Z" }],
+    avatars: [{ hash: "h", at: "2026-12-01T00:00:00Z", image: "AAEC" }],
+  });
+
+  expect(parsed?.identity[0]).toEqual({ kind: "nickname", oldValue: "a", newValue: null, at: "2026-12-01T00:00:00Z" });
+  expect(parsed?.avatars).toHaveLength(1);
+  expect(parseMemberHistory({ identity: [{ kind: 1 }], avatars: [] })).toBeNull();
+  expect(parseMemberHistory(null)).toBeNull();
+});

@@ -3,6 +3,8 @@
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
 import { requestBan, setReview } from "@/lib/panel-db/phaethon/phaethon";
+import { getMemberHistory } from "@/lib/panel-db/phaethon-trust/phaethon-trust";
+import type { MemberHistory } from "@/lib/panel-db/phaethon-trust/phaethon-trust-schema";
 import { BAN_REASON_MAX, type Review } from "@/lib/panel-db/phaethon/phaethon-schema";
 
 export type ActionError = "forbidden" | "invalid" | "unavailable";
@@ -46,6 +48,23 @@ export async function ban(guildId: string, memberId: string, reason: string): Pr
   try {
     await requestBan(id, memberId, trimmed);
     return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export type HistoryResult = Readonly<{ ok: true; history: MemberHistory }> | Readonly<{ ok: false; error: ActionError }>;
+
+/** The identity history and photo thumbnails kept for a member; the database checks the caller manages the server. */
+export async function memberHistory(guildId: string, memberId: string): Promise<HistoryResult> {
+  const id = guildIdOrNotFound(guildId);
+
+  if (!MEMBER_ID.test(memberId)) {
+    return { ok: false, error: "invalid" };
+  }
+
+  try {
+    return { ok: true, history: await getMemberHistory(id, memberId) };
   } catch (error) {
     return failure(error);
   }
