@@ -17,6 +17,7 @@ export const groupsMessages = {
   nsfw: "Images pour adultes, réservées aux salons soumis à une limite d'âge (module à activer)",
   suggestion: "Suggestions : proposer une idée au serveur, anonymement",
   ticket: "Tickets : ouvrir un salon privé avec l'équipe de support, fermer, ajouter ou retirer un membre",
+  verification: "Vérification anti-bot : publier un portail qui donne un rôle après un CAPTCHA (administrateurs)",
   poll: "Sondages : poser une question, les membres votent",
   invites: "Invitations : combien de membres chacun a fait venir, classement",
   counting: "Compteur infini : choisir le salon où les membres comptent 1, 2, 3… (administrateurs)",

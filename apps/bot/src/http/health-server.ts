@@ -3,6 +3,8 @@ import { logger } from "@/shared/logger.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
 import type { ActivityHandler, SocketData } from "@/http/activity-server.ts";
 import { handleTurnstileVerify } from "@/http/turnstile.ts";
+import { handleVerification } from "@/http/verification.ts";
+import type { VerificationApi } from "@/domain/verification/verification-api.ts";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -12,6 +14,7 @@ export function startHealthServer(
   config: AppConfig,
   healthService: HealthService,
   activity?: ActivityHandler,
+  verification: VerificationApi | null = null,
 ): ReturnType<typeof Bun.serve> {
   const server = Bun.serve<SocketData>({
     port: config.port,
@@ -32,6 +35,14 @@ export function startHealthServer(
 
       if (pathname === "/api/v1/turnstile/verify") {
         return handleTurnstileVerify(request, config.turnstileSecretKey);
+      }
+
+      if (pathname === "/api/v1/verification/inspect" || pathname === "/api/v1/verification/complete") {
+        return handleVerification(request, pathname.endsWith("/inspect") ? "inspect" : "complete", {
+          api: verification,
+          apiSecret: config.verificationApiSecret,
+          turnstileSecret: config.turnstileSecretKey,
+        });
       }
 
       if (pathname === "/") {

@@ -80,6 +80,9 @@ import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { SanctionStore } from "@/domain/moderation/sanction-store.ts";
 import type { ProgressStore } from "@/domain/progress/progress-store.ts";
 import type { RaidStore } from "@/domain/anti-raid/raid-store.ts";
+import type { VerificationStore } from "@/domain/verification/verification-store.ts";
+import { MemoryVerificationStore } from "@/database/in-memory/memory-verification-store.ts";
+import { PostgresVerificationStore } from "@/database/postgres/repositories/postgres-verification-store.ts";
 import type { WarningStore } from "@/domain/moderation/warning-store.ts";
 import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";
@@ -100,6 +103,8 @@ export type Storage = Readonly<{
   socialStore: SocialStore;
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
+  /** Portails de vérification anti-bot, preuves (IP et empreinte hachées) et faits de risque. */
+  verificationStore: VerificationStore;
   progressStore: ProgressStore;
   changelogStore: ChangelogStore;
   developerStore: DeveloperStore;
@@ -145,6 +150,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
       raidStore: new MemoryRaidStore(),
+      verificationStore: new MemoryVerificationStore(),
       progressStore: new MemoryProgressStore(),
       changelogStore: new MemoryChangelogStore(),
       developerStore: new MemoryDeveloperStore(),
@@ -181,6 +187,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),
+    verificationStore: new PostgresVerificationStore(postgres.db),
     progressStore: new PostgresProgressStore(postgres.db),
     changelogStore: new PostgresChangelogStore(postgres.db),
     developerStore: new PostgresDeveloperStore(postgres.db),

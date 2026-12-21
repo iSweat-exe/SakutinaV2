@@ -100,6 +100,8 @@ type Dependencies = Readonly<{
   purgeEngagement: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
+  /** Preuves de vérification, faits de risque et liens de plus d'un an. */
+  purgeVerification: () => Promise<number>;
   auditLog: AuditLog;
   /** Note chaque passage (durée, échec) pour la page /dev du panneau. */
   telemetry: TelemetryService;
@@ -133,6 +135,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     runWeekly,
     purgeCandles,
     purgeRaids,
+    purgeVerification,
     purgeSuggestions,
     purgeTickets,
     runAutomations,
@@ -191,6 +194,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       const profiles = await memberService.purgeDeparted();
       const candles = await purgeCandles();
       const raids = await purgeRaids();
+      const verifications = await purgeVerification();
       const suggestions = await purgeSuggestions();
       const tickets = await purgeTickets();
       const automationRuns = await purgeAutomations();
@@ -208,6 +212,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
         phaethonDeparted,
         marketCandles: candles,
         raids,
+        verifications,
         suggestions,
         tickets,
         automationRuns,

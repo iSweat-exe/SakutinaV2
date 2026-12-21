@@ -13,6 +13,13 @@ export type AppConfig = Readonly<{
   /** Cloudflare Turnstile secret (`TURNSTILE_SECRET_KEY`); without it the verification endpoint answers `unavailable`. */
   turnstileSecretKey: string | null;
   /**
+   * Shared secret the panel sends with every anti-bot verification request (`VERIFICATION_API_SECRET`). Without it, or
+   * without the salt below, verification links are never issued.
+   */
+  verificationApiSecret: string | null;
+  /** Secret salt of the HMAC that hides IP addresses and browser fingerprints (`VERIFICATION_HASH_SALT`). Never change it: hashes would stop matching. */
+  verificationHashSalt: string | null;
+  /**
    * Serveur historique (époque mono-serveur), facultatif. Le bot sert tous les serveurs qui
    * l'invitent ; cette valeur sert seulement à reprendre les anciens réglages ci-dessous dans
    * `guild_settings` et à retirer les anciennes commandes de serveur à l'enregistrement.
@@ -164,6 +171,8 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     discordApplicationId: optionalValue(environment, "DISCORD_APPLICATION_ID"),
     discordClientSecret: optionalValue(environment, "DISCORD_CLIENT_SECRET"),
     turnstileSecretKey: optionalValue(environment, "TURNSTILE_SECRET_KEY"),
+    verificationApiSecret: optionalValue(environment, "VERIFICATION_API_SECRET"),
+    verificationHashSalt: optionalValue(environment, "VERIFICATION_HASH_SALT"),
     legacyGuildId: readOptionalId(environment, "DISCORD_PRIMARY_GUILD_ID"),
     adminRoleIds: readIdList(environment, "ADMIN_ROLE_IDS"),
     moderatorRoleIds: readIdList(environment, "MODERATOR_ROLE_IDS"),

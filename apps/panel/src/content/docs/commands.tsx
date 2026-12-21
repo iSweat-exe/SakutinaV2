@@ -67,6 +67,7 @@ export const commands: DocPage = {
       ["/mod warn · warnings · timeout · untimeout · kick · purge", "Moderator", "Sanction and clean up"],
       ["/mod unwarn · ban · unban", "Administrator", "Remove a warning, ban or unban"],
       ["/ticket panel", "Administrator", "Post the ticket button in the current channel"],
+      ["/verification create", "Administrator", "Post an anti-bot gate: members pass a CAPTCHA on a web page and get a role"],
       ["/ticket close · add · remove", "Member", "Close a ticket you own, or manage who is in it (support team)"],
       ["/phaethon profile · search", "Administrator", "Metadata profile of a member and criteria search"],
     ]),

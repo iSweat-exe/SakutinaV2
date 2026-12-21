@@ -48,6 +48,8 @@ import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
 import { SpamWindow } from "@/domain/moderation/automod.ts";
 import { SanctionService } from "@/domain/moderation/sanction-service.ts";
+import { MemoryVerificationStore } from "@/database/in-memory/memory-verification-store.ts";
+import { VerificationService } from "@/domain/verification/verification-service.ts";
 import type { NsfwImage } from "@/shared/nsfw-images.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { ActivityService } from "@/domain/activity/activity-service.ts";
@@ -166,6 +168,7 @@ export function createContext() {
       return nsfw.next;
     },
     sanctionService: new SanctionService(sanctionStore),
+    verificationService: new VerificationService(new MemoryVerificationStore(), "test-salt"),
     casinoService,
     spamWindow: new SpamWindow(),
     activityTracker: tracker,

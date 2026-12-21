@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.39.0",
+    date: "2026-12-21",
+    title: "Anti-Bot Verification Update",
+    items: [
+      "Nouvelle commande `/verification create` (administrateurs) : publie dans un salon un bouton de vérification qui donne un rôle de votre choix au membre qui réussit un CAPTCHA.",
+      "Le membre reçoit, dans le salon et visible de lui seul, un lien personnel à usage unique valable 10 minutes. La page web explique, avant tout, quelles données sont enregistrées, pourquoi, qui peut les lire et combien de temps ; continuer vaut acceptation de la politique de confidentialité et des conditions d'utilisation.",
+      "Le bot repère à l'avance les comptes à risque : adresse IP (jamais gardée en clair), navigateur, comptes multiples sur la même connexion et antécédents de raid ou de bannissement sur les serveurs qui utilisent Sakutina. Si le score est élevé, le personnel est alerté avec le score et les types d'antécédents, sans nom de serveur ni identité ; personne n'est sanctionné automatiquement.",
+      "Panneau : une page « Verification » liste vos portails (ouvrir ou fermer) et les dernières vérifications avec leur risque. Les données de vérification sont conservées un an.",
+    ],
+  },
+  {
     version: "0.38.0",
     date: "2026-12-20",
     title: "Behaviour Profiles Update",
