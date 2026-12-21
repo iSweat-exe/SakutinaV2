@@ -19,7 +19,7 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
     "Usage",
     [
       ["Commands", "/dev/commands", "term"],
-      ["Servers", "/dev/servers", "box"],
+      ["Servers", "/dev/servers", "signal"],
       ["Growth", "/dev/growth", "chart"],
     ],
   ],
@@ -28,8 +28,8 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
     "Product",
     [
       ["Bug reports", "/dev/bugs", "bug"],
-      ["To-Do", "/dev/todo", "check"],
-      ["Embeds", "/dev/embeds", "image"],
+      ["TODO", "/dev/todo", "check"],
+      ["Embeds", "/dev/embeds", "doc"],
     ],
   ],
   ["data", "Data", [["Database", "/dev/database", "db"]]],
@@ -43,8 +43,9 @@ export function buildDevNav(supreme: boolean): ShellNav {
     groups: GROUPS.map(([id, label, pages]) => ({
       id,
       label,
+      defaultOpen: true,
       items: pages.filter(([, , , supremeOnly]) => supreme || !supremeOnly).map(([label, href, icon]) => ({ href, label, icon })),
     })).filter((group) => group.items.length > 0),
-    bottom: [{ href: "/servers", label: "Back to client panel", icon: "door" }],
+    bottom: [{ href: "/servers", label: "Back to client panel", icon: "door", group: "Back" }],
   };
 }

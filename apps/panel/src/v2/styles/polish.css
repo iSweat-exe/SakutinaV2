@@ -1,0 +1,325 @@
+/* The mockups' `sak-polish` block and the other shared behaviours, loaded after every other sheet like in the mockups. */
+
+/* press, hover, focus */
+.v2 button,
+.v2 [role="button"],
+.v2 summary {
+  -webkit-tap-highlight-color: transparent;
+}
+.v2 button:not(:disabled):not(.off) {
+  cursor: pointer;
+}
+.v2 button:disabled,
+.v2 button.off {
+  cursor: default;
+}
+.v2 .btn:not(.off):not(:disabled):active,
+.v2 .seg button:active,
+.v2 .chip:active,
+.v2 .icb:active,
+.v2 .gh:active {
+  transform: scale(0.97);
+}
+.v2 .icb,
+.v2 .gh {
+  transition:
+    background 0.14s,
+    color 0.14s,
+    transform 0.14s var(--ease);
+}
+.v2 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.v2 textarea {
+  caret-color: var(--accent);
+  transition:
+    box-shadow 0.16s,
+    background 0.16s,
+    border-color 0.16s;
+}
+.v2 textarea:focus-visible,
+.v2 input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.v2 .nmi:focus-visible {
+  outline: 0;
+}
+.v2 ::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* layout details */
+.v2 .sh + .seg,
+.v2 .sh + .tb,
+.v2 .sh + .feed,
+.v2 .sh + .tbar,
+.v2 .sh + div[class=""],
+.v2 .sh + div:not([class]) {
+  margin-top: 12px;
+}
+.v2 .row.sel-row:first-child {
+  padding-top: 14px !important;
+}
+
+/* chart tooltips stay inside the plot */
+.v2 .cxc:nth-child(-n + 4) .cxt {
+  left: 0;
+  transform: none;
+}
+.v2 .cxc:nth-last-child(-n + 4) .cxt {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+/* sidebar: scroll fade, footer, user block, theme button, filled icon on what is selected */
+.v2 .nvs {
+  padding-bottom: 22px;
+}
+.v2 .sfoot {
+  margin-top: auto;
+  margin-bottom: -12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.v2 .sfoot + .me {
+  margin-top: 0;
+}
+.v2 .sfoot button.nav {
+  width: 100%;
+  text-align: left;
+}
+.v2 .sfoot .nav:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .me {
+  gap: 6px;
+}
+.v2 .me .av {
+  margin-right: 4px;
+}
+.v2 .me .icb {
+  flex: none;
+}
+.v2 .thm {
+  position: relative;
+}
+.v2 .thm .ic {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s var(--ease);
+}
+.v2 .thm .t-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.v2[data-theme="dark"] .thm .t-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+.v2[data-theme="dark"] .thm .t-moon {
+  opacity: 1;
+  transform: none;
+}
+.v2 .nav.on .ic,
+.v2 .nav[aria-current="page"] .ic,
+.v2 .nav.open .ic,
+.v2 [aria-pressed="true"] .ic,
+.v2 [aria-selected="true"] .ic,
+.v2 .pi.sel .ic,
+.v2 .row.sel .ic {
+  --ico: 0;
+  --icf: 1;
+}
+.v2 .nav.open .ic {
+  color: var(--accent);
+}
+.v2 .seg > button[aria-pressed="true"] .ic {
+  --ico: 1;
+  --icf: 0;
+}
+
+/* page title */
+.v2 h1.tt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v2 h1.tt .ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+  --ico: 0;
+  --icf: 1;
+  --cut: var(--surface);
+  stroke-width: 1.75;
+}
+@media (max-width: 700px) {
+  .v2 h1.tt {
+    gap: 10px;
+  }
+  .v2 h1.tt .ic {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* press and hold to confirm (hold.ts) */
+.v2 [data-hold]:not([data-hold=""]) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bad-fg) 24%, transparent) calc(100% - 2px),
+    var(--bad-fg) calc(100% - 2px)
+  ) !important;
+  background-repeat: no-repeat !important;
+  background-size: 0% 100% !important;
+  transition:
+    background-size 0.15s,
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s !important;
+}
+.v2 [data-hold]:not([data-hold=""]):hover {
+  color: var(--bad-fg);
+}
+.v2 [data-hold]:not([data-hold=""])[data-holding] {
+  background-size: 100% 100% !important;
+  color: var(--bad-fg);
+  transform: scale(0.97);
+  transition:
+    background-size 0.9s linear,
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s !important;
+}
+.v2 .holdtip {
+  position: fixed;
+  z-index: 200;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--tip-fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* developer panel marker: indigo top rule, sidebar wash, mono tag */
+.v2.dev::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 60;
+  pointer-events: none;
+}
+.v2.dev .side {
+  background-image: linear-gradient(var(--accent-soft), transparent 140px);
+}
+.v2 .devtag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--v2-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  vertical-align: 2px;
+}
+
+/* theme, tint and text size cross-fade */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
+/* text size: the content of each page only */
+.v2[data-size="s"] .sheet > .in {
+  zoom: 0.92;
+}
+.v2[data-size="l"] .sheet > .in {
+  zoom: 1.1;
+}
+
+/* Reduce motion (Settings); the system preference is handled in base.css. */
+.v2[data-motion="off"] *,
+.v2[data-motion="off"] *::before,
+.v2[data-motion="off"] *::after {
+  animation-duration: 0.001s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001s !important;
+}
+.v2[data-motion="off"] [data-holding] {
+  transition-duration: 0.9s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 [data-hold]:not([data-hold=""])[data-holding] {
+    transition: background-size 0.9s linear !important;
+  }
+}
+
+/* mobile */
+@media (max-width: 900px) {
+  .v2 .switch,
+  .v2 .tag button,
+  .v2 .chip button {
+    position: relative;
+  }
+  .v2 .switch::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+  .v2 .kpis .kpi:nth-child(odd):last-child,
+  .v2 .kpis .kpi:nth-child(3):last-child {
+    grid-column: 1 / -1;
+    border-left: 0;
+    padding-left: 0;
+  }
+  .v2 .cx,
+  .v2 .cxl {
+    margin-right: 22px;
+  }
+  .v2 main {
+    overflow-x: clip;
+  }
+  .v2 .tstack {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The palette input fills its bar: the bar is the field, no ring inside it. */
+.v2 .pin input:focus-visible {
+  outline: 0;
+}
+
+/* Behind the scrollbar gutter and overscroll: the panel's page colour, not the one of the pages outside it. */
+html:has(.v2) {
+  background: #eef0f1;
+}
+html.dark:has(.v2) {
+  background: #0a0c0d;
+}

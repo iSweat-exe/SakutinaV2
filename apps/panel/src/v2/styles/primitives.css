@@ -229,49 +229,53 @@
   background: var(--line-strong);
 }
 
-.v2 .save-slot {
+.v2 .saved {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 40px;
-  font-size: 14px;
-  color: var(--ink-3);
   min-width: 132px;
   justify-content: flex-end;
+  font-size: 13.5px;
+  color: var(--ink-3);
 }
-.v2 .save-slot[data-state="error"] {
+.v2 .saved .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+.v2 .saved:not(.busy) .ic {
+  animation: v2-sak-pop 0.42s var(--ease);
+}
+.v2 .saved.busy .ic {
+  opacity: 0.35;
+  transform: scale(0.7);
+}
+.v2 .saved[data-state="error"],
+.v2 .saved[data-state="error"] .ic {
   color: var(--bad-fg);
 }
+@keyframes v2-sak-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
 
-/* Segmented control for 2 to 4 options: the thumb is sized from --n and moved by --i. */
-.v2 .seg.n {
-  grid-template-columns: repeat(var(--n), 1fr);
-}
-.v2 .seg.n::before {
-  width: calc((100% - 6px) / var(--n));
-  transform: translateX(calc(var(--i) * 100%));
-}
 .v2 .scrim {
   position: fixed;
   inset: 0;
   z-index: 35;
   background: var(--scrim);
   animation: v2-fade 0.2s;
-}
-
-/* AGENTS.md section 3.5: at 560 px and below the KPI strip stacks in one column. */
-@media (max-width: 560px) {
-  .v2 .kpis {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .v2 .kpis .kpi,
-  .v2 .kpis .kpi:nth-child(n) {
-    padding: 18px 0 16px;
-    border-left: 0;
-  }
-  .v2 .kpis .kpi + .kpi {
-    border-top: 1px solid var(--line);
-  }
 }
 
 .v2 .sr-only {

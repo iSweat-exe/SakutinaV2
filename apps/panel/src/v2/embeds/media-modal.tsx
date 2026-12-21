@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { VARIABLES, isGifAsset } from "@sakutina/embed-design";
 import { download, type EmbedStore, type MediaItem } from "@/lib/embeds/store";
-import { Icon } from "@/v2";
+import { Icon, Segmented } from "@/v2";
 
 export type MediaKind = "image" | "gif" | "background";
 type Tab = "upload" | "library" | "live";
@@ -134,22 +134,13 @@ export function MediaModal({
           </button>
         </div>
         <div className="mb2">
-          <div
-            className="seg segn"
-            style={{
-              ["--n" as string]: tabs.length,
-              ["--x" as string]: Math.max(
-                0,
-                tabs.findIndex(([id]) => id === tab),
-              ),
-            }}
-          >
-            {tabs.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            className="segn"
+            label="Source"
+            value={tab}
+            onChange={setTab}
+            options={tabs.map(([id, label]) => ({ value: id, label }))}
+          />
 
           {tab === "upload" ? (
             <label

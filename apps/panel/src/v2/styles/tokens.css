@@ -27,13 +27,7 @@
   --shadow-xs: 0 1px 2px rgba(20, 24, 27, 0.06);
   --focus: #3c7a60;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --toast-ok: #78c9a2;
-  --toast-info: #a3adb3;
-  --toast-warn: #ebb454;
-  --toast-bad: #f28f85;
-  --toast-bg: var(--ink);
-  --toast-fg: #f2f4f3;
-  --toast-shadow: 0 18px 36px -14px rgba(20, 24, 27, 0.38), 0 2px 6px rgba(20, 24, 27, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --toast-card: var(--surface);
   --v2-sans: var(--font-v2-sans), "Schibsted Grotesk", system-ui, sans-serif;
   --v2-mono: var(--font-v2-mono), "Martian Mono", ui-monospace, monospace;
   font-family: var(--v2-sans);
@@ -71,13 +65,82 @@
   --shadow-float: 0 28px 56px -18px rgba(0, 0, 0, 0.75), 0 2px 10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07);
   --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --focus: #a5cdb8;
-  --toast-bg: #1e2224;
-  --toast-fg: #edeeec;
-  --toast-shadow:
-    0 22px 44px -16px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --toast-card: #232729;
 }
-/* Developer panel: same system, accent only. The dark values are lighter indigos picked by eye, still to validate. */
+/* Client tints (Settings > Appearance). Green is the default and needs no rule; the developer panel keeps its indigo. */
+.v2:not(.dev)[data-tint="teal"] {
+  --accent: #1f5c66;
+  --accent-hover: #174851;
+  --accent-soft: #dfeff1;
+  --accent-ink: #14444d;
+  --bar: #5e9ba5;
+  --bar-hi: #1f5c66;
+  --focus: #1f5c66;
+}
+.v2:not(.dev)[data-theme="dark"][data-tint="teal"] {
+  --accent: #8cc4cd;
+  --accent-hover: #a8d6dd;
+  --accent-soft: color-mix(in srgb, #8cc4cd 12%, transparent);
+  --accent-ink: #a8d6dd;
+  --bar: color-mix(in srgb, #8cc4cd 55%, transparent);
+  --bar-hi: #8cc4cd;
+  --focus: #8cc4cd;
+}
+.v2:not(.dev)[data-tint="blue"] {
+  --accent: #2c5282;
+  --accent-hover: #234269;
+  --accent-soft: #e4ecf7;
+  --accent-ink: #1f3f66;
+  --bar: #6f93c2;
+  --bar-hi: #2c5282;
+  --focus: #2c5282;
+}
+.v2:not(.dev)[data-theme="dark"][data-tint="blue"] {
+  --accent: #94b8e8;
+  --accent-hover: #b0cbef;
+  --accent-soft: color-mix(in srgb, #94b8e8 12%, transparent);
+  --accent-ink: #b0cbef;
+  --bar: color-mix(in srgb, #94b8e8 55%, transparent);
+  --bar-hi: #94b8e8;
+  --focus: #94b8e8;
+}
+.v2:not(.dev)[data-tint="plum"] {
+  --accent: #6b3a68;
+  --accent-hover: #562e54;
+  --accent-soft: #f3e6f2;
+  --accent-ink: #512c4f;
+  --bar: #a1739e;
+  --bar-hi: #6b3a68;
+  --focus: #6b3a68;
+}
+.v2:not(.dev)[data-theme="dark"][data-tint="plum"] {
+  --accent: #cfa3cb;
+  --accent-hover: #ddbbd9;
+  --accent-soft: color-mix(in srgb, #cfa3cb 12%, transparent);
+  --accent-ink: #ddbbd9;
+  --bar: color-mix(in srgb, #cfa3cb 55%, transparent);
+  --bar-hi: #cfa3cb;
+  --focus: #cfa3cb;
+}
+.v2:not(.dev)[data-tint="amber"] {
+  --accent: #8a5314;
+  --accent-hover: #70430f;
+  --accent-soft: #f8ecdd;
+  --accent-ink: #693f0f;
+  --bar: #bc8a4e;
+  --bar-hi: #8a5314;
+  --focus: #8a5314;
+}
+.v2:not(.dev)[data-theme="dark"][data-tint="amber"] {
+  --accent: #e0b275;
+  --accent-hover: #eac593;
+  --accent-soft: color-mix(in srgb, #e0b275 12%, transparent);
+  --accent-ink: #eac593;
+  --bar: color-mix(in srgb, #e0b275 55%, transparent);
+  --bar-hi: #e0b275;
+  --focus: #e0b275;
+}
+/* Developer panel: same system, accent only (plus the indigo top rule, polish.css). */
 .v2.dev {
   --accent: #3b4694;
   --accent-hover: #2e3878;
@@ -88,11 +151,12 @@
   --focus: #5460b8;
 }
 .v2.dev[data-theme="dark"] {
-  --accent: #a3ace6;
-  --accent-hover: #bcc3f0;
-  --accent-soft: rgba(163, 172, 230, 0.12);
-  --accent-ink: #c5cbf2;
-  --bar: #6670b8;
-  --bar-hi: #b4bceb;
-  --focus: #bcc3f0;
+  --accent: #a3adf0;
+  --accent-hover: #bac2f5;
+  --accent-soft: rgba(163, 173, 240, 0.12);
+  --accent-ink: #c9cef7;
+  --on-accent: #0d1030;
+  --bar: #5e69b5;
+  --bar-hi: #bac2f5;
+  --focus: #bac2f5;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Icon, type IconName } from "@/v2";
+import { Icon, Segmented, type IconName } from "@/v2";
 
 /** A labelled row of the properties drawer. */
 export function Row({ label, hint, bad, children }: Readonly<{ label?: string; hint?: string; bad?: boolean; children: ReactNode }>) {
@@ -128,20 +128,7 @@ export function Choice<T extends string>({
   options,
   onChange,
 }: Readonly<{ label: string; value: T; options: ReadonlyArray<{ value: T; label: string }>; onChange: (next: T) => void }>) {
-  const index = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
-
-  return (
-    <div className="seg segn" role="group" aria-label={label} style={{ ["--n" as string]: options.length, ["--x" as string]: index }}>
-      {options.map((option) => (
-        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <Segmented className="segn" label={label} value={value} options={options} onChange={onChange} />;
 }
 
 export function SquareButton({

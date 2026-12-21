@@ -44,7 +44,7 @@
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -746,36 +746,23 @@
   font-size: 14px;
   color: var(--ink-3);
 }
+/* Segmented control: an accent pill (.segov, a copy of the labels clipped to the selected column) slides over the track. */
 .v2 .seg {
+  --n: 2;
+  --x: 0;
   position: relative;
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.v2 .seg::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 7px;
-  background: var(--surface);
-  box-shadow:
-    var(--shadow-xs),
-    inset 0 0 0 1px var(--line);
-  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.v2 .seg.s2::before {
-  transform: translateX(100%);
-}
-.v2 .seg button {
+.v2 .seg button,
+.v2 .seg .segov > span {
   height: 32px;
   padding: 0 14px;
-  border-radius: 7px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 550;
   color: var(--ink-3);
@@ -785,15 +772,80 @@
     color 0.16s,
     box-shadow 0.16s;
 }
-.v2 .seg button:hover {
-  color: var(--ink);
-}
-.v2 .seg button {
+.v2 .seg > button {
   position: relative;
   z-index: 1;
 }
-.v2 .seg button[aria-pressed="true"] {
+.v2 .seg > button:hover {
   color: var(--ink);
+}
+.v2 .seg > button[aria-pressed="true"] {
+  color: var(--ink-3);
+}
+.v2 .seg .segov > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-width: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.v2 .seg .ic {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.v2 .seg > button[aria-pressed="true"] .ic {
+  --ico: 1;
+  --icf: 0;
+}
+.v2 .seg .n {
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--v2-mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink-3);
+  background: var(--hover);
+  font-variant-numeric: tabular-nums;
+}
+.v2 .seg .segov .n {
+  margin-left: 0;
+}
+.v2 .seg .segov {
+  position: absolute;
+  inset: 3px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--surface);
+  --cut: var(--accent);
+  box-shadow: var(--shadow-xs);
+  clip-path: inset(0 calc((var(--n) - var(--x) - 1) * 100% / var(--n)) 0 calc(var(--x) * 100% / var(--n)) round 999px);
+  transition: clip-path 0.46s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.v2 .seg .segov > span,
+.v2 .seg .segov .ic {
+  color: var(--surface);
+}
+.v2 .seg .segov .ic {
+  --ico: 0;
+  --icf: 1;
+}
+.v2 .seg .segov .n {
+  background: color-mix(in srgb, var(--surface) 22%, transparent);
+  color: var(--surface);
 }
 .v2 .plot {
   position: relative;
@@ -1075,34 +1127,6 @@
 .v2 .cfg:hover {
   background: var(--hover);
   color: var(--ink);
-}
-.v2 .toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: var(--ink);
-  color: var(--tip-fg);
-  padding: 10px 10px 10px 18px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-float);
-  font-size: 14.5px;
-  animation: v2-up 0.3s var(--ease);
-}
-.v2 .toast button {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-weight: 600;
-  background: rgba(127, 127, 127, 0.22);
-  color: inherit;
-}
-.v2 .toast button:hover {
-  background: rgba(127, 127, 127, 0.34);
 }
 .v2 .ov {
   position: fixed;
@@ -1495,10 +1519,9 @@
 }
 .v2 .tstack {
   position: fixed;
-  left: 50%;
+  right: 24px;
   bottom: 24px;
-  transform: translateX(-50%);
-  width: min(440px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   z-index: 60;
   transition: height 0.45s var(--ease);
 }
@@ -1507,14 +1530,23 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 52px;
+  display: flex;
+  align-items: center;
+  height: 60px;
   gap: 12px;
-  padding: 0 8px 0 18px;
-  animation: none;
+  padding: 0 10px 0 12px;
+  border-radius: 14px;
+  background: var(--toast-card);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 1px 2px rgba(15, 22, 19, 0.06),
+    0 14px 32px -12px rgba(15, 22, 19, 0.24);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.3;
   pointer-events: auto;
   transform-origin: 50% 100%;
-  font-size: 14.5px;
-  line-height: 1.3;
   transition:
     transform 0.72s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.3s var(--ease),
@@ -1530,49 +1562,61 @@
     filter 0.34s var(--ease),
     border-radius 0.34s var(--ease);
 }
-.v2 .tstack .toast {
-  padding: 0 10px 0 12px;
-  align-items: center;
-  background: var(--toast-bg);
-  color: var(--toast-fg);
-  box-shadow: var(--toast-shadow);
+.v2 .toast.k-success {
+  --tc: var(--accent);
+}
+.v2 .toast.k-info {
+  --tc: #3d6e9e;
+}
+.v2 .toast.k-warning {
+  --tc: var(--warn-fg);
+}
+.v2 .toast.k-error {
+  --tc: var(--bad-fg);
+}
+.v2[data-theme="dark"] .toast.k-info {
+  --tc: #8dbbe6;
+}
+.v2 .tstack .toast.k-error {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tc) 38%, transparent),
+    0 14px 32px -12px rgba(15, 22, 19, 0.28);
 }
 .v2 .tstack .toast .ic {
   display: block;
 }
-.v2 .toast.k-success {
-  --tc: var(--toast-ok);
+.v2 .tstack .toast .ti {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tc) 13%, transparent);
+  color: var(--tc);
+  --cut: var(--toast-card);
+  display: grid;
+  place-items: center;
+  flex: none;
+  animation: v2-sak-ti 0.44s var(--ease) 0.06s backwards;
 }
-.v2 .toast.k-info {
-  --tc: var(--toast-info);
+.v2 .tstack .toast .ti .ic {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
 }
-.v2 .toast.k-warning {
-  --tc: var(--toast-warn);
+.v2 .tstack .toast .ti .ic use {
+  stroke-dasharray: 64;
+  animation: v2-sak-draw 0.6s var(--ease) 0.14s backwards;
 }
-.v2 .toast.k-error {
-  --tc: var(--toast-bad);
+.v2 .tstack .toast.k-error .ti {
+  animation: v2-sak-shake 0.46s var(--ease) 0.1s backwards;
 }
 .v2 .tstack .toast .tt {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v2 .tstack .toast .ti {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--tc) 17%, transparent);
-  color: var(--tc);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.v2 .tstack .toast .ti .ic {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .v2 .tstack .toast .tn {
   font-family: var(--v2-mono);
@@ -1580,48 +1624,23 @@
   line-height: 1;
   padding: 5px 7px;
   border-radius: 6px;
-  background: rgba(127, 127, 127, 0.24);
+  color: var(--ink-2);
+  background: var(--surface-2);
   animation: v2-fade 0.25s var(--ease);
-}
-.v2 .tstack .toast.k-error {
-  font-weight: 550;
-}
-.v2 .tstack .toast::before {
-  content: "";
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: -30px;
-  height: 40px;
-  background: var(--toast-bg);
-  border-radius: 50%;
-  transform: scale(0.45, 0.15);
-  opacity: 0;
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.6s var(--ease);
-  pointer-events: none;
-  z-index: -1;
-}
-.v2 .tstack .toast.wet::before {
-  transform: scale(1.08, 1);
-  opacity: 1;
-  transition: none;
 }
 .v2 .tstack .toast .tu {
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
   font-weight: 600;
-  background: transparent;
-  color: inherit;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   transition:
     background 0.14s,
     transform 0.14s;
 }
 .v2 .tstack .toast .tu:hover {
-  background: rgba(127, 127, 127, 0.24);
+  background: var(--hover);
 }
 .v2 .tstack .toast .tu:active {
   transform: scale(0.95);
@@ -1632,16 +1651,9 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: none;
-  color: inherit;
-  opacity: 0.55;
-  transition:
-    opacity 0.14s,
-    background 0.14s;
-}
-.v2 .tstack .toast .tclose,
-.v2 .tstack .toast .tclose:hover {
-  background: transparent;
+  color: var(--ink-3);
+  opacity: 0.8;
+  transition: opacity 0.14s;
 }
 .v2 .tstack .toast .tclose:hover {
   opacity: 1;
@@ -1652,13 +1664,13 @@
 }
 .v2 .tp {
   position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 5px;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
   height: 2px;
   border-radius: 2px;
-  background: currentColor;
-  opacity: 0.26;
+  background: var(--tc);
+  opacity: 0.75;
   transform-origin: left;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
@@ -1678,7 +1690,7 @@
   top: -40px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--surface);
   color: var(--ink-2);
   font-size: 13.5px;
@@ -1710,6 +1722,32 @@
     transform: scaleX(0);
   }
 }
+@keyframes v2-sak-ti {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes v2-sak-draw {
+  from {
+    stroke-dashoffset: 64;
+  }
+}
+@keyframes v2-sak-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
 @keyframes v2-rise {
   from {
     opacity: 0;
@@ -1725,12 +1763,6 @@
   from {
     opacity: 0;
     transform: translateY(-6px) scale(0.98);
-  }
-}
-@keyframes v2-up {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 10px);
   }
 }
 @keyframes v2-grow {

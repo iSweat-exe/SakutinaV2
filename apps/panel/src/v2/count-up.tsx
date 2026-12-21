@@ -65,6 +65,7 @@ export function CountUp({ text, index = 0 }: Readonly<{ text: string; index?: nu
       !tokens.some((token) => token.shape) ||
       document.hidden ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "off" ||
       (settled.current !== null && settled.current !== text);
 
     if (skip) {

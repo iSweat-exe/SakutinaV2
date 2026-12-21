@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { guildIconUrl } from "@/lib/discord-guilds";
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { getDeveloperAccess } from "@/lib/panel-db/developer/developer";
@@ -7,6 +7,7 @@ import type { PanelGuild } from "@/lib/panel-db/guilds/guilds-schema";
 import { getPermissions } from "@/lib/panel-db/permissions/permissions";
 import { getPanelUser } from "@/lib/user";
 import { V2Root, type ServerChoice } from "@/v2";
+import { BotVersion } from "@/v2/bot-version";
 import { buildClientNav } from "@/v2/client-nav";
 import { GuildShell } from "./guild-shell";
 
@@ -37,6 +38,11 @@ export async function GuildFrame({ params, children }: Readonly<{ params: Promis
         nav={buildClientNav(guildId, permissions?.levels ?? null, developer.state === "granted")}
         servers={servers}
         currentServerId={guildId}
+        version={
+          <Suspense fallback={<small className="ver">{"\u00a0"}</small>}>
+            <BotVersion />
+          </Suspense>
+        }
         user={user ? { name: user.name, role: user.handle, avatarUrl: user.avatarUrl ?? undefined } : undefined}
       >
         {children}

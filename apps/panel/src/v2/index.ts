@@ -1,5 +1,6 @@
 export { V2Root, toggleV2Theme } from "./root";
 export { Icon, type IconName } from "./icon";
+export { usePrefs, writePrefs, type Prefs } from "./prefs";
 export { useToast, type ToastOptions } from "./toast";
 export { useAutoSave, type SaveState } from "./use-auto-save";
 export { Shell, SearchButton, type NavGroup, type NavItem, type ServerChoice, type ShellNav, type ShellUser } from "./shell";

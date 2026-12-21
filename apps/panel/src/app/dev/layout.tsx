@@ -3,6 +3,7 @@ import { DeveloperGate } from "@/components/shell/developer-gate";
 import { getIsSupreme } from "@/lib/panel-db/permissions/permissions";
 import { getPanelUser } from "@/lib/user";
 import { Skeleton, V2Root } from "@/v2";
+import { BotVersion } from "@/v2/bot-version";
 import { buildDevNav } from "@/v2/dev-nav";
 import { DevShell } from "./dev-shell";
 
@@ -32,6 +33,11 @@ async function DevFrame({ children }: Readonly<{ children: ReactNode }>) {
     <V2Root panel="dev">
       <DevShell
         nav={buildDevNav(supreme)}
+        version={
+          <Suspense fallback={<small className="ver">{"\u00a0"}</small>}>
+            <BotVersion />
+          </Suspense>
+        }
         user={user ? { name: user.name, role: "Developer", avatarUrl: user.avatarUrl ?? undefined } : undefined}
       >
         <DeveloperGate>{children}</DeveloperGate>

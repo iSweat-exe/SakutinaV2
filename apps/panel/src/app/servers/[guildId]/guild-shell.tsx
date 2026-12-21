@@ -13,15 +13,23 @@ export function GuildShell({
   servers,
   currentServerId,
   user,
+  version,
   children,
-}: Readonly<{ nav: ShellNav; servers: readonly ServerChoice[]; currentServerId: string; user?: ShellUser; children: ReactNode }>) {
+}: Readonly<{
+  nav: ShellNav;
+  servers: readonly ServerChoice[];
+  currentServerId: string;
+  user?: ShellUser;
+  version: ReactNode;
+  children: ReactNode;
+}>) {
   // The automation editor is a full-screen workspace of its own (its toolbar replaces the sidebar and the page header).
   if (EDITOR_ROUTE.test(usePathname())) return children;
 
   return (
     <Shell
       nav={nav}
-      brand={{ name: "Sakutina" }}
+      brand={{ name: "Sakutina", version }}
       servers={servers}
       currentServerId={currentServerId}
       allServersHref="/servers"

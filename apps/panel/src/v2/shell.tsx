@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CommandPalette } from "./command-palette";
 import { Icon, type IconName } from "./icon";
+import { PageIconContext } from "./page-icon";
+import { useIsDark } from "./prefs";
 import { toggleV2Theme } from "./root";
+import { SettingsDialog } from "./settings";
 
 export interface NavItem {
   href: string;
@@ -15,17 +18,21 @@ export interface NavItem {
   locked?: boolean;
   /** Active only on this exact path: for an overview whose href is the prefix of every other page. */
   exact?: boolean;
+  /** The group named beside a footer entry in the palette (the others take their sidebar group). */
+  group?: string;
 }
 export interface NavGroup {
   id: string;
   label: string;
   items: NavItem[];
+  /** Starts open. Otherwise the group of the current page does, or the first one on a page outside the groups. */
+  defaultOpen?: boolean;
 }
 export interface ShellNav {
   /** Pinned above the groups (the Dashboard). */
   top: NavItem[];
   groups: NavGroup[];
-  /** Below the separator (Modules, Developer panel / Back to client panel). */
+  /** In the footer, above Settings (Modules, Developer panel / Back to client panel). */
   bottom: NavItem[];
 }
 export interface ServerChoice {
@@ -61,7 +68,8 @@ export function Shell({
   children,
 }: Readonly<{
   nav: ShellNav;
-  brand: { name: string; version?: string; tag?: string };
+  /** `version` renders its own `<small className="ver">` line. */
+  brand: { name: string; icon?: IconName; version?: ReactNode; tag?: string };
   servers?: readonly ServerChoice[];
   currentServerId?: string;
   allServersHref?: string;
@@ -74,6 +82,9 @@ export function Shell({
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [serverMenu, setServerMenu] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const dark = useIsDark();
+  const themeLabel = dark ? "Switch to light theme" : "Switch to dark theme";
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [openedFor, setOpenedFor] = useState(pathname);
 
@@ -89,6 +100,9 @@ export function Shell({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPalette((p) => !p);
+      } else if (e.key === "Escape" && !e.defaultPrevented) {
+        setServerMenu(false);
+        setDrawer(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -96,28 +110,38 @@ export function Shell({
   }, []);
 
   const entries = useMemo(
-    () => [
-      ...nav.top.filter((i) => !i.locked).map((i) => ({ ...i, group: "Overview" })),
-      ...nav.groups.flatMap((g) => g.items.filter((i) => !i.locked).map((i) => ({ ...i, group: g.label }))),
-      ...nav.bottom.filter((i) => !i.locked).map((i) => ({ ...i, group: "More" })),
-    ],
+    () =>
+      [
+        ...nav.top.map((i) => ({ ...i, group: "Overview" })),
+        ...nav.bottom.map((i) => ({ ...i, group: i.group ?? "More" })),
+        ...nav.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))),
+      ].filter((i) => !i.locked),
     [nav],
   );
 
+  // The longest matching entry wins: a sub-page takes the icon of the closest page above it.
+  const pageIcon =
+    [...nav.top, ...nav.bottom, ...nav.groups.flatMap((g) => g.items)]
+      .filter((i) => isActive(pathname, i))
+      .sort((a, b) => b.href.length - a.href.length)[0]?.icon ?? null;
+
   const current = servers?.find((s) => s.id === currentServerId);
-  const groupOpen = (g: NavGroup) => toggled[g.id] ?? g.items.some((i) => isActive(pathname, i));
+  const activeGroup = nav.groups.find((g) => g.items.some((i) => isActive(pathname, i))) ?? nav.groups[0];
+  const groupOpen = (g: NavGroup) => toggled[g.id] ?? (g.defaultOpen || g === activeGroup);
 
   return (
     <div className="shell">
       <aside className={`side${drawer ? " open" : ""}`} aria-label="Main navigation">
         <div className="brand">
           <span className="mark">
-            <Icon name="sparkle" size={17} />
+            <Icon name={brand.icon ?? "sparkle"} size={17} />
           </span>
           <span className="bname">
-            {brand.name}
-            {brand.tag && <span className="ver">{brand.tag}</span>}
-            {brand.version && <small className="ver">{brand.version}</small>}
+            <span>
+              {brand.name}
+              {brand.tag && <span className="devtag">{brand.tag}</span>}
+            </span>
+            {brand.version}
           </span>
         </div>
 
@@ -180,7 +204,9 @@ export function Shell({
                 <div key={g.id} style={{ marginTop: 8 }}>
                   <button type="button" className="gh" aria-expanded={open} onClick={() => setToggled((t) => ({ ...t, [g.id]: !open }))}>
                     <span className="grow">{g.label}</span>
-                    <span className="ct">{g.items.length}</span>
+                    <span className="ct" style={{ opacity: open ? 0 : 1 }}>
+                      {g.items.length}
+                    </span>
                     <Icon name="down" className="chev" />
                   </button>
                   <div className={`gwrap${open ? " open" : ""}`}>
@@ -193,12 +219,26 @@ export function Shell({
                 </div>
               );
             })}
-            {nav.bottom.length > 0 && <div className="sep" style={{ margin: "12px 4px 8px" }} />}
-            {nav.bottom.map((i) => (
-              <NavLink key={i.href} item={i} active={isActive(pathname, i)} />
-            ))}
           </nav>
         </SlimScroll>
+
+        <nav className="sfoot" aria-label="Panel">
+          {nav.bottom.map((i) => (
+            <NavLink key={i.href} item={i} active={isActive(pathname, i)} />
+          ))}
+          <button
+            type="button"
+            className={`nav${settings ? " open" : ""}`}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setDrawer(false);
+              setSettings(true);
+            }}
+          >
+            <Icon name="gear" />
+            Settings
+          </button>
+        </nav>
 
         <div className="me">
           <span className="av">
@@ -213,8 +253,9 @@ export function Shell({
             <b>{user?.name ?? "Signed out"}</b>
             <small>{user?.role}</small>
           </span>
-          <button type="button" className="icb" aria-label="Toggle theme" onClick={toggleV2Theme}>
-            <Icon name="sparkle" />
+          <button type="button" className="icb thm" aria-label={themeLabel} title={themeLabel} onClick={toggleV2Theme}>
+            <Icon name="sun" className="t-sun" />
+            <Icon name="moon" className="t-moon" />
           </button>
           {signOutAction && (
             <form action={signOutAction} method="post">
@@ -233,15 +274,24 @@ export function Shell({
           <button type="button" className="icb" aria-label="Open menu" onClick={() => setDrawer(true)}>
             <Icon name="menu" />
           </button>
-          <span style={{ fontWeight: 650, letterSpacing: "-.02em" }}>{brand.name}</span>
+          <span className="brand" style={{ padding: 0 }}>
+            <span className="mark" style={{ width: 26, height: 26, borderRadius: 8 }}>
+              <Icon name={brand.icon ?? "sparkle"} size={15} />
+            </span>
+            {brand.name}
+            {brand.tag && <span className="devtag">{brand.tag}</span>}
+          </span>
           <button type="button" className="icb" aria-label="Search" onClick={() => setPalette(true)}>
             <Icon name="search" />
           </button>
         </div>
-        <div className="in">{children}</div>
+        <div className="in">
+          <PageIconContext value={pageIcon}>{children}</PageIconContext>
+        </div>
       </main>
 
       {palette && <CommandPalette entries={entries} onClose={() => setPalette(false)} />}
+      {settings && <SettingsDialog onClose={() => setSettings(false)} />}
     </div>
   );
 }
@@ -294,42 +344,72 @@ function NavLink({
   );
 }
 
-/** The sidebar list scrolls inside the sidebar with a slim thumb that only shows while scrolling; brand and footer stay pinned. */
+const FADE = 14;
+
+/** The sidebar list scrolls inside the sidebar with a slim thumb that only shows while in use; brand and footer stay pinned. */
 function SlimScroll({ pathname, children }: Readonly<{ pathname: string; children: ReactNode }>) {
   const box = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [thumb, setThumb] = useState({ h: 0, t: 0, on: false });
+  const hovered = useRef(false);
+  // `top` and `bottom` are how far the list fades out at each end: only where there is more to scroll to.
+  const [view, setView] = useState({ h: 0, t: 0, top: 0, bottom: 0, on: false });
 
   const measure = useCallback((show: boolean) => {
     const el = box.current;
     if (!el) return;
-    const ratio = el.clientHeight / el.scrollHeight;
-    if (ratio >= 1) {
-      setThumb((p) => (p.h === 0 && !p.on ? p : { h: 0, t: 0, on: false }));
-      return;
-    }
-    const h = Math.max(28, el.clientHeight * ratio);
-    const t = (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (el.clientHeight - h);
-    setThumb({ h, t, on: show });
+    const rest = el.scrollHeight - el.clientHeight;
+    const can = rest > 1;
+    const h = can ? Math.max(28, (el.clientHeight * el.clientHeight) / el.scrollHeight) : 0;
+    setView({
+      h,
+      t: can ? (el.scrollTop / rest) * (el.clientHeight - h) : 0,
+      top: Math.min(FADE, el.scrollTop),
+      bottom: can ? Math.min(FADE, Math.max(0, rest - el.scrollTop)) : 0,
+      on: show && can,
+    });
+    clearTimeout(hideTimer.current);
     if (show) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => setThumb((p) => ({ ...p, on: false })), 900);
+      hideTimer.current = setTimeout(() => {
+        if (!hovered.current) setView((p) => ({ ...p, on: false }));
+      }, 900);
     }
   }, []);
 
   useEffect(() => () => clearTimeout(hideTimer.current), []);
+
+  // The list grows and shrinks as groups open: keep the fade in step.
+  useEffect(() => {
+    const el = box.current;
+    if (!el?.firstElementChild) return;
+    const observer = new ResizeObserver(() => measure(false));
+    observer.observe(el);
+    observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [measure]);
 
   // After a navigation the active item is brought into view.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
   }, [pathname]);
 
+  const mask = `linear-gradient(to bottom, transparent 0, #000 ${view.top}px, #000 calc(100% - ${view.bottom}px), transparent 100%)`;
+
   return (
-    <div className={`nvw${thumb.on ? " on" : ""}`}>
-      <div ref={box} className="nvs" onScroll={() => measure(true)} onMouseEnter={() => measure(true)}>
+    <div
+      className={`nvw${view.on ? " on" : ""}`}
+      onMouseEnter={() => {
+        hovered.current = true;
+        measure(true);
+      }}
+      onMouseLeave={() => {
+        hovered.current = false;
+        measure(true);
+      }}
+    >
+      <div ref={box} className="nvs" style={{ maskImage: mask, WebkitMaskImage: mask }} onScroll={() => measure(true)}>
         {children}
       </div>
-      <div className="sbt" aria-hidden="true" style={{ height: thumb.h, transform: `translateY(${thumb.t}px)` }} />
+      <div className="sbt" aria-hidden="true" style={{ height: view.h, transform: `translateY(${view.t}px)` }} />
     </div>
   );
 }

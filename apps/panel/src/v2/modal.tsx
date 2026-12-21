@@ -34,14 +34,11 @@ export function Modal({
   );
 }
 
-function ModalBody({
-  onClose,
-  title,
-  description,
-  wide,
-  actions,
-  children,
-}: Readonly<{ onClose: () => void; title: string; description?: string; wide?: boolean; actions?: ReactNode; children?: ReactNode }>) {
+/**
+ * What every dialog needs: focus moves inside and is trapped, the page behind stops scrolling, Esc closes and focus
+ * returns to what opened it. Put `dialog` on the surface and `onKeyDown` on it or on an ancestor.
+ */
+export function useDialog(onClose: () => void) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
 
@@ -84,6 +81,19 @@ function ModalBody({
       first.focus();
     }
   };
+
+  return { dialog, onKeyDown };
+}
+
+function ModalBody({
+  onClose,
+  title,
+  description,
+  wide,
+  actions,
+  children,
+}: Readonly<{ onClose: () => void; title: string; description?: string; wide?: boolean; actions?: ReactNode; children?: ReactNode }>) {
+  const { dialog, onKeyDown } = useDialog(onClose);
 
   return (
     <div className="ov center" onKeyDown={onKeyDown} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

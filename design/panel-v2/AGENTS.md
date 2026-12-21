@@ -7,7 +7,7 @@ Read this file in full before creating or changing any screen of the Sakutina ad
 ## 0. TL;DR (the 12 rules that matter most)
 
 1. **Light first, airy, precise.** Mood: "precision instrument". Lots of white space, thin lines, no boxes inside boxes.
-2. **One accent per panel.** Client = deep green `#2B5846`. Dev = indigo `#3B4694`. Never use both in the same screen, never add a third.
+2. **One accent per screen.** Client = the tint chosen in Settings (deep green `#2B5846` by default). Dev = indigo `#3B4694`. Never use both in the same screen.
 3. **Never hard-code a color, radius, shadow or easing.** Use the CSS variables of section 3.
 4. **Hierarchy by type and space, not by borders.** Sections are separated by whitespace and a hairline, not by cards.
 5. **Every state exists:** default, hover, focus-visible, active, disabled, loading, empty, error, saved.
@@ -40,7 +40,10 @@ Read this file in full before creating or changing any screen of the Sakutina ad
 | Accent | `#2B5846` (green) | `#3B4694` (indigo) |
 | Accent hover / soft | `#214637` / `#E3EEE8` | `#2E3878` / `#E8EAF6` |
 | Brand mark | green tile | indigo tile + `DEV` tag in mono |
-| Sidebar groups | Security, Economy, Community, Progression, Member side, Updates (+ Modules, Developer panel) | Health, Usage, Product, Data, Access (+ Back to client panel) |
+| Sidebar groups | Security, Economy, Community, Progression, Member side, Updates; footer: Modules, Developer panel, Settings | Health, Usage, Product, Data, Access; footer: Back to client panel, Settings |
+| Groups open on arrival | the group of the current page (Security on the Dashboard) | all of them |
+| Marker | none | 3 px indigo rule at the top, indigo wash at the top of the sidebar |
+| Tint setting | applies | ignored (always indigo) |
 | Server switcher | yes (top of sidebar) | no (global scope) |
 
 The Dev panel is the **same system** with only the accent token block swapped, so a developer instantly knows where they are. Everything else (neutrals, type, spacing, components, motion) is identical. Do not fork components for Dev.
@@ -74,8 +77,9 @@ All tokens are CSS custom properties declared on `.app` (light) and overridden o
 | `--tip-fg` | near white (light) / near black (dark) | Tooltip text. Tooltip background is `--ink` (no `--tip-bg`). |
 | `--scrim` | `rgba(20,24,27,.38)` | Behind modals |
 | `--focus` | `#3C7A60` | Focus ring |
-| `--toast-ok/info/warn/bad` | `#78C9A2 / #A3ADB3 / #EBB454 / #F28F85` | Dot color on the dark toast |
-| `--toast-bg` / `--toast-fg` | `var(--ink)` light, `#1E2224` dark / `#F2F4F3` | Toast surface |
+| `--toast-card` | `--surface` light, `#232729` dark | Toast surface |
+
+Client **tints** (Settings, `data-tint` on the root) replace `--accent`, `--accent-hover`, `--accent-soft`, `--accent-ink`, `--bar`, `--bar-hi`, `--focus`: Green (default), Teal `#1F5C66`, Blue `#2C5282`, Plum `#6B3A68`, Amber `#8A5314`, each with a lighter dark value (see `tokens.css`).
 
 Status semantics: **green/accent = healthy or on**, **amber = attention**, **red = failure or limit**, **grey = neutral/off/unknown**. Status is never carried by color alone: add a dot **and** a word ("Healthy", "Ready", "Restricted").
 
@@ -93,9 +97,9 @@ Dark is its own palette, tuned by eye:
 
 - Backgrounds step up in luminance: `--bg #0A0C0D` → `--surface #121516` → `--surface-2 #1A1E1F`. No pure black surface, no pure white text (`--ink #EDEEEC`).
 - Lines become white alphas (`rgba(255,255,255,.075)` / `.15`) instead of greys.
-- The accent becomes **lighter and desaturated** (`#8DB9A3` green; keep Dev indigo readable the same way), with `--on-accent #0B1410`.
+- The accent becomes **lighter and desaturated** (`#8DB9A3` green, `#A3ADF0` Dev), with `--on-accent #0B1410` (`#0D1030` Dev).
 - Semantic soft backgrounds become low-alpha tints (`rgba(color,.11)`).
-- Tooltips invert (`--ink` background). Toasts stay a dark raised surface with a 1 px inner highlight.
+- Tooltips invert (`--ink` background). Toasts are a raised card (`--toast-card`) with a 1 px line.
 - Floating shadows are replaced by a heavier shadow **plus** a 1 px white-alpha ring, because shadows vanish on dark.
 - Check contrast of every `--ink-3` text again in dark.
 
@@ -115,14 +119,14 @@ Dark is its own palette, tuned by eye:
 - Content max width: 1120 px, centered inside the sheet.
 - **Radius scale:** 6 (tags), 8 (rows, hover shapes, chart columns), 9–10 (buttons, inputs, tiles, segmented), 12 (toasts), 16 (palette, banners), 20 (the main sheet), 999 (switches, pills).
 - **Shell:** CSS grid `272px | 1fr`. Sidebar is sticky, full height, on `--bg`. The right side is a single rounded **sheet** (`--surface`, 1 px `--line`, radius 20, 12 px outer margin). Nothing else gets a card treatment.
-- Breakpoints: ≤1100 px (2-column layouts collapse to 1, KPI strips go 2×2), ≤760 px (sidebar becomes a top bar with a menu, tables become stacked rows), ≤560 px (KPI strips stack in one column, charts lose alternate labels).
-- Icons: one inline SVG sprite, stroke style (`stroke-width 1.6`, round caps/joins, 18 px, `currentColor`). Never mix in filled icons or emoji. Use `<svg class="ic"><use href="#i-name"></use></svg>`.
+- Breakpoints: ≤1100 px (2-column layouts collapse to 1, KPI strips go 2×2), ≤900 px (the sidebar becomes a drawer behind a top bar with menu, brand and search), ≤760 px (tables become stacked rows, Settings goes full screen), ≤560 px (smaller KPI numbers, the strip stays 2×2 and a lone third figure spans the row).
+- Icons: one inline SVG sprite (18 px, `stroke-width 1.75`, round caps/joins, `currentColor`). Each icon has an outline and a filled drawing: `--ico`/`--icf` cross-fade from one to the other on what is selected (active nav item, pressed option, selected palette row, page title), `--cut` colours the details cut out of the fill. Never use emoji.
 
 ---
 
 ## 4. Page anatomy (every page follows this order)
 
-1. **Header:** `h1` + one-line description (what the page is for, in plain words) on the left; on the right the *status slot*: "All changes saved" / "Synced 19:10 UTC" / the single primary action. One primary button per page maximum.
+1. **Header:** `h1` with the filled icon of the page's sidebar entry (`h1.tt`, automatic in `PageHeader`) + one-line description (what the page is for, in plain words) on the left; on the right the *status slot*: "All changes saved" / "Synced 19:10 UTC" / the single primary action. One primary button per page maximum.
 2. **KPI strip (optional):** 2 to 4 numbers separated by vertical hairlines, between two horizontal hairlines (`.kpis`). No cards, no shadows. Each KPI = small label, big number, one-line context. Variants `k2`, `k3`, default 4.
 3. **Sections:** each has a title, a caption, then content. Sections are separated only by whitespace; lists inside use hairline-separated rows.
 4. **Two-column split** (list + detail, or list + list) only when the two parts are read together: main column left, a hairline-separated side column right. It collapses to one column at ≤1100 px.
@@ -140,11 +144,13 @@ Rules:
 
 Each component below already exists in the shared stylesheet or page template. Reuse it; extend it only if unavoidable, and then update this file.
 
-- **Sidebar:** brand tile + name (+ `DEV` tag in Dev); server switcher (client); items with a 18 px icon; collapsible groups with a count and a chevron. Expanding/collapsing **pushes the items below** with a smooth height animation (never overlay). Active item: `--surface` pill with `--ink` text and accent icon. The list scrolls inside the sidebar with a slim custom scrollbar; brand and user footer stay pinned. Footer: avatar, name, role, sign-out.
-- **Command palette (`Ctrl K`):** centered 600 px panel, radius 16, `--shadow-float`, `pop` entrance, search input autofocused, results grouped, arrow keys + Enter, `Esc` closes. Every sidebar page is reachable.
+- **Sidebar:** brand tile + name (+ `DEV` tag in Dev) over the running bot's version and commit; server switcher (client); items with a 18 px icon; collapsible groups with a chevron and a count (hidden while open). Expanding/collapsing **pushes the items below** with a smooth height animation (never overlay). Active item: `--surface` pill with `--ink` text and the filled accent icon. The list scrolls inside the sidebar with a slim custom scrollbar and fades at the ends that have more; brand, footer links and user block stay pinned. Footer: links then `Settings`; user block: avatar, name, role, theme button (sun/moon), sign-out.
+- **Settings window:** opened from the sidebar, one section, **Appearance**: theme (Light, Dark, System, with preview cards), tint, text size (Small, Default, Large: zooms the page content only), Reduce motion. Full screen under 760 px. Choices apply at once, are kept in the browser and applied before the first paint; a change of look cross-fades. The mockups' Language tab is not built.
+- **Command palette (`Ctrl K`):** centered 600 px panel, radius 16, `--shadow-float`, `pop` entrance, search input autofocused with an `Esc` key hint, up to 7 results with their group, arrow keys + Enter. Every sidebar page is reachable by typing.
+- **Hold to confirm:** an irreversible button (`btn ghost`, `data-hold="Hold to delete"`, `<Button hold="…">`) only acts after a 900 ms press (pointer or Enter/Space); a red fill shows the progress, a short press shows the hint.
 - **Buttons:** primary (accent fill, 40 px, radius 10, weight 600), secondary (surface, 1 px line), ghost (text + hover wash), danger (bad-fg text on bad-bg). Hover: color shift; active: `translateY(1px)` or scale .98. Icon inside a button nudges on hover (icons animate on hover and click, 240 ms).
 - **Switch:** 44×26 pill, `--line-strong` off, accent on, knob slides with `--ease`. Always paired with an immediate toast.
-- **Segmented control (`.seg`):** inset track on `--surface-2`, sliding white thumb. For 2 to 4 mutually exclusive views or filters (Messages/Voice, Open/Resolved/All).
+- **Segmented control (`.seg`):** pill-shaped inset track on `--surface-2`; an accent pill slides over it, recolouring the labels as it passes (`.segov`, built by `Segmented`; never hand-write a `.seg`). Optional icon and count badge per option. For 2 to 4 mutually exclusive views or filters (Messages/Voice, Open/Resolved/All).
 - **Custom dropdown (`.dd` + `.ddm`):** trigger shows the current value + chevron; menu is a floating surface with `.opt` rows, check icon on the selected one, keyboard support, closes on outside click/Esc. The open menu sits above neighbours (z-index) and never gets clipped by its container. Native `<select>` is forbidden.
 - **Inputs:** 40 px, radius 10, 1 px `--line-strong`, `--shadow-xs`, accent focus ring. Search inputs carry a leading icon. Steppers (`− 6 +`) for small integers.
 - **Custom calendar / date picker:** floating month grid in the same surface style; used instead of native date inputs.
@@ -186,8 +192,9 @@ Each component below already exists in the shared stylesheet or page template. R
 ### 7.1 Auto-save and toasts
 
 - Settings pages have **no save button**. Each change calls `save(label, key)`, which flips the header slot to "Saving…" then "All changes saved" and pushes a toast.
-- Toast anatomy: coloured dot (ok/info/warn/bad via `--toast-*`), one short sentence, optional **Undo**, close button. Dark surface, radius 12, 52 px high, bottom-center on desktop, full width on mobile.
-- Toasts **stack**: the newest is on top, older ones compress behind it and **unstack on hover**; they leave with a decelerating slide (`cubic-bezier(.16,1,.3,1)`). A toast with the same `key` replaces the previous one instead of piling up. Errors have priority and stay longer. Provide `Undo` for any reversible change.
+- **Save indicator** (`.saved`): a check that pops when the change is written, faded and shrunk while "Saving…".
+- Toast anatomy: tinted icon tile (success = check in the accent, info = blue, warning/error = alert), up to two lines of text, optional **Undo**, close button, countdown line at the bottom. Card surface, radius 14, 60 px high, **bottom right** on desktop (400 px), full width on mobile.
+- Toasts **stack**: the newest is in front, older ones compress behind it (with a `+n` badge) and **unstack on hover**, with a "Clear all" button; hovering pauses the countdowns. A toast with the same `key` replaces the previous one instead of piling up. Errors have priority, shake, have a red edge and stay longer. Provide `Undo` for any reversible change.
 - Copy: past tense, specific. "Polls turned on", "Channel set to #general". Not "Success!".
 
 ### 7.2 State checklist (design every one)
@@ -196,8 +203,8 @@ default · hover · focus-visible (2 px ring, 2 px offset) · pressed · selecte
 
 ### 7.3 Motion catalogue (keyframes already in the stylesheet)
 
-`fade`, `rise`, `up` (toast/menu entrance), `pop` (palette, dialogs), `grow` (bars), `draw` / `wipe` (lines, areas), `numIn` (KPI numbers), `tpA`/`tpB` (tooltip). Entrances stagger by 18 ms per item (`--dl`).
-Rules: animate `transform` and `opacity` only; no layout-affecting animation except height reveals that push content (sidebar groups, expandable rows); always honor `prefers-reduced-motion` (a global rule disables all animation and transition).
+`fade`, `rise`, `pop` (menus, palette, dialogs), `grow` (bars), `draw` / `wipe` (lines, areas), `numIn` (KPI numbers), `tpA`/`tpB` (tooltip). Entrances stagger by 18 ms per item (`--dl`).
+Rules: animate `transform` and `opacity` only; no layout-affecting animation except height reveals that push content (sidebar groups, expandable rows); always honor `prefers-reduced-motion` (a global rule disables all animation and transition) and the Reduce motion setting (`data-motion="off"` on the root: durations near zero; JavaScript animations check it too).
 
 ### 7.4 No-jitter rules
 
@@ -291,7 +298,6 @@ Read this first if your task is to rebuild the panel in React. Everything below 
 - `templates/*.dc.html` are **design mockups in a proprietary format**, not code to ship. Treat each as a visual and behavioural spec (structure, CSS, fake data, interactions). Format rules are in section 11.
 - `tokens.css` is the **source of truth for tokens** (light, dark, Dev accent override via `.app.dev`). Import it once at the app root. Do not copy token blocks from pages.
 - `canvas.json` lists every page and its desktop (1440 px) and mobile (390 px) board. Use it as the page inventory and the nav map.
-- `generators/` shows how Dev pages were assembled. It is reference only; do not port the Python.
 
 ## B. Format to React translation
 | Mockup | React |
