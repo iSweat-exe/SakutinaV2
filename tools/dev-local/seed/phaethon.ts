@@ -150,10 +150,22 @@ export async function seedPhaethon(client: PGlite, guildId: string, now: number)
   await messages(echo, now - hour, 14);
 
   // Score de fiabilité (écrit par le bot en production) : quelques membres sous 25 pour voir la section du panneau.
+  const traits = {
+    activity: 0.6,
+    voice: 0.2,
+    social: 0.5,
+    regularity: 0.7,
+    night: 0.1,
+    stability: 0.9,
+    reaction: 0.2,
+    media: 0.1,
+    verbosity: 0.4,
+    burst: 0.1,
+  };
   const trust = (id: string, score: number, profile: string, factors: { id: string; points: number }[]) =>
     client.query(
-      "INSERT INTO phaethon_trust (guild_id, member_id, score, profile, factors, computed_at) VALUES ($1, $2, $3, $4, $5::jsonb, now()) ON CONFLICT DO NOTHING",
-      [guildId, id, score, profile, JSON.stringify(factors)],
+      "INSERT INTO phaethon_trust (guild_id, member_id, score, profile, secondary, confidence, traits, factors, computed_at) VALUES ($1, $2, $3, $4, 'pillar', 72, $5::jsonb, $6::jsonb, now()) ON CONFLICT DO NOTHING",
+      [guildId, id, score, profile, JSON.stringify(traits), JSON.stringify(factors)],
     );
   const { rows: present } = await client.query<{ member_id: string }>(
     "SELECT member_id FROM member_profile WHERE guild_id = $1 AND left_at IS NULL ORDER BY joined_at DESC NULLS LAST LIMIT 3",

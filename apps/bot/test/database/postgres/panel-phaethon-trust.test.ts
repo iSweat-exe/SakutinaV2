@@ -72,3 +72,32 @@ test("panel_phaethon_member_history rend l'historique et les miniatures du membr
   expect(rows[0]?.result.identity.map((event) => event.kind)).toEqual(["nickname"]);
   expect(rows[0]?.result.avatars).toEqual([expect.objectContaining({ hash: "h1", image: "AQID" })]);
 });
+
+test("panel_phaethon_profiles compte par profil principal et ne garde que les six plus sûrs de chacun", async () => {
+  await client.exec(`
+    INSERT INTO member_profile (guild_id, member_id, first_seen_at, joined_at, left_at, last_active_at, display_name)
+      SELECT 'p', 'm' || n, now(), now(), NULL, now(), 'M' || n FROM generate_series(1, 8) n;
+    INSERT INTO phaethon_trust (guild_id, member_id, score, profile, secondary, confidence, traits, factors, computed_at)
+      SELECT 'p', 'm' || n, 60, CASE WHEN n <= 7 THEN 'pillar' ELSE 'voice' END, CASE WHEN n = 1 THEN 'talker' END,
+        n * 10, '{"activity":0.5}', '[]', now() FROM generate_series(1, 8) n;
+    INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('p', 'd-admin', 'admin');
+  `);
+  await actAs(client, ADMIN);
+  const { rows } = await client.query<{
+    result: {
+      counts: { profile: string; count: number }[];
+      members: { member_id: string; profile: string; secondary: string | null; confidence: number }[];
+    };
+  }>("SELECT panel_phaethon_profiles('p') AS result");
+  const { counts, members } = rows[0]!.result;
+
+  expect(counts).toEqual([
+    { profile: "pillar", count: 7 },
+    { profile: "voice", count: 1 },
+  ]);
+  const pillars = members.filter((member) => member.profile === "pillar");
+  expect(pillars).toHaveLength(6);
+  expect(pillars[0]?.confidence).toBe(70);
+  expect(pillars.some((member) => member.member_id === "m1")).toBe(false);
+  expect(members.filter((member) => member.profile === "voice")).toHaveLength(1);
+});

@@ -9,7 +9,9 @@ import {
   type IdentityEvent,
   type MemberHourRow,
   type MemberHourSnapshot,
+  type ActiveDays,
   type AvatarSnapshot,
+  type EdgeSummary,
   type LongRetention,
   type PhaethonBatch,
   type TrustRecord,
@@ -268,6 +270,35 @@ export class MemoryPhaethonStore implements PhaethonStore {
     }
 
     return removed;
+  }
+
+  async edgeSummaries(guildId: string, sinceDay: string): Promise<readonly EdgeSummary[]> {
+    const targets = new Map<string, Set<string>>();
+    const totals = new Map<string, { sent: number; received: number }>();
+    const entry = (id: string) => totals.get(id) ?? totals.set(id, { sent: 0, received: 0 }).get(id)!;
+
+    for (const edge of this.edges.values()) {
+      if (edge.guildId !== guildId || edge.day < sinceDay) continue;
+
+      const weight = edge.replies + edge.mentions + edge.reactions;
+      entry(edge.memberId).sent += weight;
+      entry(edge.targetId).received += weight;
+      (targets.get(edge.memberId) ?? targets.set(edge.memberId, new Set()).get(edge.memberId)!).add(edge.targetId);
+    }
+
+    return [...totals.entries()].map(([memberId, value]) => ({ memberId, contacts: targets.get(memberId)?.size ?? 0, ...value }));
+  }
+
+  async activeDays(guildId: string, sinceDay: string): Promise<readonly ActiveDays[]> {
+    const days = new Map<string, Set<string>>();
+
+    for (const row of this.hours.values()) {
+      if (row.guildId === guildId && row.day >= sinceDay) {
+        (days.get(row.memberId) ?? days.set(row.memberId, new Set()).get(row.memberId)!).add(row.day);
+      }
+    }
+
+    return [...days.entries()].map(([memberId, set]) => ({ memberId, days: set.size }));
   }
 
   async replaceTrust(guildId: string, records: readonly TrustRecord[]): Promise<void> {

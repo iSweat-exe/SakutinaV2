@@ -32,6 +32,9 @@ test("/phaethon watchlist liste les membres sous le seuil, du moins fiable au pl
     memberId,
     score,
     profile: "chameleon" as const,
+    secondary: null,
+    confidence: 90,
+    traits: { activity: 0, voice: 0, social: 0, regularity: 0, night: 0, stability: 0, reaction: 0, media: 0, verbosity: 0, burst: 0 },
     factors: [{ id: "identity-unstable" as const, points: -20 }],
     computedAt: new Date(),
   });

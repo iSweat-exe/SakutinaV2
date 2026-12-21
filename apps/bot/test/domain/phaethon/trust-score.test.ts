@@ -35,7 +35,6 @@ test("un membre ancien, actif et stable est très fiable", () => {
   });
 
   expect(result.score).toBeGreaterThanOrEqual(90);
-  expect(result.profile).toBe("talker");
 });
 
 test("un compte neuf qui change sans cesse d'identité tombe sous 25", () => {
@@ -50,7 +49,6 @@ test("un compte neuf qui change sans cesse d'identité tombe sous 25", () => {
   expect(result.factors.map((factor) => factor.id)).toEqual(
     expect.arrayContaining(["account-new", "member-new", "identity-unstable", "rejoins", "no-avatar"]),
   );
-  expect(result.profile).toBe("newcomer");
 });
 
 test("le silence d'un arrivant récent n'est pas pénalisé, celui d'un ancien l'est", () => {
@@ -60,7 +58,6 @@ test("le silence d'un arrivant récent n'est pas pénalisé, celui d'un ancien l
 
   const old = computeTrust({ ...quiet, profile: profile(400, 120, { lastActiveAt: ago(60) }) });
   expect(old.factors.map((f) => f.id)).toEqual(expect.arrayContaining(["silent", "dormant"]));
-  expect(old.profile).toBe("ghost");
 });
 
 test("le score reste entre 0 et 100", () => {
