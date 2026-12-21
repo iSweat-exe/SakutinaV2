@@ -17,7 +17,7 @@ export class MemoryVerificationStore implements VerificationStore {
   private readonly signals: StoredSignal[] = [];
 
   async createGate(gate: NewGate): Promise<Gate> {
-    const created: Gate = { ...gate, id: crypto.randomUUID(), messageId: null, enabled: true, createdAt: new Date() };
+    const created: Gate = { ...gate, id: crypto.randomUUID(), messageId: null, enabled: true, status: "posted", createdAt: new Date() };
     this.gateList.set(created.id, created);
     return created;
   }
@@ -35,6 +35,18 @@ export class MemoryVerificationStore implements VerificationStore {
 
     if (gate) {
       this.gateList.set(id, { ...gate, messageId });
+    }
+  }
+
+  async gatesToPost(limit: number): Promise<readonly Gate[]> {
+    return [...this.gateList.values()].filter((gate) => gate.status === "pending").slice(0, limit);
+  }
+
+  async markGate(id: string, status: "posted" | "failed", messageId: string | null): Promise<void> {
+    const gate = this.gateList.get(id);
+
+    if (gate) {
+      this.gateList.set(id, { ...gate, status, messageId: messageId ?? gate.messageId });
     }
   }
 

@@ -9,6 +9,9 @@ export interface VerificationStore {
   gates(guildId: string): Promise<readonly Gate[]>;
   setGateMessage(id: string, messageId: string): Promise<void>;
   setGateEnabled(id: string, enabled: boolean): Promise<void>;
+  /** Portails créés depuis le panneau, que le bot n'a pas encore publiés. */
+  gatesToPost(limit: number): Promise<readonly Gate[]>;
+  markGate(id: string, status: "posted" | "failed", messageId: string | null): Promise<void>;
 
   /** Enregistre un lien ; `false` si le membre en a déjà demandé `limit` depuis `since` (limite de débit). */
   issueLink(

@@ -44,6 +44,7 @@ if (!flag(args, "no-panel")) {
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "dev-local",
       BOT_API_URL: `http://localhost:${bot.port}`,
       EMBED_EDITOR_LOCAL: "1",
+      VERIFICATION_API_SECRET: "dev-local",
       EMBED_ENGINE_URL: `http://127.0.0.1:${engine.port}`,
       // The faux bot also plays the Render API, so the developer page shows its Render section.
       RENDER_API_KEY: "dev-local",

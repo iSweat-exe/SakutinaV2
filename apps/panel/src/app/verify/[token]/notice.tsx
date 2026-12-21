@@ -1,13 +1,21 @@
-import { ShieldCheck } from "runeicons-react";
-import { IconTile } from "@/components/kit/icon-tile";
+import { Icon, type IconName } from "@/v2/icon";
 
-/** A full-page message: a link that no longer works, an outcome, an outage. */
-export function Notice({ title, text }: Readonly<{ title: string; text: string }>) {
+type Tone = "ok" | "warn" | "bad";
+
+/** A full-page outcome: verified, a link that no longer works, an outage. */
+export function Notice({
+  title,
+  text,
+  tone = "bad",
+  icon = "shield",
+}: Readonly<{ title: string; text: string; tone?: Tone; icon?: IconName }>) {
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-4 py-24 text-center">
-      <IconTile icon={ShieldCheck} tint="blue" size="lg" />
-      <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="text-sm text-muted-foreground">{text}</p>
-    </div>
+    <section className="vp-notice" role={tone === "bad" ? "alert" : "status"}>
+      <span className={`vp-seal ${tone}`}>
+        <Icon name={icon} size={30} />
+      </span>
+      <h1>{title}</h1>
+      <p>{text}</p>
+    </section>
   );
 }

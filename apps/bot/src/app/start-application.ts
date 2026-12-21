@@ -32,6 +32,7 @@ import { startBackgroundJobs } from "./background-jobs.ts";
 import { createInterestRunner } from "./interest-runner.ts";
 import { createWeeklyRunner } from "./weekly-runner.ts";
 import { syncRolePanels } from "@/discord/tools/role-panels.ts";
+import { syncVerificationGates } from "@/discord/verification/gate-sync.ts";
 import { composeActivity } from "./composition/activity.ts";
 import { composeAdventure } from "./composition/adventure.ts";
 import { composeAutomation } from "./composition/automation.ts";
@@ -139,6 +140,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
       // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
       if (client.isReady()) {
         await syncRolePanels(client, storage.toolsStore);
+        await syncVerificationGates(client, moderation.verificationService);
       }
     },
     // Toutes les 30 s : giveaways échus et anniversaires du jour. Purge à 6 h : giveaways finis depuis plus de 30 jours.

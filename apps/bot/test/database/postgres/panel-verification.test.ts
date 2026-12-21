@@ -14,8 +14,19 @@ const OTHER_GATE = "aaaaaaaa-0000-4000-8000-000000000002";
 let client: PGlite;
 
 type Result = {
+  roles: { id: string; name: string; assignable: boolean }[];
+  text_channels: { id: string; name: string }[];
   totals: { total: number; last_30_days: number; flagged: number; role_failed: number };
-  gates: { id: string; enabled: boolean; verified: number }[];
+  gates: {
+    id: string;
+    enabled: boolean;
+    verified: number;
+    status: string;
+    role_name: string | null;
+    role_color: number;
+    channel_name: string | null;
+    title: string;
+  }[];
   recent: Record<string, unknown>[];
 };
 
@@ -28,6 +39,9 @@ beforeAll(async () => {
   await client.exec(`
     INSERT INTO auth.identities VALUES ('${ADMIN}', 'discord', 'd-admin');
     INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('g', 'd-admin', 'admin');
+    INSERT INTO guild_channel (guild_id, channel_id, name, category, position) VALUES ('g', 'c1', 'verify-here', NULL, 0), ('g', 'c2', 'rules', NULL, 1), ('h', 'c9', 'autre', NULL, 0);
+    INSERT INTO guild_role (guild_id, role_id, name, color, position, assignable)
+      VALUES ('g', 'r1', 'Verified', 5763719, 3, true), ('g', 'r2', 'Staff', 0, 9, false), ('g', 'r3', 'Member', 0, 1, true), ('h', 'r9', 'Autre', 0, 1, true);
     INSERT INTO verification_gate (id, guild_id, channel_id, role_id, title, button_label, created_by)
       VALUES ('${GATE}', 'g', 'c1', 'r1', 'Vérification', 'Vérifier', 'd-admin'),
              ('${OTHER_GATE}', 'h', 'c9', 'r9', 'Autre', 'Vérifier', 'x');
@@ -88,4 +102,63 @@ test("un portail d'un autre serveur ne peut pas être modifié par un administra
 test("une valeur manquante est refusée", async () => {
   await expect(client.query("SELECT panel_set_verification_gate('g', NULL, true)")).rejects.toThrow(/invalid verification gate/);
   await expect(client.query(`SELECT panel_set_verification_gate('g', '${GATE}', NULL)`)).rejects.toThrow(/invalid verification gate/);
+});
+
+test("un portail porte le nom et la couleur de son rôle et le nom de son salon, pas seulement leurs identifiants", async () => {
+  const [gate] = (await read()).gates;
+
+  expect(gate).toMatchObject({ role_name: "Verified", role_color: 5763719, channel_name: "verify-here", status: "posted" });
+});
+
+test("le formulaire reçoit les salons et les rôles du seul serveur demandé", async () => {
+  const result = await read();
+
+  expect(result.text_channels.map((c) => c.id).sort()).toEqual(["c1", "c2"]);
+  expect(result.roles.map((r) => r.id).sort()).toEqual(["r1", "r2", "r3"]);
+});
+
+const create = (gate: Record<string, unknown>) =>
+  client.query<{ result: Result }>("SELECT panel_create_verification_gate('g', $1::jsonb) AS result", [JSON.stringify(gate)]);
+
+test("panel_create_verification_gate crée un portail « pending » que le bot publiera, et journalise l'auteur", async () => {
+  const { rows } = await create({ title: "Bienvenue", button_label: "Vérifier", channel_id: "c2", role_id: "r3" });
+  const made = rows[0]?.result.gates.find((g) => g.title === "Bienvenue");
+
+  expect(made).toMatchObject({ status: "pending", enabled: true, role_name: "Member", channel_name: "rules" });
+
+  const { rows: stored } = await client.query<{ message_id: string | null; created_by: string }>(
+    "SELECT message_id, created_by FROM verification_gate WHERE title = 'Bienvenue'",
+  );
+  expect(stored[0]).toEqual({ message_id: null, created_by: "d-admin" });
+
+  const { rows: audit } = await client.query<{ actor_id: string }>(
+    "SELECT actor_id FROM audit_event WHERE action = 'settings.verification' AND metadata ->> 'created' = 'true'",
+  );
+  expect(audit).toEqual([{ actor_id: "d-admin" }]);
+});
+
+test("un rôle que le bot ne peut pas donner, un salon ou un rôle d'un autre serveur, ou un texte vide sont refusés", async () => {
+  const ok = { title: "T", button_label: "B", channel_id: "c1", role_id: "r1" };
+
+  await expect(create({ ...ok, role_id: "r2" })).rejects.toThrow(/invalid roles/);
+  await expect(create({ ...ok, role_id: "r9" })).rejects.toThrow(/invalid roles/);
+  await expect(create({ ...ok, channel_id: "c9" })).rejects.toThrow(/invalid channel/);
+  await expect(create({ ...ok, channel_id: null })).rejects.toThrow(/invalid verification gate/);
+  await expect(create({ ...ok, title: " " })).rejects.toThrow(/invalid text/);
+  await expect(create({ ...ok, button_label: "x".repeat(41) })).rejects.toThrow(/invalid text/);
+  await expect(client.query("SELECT panel_create_verification_gate('g', NULL)")).rejects.toThrow(/invalid verification gate/);
+});
+
+test("un serveur ne peut pas avoir plus de dix portails ouverts", async () => {
+  const ok = { title: "Plein", button_label: "B", channel_id: "c1", role_id: "r1" };
+  let refused = false;
+
+  for (let i = 0; i < 12 && !refused; i += 1) {
+    await create(ok).catch((error: Error) => {
+      refused = /too many verification gates/.test(error.message);
+    });
+  }
+
+  expect(refused).toBe(true);
+  expect((await read()).gates.filter((g) => g.enabled).length).toBe(10);
 });

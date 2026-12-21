@@ -26,6 +26,29 @@ export function startBotMock(port: number) {
         return Response.json(body, { status: url.pathname.endsWith("ready") && state !== "ok" ? 503 : 200 });
       }
 
+      // Verification: the page calls these with a shared secret; "expired" in the token plays a used link.
+      if (request.method === "POST" && url.pathname === "/api/v1/verification/inspect") {
+        return request.json().then((raw) => {
+          const body = raw as { token?: string };
+
+          return Response.json(
+            body.token?.startsWith("expired")
+              ? { valid: false }
+              : {
+                  valid: true,
+                  guildName: "Uwu Server",
+                  guildIcon: null,
+                  title: "Verify you are human",
+                  expiresAt: new Date(Date.now() + 600_000).toISOString(),
+                },
+          );
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/v1/verification/complete") {
+        return Response.json({ ok: true, guildName: "Uwu Server", roleGiven: true });
+      }
+
       // A stand-in for the two Render API calls of the developer page (the real API is not reachable from here).
       if (url.pathname === "/render/v1/services/srv-devlocal") {
         return Response.json({

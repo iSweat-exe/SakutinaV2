@@ -15,7 +15,10 @@ import type { NewRecord, VerificationStore } from "@/domain/verification/verific
 import type { Database } from "../connection.ts";
 import { riskSignal, verificationGate, verificationLink, verificationRecord } from "../schema/index.ts";
 
-const toGate = (row: typeof verificationGate.$inferSelect): Gate => ({ ...row });
+const toGate = (row: typeof verificationGate.$inferSelect): Gate => ({
+  ...row,
+  status: row.status === "pending" || row.status === "failed" ? row.status : "posted",
+});
 
 const toLink = (row: typeof verificationLink.$inferSelect): VerificationLink => ({
   tokenHash: row.tokenHash,
@@ -73,6 +76,24 @@ export class PostgresVerificationStore implements VerificationStore {
 
   async setGateMessage(id: string, messageId: string): Promise<void> {
     await this.db.update(verificationGate).set({ messageId }).where(eq(verificationGate.id, id));
+  }
+
+  async gatesToPost(limit: number): Promise<readonly Gate[]> {
+    return (
+      await this.db
+        .select()
+        .from(verificationGate)
+        .where(eq(verificationGate.status, "pending"))
+        .orderBy(verificationGate.createdAt)
+        .limit(limit)
+    ).map(toGate);
+  }
+
+  async markGate(id: string, status: "posted" | "failed", messageId: string | null): Promise<void> {
+    await this.db
+      .update(verificationGate)
+      .set(messageId ? { status, messageId } : { status })
+      .where(eq(verificationGate.id, id));
   }
 
   async setGateEnabled(id: string, enabled: boolean): Promise<void> {

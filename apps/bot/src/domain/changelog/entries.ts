@@ -15,6 +15,16 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.40.0",
+    date: "2026-12-21",
+    title: "Verification Studio Update",
+    items: [
+      "Panneau : vous pouvez maintenant créer un portail de vérification depuis la page « Verification » (titre, texte du bouton, salon et rôle) ; le bot publie le message dans les secondes qui suivent.",
+      "Panneau : chaque portail affiche le nom et la couleur du rôle donné, et les dernières vérifications montrent le drapeau du pays.",
+      "Panneau : la page « Verification » est mieux espacée, et la page que voit le membre pour se vérifier reprend le design du panneau, avec un écran « Verified » à la fin.",
+    ],
+  },
+  {
     version: "0.39.0",
     date: "2026-12-21",
     title: "Anti-Bot Verification Update",
