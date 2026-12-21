@@ -57,10 +57,10 @@ export async function respond(
 }
 
 /**
- * Remplace le message d'origine d'une commande par un nouveau panneau, plus tard (délai dépassé, arrêt du bot).
- * L'interaction doit avoir déjà reçu sa réponse.
+ * Remplace le message d'origine d'une commande ou d'un bouton par un nouveau panneau, plus tard (délai dépassé, arrêt du
+ * bot, travail long). L'interaction doit avoir déjà reçu sa réponse.
  */
-export async function editOriginal(interaction: ChatInputCommandInteraction, panel: Panel): Promise<void> {
+export async function editOriginal(interaction: Repliable, panel: Panel): Promise<void> {
   await interaction.editReply({ components: [...panel.components], flags: MessageFlags.IsComponentsV2 });
 }
 

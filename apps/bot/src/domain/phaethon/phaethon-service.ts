@@ -6,6 +6,7 @@ import { computeTags } from "@/domain/insights/member-tags.ts";
 import { inactivityReference, type MemberProfile } from "@/domain/members/member-profile.ts";
 import type { MemberService } from "@/domain/members/member-service.ts";
 import { logger } from "@/shared/logger.ts";
+import { createSerialQueue } from "@/shared/serial-queue.ts";
 import { activitySpike, alertKey, goneQuiet, identityChurn, suspiciousAccount } from "./phaethon-alerts.ts";
 import {
   AVATAR_MAX_BYTES,
@@ -47,6 +48,8 @@ const ALERT_CANDIDATES = 50;
  * et alertes. Il ne manipule que des métadonnées : jamais le contenu d'un message.
  */
 export class PhaethonService {
+  private readonly writes = createSerialQueue();
+
   constructor(
     private readonly tracker: PhaethonTracker,
     private readonly store: PhaethonStore,
@@ -56,8 +59,12 @@ export class PhaethonService {
   ) {}
 
   /** Renvoie `true` si tout a été écrit ; sinon le lot est remis en tampon. */
-  async flush(): Promise<boolean> {
-    const batch = this.tracker.drain();
+  flush(guildId?: string): Promise<boolean> {
+    return this.writes(() => this.write(guildId));
+  }
+
+  private async write(guildId?: string): Promise<boolean> {
+    const batch = this.tracker.drain(guildId);
 
     if (isEmptyPhaethonBatch(batch)) {
       return true;
@@ -76,15 +83,15 @@ export class PhaethonService {
     }
   }
 
-  /** Écrit les deux tampons (activité et Phaéthon) : les lectures qui suivent voient tout, fiches comprises. */
-  private async settle(): Promise<void> {
-    await this.activity.flush();
-    await this.flush();
+  /** Écrit les deux tampons du serveur (activité et Phaéthon) : les lectures qui suivent voient tout, fiches comprises. */
+  private async settle(guildId: string): Promise<void> {
+    await this.activity.flush(guildId);
+    await this.flush(guildId);
   }
 
   /** Le dossier complet d'un membre sur les `days` derniers jours (30 au plus : c'est le détail conservé). */
   async dossier(guildId: string, memberId: string, days = DOSSIER_WINDOW_DAYS): Promise<Dossier> {
-    await this.settle();
+    await this.settle(guildId);
 
     const now = this.clock();
     const since = windowStart(now, days);
@@ -150,7 +157,7 @@ export class PhaethonService {
 
   /** Recherche de membres par critères combinés (ET) sur les 30 derniers jours. */
   async search(guildId: string, criteria: SearchCriteria, limit: number): Promise<readonly SearchHit[]> {
-    await this.settle();
+    await this.settle(guildId);
 
     const now = this.clock();
     const since = windowStart(now, DOSSIER_WINDOW_DAYS);
@@ -241,7 +248,7 @@ export class PhaethonService {
 
   /** Évalue les règles périodiques et renvoie les alertes nouvelles (jamais deux fois la même). */
   async evaluateAlerts(guildId: string): Promise<readonly Alert[]> {
-    await this.settle();
+    await this.settle(guildId);
     await this.refreshTrust(guildId);
 
     const now = this.clock();
@@ -293,7 +300,7 @@ export class PhaethonService {
    * appelé par la boucle des alertes : le coût suit le serveur, jamais le nombre de serveurs.
    */
   async refreshTrust(guildId: string): Promise<number> {
-    await this.settle();
+    await this.settle(guildId);
 
     const now = this.clock();
     const since = windowStart(now, DOSSIER_WINDOW_DAYS);
@@ -387,9 +394,12 @@ export class PhaethonService {
   }
 
   /** Efface tout ce que Phaéthon sait d'un membre, en attente comme enregistré. */
-  async forget(guildId: string, memberId: string): Promise<void> {
-    this.tracker.forget(guildId, memberId);
-    await this.store.deleteMember(guildId, memberId);
+  forget(guildId: string, memberId: string): Promise<void> {
+    // Queued behind the writes, as for the activity counters.
+    return this.writes(async () => {
+      this.tracker.forget(guildId, memberId);
+      await this.store.deleteMember(guildId, memberId);
+    });
   }
 
   /** Efface les données des membres partis depuis assez longtemps ; à appeler avant la purge des fiches. */

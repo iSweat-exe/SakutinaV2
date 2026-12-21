@@ -181,7 +181,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (79)
+## Migrations (80)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -266,8 +266,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0077_verification.sql` | Vérification anti-bot. Le personnel crée un portail (un bouton dans un salon) ; le membre qui clique reçoit un lien |
 | `0078_panel_verification.sql` | Panneau : vérification anti-bot. Le personnel voit ses portails et les vérifications récentes (membre, date, score de |
 | `0079_verification_from_panel.sql` | Vérification anti-bot : créer un portail depuis le panneau. Le panneau n'a aucun accès à Discord : il écrit un portail |
+| `0080_bot_instance_lease.sql` | Which bot process may connect to Discord. During a deployment the old and the new instance run side by side: the new one |
 
-## Tables (118)
+## Tables (119)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -439,6 +440,12 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **minute** : timestamp with time zone
 - ping_ms : integer, nullable
 - memory_mb : integer
+
+### `bot_instance_lease`
+
+- **name** : text
+- holder : text
+- expires_at : timestamp with time zone
 
 ### `bot_job_run`
 

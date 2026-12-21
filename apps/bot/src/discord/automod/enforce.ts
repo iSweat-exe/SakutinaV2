@@ -1,11 +1,12 @@
-import { PermissionFlagsBits, type Message } from "discord.js";
+import { PermissionFlagsBits, type GuildMember, type Message } from "discord.js";
 
 import { notifyMember } from "@/discord/commands/moderation/shared.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { messages } from "@/discord/messages.ts";
 import { roleOfMember } from "@/discord/permissions.ts";
 import { recordAudit } from "@/discord/audit.ts";
-import { evaluateAutomod } from "@/domain/moderation/automod.ts";
+import { evaluateAutomod, type Violation } from "@/domain/moderation/automod.ts";
+import type { AutomodSettings } from "@/domain/guilds/guild-types.ts";
 import { AUTOMOD_ACTOR } from "@/domain/moderation/sanction-store.ts";
 import { createPanel } from "@/discord/ui/panels.ts";
 import { post } from "@/discord/ui/replies.ts";
@@ -38,24 +39,26 @@ async function announceAutomod(message: Message<true>, channelId: string | null,
  * Applique l'auto-modération du serveur à un message : suppression, puis mute si la règle le prévoit.
  * Les modérateurs, les administrateurs et ceux qui gèrent les messages ne sont jamais touchés.
  * Le texte du message sert à décider, puis disparaît : seule la règle enfreinte est journalisée.
+ * Renvoie `true` quand le message enfreint une règle : il ne doit alors rien rapporter ni rien déclencher.
  */
-export async function enforceAutomod(context: HandlerContext, message: Message<true>): Promise<void> {
-  const { guildService, spamWindow, sanctionService } = context;
+export async function enforceAutomod(context: HandlerContext, message: Message<true>, { edited = false } = {}): Promise<boolean> {
+  const { guildService, spamWindow } = context;
   const settings = await guildService.settings(message.guildId);
   const { automod } = settings;
 
   if (!automod.spam && !automod.links && !automod.words && !automod.mentions && !automod.caps && !automod.invites) {
-    return;
+    return false;
   }
 
-  const member = message.member;
+  // The member of an edited old message may have left the cache.
+  const member = message.member ?? (edited ? await message.guild.members.fetch(message.author.id).catch(() => null) : null);
 
   if (!member || roleOfMember(member, settings) !== "member" || member.permissions.has(PermissionFlagsBits.ManageMessages)) {
-    return;
+    return false;
   }
 
   if (automod.exemptRoleIds.some((roleId) => member.roles.cache.has(roleId))) {
-    return;
+    return false;
   }
 
   const violation = evaluateAutomod(
@@ -67,14 +70,34 @@ export async function enforceAutomod(context: HandlerContext, message: Message<t
       memberAgeDays: member.joinedTimestamp === null ? null : (Date.now() - member.joinedTimestamp) / DAY_MS,
       at: message.createdTimestamp,
     },
-    automod,
+    // An edit is not a new message: it must not count towards a burst or a repetition.
+    edited ? { ...automod, spam: false } : automod,
     spamWindow,
   );
 
   if (!violation) {
-    return;
+    return false;
   }
 
+  await punishViolation(context, message, member, automod, violation).catch((error: unknown) => {
+    logger.error("Automod could not finish its intervention", {
+      guildId: message.guildId,
+      rule: violation.rule,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
+
+  return true;
+}
+
+async function punishViolation(
+  context: HandlerContext,
+  message: Message<true>,
+  member: GuildMember,
+  automod: AutomodSettings,
+  violation: Violation,
+): Promise<void> {
+  const { spamWindow, sanctionService } = context;
   const rule = violation.rule;
   const deleted = await message.delete().then(
     () => true,

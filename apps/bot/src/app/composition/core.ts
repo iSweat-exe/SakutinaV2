@@ -1,3 +1,4 @@
+import { Drain } from "@/shared/drain.ts";
 import type { AppConfig } from "@sakutina/config";
 import packageJson from "../../../package.json" with { type: "json" };
 import type { Client } from "discord.js";
@@ -43,6 +44,7 @@ export function composeCore(config: AppConfig, storage: Storage, client: Client)
     alerts: createAlertPoster(client, guildService, async (guildId) => (await guildService.settings(guildId)).modules.phaethon),
     postToChannel: createChannelPoster(client, guildService),
     auditLog: storage.auditLog,
+    drain: new Drain(),
     sceneRenderer: createSceneRenderer(),
     embedLibrary: createEmbedLibrary({ revalidate: config.environment !== "production" }),
     fontLoader: createFontLoader({ ...(config.fontCacheDirectory ? { directory: config.fontCacheDirectory } : {}) }),

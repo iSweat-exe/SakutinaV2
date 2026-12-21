@@ -54,116 +54,119 @@ export class PostgresPhaethonStore implements PhaethonStore {
   constructor(private readonly db: Database) {}
 
   async add(batch: PhaethonBatch): Promise<void> {
-    for (const rows of chunks(
-      mergeBy(
-        batch.edges,
-        (r) => `${r.guildId}:${r.memberId}:${r.targetId}:${r.day}`,
-        (a, b) => ({
-          ...a,
-          replies: a.replies + b.replies,
-          mentions: a.mentions + b.mentions,
-          reactions: a.reactions + b.reactions,
-          voiceSeconds: a.voiceSeconds + b.voiceSeconds,
-        }),
-      ),
-    )) {
-      await this.db
-        .insert(socialEdgeDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [socialEdgeDaily.guildId, socialEdgeDaily.memberId, socialEdgeDaily.targetId, socialEdgeDaily.day],
-          set: {
-            replies: sql`${socialEdgeDaily.replies} + excluded.replies`,
-            mentions: sql`${socialEdgeDaily.mentions} + excluded.mentions`,
-            reactions: sql`${socialEdgeDaily.reactions} + excluded.reactions`,
-            voiceSeconds: sql`${socialEdgeDaily.voiceSeconds} + excluded.voice_seconds`,
-          },
-        });
-    }
+    // One transaction: the counters are additive, so a batch written halfway and retried would be counted twice.
+    await this.db.transaction(async (tx) => {
+      for (const rows of chunks(
+        mergeBy(
+          batch.edges,
+          (r) => `${r.guildId}:${r.memberId}:${r.targetId}:${r.day}`,
+          (a, b) => ({
+            ...a,
+            replies: a.replies + b.replies,
+            mentions: a.mentions + b.mentions,
+            reactions: a.reactions + b.reactions,
+            voiceSeconds: a.voiceSeconds + b.voiceSeconds,
+          }),
+        ),
+      )) {
+        await tx
+          .insert(socialEdgeDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [socialEdgeDaily.guildId, socialEdgeDaily.memberId, socialEdgeDaily.targetId, socialEdgeDaily.day],
+            set: {
+              replies: sql`${socialEdgeDaily.replies} + excluded.replies`,
+              mentions: sql`${socialEdgeDaily.mentions} + excluded.mentions`,
+              reactions: sql`${socialEdgeDaily.reactions} + excluded.reactions`,
+              voiceSeconds: sql`${socialEdgeDaily.voiceSeconds} + excluded.voice_seconds`,
+            },
+          });
+      }
 
-    for (const rows of chunks(
-      mergeBy(
-        batch.hours,
-        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.hour}`,
-        (a, b) => ({
-          ...a,
-          messages: a.messages + b.messages,
-        }),
-      ),
-    )) {
-      await this.db
-        .insert(memberHourDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [memberHourDaily.guildId, memberHourDaily.memberId, memberHourDaily.day, memberHourDaily.hour],
-          set: { messages: sql`${memberHourDaily.messages} + excluded.messages` },
-        });
-    }
+      for (const rows of chunks(
+        mergeBy(
+          batch.hours,
+          (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.hour}`,
+          (a, b) => ({
+            ...a,
+            messages: a.messages + b.messages,
+          }),
+        ),
+      )) {
+        await tx
+          .insert(memberHourDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [memberHourDaily.guildId, memberHourDaily.memberId, memberHourDaily.day, memberHourDaily.hour],
+            set: { messages: sql`${memberHourDaily.messages} + excluded.messages` },
+          });
+      }
 
-    for (const rows of chunks(
-      mergeBy(
-        batch.statuses,
-        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.status}`,
-        (a, b) => ({
-          ...a,
-          seconds: a.seconds + b.seconds,
-        }),
-      ),
-    )) {
-      await this.db
-        .insert(presenceStatusDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [presenceStatusDaily.guildId, presenceStatusDaily.memberId, presenceStatusDaily.day, presenceStatusDaily.status],
-          set: { seconds: sql`${presenceStatusDaily.seconds} + excluded.seconds` },
-        });
-    }
+      for (const rows of chunks(
+        mergeBy(
+          batch.statuses,
+          (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.status}`,
+          (a, b) => ({
+            ...a,
+            seconds: a.seconds + b.seconds,
+          }),
+        ),
+      )) {
+        await tx
+          .insert(presenceStatusDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [presenceStatusDaily.guildId, presenceStatusDaily.memberId, presenceStatusDaily.day, presenceStatusDaily.status],
+            set: { seconds: sql`${presenceStatusDaily.seconds} + excluded.seconds` },
+          });
+      }
 
-    for (const rows of chunks(
-      mergeBy(
-        batch.games,
-        (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.kind}:${r.name}`,
-        (a, b) => ({
-          ...a,
-          seconds: a.seconds + b.seconds,
-          applicationId: a.applicationId ?? b.applicationId ?? null,
-        }),
-      ),
-    )) {
-      await this.db
-        .insert(presenceGameDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [
-            presenceGameDaily.guildId,
-            presenceGameDaily.memberId,
-            presenceGameDaily.day,
-            presenceGameDaily.kind,
-            presenceGameDaily.name,
-          ],
-          set: {
-            seconds: sql`${presenceGameDaily.seconds} + excluded.seconds`,
-            applicationId: sql`coalesce(excluded.application_id, ${presenceGameDaily.applicationId})`,
-          },
-        });
-    }
+      for (const rows of chunks(
+        mergeBy(
+          batch.games,
+          (r) => `${r.guildId}:${r.memberId}:${r.day}:${r.kind}:${r.name}`,
+          (a, b) => ({
+            ...a,
+            seconds: a.seconds + b.seconds,
+            applicationId: a.applicationId ?? b.applicationId ?? null,
+          }),
+        ),
+      )) {
+        await tx
+          .insert(presenceGameDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [
+              presenceGameDaily.guildId,
+              presenceGameDaily.memberId,
+              presenceGameDaily.day,
+              presenceGameDaily.kind,
+              presenceGameDaily.name,
+            ],
+            set: {
+              seconds: sql`${presenceGameDaily.seconds} + excluded.seconds`,
+              applicationId: sql`coalesce(excluded.application_id, ${presenceGameDaily.applicationId})`,
+            },
+          });
+      }
 
-    for (const rows of chunks(batch.identity)) {
-      await this.db
-        .insert(identityEvent)
-        .values(
-          rows.map((event) => ({
-            id: event.id,
-            guildId: event.guildId,
-            memberId: event.memberId,
-            kind: event.kind,
-            oldValue: event.oldValue,
-            newValue: event.newValue,
-            occurredAt: event.at,
-          })),
-        )
-        .onConflictDoNothing();
-    }
+      for (const rows of chunks(batch.identity)) {
+        await tx
+          .insert(identityEvent)
+          .values(
+            rows.map((event) => ({
+              id: event.id,
+              guildId: event.guildId,
+              memberId: event.memberId,
+              kind: event.kind,
+              oldValue: event.oldValue,
+              newValue: event.newValue,
+              occurredAt: event.at,
+            })),
+          )
+          .onConflictDoNothing();
+      }
+    });
   }
 
   async edgesForMember(guildId: string, memberId: string, sinceDay: string): Promise<readonly EdgeSnapshot[]> {

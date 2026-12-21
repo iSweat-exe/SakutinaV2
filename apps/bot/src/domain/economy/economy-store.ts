@@ -39,6 +39,11 @@ export type TransactOptions = Readonly<{
    * à `null`, rien de versé) et compte les membres actifs des 7 derniers jours.
    */
   salaryDay?: string;
+  /**
+   * The mutation only moves coins inside the member's account (bank deposit and withdrawal): the guild pools are not
+   * locked, so these operations do not queue behind the rest of the server, and returning `pools` is an error.
+   */
+  accountOnly?: boolean;
 }>;
 
 /** Persistance de l'économie. Toute écriture passe par ces méthodes, chacune atomique. */

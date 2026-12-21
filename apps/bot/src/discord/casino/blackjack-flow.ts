@@ -67,7 +67,13 @@ async function finish(context: HandlerContext, game: Game, note?: string): Promi
 
 /** Délai dépassé : la main se termine toute seule et le message est mis à jour. */
 async function expire(context: HandlerContext, game: Game): Promise<void> {
-  if (game.busy || !games.has(game.id)) {
+  if (!games.has(game.id)) {
+    return;
+  }
+
+  // An action is in flight: it may fail and leave the hand open, so the delay starts again.
+  if (game.busy) {
+    arm(context, game);
     return;
   }
 
@@ -82,6 +88,11 @@ async function expire(context: HandlerContext, game: Game): Promise<void> {
       error: error instanceof Error ? error.message : String(error),
     });
     game.busy = false;
+
+    // Still unsettled (database down): try again later. A hand already paid has left the map.
+    if (games.has(game.id)) {
+      arm(context, game);
+    }
   }
 }
 
@@ -130,14 +141,15 @@ export async function startBlackjack(interaction: ChatInputCommandInteraction, c
       timer: undefined,
     };
 
+    games.set(game.id, game);
+    // Armed before anything else can fail, so that no hand is ever left without a way to end.
+    arm(context, game);
+
     if (decidedAtDeal(round)) {
-      games.set(game.id, game);
       await respond(interaction, await finish(context, game));
       return;
     }
 
-    games.set(game.id, game);
-    arm(context, game);
     await respond(
       interaction,
       blackjackPanel({ state: "playing", round, gameId: game.id, ownerId: interaction.user.id, currency: currencyName }),

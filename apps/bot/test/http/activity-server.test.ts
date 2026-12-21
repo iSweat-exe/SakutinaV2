@@ -444,3 +444,19 @@ describe("mode Aventure", () => {
     expect((await bare.handle(act({ type: "overview" }), server))!.status).toBe(503);
   });
 });
+
+describe("arrêt ou attente de l'instance", () => {
+  test("aucune partie n'est ouverte : l'aventure et la connexion aux tables sont refusées", async () => {
+    const h = createActivityHandler({
+      clientId: "app",
+      clientSecret: SECRET,
+      registry: new TableRegistry(bank, options),
+      knowsGuild: () => true,
+      distDirectory: dist,
+      closing: () => true,
+    });
+    const adventure = (await h.handle(request("/api/activity/adventure", { method: "POST", body: "{}" }), server))!;
+
+    expect(adventure.status).toBe(503);
+  });
+});

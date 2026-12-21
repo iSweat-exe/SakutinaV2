@@ -221,3 +221,15 @@ test("une commande qui tarde est accusée en privé avant le délai de Discord",
 
   expect(calls).toEqual(["defer", "reply"]);
 });
+
+test("pendant l'arrêt du bot, une commande est refusée en privé sans s'exécuter", async () => {
+  const context = routed();
+  await context.drain.close(0);
+  const { interaction, replies } = slash("economy", "daily");
+
+  await interactionCreate.execute(context, interaction);
+
+  expect(isEphemeral(replies[0])).toBe(true);
+  expect(textOf(replies[0])).toContain(messages.errors.restarting);
+  expect(await context.economyService.history(GUILD, ME)).toEqual([]);
+});

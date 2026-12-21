@@ -164,6 +164,16 @@ async function handleComponent(context: HandlerContext, interaction: MessageComp
 export const interactionCreate = defineEvent({
   name: Events.InteractionCreate,
   async execute(context, interaction) {
+    const leave = context.drain.enter();
+
+    if (!leave) {
+      if (interaction.isChatInputCommand() || interaction.isMessageComponent() || interaction.isModalSubmit()) {
+        await refuse(interaction, messages.errors.restartingTitle, messages.errors.restarting).catch(() => undefined);
+      }
+
+      return;
+    }
+
     try {
       if (interaction.isChatInputCommand()) {
         await handleCommand(context, interaction);
@@ -188,6 +198,8 @@ export const interactionCreate = defineEvent({
       if (interaction.isChatInputCommand() || interaction.isMessageComponent() || interaction.isModalSubmit()) {
         await refuse(interaction, messages.errors.internalTitle, messages.errors.internal).catch(() => undefined);
       }
+    } finally {
+      leave();
     }
   },
 });

@@ -1,4 +1,5 @@
 import { logger } from "@/shared/logger.ts";
+import { createSerialQueue } from "@/shared/serial-queue.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";
 import type { ActivityStore } from "./activity-store.ts";
 import { dayOf, type ActivityTracker } from "./activity-tracker.ts";
@@ -32,6 +33,9 @@ export function windowStart(now: Date, days: number): string {
 
 /** Écrit le tampon dans les stores, répond aux questions d'analyse, purge selon la rétention. */
 export class ActivityService {
+  /** Writes and erasures go one at a time: a read must not overtake a batch still being written. */
+  private readonly writes = createSerialQueue();
+
   constructor(
     private readonly tracker: ActivityTracker,
     private readonly store: ActivityStore,
@@ -40,8 +44,12 @@ export class ActivityService {
   ) {}
 
   /** Renvoie `true` si tout a été écrit ; sinon le lot est remis en tampon. */
-  async flush(): Promise<boolean> {
-    const batch = this.tracker.drain();
+  flush(guildId?: string): Promise<boolean> {
+    return this.writes(() => this.write(guildId));
+  }
+
+  private async write(guildId?: string): Promise<boolean> {
+    const batch = this.tracker.drain(guildId);
 
     if (isEmptyBatch(batch)) {
       return true;
@@ -65,7 +73,7 @@ export class ActivityService {
 
   /** Totaux d'un membre sur les `days` derniers jours (30 par défaut, le maximum conservé). */
   async totalsForMember(guildId: string, memberId: string, days = RETENTION_DAYS): Promise<Counters> {
-    await this.flush();
+    await this.flush(guildId);
     const since = windowStart(this.clock(), days);
     const stored = await this.store.listForMember(guildId, memberId);
     const pending = this.tracker.pendingForMember(guildId, memberId);
@@ -74,26 +82,26 @@ export class ActivityService {
   }
 
   async leaderboard(guildId: string, counter: CounterName, days: number, limit: number): Promise<readonly LeaderboardRow[]> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.leaderboard(guildId, counter, windowStart(this.clock(), days), limit);
   }
 
   async serverTotals(guildId: string, days: number): Promise<GuildTotals> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.guildTotals(guildId, windowStart(this.clock(), days));
   }
 
   async topChannels(guildId: string, metric: ChannelMetric, days: number, limit: number): Promise<readonly ChannelTotal[]> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.topChannels(guildId, metric, windowStart(this.clock(), days), limit);
   }
 
   /** Totaux de chaque membre actif sur les `days` derniers jours. */
   async totalsByMember(guildId: string, days: number): Promise<readonly MemberTotals[]> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.totalsByMember(guildId, windowStart(this.clock(), days));
   }
@@ -105,7 +113,7 @@ export class ActivityService {
     days: number,
     limit: number,
   ): Promise<readonly ChannelTotal[]> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.channelsForMember(guildId, memberId, metric, windowStart(this.clock(), days), limit);
   }
@@ -116,15 +124,18 @@ export class ActivityService {
   }
 
   async hourlyMessages(guildId: string, days: number): Promise<readonly number[]> {
-    await this.flush();
+    await this.flush(guildId);
 
     return this.store.hourlyMessages(guildId, windowStart(this.clock(), days));
   }
 
   /** Efface les données individuelles d'un membre, en attente comme enregistrées. */
-  async forget(guildId: string, memberId: string): Promise<void> {
-    this.tracker.forget(guildId, memberId);
-    await this.store.deleteMember(guildId, memberId);
+  forget(guildId: string, memberId: string): Promise<void> {
+    // Queued behind the writes: a failed batch put back in the buffer must not bring the member back.
+    return this.writes(async () => {
+      this.tracker.forget(guildId, memberId);
+      await this.store.deleteMember(guildId, memberId);
+    });
   }
 
   async purgeExpired(now = this.clock()): Promise<number> {

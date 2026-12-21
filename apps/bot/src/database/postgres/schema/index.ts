@@ -85,3 +85,4 @@ export { devTodo } from "./dev-todo.ts";
 export { automation, automationRun } from "./automation.ts";
 export { engagementSettings, giveaway, giveawayEntry, memberBirthday, starboardPost, stickyMessage } from "./engagement.ts";
 export { riskSignal, verificationGate, verificationLink, verificationRecord } from "./verification-gate.ts";
+export { botInstanceLease } from "./bot-instance-lease.ts";

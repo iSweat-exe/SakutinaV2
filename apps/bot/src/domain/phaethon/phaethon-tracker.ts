@@ -1,5 +1,6 @@
 import { dayOf } from "@/domain/activity/activity-tracker.ts";
 import { MAX_TEXT_LENGTH } from "./phaethon-rules.ts";
+import { takeEntries } from "@/shared/take-entries.ts";
 import {
   EMPTY_PHAETHON_BATCH,
   type EdgeMetric,
@@ -127,23 +128,15 @@ export class PhaethonTracker {
     }
   }
 
-  /** Retire et renvoie tout ce qui s'est accumulé. */
-  drain(): PhaethonBatch {
-    const batch: PhaethonBatch = {
-      edges: [...this.edges.values()],
-      hours: [...this.hours.values()],
-      statuses: [...this.statuses.values()],
-      games: [...this.games.values()],
-      identity: [...this.identity.values()],
+  /** Retire et renvoie ce qui s'est accumulé, pour un serveur ou pour tous. */
+  drain(guildId?: string): PhaethonBatch {
+    return {
+      edges: takeEntries(this.edges, guildId),
+      hours: takeEntries(this.hours, guildId),
+      statuses: takeEntries(this.statuses, guildId),
+      games: takeEntries(this.games, guildId),
+      identity: takeEntries(this.identity, guildId),
     };
-
-    this.edges = new Map();
-    this.hours = new Map();
-    this.statuses = new Map();
-    this.games = new Map();
-    this.identity = new Map();
-
-    return batch;
   }
 
   /** Réintègre un lot dont l'écriture a échoué. */

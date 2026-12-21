@@ -27,6 +27,7 @@ export function composeTables(
   developers: DeveloperService,
   cosmetics: CosmeticService,
   adventure: AdventureApi,
+  closing: () => boolean,
 ): TablesContext | null {
   const { discordClientSecret: clientSecret, discordApplicationId: clientId } = config;
 
@@ -49,6 +50,7 @@ export function composeTables(
     clientSecret,
     registry,
     adventure,
+    closing,
     botAvatarUrl: () => client.user?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
     build: { version: packageJson.version, commit: config.gitCommit },
     knowsGuild: (guildId) => client.guilds.cache.has(guildId),

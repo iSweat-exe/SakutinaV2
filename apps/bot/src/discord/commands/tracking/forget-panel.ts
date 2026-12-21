@@ -41,6 +41,16 @@ export function buildForgetDone(): Panel {
   });
 }
 
+export function buildForgetWorking(): Panel {
+  const text = messages.forgetDialog;
+
+  return createPanel({
+    category: "tracking",
+    title: text.workingTitle,
+    description: text.working,
+  });
+}
+
 export function buildForgetCancelled(): Panel {
   const text = messages.forgetDialog;
 

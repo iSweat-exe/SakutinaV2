@@ -55,6 +55,8 @@ const call = async (name: string, ...args: unknown[]): Promise<Json> => {
 const save = (item: Json, guild = "g") => call("panel_set_automation", guild, JSON.stringify(item));
 const refused = (item: Json, guild = "g") => expect(save(item, guild)).rejects.toThrow();
 const items = (result: Json) => list(result.items);
+// Found by name: two saves can share a creation time, so the position in the list is not reliable.
+const saveNew = async (automation: Json) => items(await save(automation)).find((entry) => entry.name === automation.name)!;
 
 const say = (id: string, next: string | null = null): Json => ({
   id,
@@ -132,7 +134,7 @@ test("la lecture donne les plafonds, les listes à choisir et rien des autres se
 });
 
 test("chaque déclencheur est validé et nettoyé", async () => {
-  const kept = async (trigger: Json) => obj(obj(items(await save(named(flow([log("x")], trigger)))).at(-1)!.graph).trigger);
+  const kept = async (trigger: Json) => obj(obj((await saveNew(named(flow([log("x")], trigger)))).graph).trigger);
 
   expect(await kept({ kind: "message_keyword", keywords: [" FAQ ", "faq", "Règles"], match: "starts" })).toEqual({
     kind: "message_keyword",
@@ -421,8 +423,7 @@ test("un nom unique par serveur (sans tenir compte de la casse), une action pour
 test("modifier, couper, réactiver, supprimer : les exécutions en attente suivent, tout est journalisé", async () => {
   await save(item(flow([log("x")]), { name: "Unique" }));
 
-  const created = items(await save(named(flow([{ id: "d", type: "delay", seconds: 60, next: "x" }, log("x")]))));
-  const mine = created.at(-1)!;
+  const mine = await saveNew(named(flow([{ id: "d", type: "delay", seconds: 60, next: "x" }, log("x")])));
   const id = String(mine.id);
   const pending = (): PendingRun => ({
     id: crypto.randomUUID(),

@@ -15,6 +15,18 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.40.1",
+    date: "2026-12-21",
+    title: "Moderation & Reliability Update",
+    items: [
+      "L'auto-modération s'applique désormais aussi aux messages modifiés (la règle anti-spam mise à part) : poster puis modifier ne permet plus de la contourner.",
+      "Un message supprimé par l'auto-modération ne rapporte plus d'XP, ne compte plus dans l'activité et ne déclenche plus de réponse automatique ni d'automatisation.",
+      "`/me forget` efface aussi vos données sur les serveurs que le bot a quittés, répond sans délai, et son message indique correctement ce qui est effacé : solde, actions et historique d'économie compris.",
+      "Économie : un dépôt ou un retrait lancé en même temps qu'une autre opération ne la fait plus échouer.",
+      "Une main de blackjack ne reste plus bloquée après une panne momentanée, et pendant un redémarrage du bot les nouvelles commandes et mises sont refusées pour qu'aucune pièce ne se perde.",
+    ],
+  },
+  {
     version: "0.40.0",
     date: "2026-12-21",
     title: "Verification Studio Update",
