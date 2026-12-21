@@ -25,6 +25,7 @@ import { publishCommands } from "@/discord/commands/publish.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
 import { settleAllGames } from "@/discord/casino/blackjack-flow.ts";
 import { startHealthServer } from "@/http/health-server.ts";
+import { createVerificationApi } from "@/discord/verification/verification-api.ts";
 import { logger } from "@/shared/logger.ts";
 import { createAnniversaryRunner } from "./anniversary-runner.ts";
 import { startBackgroundJobs } from "./background-jobs.ts";
@@ -61,6 +62,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, {
     guildService: core.guildService,
     postToChannel,
+    config,
   });
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage, economy.economyService);
@@ -106,7 +108,13 @@ export async function startApplication(config: AppConfig): Promise<void> {
     composeAdventure(client, context),
   );
   const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
-  const healthServer = startHealthServer(config, healthService, tables?.handler);
+  const verificationApi = createVerificationApi({
+    client,
+    service: moderation.verificationService,
+    post: postToChannel,
+    auditLog: storage.auditLog,
+  });
+  const healthServer = startHealthServer(config, healthService, tables?.handler, verificationApi);
   const todoReminders = new TodoReminderService(storage.todoReminderStore, createTodoReminderNotifier(client));
   const runGiveaways = createGiveawayRunner(client, engagementService);
   const runBirthdays = createBirthdayRunner(client, engagementService);
@@ -142,6 +150,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     },
     purgeEngagement: () => engagementService.purgeExpired(new Date()),
     purgeRaids: () => antiRaidService.purgeExpired(),
+    purgeVerification: () => moderation.verificationService.purge(),
     purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
     purgeTickets: () => core.toolsService.purgeTickets(new Date()),
     // Toutes les 10 s : les délais échus et les automatisations planifiées. Toutes les 6 h : exécutions en attente abandonnées.

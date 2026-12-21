@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (135)
+## Commandes Discord (136)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -114,6 +114,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/ticket close` | member | — | `apps/bot/src/discord/commands/ticket/close.ts` |
 | `/ticket add` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
 | `/ticket remove` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
+| `/verification create` | admin | channel*: salon, role*: rôle, title: texte, label: texte | `apps/bot/src/discord/commands/verification/create.ts` |
 | `/poll create` | member | question*: texte, option1*: texte, option2*: texte, option3: texte, option4: texte, option5: texte, option6: texte, hours: entier, multiple: booléen | `apps/bot/src/discord/commands/poll/create.ts` |
 | `/invites show` | member | member: membre | `apps/bot/src/discord/commands/invites/show.ts` |
 | `/invites top` | member | — | `apps/bot/src/discord/commands/invites/top.ts` |
@@ -180,7 +181,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (76)
+## Migrations (78)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -262,8 +263,10 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0074_panel_phaethon_trust.sql` | Phaéthon : score de fiabilité (0 à 100, bas = peu fiable) et profil type de chaque membre, plus l'historique long |
 | `0075_panel_phaethon_member_history.sql` | Panneau : l'historique conservé d'un membre (changements de pseudo, de nom, d'avatar, arrivées et départs, et les |
 | `0076_phaethon_behavior_profile.sql` | Phaéthon : profil comportemental. `profile` devient le profil principal (treize profils mesurés sur dix traits, |
+| `0077_verification.sql` | Vérification anti-bot. Le personnel crée un portail (un bouton dans un salon) ; le membre qui clique reçoit un lien |
+| `0078_panel_verification.sql` | Panneau : vérification anti-bot. Le personnel voit ses portails et les vérifications récentes (membre, date, score de |
 
-## Tables (114)
+## Tables (118)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -1180,6 +1183,16 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - budget : bigint
 - paid : bigint
 
+### `risk_signal`
+
+- **id** : uuid
+- guild_id : text
+- user_id : text
+- kind : text
+- occurred_at : timestamp with time zone
+- revoked_at : timestamp with time zone, nullable
+- revoked_by : text, nullable
+
 ### `role_panel`
 
 - **id** : uuid
@@ -1418,6 +1431,46 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - note : text, nullable
 - created_at : timestamp with time zone
 
+### `verification_gate`
+
+- **id** : uuid
+- guild_id : text
+- channel_id : text
+- message_id : text, nullable
+- role_id : text
+- title : text
+- button_label : text
+- enabled : boolean
+- created_by : text
+- created_at : timestamp with time zone
+
+### `verification_link`
+
+- **token_hash** : text
+- gate_id : uuid
+- guild_id : text
+- user_id : text
+- created_at : timestamp with time zone
+- expires_at : timestamp with time zone
+- used_at : timestamp with time zone, nullable
+
+### `verification_record`
+
+- **id** : uuid
+- guild_id : text
+- gate_id : uuid, nullable
+- user_id : text
+- ip_hash : text
+- fingerprint_hash : text
+- user_agent : text
+- country : text, nullable
+- client_info : jsonb
+- proxy : boolean, nullable
+- risk_score : integer
+- risk_reasons : jsonb
+- role_given : boolean
+- verified_at : timestamp with time zone
+
 ### `xp_hourly`
 
 - **guild_id** : text
@@ -1427,7 +1480,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (116)
+## Fonctions du panneau (118)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1537,6 +1590,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_suggestions` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_temp_voice` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_hub_channel_id text DEFAULT NULL::text, p_name_template text DEFAULT '{user}'::text, p_user_limit integer DEFAULT 0` | oui |
 | `panel_set_tickets` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
+| `panel_set_verification_gate` | `p_guild_id text, p_gate_id uuid DEFAULT NULL::uuid, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_shop` | `p_guild_id text` | oui |
 | `panel_shop_member` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
 | `panel_shop_members` | `p_guild_id text, p_query text DEFAULT ''::text` | oui |
@@ -1549,14 +1603,16 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_toggle_automation` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
+| `panel_verification` | `p_guild_id text` | oui |
 
-## Pages du panneau (64)
+## Pages du panneau (67)
 
 Routes de `apps/panel/src/app`.
 
 | Route | Fichier |
 | --- | --- |
 | `/api/turnstile` | `apps/panel/src/app/api/turnstile/route.ts` |
+| `/api/verification/complete` | `apps/panel/src/app/api/verification/complete/route.ts` |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
 | `/design-system/components` | `apps/panel/src/app/design-system/components/page.tsx` |
@@ -1619,7 +1675,9 @@ Routes de `apps/panel/src/app`.
 | `/servers/[guildId]/shop` | `apps/panel/src/app/servers/[guildId]/shop/page.tsx` |
 | `/servers/[guildId]/social` | `apps/panel/src/app/servers/[guildId]/social/page.tsx` |
 | `/servers/[guildId]/tickets` | `apps/panel/src/app/servers/[guildId]/tickets/page.tsx` |
+| `/servers/[guildId]/verification` | `apps/panel/src/app/servers/[guildId]/verification/page.tsx` |
 | `/servers` | `apps/panel/src/app/servers/page.tsx` |
+| `/verify/[token]` | `apps/panel/src/app/verify/[token]/page.tsx` |
 
 ## Variables d'environnement
 
@@ -1655,6 +1713,7 @@ Valeurs d'exemple uniquement ; les vraies valeurs ne sont jamais dans le dépôt
 | `NEXT_PUBLIC_DISCORD_APPLICATION_ID` | — | Optional. The bot's Discord application id: enables the "Add Bot" button on /servers. Without it the servers you administer are listed without a button. The panel is multi-server: a server opens to its owner and to members with Administrator or Manage Server (synced by the bot), plus manual entries in the `panel_admin` table. |
 | `RENDER_API_KEY` | — | Optional. Shows the bot's Render service (region, plan, latest deploys) on /dev, for the bot's developers only. RENDER_SERVICE_ID is the `srv-…` id in the service's Render URL. Server-side only; the panel only reads (two GET requests), but a Render API key can do more than that: keep it out of the repository and rotate it if the panel's host is ever compromised. |
 | `RENDER_SERVICE_ID` | — | — |
+| `VERIFICATION_API_SECRET` | — | Anti-bot verification (/verify/<link>). Server-side only. Must equal the bot's VERIFICATION_API_SECRET: the bot refuses any request without it, because the IP address it records must come from this server. Without it the page says "unavailable" (it never lets anyone through). The bot also needs VERIFICATION_HASH_SALT (never change it) and TURNSTILE_SECRET_KEY. |
 
 ## Scripts (racine)
 

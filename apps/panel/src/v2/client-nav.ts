@@ -10,6 +10,7 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
     "Security",
     [
       ["Anti-Raid", "anti-raid", "shield"],
+      ["Verification", "verification", "check"],
       ["Moderation", "moderation", "gavel"],
       ["Phaethon", "phaethon", "eye"],
       ["Auto-Mod", "auto-mod", "bolt"],

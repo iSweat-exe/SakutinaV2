@@ -22,10 +22,12 @@ import { farmComponents } from "@/discord/components/farm.ts";
 import { fishingComponents } from "@/discord/components/fishing.ts";
 import { jobComponents } from "@/discord/components/job.ts";
 import { giveawayComponents } from "@/discord/components/giveaway.ts";
+import { verificationComponents } from "@/discord/components/verification.ts";
 
 /** Seule liste des gestionnaires de composants : un par espace de noms d'identifiant. */
 export const componentHandlers: readonly ComponentHandler[] = [
   leaderboardComponents,
+  verificationComponents,
   statsComponents,
   historyComponents,
   balanceComponents,

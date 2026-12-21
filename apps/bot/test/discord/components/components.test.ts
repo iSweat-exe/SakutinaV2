@@ -77,6 +77,7 @@ test("chaque espace de noms a exactement un gestionnaire", () => {
     "sh",
     "st",
     "tk",
+    "vf",
   ]);
   expect(findComponentHandler("zz")).toBeUndefined();
 });

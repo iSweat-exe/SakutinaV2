@@ -2,7 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages reachable without a session: the panel signs in by itself (Discord through Supabase). */
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/turnstile"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/turnstile", "/api/verification/complete"];
+/** Anti-bot verification links are opened by members who have no panel account: the link itself is the proof. */
+const isVerify = (pathname: string) => pathname.startsWith("/verify/");
 /** The documentation (guides, terms of service, privacy policy) is readable by anyone. */
 const isDocs = (pathname: string) => pathname === "/docs" || pathname.startsWith("/docs/");
 
@@ -33,7 +35,10 @@ export async function proxy(request: NextRequest) {
     signedIn = data !== null;
   }
 
-  const isPublic = PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path) || isDocs(request.nextUrl.pathname);
+  const isPublic =
+    PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path) ||
+    isDocs(request.nextUrl.pathname) ||
+    isVerify(request.nextUrl.pathname);
 
   if (!signedIn && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));

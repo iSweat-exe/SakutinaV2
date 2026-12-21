@@ -36,6 +36,8 @@ const config = (url: string): AppConfig => ({
   discordApplicationId: null,
   discordClientSecret: null,
   turnstileSecretKey: null,
+  verificationApiSecret: null,
+  verificationHashSalt: null,
   legacyGuildId: null,
   adminRoleIds: [],
   moderatorRoleIds: [],
@@ -67,6 +69,7 @@ export async function createWorld(rttMs: number): Promise<World> {
   const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, {
     guildService: core.guildService,
     postToChannel,
+    config: appConfig,
   });
   const economy = composeEconomy(storage, client, core);
   const community = composeCommunity(storage, economy.economyService);

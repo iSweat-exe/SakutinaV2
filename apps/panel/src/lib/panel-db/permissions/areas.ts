@@ -9,7 +9,7 @@ export type Level = "none" | "view" | "manage";
 export type Levels = Readonly<Record<Area, Level>>;
 
 export const AREA_INFO: Readonly<Record<Area, Readonly<{ label: string; pages: string }>>> = {
-  moderation: { label: "Moderation & security", pages: "Anti-Raid, Moderation, Phaethon, Auto-Mod, Tickets" },
+  moderation: { label: "Moderation & security", pages: "Anti-Raid, Verification, Moderation, Phaethon, Auto-Mod, Tickets" },
   economy: { label: "Economy", pages: "Balance, Casino, Market, Activity" },
   shop: { label: "Shop", pages: "Shop" },
   community: {
@@ -23,6 +23,7 @@ export const AREA_INFO: Readonly<Record<Area, Readonly<{ label: string; pages: s
 /** The area of each server page (`/servers/<id>/<slug>`). Dashboard and the member-side pages (`play/…`) are open to every administrator. */
 export const SLUG_AREA: Readonly<Record<string, Area>> = {
   "anti-raid": "moderation",
+  verification: "moderation",
   moderation: "moderation",
   phaethon: "moderation",
   "auto-mod": "moderation",

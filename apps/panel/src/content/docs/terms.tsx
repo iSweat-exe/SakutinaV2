@@ -4,7 +4,7 @@ import type { DocPage } from "./types";
 export const terms: DocPage = {
   slug: "terms-of-service",
   title: "Terms of Service",
-  summary: "The rules that apply when you add or use Sakutina. Last updated: 11 December 2026.",
+  summary: "The rules that apply when you add or use Sakutina. Last updated: 21 December 2026.",
   sections: [
     {
       id: "acceptance",
@@ -76,6 +76,27 @@ export const terms: DocPage = {
             <li>
               use the moderation tools to abuse members, or use the invite and presence statistics to profile people in ways that are
               unlawful.
+            </li>
+          </UL>
+        </>
+      ),
+    },
+    {
+      id: "verification",
+      title: "Anti-bot verification",
+      body: (
+        <>
+          <P>
+            A server may require you to pass an anti-bot verification to get a role. It is optional for you: if you do not accept it, close
+            the page and you will not get the role. By pressing “Accept and verify” you confirm that you have read the{" "}
+            <A href="/docs/privacy-policy">Privacy Policy</A>, which lists what is recorded, why, who can read it and for how long, and that
+            you accept it.
+          </P>
+          <UL>
+            <li>You must not try to get around the verification: automated tools, shared or sold links, or several accounts on purpose.</li>
+            <li>A risk score is an indication given to the server staff. It is not a sanction and it can be wrong; the staff decides.</li>
+            <li>
+              The records are kept for one year and are not erased by <Code>/me forget</Code>, as the Privacy Policy explains.
             </li>
           </UL>
         </>

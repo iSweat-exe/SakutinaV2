@@ -17,7 +17,7 @@ import {
 
 const ApplicationCommandOptionSubcommand = 1;
 
-test("les commandes sont rangées par section : 28 commandes de premier niveau au lieu de 135", () => {
+test("les commandes sont rangées par section : 29 commandes de premier niveau au lieu de 136", () => {
   expect(groups.map((group) => [group.name, group.commands.map((command) => command.definition.name)])).toEqual([
     ["economy", ["balance", "work", "daily", "deposit", "withdraw", "history", "pay"]],
     ["casino", ["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko", "des", "poker"]],
@@ -36,6 +36,7 @@ test("les commandes sont rangées par section : 28 commandes de premier niveau a
     ["server", ["info", "leaderboard", "channels", "stats", "inactive", "health", "treasury", "lockdown", "unlock", "alerts"]],
     ["mod", ["warn", "warnings", "unwarn", "timeout", "untimeout", "kick", "ban", "unban", "purge"]],
     ["ticket", ["panel", "close", "add", "remove"]],
+    ["verification", ["create"]],
     ["poll", ["create"]],
     ["invites", ["show", "top"]],
     ["counting", ["set", "off"]],
@@ -66,6 +67,7 @@ test("les commandes sont rangées par section : 28 commandes de premier niveau a
     "server",
     "mod",
     "ticket",
+    "verification",
     "poll",
     "invites",
     "counting",
@@ -78,7 +80,7 @@ test("les commandes sont rangées par section : 28 commandes de premier niveau a
     "config",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(135);
+  expect(commands).toHaveLength(136);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {

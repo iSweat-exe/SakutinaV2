@@ -10,6 +10,7 @@ import { statusMessages } from "./messages/status.ts";
 import { countingMessages } from "./messages/counting.ts";
 import { engagementMessages } from "./messages/engagement.ts";
 import { groupsMessages } from "./messages/groups.ts";
+import { verificationMessages } from "./messages/verification.ts";
 import { messageLogMessages } from "./messages/message-log.ts";
 import { serverLogMessages } from "./messages/server-log.ts";
 import { nsfwMessages } from "./messages/nsfw.ts";
@@ -78,6 +79,7 @@ export const messages = {
   ticket: ticketMessages,
   onboarding: onboardingMessages,
   rolePanel: rolePanelMessages,
+  verification: verificationMessages,
   poll: pollMessages,
   invites: invitesMessages,
   config: configMessages,

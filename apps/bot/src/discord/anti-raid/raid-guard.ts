@@ -20,6 +20,8 @@ type Dependencies = Readonly<{
   auditLog: AuditLog;
   /** Publie dans le salon d'alertes du serveur. */
   post: ChannelPoster;
+  /** Note un comportement prouvé pour le score de risque de la vérification (facultatif). */
+  reportRisk?: (guildId: string, userId: string, kind: "raid") => Promise<unknown>;
 }>;
 
 /** L'anti-raid côté Discord : il exécute ce que `AntiRaidService` décide. */
@@ -56,7 +58,7 @@ const AUDIT_OF: Record<Exclude<RaidAction, "watch">, AuditAction> = {
   ban: "antiraid.ban",
 };
 
-export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, post }: Dependencies): RaidGuard {
+export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, post, reportRisk }: Dependencies): RaidGuard {
   const text = messages.antiRaid;
 
   const audit = (
@@ -123,6 +125,10 @@ export function createRaidGuard({ client, antiRaid, sanctionService, auditLog, p
 
     await antiRaid.count(raidId, { actioned: 1 });
     await audit(AUDIT_OF[action], guild.id, null, member.id, { raid: raidId, result: "ok" });
+    // Seulement quand le bot a agi : une rafale simplement observée (« watch ») n'est pas une preuve.
+    await reportRisk?.(guild.id, member.id, "raid")?.catch((error: unknown) =>
+      logger.warn("Could not record a raid fact", { error: errorText(error) }),
+    );
 
     return action !== "quarantine";
   }

@@ -19,6 +19,8 @@ test("accepte le port Render et le serveur historique", () => {
     databasePoolMax: 10,
     discordClientSecret: null,
     turnstileSecretKey: null,
+    verificationApiSecret: null,
+    verificationHashSalt: null,
     alertChannelId: null,
     trackPresence: false,
     registerCommandsOnStart: true,

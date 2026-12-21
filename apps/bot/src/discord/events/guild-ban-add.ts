@@ -11,10 +11,15 @@ export const timing = { settleMs: 2_500 };
 export const guildBanAdd = defineEvent({
   name: Events.GuildBanAdd,
   async execute(context, ban) {
-    const { sanctionService } = context;
+    const { sanctionService, verificationService } = context;
 
     void fireMemberBan(context, ban).catch((error: unknown) => {
       logger.warn("Automation trigger failed", { guildId: ban.guild.id, error: error instanceof Error ? error.message : String(error) });
+    });
+
+    // Un bannissement est un fait prouvé pour le score de risque ; le plafond par serveur limite le poids d'un seul serveur.
+    void verificationService.report(ban.guild.id, ban.user.id, "ban").catch((error: unknown) => {
+      logger.warn("Could not record a ban fact", { guildId: ban.guild.id, error: error instanceof Error ? error.message : String(error) });
     });
 
     await new Promise((resolve) => setTimeout(resolve, timing.settleMs));

@@ -4,7 +4,7 @@ import type { DocPage } from "./types";
 export const privacy: DocPage = {
   slug: "privacy-policy",
   title: "Privacy Policy",
-  summary: "What Sakutina collects, why, how long it keeps it, and how you can erase it. Last updated: 11 December 2026.",
+  summary: "What Sakutina collects, why, how long it keeps it, and how you can erase it. Last updated: 21 December 2026.",
   sections: [
     {
       id: "overview",
@@ -73,12 +73,76 @@ export const privacy: DocPage = {
             ],
             ["Suggestions: author identifier (never shown to anyone)", "Finding abuse", "30 days"],
             [
+              "Anti-bot verification, only if you press a verification button: your Discord identifier, a keyed hash of your IP address, your user-agent, the time zone, language, platform, screen size and processor cores your browser reports, a hash of those fields, your country, a risk score with its reasons, the date, and whether you got the role. See “Anti-bot verification” below",
+              "To tell humans from bots, and to warn server staff before a known raider or nuker can do harm",
+              "One year, then deleted automatically. Not erased by /me forget",
+            ],
+            [
               "Dashboard sign-in: your Discord identity through Supabase Auth, session cookies",
               "To prove you manage a server",
               "While your session lasts",
             ],
           ]}
         />
+      ),
+    },
+    {
+      id: "verification",
+      title: "Anti-bot verification",
+      body: (
+        <>
+          <P>
+            Server administrators can publish a verification button. Nothing below happens unless you press it, open the personal link the
+            bot shows only to you, and press <em>Accept and verify</em> on that page, which lists the same information. The link works once
+            and expires after 10 minutes.
+          </P>
+          <Table
+            head={["Data", "Why", "How it is kept"]}
+            rows={[
+              [
+                "Discord identifier of the member who pressed the button",
+                "To give the role and to link the verification to an account",
+                "Stored with the date and result",
+              ],
+              [
+                "IP address",
+                "To notice many accounts coming from one connection, and accounts already known for a raid, a nuke or a ban",
+                "Never stored as is: it is turned into a keyed hash (HMAC-SHA256 with a secret salt only the bot holds) that cannot be read back, and the address is dropped. IPv6 addresses are reduced to their /64 prefix first. The address is also sent to Cloudflare to check the CAPTCHA",
+              ],
+              ["User-agent", "To spot scripts and automated tools", "Stored as your browser sent it"],
+              [
+                "Time zone, language, platform, screen size, number of processor cores",
+                "To tell whether several accounts use the very same browser",
+                "Stored as sent, and combined with the user-agent into a hash (fingerprint)",
+              ],
+              ["Country (deduced from the IP address by the hosting network)", "To explain a risk score", "Stored as a two-letter code"],
+              [
+                "Risk score (0–100) and reasons",
+                "To alert the staff of the server when a member who passes a gate is tied to raids, nukes or bans",
+                "Computed once and stored with the verification",
+              ],
+            ]}
+          />
+          <P>
+            <strong>Risk is shared between servers.</strong> When the bot itself detects a raid it acted against, a ban, or a mass deletion
+            of channels or roles, it records the fact against the Discord account. A fact weighs less as it ages (half after 120 days),
+            counts at most 35 points per server, and also applies, at a lower weight, to other accounts verified from the same IP hash. If
+            you later pass a gate on any server with a score of 40 or more, that server&apos;s staff receive an alert with the score and the
+            kinds of facts (for example “raid ×2”). The alert names no server and no other account. Staff cannot add a fact by hand, and an
+            owner of the bot can cancel a wrong one. <strong>No sanction is ever applied automatically</strong>: the staff decides.
+          </P>
+          <P>
+            <strong>Who can read what.</strong> The staff of a server see, in the dashboard, only the member, the date, the risk score and
+            its reasons, the country and whether the role was given: never the IP hash, the user-agent or the fingerprint. The Operator can
+            read everything stored, and because the Operator holds the salt, they could check whether a given IP address matches a stored
+            hash, but cannot list the addresses. Cloudflare (CAPTCHA) and our hosting and database providers process data on our behalf.
+          </P>
+          <P>
+            <strong>Retention and erasure.</strong> Everything is deleted automatically after one year. <Code>/me forget</Code> does not
+            erase it, so that an account known for a raid cannot wipe its history to escape detection. You can still ask the Operator for
+            access to it, or for its erasure, as described in “Your rights”; such a request is examined against the security purpose above.
+          </P>
+        </>
       ),
     },
     {
@@ -106,7 +170,10 @@ export const privacy: DocPage = {
         <UL>
           <li>We do not sell your data, rent it, or use it for advertising.</li>
           <li>We do not build profiles for anyone outside the server administrators of the servers you are on.</li>
-          <li>Data is stored per server and is never shown to another server.</li>
+          <li>
+            Data is stored per server and is never shown to another server, with one exception: the anti-bot risk score described above,
+            which warns staff of other servers without naming any server or account.
+          </li>
         </UL>
       ),
     },
@@ -124,6 +191,10 @@ export const privacy: DocPage = {
           </li>
           <li>
             <strong>Moderators</strong> see the warnings and sanctions of the server they moderate.
+          </li>
+          <li>
+            Administrators of a server see the members who passed its anti-bot gates (date, risk score and reasons, country), never their IP
+            hash, user-agent or fingerprint.
           </li>
           <li>
             The <strong>Operator</strong>, to run and maintain the Service.
@@ -154,8 +225,8 @@ export const privacy: DocPage = {
           <P>
             Run <Code>/me forget</Code> and confirm. It erases, on every server where the bot is present, your counters, profile, economy
             (your balance returns to the server’s reserve), shop, progression, tickets, suggestions author, social counters, marriage and
-            invite record, and your messages in the message-log memory. A short list in the dialog says what is kept and why: warnings and
-            the audit log, which are needed for moderation and expire on their own.
+            invite record, and your messages in the message-log memory. A short list in the dialog says what is kept and why: warnings, the
+            audit log and the anti-bot verification records, which are needed for moderation and security and expire on their own.
           </P>
           <P>
             If you are in the European Union or the United Kingdom, you can also ask for access, correction, portability or erasure, or
