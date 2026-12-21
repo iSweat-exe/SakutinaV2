@@ -44,9 +44,22 @@ export type ImageSource = Readonly<{ kind: "asset"; asset: string }> | Readonly<
 export type ProgressValue = Readonly<{ kind: "variable"; name: string }> | Readonly<{ kind: "fixed"; value: number }>;
 
 export type RectLayer = LayerBase & Readonly<{ type: "rect"; color: string; radius: number; gradient: Gradient | null }>;
-/** `font` is a Google Fonts family; without it the bundled Geist is drawn. `weight` and `italic` default to 400 and upright. */
+/**
+ * `font` is a Google Fonts family; without it the bundled Geist is drawn. `weight` and `italic` default to 400 and upright.
+ * `letterSpacing` is a percentage of the font size, as in Figma (negative tightens); absent means 0.
+ */
 export type TextLayer = LayerBase &
-  Readonly<{ type: "text"; text: string; size: number; color: string; align: Align; font?: string; weight?: number; italic?: boolean }>;
+  Readonly<{
+    type: "text";
+    text: string;
+    size: number;
+    color: string;
+    align: Align;
+    font?: string;
+    weight?: number;
+    italic?: boolean;
+    letterSpacing?: number;
+  }>;
 export type ImageLayer = LayerBase & Readonly<{ type: "image"; source: ImageSource; radius: number }>;
 export type GifLayer = LayerBase & Readonly<{ type: "gif"; asset: string; radius: number }>;
 /**

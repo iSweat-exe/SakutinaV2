@@ -24,8 +24,8 @@ const SECTIONS: ReadonlyArray<Readonly<{ title: string; rows: ReadonlyArray<read
   {
     title: "Resizing",
     rows: [
-      ["Ctrl (Cmd) + handle", "Keep the ratio"],
-      ["Shift + handle", "Keep the ratio (same as Ctrl)"],
+      ["Shift + handle", "Keep the ratio"],
+      ["Ctrl (Cmd) + handle", "Snapping off for this resize"],
       ["Alt + handle", "Resize from the center"],
       ["Shift + rotation knob", "Rotate in 15° steps"],
     ],
@@ -34,7 +34,7 @@ const SECTIONS: ReadonlyArray<Readonly<{ title: string; rows: ReadonlyArray<read
     title: "Moving and snapping",
     rows: [
       ["Drag", "Snaps to the canvas, other layers' edges and centers, and equal spacing"],
-      ["Ctrl (Cmd) while dragging", "Snapping off for this move (or use the Guides switch)"],
+      ["Ctrl (Cmd) while dragging", "Snapping off for this move or resize (or use the Guides switch)"],
       ["Alt while dragging", "No grid snapping"],
       ["Arrows · Shift+arrows · Alt+arrows", "Nudge by 1 · 10 · 0.1 px"],
       ["Space + drag · Ctrl + scroll", "Pan · zoom"],

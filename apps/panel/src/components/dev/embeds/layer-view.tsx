@@ -49,6 +49,7 @@ function body(layer: Layer, values: DesignValues, imageUrls: Readonly<Record<str
             width: "100%",
             ...textFontStyle(layer),
             fontSize: layer.size,
+            letterSpacing: layer.letterSpacing ? `${layer.letterSpacing / 100}em` : undefined,
             lineHeight: `${layer.size * TEXT_LINE_HEIGHT}px`,
             color: layer.color,
             textAlign: layer.align,

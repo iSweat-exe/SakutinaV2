@@ -450,6 +450,28 @@ function LayerSettings({ design, layer, onChange, media, onPickMedia, onClose, .
                 />
               </Row>
             </div>
+            <Row label="Letter spacing">
+              <NumField
+                label="Letter spacing"
+                suffix="%"
+                min={-100}
+                max={200}
+                step={0.5}
+                value={layer.letterSpacing ?? 0}
+                onChange={(letterSpacing) =>
+                  onChange(
+                    patchLayers(design, [layer.id], (current) => {
+                      if (current.type !== "text") return current;
+
+                      const { letterSpacing: _previous, ...rest } = current;
+
+                      return (letterSpacing ? { ...rest, letterSpacing } : rest) as Layer;
+                    }),
+                    `${layer.id}:letterSpacing`,
+                  )
+                }
+              />
+            </Row>
             <Row label="Alignment">
               <Choice
                 label="Alignment"

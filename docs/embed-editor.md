@@ -23,7 +23,7 @@ Une aide des raccourcis s'ouvre avec `?` (ou le bouton de la barre d'outils). L'
 - **Groupes** : `Ctrl+Alt+G` groupe la sélection, `Ctrl+Alt+Shift+G` dégroupe (`Ctrl+G` est pris par le navigateur) ; boutons de la barre, menu contextuel. Le groupe se déplace, se redimensionne (ses enfants suivent), tourne, se masque et se verrouille d'un bloc ; double-clic dessus pour éditer l'intérieur, `Échap` pour en sortir.
 - **Calques** : icône par type, glisser-déposer pour réordonner **ou** déposer dans un groupe (trait d'insertion), animation de réordonnancement (désactivée avec `prefers-reduced-motion`), double-clic ou `F2` pour renommer, `Shift`/`Ctrl`+clic pour étendre la sélection, `Ctrl+]` / `Ctrl+[` (avec `Shift` : tout devant / derrière).
 - **Position** : icônes d'alignement et de répartition (sur le canvas pour un seul calque, entre eux sinon).
-- **Redimensionner** : `Ctrl`/`Cmd` (ou `Shift`) + poignée garde le ratio, `Alt` redimensionne depuis le centre.
+- **Redimensionner** : `Shift` + poignée garde le ratio, `Alt` redimensionne depuis le centre, `Ctrl`/`Cmd` coupe l'aimantation pour ce redimensionnement (comme pour un déplacement ; le bouton « Guides » la coupe tout le temps).
 - **Aimantation** : bords et centres du canvas et des autres calques, égalisation des espacements ; guides roses et distances pendant le geste ; seuil proportionnel au zoom ; désactivée par l'interrupteur « Snap » ou en maintenant `Ctrl`/`Cmd` pendant un déplacement.
 - **Menu contextuel** (clic droit) sur un calque ou sur le fond (« Paste here »).
 - **Champs numériques** : décimaux libres (`1.10`, `1,5`), validés à la sortie du champ ou avec `Entrée`.
@@ -58,7 +58,7 @@ Chaque calque a `id`, `name`, `x`, `y`, `w`, `h`, `rotation` (degrés, autour du
 | Type | Champs propres |
 | --- | --- |
 | `rect` | `color`, `radius`, `gradient` (`null` ou `{ "to": "#…", "direction": "horizontal" \| "vertical" }`) |
-| `text` | `text` (≤ 500 caractères, `{{variable}}`), `size`, `color`, `align`, et en option `font` (famille Google Fonts, ex. `"Roboto"`), `weight` (100 à 900, 400 par défaut), `italic`. Sans `font`, la police embarquée Geist. `w` est la largeur de la boîte : le texte plus long est coupé par « … » ; la ligne de base est à 0,9 × `size` sous `y`. |
+| `text` | `text` (≤ 500 caractères, `{{variable}}`), `size`, `color`, `align`, et en option `font` (famille Google Fonts, ex. `"Roboto"`), `weight` (100 à 900, 400 par défaut), `italic`, `letterSpacing` (en % de `size` comme dans Figma, de −100 à 200, négatif = resserré, 0 par défaut). Sans `font`, la police embarquée Geist. `w` est la largeur de la boîte : le texte plus long est coupé par « … » ; la ligne de base est à 0,9 × `size` sous `y`. |
 | `image` | `source` : `{ "kind": "asset", "asset": "logo.png" }` ou `{ "kind": "variable", "name": "member.avatar" }` ; `radius` (la moitié du côté = cercle). Remplit la boîte, recadrée au centre. |
 | `gif` | `asset` (`.gif`), `radius` |
 | `progress` | `value` : `{ "kind": "variable", "name": "activity.progress" }` ou `{ "kind": "fixed", "value": 0.5 }` ; `color`, `track`, `radius` (arrondi de la barre), `trackRadius` (arrondi de la piste), `borderWidth` et `borderColor` (anneau autour de la piste), `gradient` (dégradé de la barre, comme pour `rect`). Les quatre derniers sont facultatifs dans un fichier : absents, ils valent `radius`, `0`, `#ffffff` et `null`. |

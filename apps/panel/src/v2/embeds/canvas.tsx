@@ -287,7 +287,7 @@ export const EmbedCanvas = forwardRef<CanvasHandle, CanvasProps>(function EmbedC
 
       const point = toCanvas(event);
       const zoom = latest.current.view.zoom;
-      // Snapping is switched off by the toggle, or while Ctrl/Cmd is held during a move (Ctrl means "keep ratio" when resizing).
+      // Snapping is switched off by the toggle, or while Ctrl/Cmd is held during a move or a resize.
       const threshold = SNAP_PX / zoom;
 
       if (current.kind === "marquee") {
@@ -356,15 +356,16 @@ export const EmbedCanvas = forwardRef<CanvasHandle, CanvasProps>(function EmbedC
       if (current.kind === "resize") {
         const unrotated = Math.abs(world.rotation) < 0.001;
         const others = snapTargets(current.original, [current.id]);
-        const aim =
-          p.snap && unrotated ? snapResizePointer(world, current.handle, point, others, p.design, { threshold, grid: p.grid }) : point;
+        // Ctrl/Cmd bypasses snapping for this resize, as it does for a move; Shift alone keeps the ratio.
+        const useSnap = p.snap && unrotated && !event.ctrlKey && !event.metaKey;
+        const aim = useSnap ? snapResizePointer(world, current.handle, point, others, p.design, { threshold, grid: p.grid }) : point;
         const next = resizeBox(world, current.handle, aim, {
-          keepAspect: (event.shiftKey || event.ctrlKey || event.metaKey) && found.layer.type !== "text",
+          keepAspect: event.shiftKey && found.layer.type !== "text",
           fromCenter: event.altKey,
         });
         const local = unplaceBox(frame, next);
 
-        setSnapped(p.snap && unrotated ? guidesFor(boundsOf([next])!, others, p.design) : NO_GUIDES);
+        setSnapped(useSnap ? guidesFor(boundsOf([next])!, others, p.design) : NO_GUIDES);
         p.onChange(
           patchLayers(current.original, [current.id], (target) =>
             withBox(target, { x: round(local.x), y: round(local.y), w: round(local.w), h: round(local.h), rotation: target.rotation }),

@@ -229,7 +229,7 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
       };
     }
     case "text": {
-      check.keys(path, raw, [...COMMON_KEYS, "text", "size", "color", "align", "font", "weight", "italic"]);
+      check.keys(path, raw, [...COMMON_KEYS, "text", "size", "color", "align", "font", "weight", "italic", "letterSpacing"]);
       const text = check.string(path, raw, "text", LIMITS.maxTextLength);
       const align = raw.align;
 
@@ -250,6 +250,7 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
       const font = raw.font === undefined ? undefined : check.string(path, raw, "font", 60, FONT_NAME_PATTERN, "Google Fonts family name");
       const weight = raw.weight === undefined ? undefined : check.number(path, raw, "weight", 100, 900, true);
       const italic = raw.italic === undefined ? undefined : check.boolean(path, raw, "italic");
+      const letterSpacing = raw.letterSpacing === undefined ? undefined : check.number(path, raw, "letterSpacing", -100, 200);
 
       if (weight !== undefined && !(FONT_WEIGHTS as readonly number[]).includes(weight)) {
         check.fail(`${path}.weight`, "must be 100, 200, 300, 400, 500, 600, 700, 800 or 900");
@@ -265,6 +266,7 @@ function parseLayer(check: Checker, path: string, raw: unknown, depth: number, w
         ...(font ? { font } : {}),
         ...(weight !== undefined ? { weight } : {}),
         ...(italic !== undefined ? { italic } : {}),
+        ...(letterSpacing ? { letterSpacing } : {}),
       };
     }
     case "image": {
