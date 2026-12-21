@@ -20,7 +20,8 @@ export async function POST(request: Request) {
       body: JSON.stringify({ token, ip }),
       signal: AbortSignal.timeout(8_000),
     });
-    if (response.status === 503) {
+    // Only a 200 carries a verdict; 404 (bot not redeployed yet), 503 (no secret) or 5xx are not one.
+    if (!response.ok) {
       return NextResponse.json({ success: true, skipped: true });
     }
     const body = (await response.json()) as { success?: boolean };
