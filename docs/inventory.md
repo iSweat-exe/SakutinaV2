@@ -1550,12 +1550,13 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury` | `p_guild_id text` | oui |
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 
-## Pages du panneau (63)
+## Pages du panneau (64)
 
 Routes de `apps/panel/src/app`.
 
 | Route | Fichier |
 | --- | --- |
+| `/api/turnstile` | `apps/panel/src/app/api/turnstile/route.ts` |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
 | `/auth/signout` | `apps/panel/src/app/auth/signout/route.ts` |
 | `/design-system/components` | `apps/panel/src/app/design-system/components/page.tsx` |

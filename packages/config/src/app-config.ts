@@ -10,6 +10,8 @@ export type AppConfig = Readonly<{
    * Activity is off and nothing else changes. Never sent to a browser.
    */
   discordClientSecret: string | null;
+  /** Cloudflare Turnstile secret (`TURNSTILE_SECRET_KEY`); without it the verification endpoint answers `unavailable`. */
+  turnstileSecretKey: string | null;
   /**
    * Serveur historique (époque mono-serveur), facultatif. Le bot sert tous les serveurs qui
    * l'invitent ; cette valeur sert seulement à reprendre les anciens réglages ci-dessous dans
@@ -161,6 +163,7 @@ export function readAppConfig(environment: NodeJS.ProcessEnv = process.env): App
     discordToken: requiredValue(environment, "DISCORD_TOKEN"),
     discordApplicationId: optionalValue(environment, "DISCORD_APPLICATION_ID"),
     discordClientSecret: optionalValue(environment, "DISCORD_CLIENT_SECRET"),
+    turnstileSecretKey: optionalValue(environment, "TURNSTILE_SECRET_KEY"),
     legacyGuildId: readOptionalId(environment, "DISCORD_PRIMARY_GUILD_ID"),
     adminRoleIds: readIdList(environment, "ADMIN_ROLE_IDS"),
     moderatorRoleIds: readIdList(environment, "MODERATOR_ROLE_IDS"),

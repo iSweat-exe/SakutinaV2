@@ -18,6 +18,7 @@ test("accepte le port Render et le serveur historique", () => {
     shardCount: null,
     databasePoolMax: 10,
     discordClientSecret: null,
+    turnstileSecretKey: null,
     alertChannelId: null,
     trackPresence: false,
     registerCommandsOnStart: true,

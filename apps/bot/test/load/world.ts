@@ -35,6 +35,7 @@ const config = (url: string): AppConfig => ({
   discordToken: "x",
   discordApplicationId: null,
   discordClientSecret: null,
+  turnstileSecretKey: null,
   legacyGuildId: null,
   adminRoleIds: [],
   moderatorRoleIds: [],

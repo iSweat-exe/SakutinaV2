@@ -2,6 +2,7 @@ import type { AppConfig } from "@sakutina/config";
 import { logger } from "@/shared/logger.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
 import type { ActivityHandler, SocketData } from "@/http/activity-server.ts";
+import { handleTurnstileVerify } from "@/http/turnstile.ts";
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
@@ -28,6 +29,10 @@ export function startHealthServer(
       }
 
       const { pathname } = new URL(request.url);
+
+      if (pathname === "/api/v1/turnstile/verify") {
+        return handleTurnstileVerify(request, config.turnstileSecretKey);
+      }
 
       if (pathname === "/") {
         return json({ service: "sakutina", status: "running" });
