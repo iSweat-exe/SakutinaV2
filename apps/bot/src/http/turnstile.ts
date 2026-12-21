@@ -1,3 +1,5 @@
+import { logger } from "@/shared/logger.ts";
+
 const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 /** Turnstile tokens are about 1–2 KB; anything past this is not one. */
 const MAX_BODY_BYTES = 4_096;
@@ -5,7 +7,7 @@ const VERIFY_TIMEOUT_MS = 5_000;
 
 const json = (body: unknown, status = 200): Response => Response.json(body, { status });
 
-type SiteverifyResponse = Readonly<{ success?: boolean }>;
+type SiteverifyResponse = Readonly<{ success?: boolean; "error-codes"?: readonly string[] }>;
 
 /** Checks a Turnstile token with Cloudflare; any failure to reach it counts as not verified. */
 export async function verifyTurnstileToken(
@@ -28,7 +30,12 @@ export async function verifyTurnstileToken(
     if (!response.ok) {
       return false;
     }
-    return ((await response.json()) as SiteverifyResponse).success === true;
+    const verdict = (await response.json()) as SiteverifyResponse;
+    if (verdict.success !== true) {
+      // `invalid-input-secret` means the secret does not belong to the widget whose site key the panel uses.
+      logger.warn("Turnstile token refused", { errorCodes: (verdict["error-codes"] ?? []).join(",") });
+    }
+    return verdict.success === true;
   } catch {
     return false;
   }
