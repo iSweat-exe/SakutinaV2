@@ -9,6 +9,8 @@ interface Entry extends NavItem {
   group: string;
 }
 
+const MAX_RESULTS = 7;
+
 /** Ctrl K: every sidebar page is reachable. Arrow keys move, Enter opens, Esc closes. Search input is autofocused. */
 export function CommandPalette({
   entries,
@@ -21,7 +23,8 @@ export function CommandPalette({
 
   const results = useMemo<Entry[]>(() => {
     const q = query.trim().toLowerCase();
-    return q ? entries.filter((e) => e.label.toLowerCase().includes(q) || e.group.toLowerCase().includes(q)) : [...entries];
+    const found = q ? entries.filter((e) => e.label.toLowerCase().includes(q) || e.group.toLowerCase().includes(q)) : entries;
+    return found.slice(0, MAX_RESULTS);
   }, [entries, query]);
 
   useEffect(() => {
@@ -58,13 +61,14 @@ export function CommandPalette({
           <input
             ref={input}
             value={query}
-            placeholder="Search or jump to…"
+            placeholder="Jump to a page…"
             aria-label="Search pages"
             onChange={(e) => {
               setQuery(e.target.value);
               setSelected(0);
             }}
           />
+          <kbd>Esc</kbd>
         </div>
         <div className="pl" role="listbox">
           {results.length === 0 && <div className="empty">No page matches “{query}”.</div>}

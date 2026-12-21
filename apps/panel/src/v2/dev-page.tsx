@@ -47,7 +47,7 @@ export async function DevPage<T>({
     <>
       <PageHeader title={title} description={description}>
         {actions?.(loaded.data)}
-        <span className="save-slot">
+        <span className="saved">
           <Icon name="clock" />
           Synced {clockUtc(now)}
         </span>

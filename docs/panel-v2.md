@@ -10,25 +10,26 @@ Le panneau V2 est **le panneau de production** (`apps/panel`) : l'ancien panneau
 | `tokens.css` | Jetons de couleur, ombres, easing (clair, sombre, accent Dev via `.app.dev`). Source unique des valeurs. |
 | `templates/*.dc.html` | Chaque page en maquette (bureau + `*Mobile`). Des maquettes à traduire en React, pas du code à livrer. |
 | `canvas.json` | Disposition du tableau de maquettes. |
-| `generators/` | Scripts Python/CSS/JS qui génèrent les pages Dev : modifier les générateurs, pas les pages générées. |
+| `templates/_runtime/`, `templates/assets/` | Ce que les maquettes chargent : les servir en HTTP pour les regarder (voir `README.md`). |
 
-Le dossier est exclu de Prettier (`.prettierignore`) : ce sont des exports repris tels quels. Seul changement : une accolade en trop dans `tokens.css` (`.app.dev{{` → `.app.dev{`).
+Le dossier est exclu de Prettier (`.prettierignore`) : ce sont des exports repris tels quels.
 
 ## Principes à retenir
 
-Clair d'abord, un seul accent par panneau (vert client `#2B5846`, indigo Dev `#3B4694`), jamais de couleur, rayon, ombre ou easing en dur (variables CSS), enregistrement automatique avec toast et Annuler, composants personnalisés uniquement (pas de `<select>` natif), desktop et mobile livrés ensemble, textes d'interface en anglais.
+Clair d'abord, un seul accent par panneau (côté client la teinte choisie, vert `#2B5846` par défaut ; indigo Dev `#3B4694`), jamais de couleur, rayon, ombre ou easing en dur (variables CSS), enregistrement automatique avec toast et Annuler, composants personnalisés uniquement (pas de `<select>` natif), desktop et mobile livrés ensemble, textes d'interface en anglais.
 
 ## Socle (fait)
 
 Le socle vit dans `apps/panel/src/v2/`.
 
-- `styles/tokens.css`, `base.css`, `primitives.css` : jetons et classes du design, **tous scopés sous `.v2`** (l'ancien panneau définit déjà `--accent`, `.grid`, `.row`… globalement). Le thème suit la classe `dark` de `<html>` (même clé `sakutina-theme`) : aucune bascule à écrire.
+- `styles/tokens.css`, `base.css`, `primitives.css`, puis `polish.css` (comportements communs des maquettes, chargé après les styles des pages) et `settings.css` : **tous scopés sous `.v2`**.
+- Apparence (fenêtre Settings de la barre latérale, `settings.tsx`) : thème clair, sombre ou système (clé `sakutina-theme`, sombre tant que rien n'est choisi), teinte, taille du texte et réduction des animations (clé `sakutina-prefs`), gardés dans le navigateur. Le script de `prefs-script.ts`, dans le layout racine, les applique avant le premier rendu (classe `dark` et attributs `data-tint`, `data-size`, `data-motion` sur `<html>`, recopiés par `V2Root`) ; `prefs.ts` les lit et les écrit. L'onglet Language des maquettes n'est pas repris (le panneau n'est qu'en anglais).
 - Polices Schibsted Grotesk et Martian Mono auto-hébergées (`fonts/`, licence OFL).
-- `V2Root` (jetons, polices, sprite d'icônes, toasts), `Shell` (grille 272 px, sidebar à groupes animés, tiroir mobile, palette `Ctrl K`), `useToast` (pile, priorité, Annuler, clé de remplacement), `useAutoSave` + `SaveStatus`, primitives (Button, Switch, Segmented, Dropdown, Tile, Banner, Status, Skeleton, EmptyState, KpiStrip, PageHeader, Section).
+- `V2Root` (jetons, polices, sprite d'icônes, toasts), `Shell` (grille 272 px, sidebar à groupes animés, tiroir mobile, palette `Ctrl K`), `useToast` (pile en bas à droite, priorité, Annuler, clé de remplacement), maintien pour confirmer (`hold.ts` : `<Button hold="Hold to delete">`), `useAutoSave` + `SaveStatus`, primitives (Button, Switch, Segmented, Dropdown, Tile, Banner, Status, Skeleton, EmptyState, KpiStrip, PageHeader, Section). `PageHeader` reprend l'icône de l'entrée de barre latérale de la page ; une page sans entrée la passe avec `icon`.
 - Données et surcouches : `BarChart` et `AreaChart` (axes arrondis, jours sans donnée masqués, limite en pointillés, étiquettes éclaircies sur mobile), `DataTable` (lignes à filets, empilée sous 760 px, squelettes, état vide), `ExpandableRow`, `DatePicker` (clavier complet, calcul en UTC), `Input`, `Field`, `Stepper`, `Tooltip`, `Modal` et `ConfirmDialog` (focus piégé, feuille basse sur mobile). Calculs purs testés : `calendar.ts`, `chart-math.ts`.
 - Référence vivante : `/design-system` (réservée aux développeurs), pour contrôler chaque composant en clair et en sombre.
 
-Écarts assumés par rapport au brief : CSS global scopé plutôt que CSS Modules (les noms de classes du design sont conservés), et l'accent Dev en sombre est un indigo éclairci choisi à l'œil, à valider. Le brief déconseille Tailwind et shadcn pour V2 : les composants V2 n'en utilisent pas ; l'ancien panneau garde les siens jusqu'à son remplacement.
+Écarts assumés par rapport au brief : CSS global scopé plutôt que CSS Modules (les noms de classes du design sont conservés),. Le brief déconseille Tailwind et shadcn pour V2 : les composants V2 n'en utilisent pas ; l'ancien panneau garde les siens jusqu'à son remplacement.
 
 ## Pages migrées
 

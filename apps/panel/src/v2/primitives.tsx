@@ -1,25 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { CountUp } from "./count-up";
 import { Icon, type IconName } from "./icon";
+import { PageIconContext } from "./page-icon";
 import type { SaveState } from "./use-auto-save";
 
 const join = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(" ");
 
 type ButtonVariant = "primary" | "soft" | "quiet" | "danger";
 
-/** One primary button per page at most. `danger` is the red outline of the mockups (class `ghost`). */
+/**
+ * One primary button per page at most. `danger` is the red outline of the mockups (class `ghost`). `hold` turns the button
+ * into press-and-hold: its text is the hint of a short press ("Hold to delete"), and `onClick` runs after the hold.
+ */
 export function Button({
   variant = "primary",
   icon,
   busy,
   href,
+  hold,
   className,
   children,
   ...rest
-}: Readonly<ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; icon?: IconName; busy?: boolean; href?: string }>) {
+}: Readonly<
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: ButtonVariant;
+    icon?: IconName;
+    busy?: boolean;
+    href?: string;
+    hold?: string;
+  }
+>) {
   const cls = join(
     "btn",
     variant === "soft" && "soft",
@@ -42,7 +55,7 @@ export function Button({
     );
   }
   return (
-    <button type="button" className={cls} disabled={rest.disabled || busy} aria-busy={busy || undefined} {...rest}>
+    <button type="button" className={cls} disabled={rest.disabled || busy} aria-busy={busy || undefined} data-hold={hold} {...rest}>
       {content}
     </button>
   );
@@ -70,24 +83,51 @@ export function Switch({
   );
 }
 
-/** 2 to 4 mutually exclusive views or filters; the white thumb slides under the selected option. */
+/**
+ * 2 to 4 mutually exclusive views or filters. The accent pill is a clipped copy of the labels sliding over the buttons,
+ * so the text changes colour exactly where the pill passes. `count` shows a mono badge after the label.
+ */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   label,
-}: Readonly<{ options: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (next: T) => void; label: string }>) {
+  className,
+}: Readonly<{
+  options: ReadonlyArray<{ value: T; label: string; icon?: IconName; count?: ReactNode }>;
+  value: T;
+  onChange: (next: T) => void;
+  label: string;
+  className?: string;
+}>) {
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
   );
+  const content = (o: (typeof options)[number]) => (
+    <>
+      {o.icon && <Icon name={o.icon} />}
+      {o.label}
+      {o.count !== undefined && <span className="n">{o.count}</span>}
+    </>
+  );
   return (
-    <div className="seg n" role="group" aria-label={label} style={{ ["--n" as string]: options.length, ["--i" as string]: index }}>
+    <div
+      className={join("seg n", className)}
+      role="group"
+      aria-label={label}
+      style={{ ["--n" as string]: options.length, ["--x" as string]: index }}
+    >
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
+          {content(o)}
         </button>
       ))}
+      <span className="segov" aria-hidden="true">
+        {options.map((o) => (
+          <span key={o.value}>{content(o)}</span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -311,22 +351,36 @@ export function KpiStrip({ items }: Readonly<{ items: readonly Kpi[] }>) {
   );
 }
 
-/** The header slot of settings pages: "Saving…" then "All changes saved". */
+/** The header slot of settings pages: a check that pops once saved, faded while "Saving…". */
 export function SaveStatus({ state }: Readonly<{ state: SaveState }>) {
   const text = state === "saving" ? "Saving…" : state === "error" ? "Not saved" : "All changes saved";
   return (
-    <span className="save-slot" data-state={state} aria-live="polite">
+    <span className={join("saved", state === "saving" && "busy")} data-state={state} aria-live="polite">
+      <Icon name={state === "error" ? "alert" : "check"} />
       {text}
     </span>
   );
 }
 
-/** Title, one-line purpose on the left; the status slot or the single primary action on the right. */
-export function PageHeader({ title, description, children }: Readonly<{ title: string; description: string; children?: ReactNode }>) {
+/**
+ * Title, one-line purpose on the left; the status slot or the single primary action on the right. The title carries the
+ * icon of the page's sidebar entry; `icon` gives one to a page that has no entry.
+ */
+export function PageHeader({
+  title,
+  description,
+  icon,
+  children,
+}: Readonly<{ title: string; description: string; icon?: IconName; children?: ReactNode }>) {
+  const current = useContext(PageIconContext);
+  const shown = icon ?? current;
   return (
     <header className="head">
       <div>
-        <h1>{title}</h1>
+        <h1 className={shown ? "tt" : undefined}>
+          {shown && <Icon name={shown} />}
+          <span>{title}</span>
+        </h1>
         <p className="sub">{description}</p>
       </div>
       {children && <div className="tools">{children}</div>}

@@ -81,8 +81,8 @@ export function buildClientNav(guildId: string, levels: Levels | null, developer
     top: [page(["Dashboard", "dashboard", "home"])],
     groups: GROUPS.map(([id, label, pages]) => ({ id, label, items: pages.map(page) })),
     bottom: [
-      page(["Modules", "modules", "sliders"]),
-      ...(developer ? [{ href: "/dev", label: "Developer panel", icon: "term" as const }] : []),
+      { ...page(["Modules", "modules", "sliders"]), group: "Configuration" },
+      ...(developer ? [{ href: "/dev", label: "Developer panel", icon: "term" as const, group: "Dev" }] : []),
     ],
   };
 }

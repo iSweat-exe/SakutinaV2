@@ -26,7 +26,7 @@ function useFlip(list: React.RefObject<HTMLDivElement | null>, key: string) {
 
     if (!element) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = document.documentElement.dataset.motion === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = new Map<string, number>();
 
     element.querySelectorAll<HTMLElement>("[data-row-id]").forEach((row) => {

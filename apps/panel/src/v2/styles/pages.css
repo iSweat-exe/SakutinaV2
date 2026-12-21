@@ -1375,7 +1375,8 @@
   width: 380px;
   max-width: 100%;
 }
-.v2 .pg-antiraid .arseg .seg button {
+.v2 .pg-antiraid .arseg .seg button,
+.v2 .pg-antiraid .arseg .seg .segov > span {
   white-space: nowrap;
 }
 .v2 .pg-antiraid .arch {
@@ -1516,7 +1517,8 @@
 .v2 .pg-moderation .mdseg {
   min-width: 280px;
 }
-.v2 .pg-moderation .seg button {
+.v2 .pg-moderation .seg button,
+.v2 .pg-moderation .seg .segov > span {
   white-space: nowrap;
 }
 .v2 .pg-moderation .pfp.k-ban .sb {
@@ -1647,7 +1649,8 @@
   max-width: 520px;
   margin: 2px 0 10px;
 }
-.v2 .pg-phaethon .phf .seg button {
+.v2 .pg-phaethon .phf .seg button,
+.v2 .pg-phaethon .phf .seg .segov > span {
   white-space: nowrap;
   padding: 0 4px;
 }

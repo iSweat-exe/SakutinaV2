@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { PREFS_SCRIPT } from "@/v2/prefs-script";
 import "./globals.css";
 
 // Polices auto-hébergées (SIL OFL) : l'identité du produit, pas la police par défaut.
@@ -27,9 +28,6 @@ export const metadata: Metadata = {
 // `cover` lets the safe-area insets be used for the fixed bars; no `maximum-scale`: pinch-zoom stays available for accessibility.
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-/** Applique le thème choisi avant le premier rendu (pas d'éclair clair). Sombre tant que rien n'est choisi. */
-const THEME_SCRIPT = `try{var t=localStorage.getItem("sakutina-theme");document.documentElement.classList.toggle("dark",t!=="light")}catch(e){document.documentElement.classList.add("dark")}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -38,7 +36,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${dmSans.variable} ${bricolage.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Theme, tint, text size and motion are applied before the first paint: no flash. */}
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
       </head>
       <body className="min-h-full">{children}</body>
     </html>

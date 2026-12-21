@@ -30,7 +30,8 @@ const DURATION: Record<ToastTone, number> = { error: 8000, warning: 6000, succes
 const ICON: Record<ToastTone, IconName> = { success: "check", info: "info", warning: "alert", error: "alert" };
 const MAX_LIVE = 5;
 const LEAVE_MS = 440;
-const STEP = 62;
+const STEP = 70;
+const HEIGHT = 60;
 
 type Say = (text: string, options?: ToastOptions) => void;
 interface Toaster {
@@ -125,7 +126,7 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
         role="region"
         aria-label="Notifications"
         aria-live="polite"
-        style={{ height: expanded ? Math.max(52, n * STEP - 10) : 52, pointerEvents: expanded ? "auto" : "none" }}
+        style={{ height: expanded ? Math.max(HEIGHT, n * STEP - 10) : HEIGHT, pointerEvents: expanded ? "auto" : "none" }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onFocus={() => setHover(true)}
@@ -229,7 +230,15 @@ function ToastView({
     <div
       className={`toast k-${tone}${leaving ? " out" : ""}`}
       role={tone === "error" ? "alert" : "status"}
-      style={{ transform, opacity, filter: `blur(${blur}px)`, borderRadius: radius, zIndex: 100 - idx }}
+      style={{
+        transform,
+        opacity,
+        filter: `blur(${blur}px)`,
+        borderRadius: radius,
+        zIndex: 100 - idx,
+        // Unstacking is staggered, newest first.
+        transitionDelay: expanded && entered && !leaving ? `${idx * 30}ms` : "0ms",
+      }}
     >
       <span className="ti">
         <Icon name={ICON[tone]} />
