@@ -18,7 +18,7 @@ export interface Prefs {
   calm: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: "dark", tint: "green", size: "m", calm: false };
+export const DEFAULT_PREFS: Prefs = { theme: "light", tint: "green", size: "m", calm: false };
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T => list.find((item) => item === value) ?? fallback;
 
