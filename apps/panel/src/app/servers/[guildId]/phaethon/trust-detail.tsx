@@ -13,36 +13,36 @@ import {
 import { Meter, Modal } from "@/v2";
 
 export const PROFILE_LABEL: Record<Profile, string> = {
-  newcomer: "Newcomer",
-  ghost: "Ghost",
-  chameleon: "Chameleon",
-  voice: "Voice regular",
-  talker: "Talker",
-  social: "Social",
-  regular: "Regular",
-  lurker: "Lurker",
-  pillar: "Pillar",
-  "night-owl": "Night owl",
-  reactor: "Reactor",
-  sharer: "Sharer",
-  sprinter: "Sprinter",
+  newcomer: "New arrival",
+  ghost: "Inactive",
+  chameleon: "Unstable identity",
+  voice: "Voice contributor",
+  talker: "Text contributor",
+  social: "Highly connected",
+  regular: "Regular participant",
+  lurker: "Observer",
+  pillar: "Core member",
+  "night-owl": "Nocturnal activity",
+  reactor: "Reaction-driven",
+  sharer: "Media contributor",
+  sprinter: "Burst activity",
 };
 
 /** One line on what each profile means, shown beside it. */
 export const PROFILE_HINT: Record<Profile, string> = {
   newcomer: "Joined in the last 7 days; too early to judge.",
-  ghost: "Silent for over 30 days.",
-  chameleon: "Changes name or avatar constantly.",
-  voice: "Lives in voice channels.",
-  talker: "Writes a lot, and at length.",
-  social: "Talks with many different members, and gets answers.",
-  regular: "Shows up steadily, without standing out.",
-  lurker: "Present but quiet.",
-  pillar: "Steady, active and well connected: the backbone of the server.",
-  "night-owl": "Most messages land at night (UTC 22:00–04:59).",
-  reactor: "Reacts far more than writes.",
+  ghost: "No activity for over 30 days.",
+  chameleon: "Frequent name or avatar changes over 30 days.",
+  voice: "Activity is mostly in voice channels.",
+  talker: "High volume of written messages, of above-average length.",
+  social: "Exchanges with many different members, and gets replies.",
+  regular: "Participates steadily without standing out.",
+  lurker: "Present, with little visible activity.",
+  pillar: "Steady, active and well connected: central to the server.",
+  "night-owl": "Most messages fall between 22:00 and 04:59 UTC.",
+  reactor: "Reacts far more often than writes.",
   sharer: "Posts many files and images.",
-  sprinter: "Bursts of activity over a few days, then nothing.",
+  sprinter: "Concentrated bursts of activity over a few days.",
 };
 
 const TRAIT_LABEL: Record<Trait, string> = {
@@ -126,7 +126,7 @@ export function MemberDetail({ guildId, member, onClose }: Readonly<{ guildId: s
         <h3>Behavioural profile</h3>
         <p className="phv">
           <b>{PROFILE_LABEL[member.profile]}</b>
-          {member.secondary ? `, with a touch of ${PROFILE_LABEL[member.secondary].toLowerCase()}` : ""}. {PROFILE_HINT[member.profile]}
+          {member.secondary ? ` · secondary: ${PROFILE_LABEL[member.secondary]}` : ""}. {PROFILE_HINT[member.profile]}
         </p>
         <dl className="phfacts">
           <dt>Confidence</dt>

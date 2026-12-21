@@ -20,7 +20,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     title: "Behaviour Profiles Update",
     items: [
       "Le profil type de chaque membre est désormais calculé sur dix traits mesurés (activité, vocal, ouverture aux autres, régularité, activité de nuit, stabilité d'identité, réactions, partage de médias, longueur des messages, rafales), comparés au reste du serveur, et non plus par une règle unique.",
-      "Treize profils : pilier, bavard, sociable, vocal, oiseau de nuit, réacteur, partageur, sprinteur, régulier, discret, nouveau, fantôme et caméléon. Un second profil apparaît quand il est presque aussi marqué, et un indice de confiance dit combien de données soutiennent le profil.",
+      "Treize profils : membre central, contributeur écrit, contributeur vocal, contributeur de médias, fortement connecté, participant régulier, observateur, activité nocturne, interactions par réaction, activité par pics, nouvel arrivant, inactif et identité instable. Un second profil apparaît quand il est presque aussi marqué, et un indice de confiance dit combien de données soutiennent le profil.",
       "Panneau, page Phaethon : une section « Member profiles » montre la répartition des profils du serveur et, pour chacun, les membres dont le profil est le plus sûr ; le détail d'un membre affiche son profil, sa confiance et ses dix traits.",
       "`/phaethon profile` affiche le profil principal, le second profil et la confiance.",
     ],
@@ -38,7 +38,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-20",
     title: "Trust & Member Profiles Update",
     items: [
-      "Chaque membre reçoit un score de fiabilité de 0 à 100, recalculé toutes les 30 minutes à partir de l'âge de son compte Discord, de son ancienneté, de son activité et de ses changements de nom ou d'avatar, avec un profil type (nouveau, fantôme, caméléon, vocal, bavard, sociable, régulier ou discret).",
+      "Chaque membre reçoit un score de fiabilité de 0 à 100, recalculé toutes les 30 minutes à partir de l'âge de son compte Discord, de son ancienneté, de son activité et de ses changements de nom ou d'avatar, avec un profil type (nouvel arrivant, inactif, identité instable, contributeur vocal ou écrit, fortement connecté, participant régulier ou observateur).",
       "Nouvelle commande `/phaethon watchlist` (administrateurs) : les membres sous 25/100, du moins fiable au plus fiable, avec les facteurs qui pèsent sur chaque score. Le score est une indication à vérifier, jamais un jugement.",
       "Panneau, page Phaethon : une section « Low reliability » liste ces mêmes membres avec leur profil type et les raisons de leur score.",
       "Le dossier d'un membre (`/phaethon profile`) affiche son score et son profil type, et sa chronologie garde désormais un an les anciens pseudos, noms, changements de bannière, arrivées et départs.",

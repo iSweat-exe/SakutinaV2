@@ -134,7 +134,7 @@ export function ProfileMixSection({ guildId, mix }: Readonly<{ guildId: string; 
                 <span className="grow">
                   <b>{name}</b>
                   <small>
-                    {member.secondary ? `Also ${PROFILE_LABEL[member.secondary].toLowerCase()} · ` : ""}Confidence {member.confidence}%
+                    {member.secondary ? `Secondary: ${PROFILE_LABEL[member.secondary]} · ` : ""}Confidence {member.confidence}%
                   </small>
                 </span>
                 <Tag tone="ac">{member.score}/100</Tag>
