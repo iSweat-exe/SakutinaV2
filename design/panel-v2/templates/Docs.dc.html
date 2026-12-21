@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sakutina — Documentation</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&amp;family=Martian+Mono:wght@400;500&amp;display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.app{--bg:#EEF0F1;--surface:#FCFCFD;--surface-2:#F4F5F6;--hover:rgba(20,24,27,.055);--line:#E3E6E9;--line-strong:#CFD5D9;--ink:#14181B;--ink-2:#444E54;--ink-3:#5B666C;--accent:#2B5846;--accent-hover:#214637;--accent-soft:#E3EEE8;--accent-ink:#1C4333;--on-accent:#FFFFFF;--warn-fg:#8A5200;--warn-bg:#FBEFD9;--bad-fg:#A3362E;--bad-bg:#FBE7E4;--bar:#6A9983;--bar-hi:#2B5846;--tip-fg:#F4F5F6;--scrim:rgba(20,24,27,.38);--shadow-float:0 18px 40px -12px rgba(20,24,27,.22),0 2px 8px rgba(20,24,27,.08);--shadow-xs:0 1px 2px rgba(20,24,27,.06);--focus:#3C7A60;--ease:cubic-bezier(.2,.7,.2,1);--toast-ok:#78C9A2;--toast-info:#A3ADB3;--toast-warn:#EBB454;--toast-bad:#F28F85;--toast-bg:var(--ink);--toast-fg:#F2F4F3;--toast-shadow:0 18px 36px -14px rgba(20,24,27,.38),0 2px 6px rgba(20,24,27,.14),inset 0 1px 0 rgba(255,255,255,.09);font-family:'Schibsted Grotesk',system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh}
+.app[data-theme=dark]{--bg:#0A0C0D;--surface:#121516;--surface-2:#1A1E1F;--hover:rgba(255,255,255,.055);--line:rgba(255,255,255,.075);--line-strong:rgba(255,255,255,.15);--ink:#EDEEEC;--ink-2:#B3B8B6;--ink-3:#868D8B;--accent:#8DB9A3;--accent-hover:#A5CDB8;--accent-soft:rgba(141,185,163,.11);--accent-ink:#B9D8C7;--on-accent:#0B1410;--warn-fg:#E3B565;--warn-bg:rgba(227,181,101,.11);--bad-fg:#EE9A90;--bad-bg:rgba(238,154,144,.11);--bar:#4E7F69;--bar-hi:#A9D4BE;--tip-fg:#101213;--scrim:rgba(0,0,0,.62);--shadow-float:0 28px 56px -18px rgba(0,0,0,.75),0 2px 10px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);--shadow-xs:inset 0 1px 0 rgba(255,255,255,.05);--focus:#A5CDB8;--toast-bg:#1E2224;--toast-fg:#EDEEEC;--toast-shadow:0 22px 44px -16px rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.07)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+code,.mono,kbd{font-family:'Martian Mono',ui-monospace,monospace;font-size:12px}
+.top{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;width:244px}
+.brand small{font-weight:500;color:var(--ink-3);font-size:14px}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.sbtn{flex:1;max-width:420px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--ink-3);transition:border-color .2s}
+.sbtn .s{display:none}.sbtn:hover{border-color:var(--line-strong)}.sbtn span{flex:1;white-space:nowrap;overflow:hidden}
+kbd{padding:1px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);font-size:10.5px}
+.dash{margin-left:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:14px;white-space:nowrap}
+.dash:hover{background:var(--accent-hover)}.dash .ic{transition:transform .25s var(--ease)}.dash:hover .ic{transform:translateX(3px)}
+.burger{display:none}
+.frame{display:grid;grid-template-columns:264px minmax(0,1fr);gap:0;padding:0 12px 12px}
+.side{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 64px);overflow:auto;padding:12px 16px 24px 8px}
+.side h3{margin:20px 0 6px;padding:0 12px;font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+.side h3:first-child{margin-top:4px}
+.nv{display:block;width:100%;padding:7px 12px;border-radius:10px;font-size:14.5px;color:var(--ink-2);transition:background .15s,color .15s,padding .2s var(--ease)}
+.nv:hover{background:var(--hover);color:var(--ink);padding-left:15px}
+.nv[aria-current=page]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:20px;min-height:calc(100vh - 76px);padding:44px 48px 56px;display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:48px;align-content:start}
+.sheet.wide{grid-template-columns:minmax(0,1fr)}
+.body{max-width:720px;width:100%;margin:0 auto;animation:rise .4s var(--ease)}.wide .body{max-width:900px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.crumb{font-size:13px;font-weight:600;color:var(--accent)}
+h1{margin:6px 0 10px;font-size:36px;line-height:1.18;letter-spacing:-.03em}
+.lead{margin:0;font-size:17px;color:var(--ink-3);max-width:600px}
+h2{margin:44px 0 12px;font-size:21px;letter-spacing:-.015em;scroll-margin-top:84px}
+p{margin:0 0 12px;color:var(--ink-2);line-height:1.7}
+p strong,li strong{color:var(--ink)}
+.cmd{display:inline-flex;align-items:center;gap:6px;vertical-align:baseline;padding:1px 8px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);font-family:'Martian Mono',ui-monospace,monospace;font-size:12px;line-height:1.8;color:var(--ink);white-space:nowrap;transition:border-color .15s,background .15s,transform .1s}
+.cmd .ic{width:12px;height:12px;color:var(--ink-3)}
+.cmd:hover{border-color:var(--accent);background:var(--accent-soft)}.cmd:active{transform:scale(.95)}
+.cmd.done{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}.cmd.done .ic{color:var(--accent)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fc{display:flex;gap:14px;padding:18px;border-radius:16px;border:1px solid var(--line);transition:border-color .2s,transform .25s var(--ease),box-shadow .25s}
+.fc:hover{border-color:var(--line-strong);transform:translateY(-2px);box-shadow:var(--shadow-float)}
+.tile{width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;flex:none;transition:transform .3s var(--ease)}
+.fc:hover .tile{transform:rotate(-8deg) scale(1.06)}
+.fc b{display:block;font-size:15px}.fc span span{display:block;font-size:13.5px;color:var(--ink-3);margin-top:2px}
+.paths{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.path{display:flex;align-items:center;gap:16px;padding:14px 4px;border-bottom:1px solid var(--line);width:100%}
+.path b{width:190px;flex:none}.path span{flex:1;color:var(--ink-3);font-size:14px}
+.path .ic{transition:transform .25s var(--ease)}.path:hover .ic{transform:translateX(5px);color:var(--accent)}
+.note{display:flex;gap:14px;margin-top:40px;padding:18px;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink)}
+.note p{margin:0;color:inherit}
+ul.ql{margin:0 0 16px;padding:0;list-style:none}
+.ql li{position:relative;padding-left:18px;margin-bottom:10px;color:var(--ink-2);line-height:1.7}
+.ql li:before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.calc{margin-top:18px;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface-2)}
+.calc label{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}
+.calc input{width:100%;accent-color:var(--accent);margin:12px 0}
+.res{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.res b{font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.res span{color:var(--ink-3);font-size:14px}
+.toc{position:sticky;top:96px;align-self:start;font-size:13.5px}
+.toc b{display:block;margin-bottom:8px;font-size:13px}
+.toc button{display:block;width:100%;padding:5px 12px;border-left:2px solid var(--line);color:var(--ink-3);transition:border-color .2s,color .2s}
+.toc button:hover{color:var(--ink)}.toc button[aria-current=true]{border-left-color:var(--accent);color:var(--ink);font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:56px}
+.pg{flex:1;max-width:300px;padding:14px 18px;border-radius:14px;border:1px solid var(--line);transition:border-color .2s}
+.pg:hover{border-color:var(--accent)}.pg small{display:block;color:var(--ink-3);font-size:12.5px}.pg b{font-size:14.5px}
+.pg.nx{margin-left:auto;text-align:right}
+.filter{position:sticky;top:64px;z-index:5;background:var(--surface);padding:16px 0 12px;margin-top:12px}
+.find{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line-strong)}
+.find:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px var(--accent-soft)}
+.find input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:var(--ink)}
+.find small{color:var(--ink-3);font-size:13px;white-space:nowrap}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cat{height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--ink-2);transition:background .15s}
+.cat:hover{background:var(--hover)}.cat[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.grp h2{margin:28px 0 6px;font-size:17px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.row>span{color:var(--ink-3);font-size:14px}
+.none{padding:48px 0;text-align:center;color:var(--ink-3)}
+.soon{margin-top:32px;padding:28px;border-radius:16px;border:1px dashed var(--line-strong);color:var(--ink-3)}
+.ov{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:88px 16px 16px}
+.pal{width:100%;max-width:560px;background:var(--surface);border-radius:18px;box-shadow:var(--shadow-float);overflow:hidden;animation:rise .2s var(--ease)}
+.pal .find{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;height:54px}
+.pl{max-height:360px;overflow:auto;padding:8px}
+.pi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px}
+.pi.on{background:var(--accent-soft);color:var(--accent-ink)}.pi span{flex:1;min-width:0}.pi small{color:var(--ink-3);font-size:12.5px;white-space:nowrap}
+.scrim{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:1100px){.sheet{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
+@media (max-width:760px){
+.top{padding:0 12px;gap:8px;height:60px}
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:11px}
+.brand{width:auto}.brand small,.brand .nm,.dash .tx,.sbtn kbd,.sbtn .l{display:none}.sbtn .s{display:inline}
+.sbtn{min-width:0}.dash{padding:0 12px}
+.frame{display:block;padding:0 8px 8px}
+.side{display:none;position:fixed;left:0;top:0;bottom:0;max-height:none;width:280px;z-index:40;background:var(--surface);padding:20px 12px;box-shadow:var(--shadow-float)}
+.side.open{display:block;animation:slide .25s var(--ease)}
+.scrim.open{display:block;position:fixed;inset:0;z-index:35;background:var(--scrim)}
+.sheet{padding:24px 18px 32px;border-radius:16px}
+h1{font-size:28px}.cards,.row{grid-template-columns:minmax(0,1fr)}.row{gap:8px}
+.path{flex-wrap:wrap;gap:4px 12px}.path b{width:auto;flex:1}.path span{order:3;flex:0 0 100%}
+.filter{top:60px}.cats{flex-wrap:nowrap;overflow:auto;padding-bottom:2px}.cat{flex:none}
+.pager{flex-direction:column}.pg{max-width:none}
+}
+@keyframes slide{from{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ==== sak-polish ==== */
+/* press, hover, focus */
+.app button,.app [role=button],.app summary{-webkit-tap-highlight-color:transparent}
+.app button:not(:disabled):not(.off){cursor:pointer}
+.app button:disabled,.app button.off{cursor:default}
+.app .btn:not(.off):not(:disabled):active,.app .seg button:active,.app .chip:active,.app .icb:active,.app .gh:active{transform:scale(.97)}
+.app .icb,.app .gh{transition:background .14s,color .14s,transform .14s var(--ease)}
+.app input:not([type=checkbox]):not([type=radio]):not([type=range]),.app textarea{caret-color:var(--accent);transition:box-shadow .16s,background .16s,border-color .16s}
+.app textarea:focus-visible,.app input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.app .nmi:focus-visible{outline:0}
+.app ::selection{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+/* layout details */
+.app .sh+.seg,.app .sh+.tb,.app .sh+.feed,.app .sh+.tbar,.app .sh+div[class=""],.app .sh+div:not([class]){margin-top:12px}
+.app .row.sel-row:first-child{padding-top:14px!important}
+.app .nvs{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:22px}
+/* save indicator */
+.app .saved .ic{transition:opacity .2s,transform .2s var(--ease)}
+.app .saved:not(.busy) .ic{animation:sakPop .42s var(--ease)}
+.app .saved.busy .ic{opacity:.35;transform:scale(.7)}
+@keyframes sakPop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* toasts */
+.app .tstack{width:min(400px,calc(100vw - 32px));left:auto;right:24px;bottom:24px;transform:none}
+.app .tstack .toast{height:60px;gap:12px;padding:0 10px 0 12px;border-radius:14px;background:var(--toast-card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(15,22,19,.06),0 14px 32px -12px rgba(15,22,19,.24);font-size:14px;font-weight:550}
+.app{--toast-card:var(--surface)}
+.app[data-theme=dark]{--toast-card:#232729}
+.app .tstack .toast::before{display:none}
+.app .toast.k-success{--tc:var(--accent)}
+.app .toast.k-info{--tc:#3D6E9E}
+.app .toast.k-warning{--tc:var(--warn-fg)}
+.app .toast.k-error{--tc:var(--bad-fg,#A8382D)}
+.app[data-theme=dark] .toast.k-info{--tc:#8DBBE6}
+.app .tstack .toast.k-error{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc) 38%,transparent),0 14px 32px -12px rgba(15,22,19,.28)}
+.app .tstack .toast .ti{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--tc) 13%,transparent);color:var(--tc);animation:sakTi .44s var(--ease) .06s backwards}
+.app .tstack .toast .ti .ic{width:18px;height:18px}
+.app .tstack .toast .ti .ic use{stroke-dasharray:64;animation:sakDraw .6s var(--ease) .14s backwards}
+.app .tstack .toast.k-error .ti{animation:sakShake .46s var(--ease) .1s backwards}
+@keyframes sakTi{from{transform:scale(.5);opacity:0}}
+@keyframes sakDraw{from{stroke-dashoffset:64}}
+@keyframes sakShake{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
+.app .tstack .toast .tt{line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.app .tstack .toast .tu{height:32px;box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--ink)}
+.app .tstack .toast .tu:hover{background:var(--hover)}
+.app .tstack .toast .tclose{color:var(--ink-3);opacity:.8}
+.app .tstack .toast .tn{color:var(--ink-2);background:var(--surface-2)}
+.app .tstack .tp{left:14px;right:14px;bottom:0;height:2px;background:var(--tc);opacity:.75}
+.app .tstack .tclear{border-radius:999px}
+/* mobile */
+@media (max-width:900px){
+.app .switch,.app .tag button,.app .chip button{position:relative}
+.app .switch::after{content:'';position:absolute;inset:-9px -4px}
+.app .kpis[style*=repeat] .kpi:nth-child(odd):last-child,.app .kpis .kpi:nth-child(3):last-child{grid-column:1/-1;border-left:0;padding-left:0}
+.app .cx,.app .cxl{margin-right:22px}
+.app main{overflow-x:clip}
+.app .tstack{left:12px;right:12px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){.app .tstack .toast .ti,.app .tstack .toast .ti .ic use,.app .saved .ic{animation:none!important}}
+/* chart tooltips stay inside the plot */
+.app .cxc:nth-child(-n+4) .cxt{left:0;transform:none}
+.app .cxc:nth-last-child(-n+4) .cxt{left:auto;right:0;transform:none}
+.app:not(.dev)[data-tint=teal]{--accent:#1F5C66;--accent-hover:#174851;--accent-soft:#DFEFF1;--accent-ink:#14444D;--bar:#5E9BA5;--bar-hi:#1F5C66;--focus:#1F5C66}
+.app:not(.dev)[data-theme=dark][data-tint=teal]{--accent:#8CC4CD;--accent-hover:#A8D6DD;--accent-soft:color-mix(in srgb,#8CC4CD 12%,transparent);--accent-ink:#A8D6DD;--bar:color-mix(in srgb,#8CC4CD 55%,transparent);--bar-hi:#8CC4CD;--focus:#8CC4CD}
+.app:not(.dev)[data-tint=blue]{--accent:#2C5282;--accent-hover:#234269;--accent-soft:#E4ECF7;--accent-ink:#1F3F66;--bar:#6F93C2;--bar-hi:#2C5282;--focus:#2C5282}
+.app:not(.dev)[data-theme=dark][data-tint=blue]{--accent:#94B8E8;--accent-hover:#B0CBEF;--accent-soft:color-mix(in srgb,#94B8E8 12%,transparent);--accent-ink:#B0CBEF;--bar:color-mix(in srgb,#94B8E8 55%,transparent);--bar-hi:#94B8E8;--focus:#94B8E8}
+.app:not(.dev)[data-tint=plum]{--accent:#6B3A68;--accent-hover:#562E54;--accent-soft:#F3E6F2;--accent-ink:#512C4F;--bar:#A1739E;--bar-hi:#6B3A68;--focus:#6B3A68}
+.app:not(.dev)[data-theme=dark][data-tint=plum]{--accent:#CFA3CB;--accent-hover:#DDBBD9;--accent-soft:color-mix(in srgb,#CFA3CB 12%,transparent);--accent-ink:#DDBBD9;--bar:color-mix(in srgb,#CFA3CB 55%,transparent);--bar-hi:#CFA3CB;--focus:#CFA3CB}
+.app:not(.dev)[data-tint=amber]{--accent:#8A5314;--accent-hover:#70430F;--accent-soft:#F8ECDD;--accent-ink:#693F0F;--bar:#BC8A4E;--bar-hi:#8A5314;--focus:#8A5314}
+.app:not(.dev)[data-theme=dark][data-tint=amber]{--accent:#E0B275;--accent-hover:#EAC593;--accent-soft:color-mix(in srgb,#E0B275 12%,transparent);--accent-ink:#EAC593;--bar:color-mix(in srgb,#E0B275 55%,transparent);--bar-hi:#E0B275;--focus:#E0B275}
+.app[data-motion=off] *,.app[data-motion=off] *::before,.app[data-motion=off] *::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}
+.app[data-motion=off] [data-holding]{transition-duration:.9s!important}
+.app[data-size=s] .sheet>.in{zoom:.92}.app[data-size=l] .sheet>.in{zoom:1.1}
+.app .nav.on .ic,.app .nav[aria-current=page] .ic,.app .nav.open .ic,.app [aria-pressed=true] .ic,.app [aria-selected=true] .ic,.app .pi.sel .ic,.app .row.sel .ic{--ico:0;--icf:1}
+.app .nav.open .ic{color:var(--accent)}
+.app .thm{position:relative}
+.app .thm .ic{position:absolute;inset:0;margin:auto;animation:none;transition:opacity .35s ease,transform .45s var(--ease)}
+.app .thm .t-sun{opacity:1}.app .thm .t-moon{opacity:0;transform:rotate(-90deg) scale(.5)}
+.app[data-theme=dark] .thm .t-sun{opacity:0;transform:rotate(90deg) scale(.5)}.app[data-theme=dark] .thm .t-moon{opacity:1;transform:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+.app h1.tt{display:flex;align-items:center;gap:12px}
+.app h1.tt .ic{width:28px;height:28px;flex:none;color:var(--accent);--ico:0;--icf:1;--cut:var(--surface);stroke-width:1.75}
+@media (max-width:700px){.app h1.tt{gap:10px}.app h1.tt .ic{width:24px;height:24px}}
+.app[data-m] h1.tt .ic{width:24px;height:24px}
+.fill{background:var(--warn-bg);color:var(--warn-fg);border-radius:4px;padding:0 4px}
+.draft{margin-top:20px;padding:12px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line-strong);font-size:14px}
+.body ul li{margin:4px 0}
+</style>
+</helmet>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-doc" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M8 3.500h6.500L19 8v9.500a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z"></path><path d="M9 11.500h6M9 15.500h4"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M8 3.500h6.500L19 8v9.500a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3z" style="fill:currentColor"></path><path d="M9 11.500h6M9 15.500h4" style="fill:none;stroke:var(--cut,var(--surface));stroke-width:1.7"></path></g></symbol><symbol id="i-search" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M4.5 11a6.5 6.5 0 1 0 13.0 0a6.5 6.5 0 1 0 -13.0 0z"></path><path d="M16 16l4 4"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M4.5 11a6.5 6.5 0 1 0 13.0 0a6.5 6.5 0 1 0 -13.0 0z" style="fill:none;stroke-width:2.5"></path><path d="M16 16l4 4" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-right" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M5 12h13.500M13 6.500l5.500 5.500-5.500 5.500"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M5 12h13.500M13 6.500l5.500 5.500-5.500 5.500" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-left" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M19 12H5.500M11 6.500 5.500 12l5.500 5.500"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M19 12H5.500M11 6.500 5.500 12l5.500 5.500" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-menu" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M4.500 7h15M4.500 12h15M4.500 17h15"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M4.500 7h15M4.500 12h15M4.500 17h15" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-x" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M7 7l10 10M17 7 7 17"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M7 7l10 10M17 7 7 17" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-copy" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M11.5 8.5h5.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1 -3 3h-5.5a3 3 0 0 1 -3 -3v-5.5a3 3 0 0 1 3 -3z"></path><path d="M5 15.500A1.500 1.500 0 0 1 4 14V7a3 3 0 0 1 3-3h7a1.500 1.500 0 0 1 1.400 1"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M11.5 8.5h5.5a3 3 0 0 1 3 3v5.5a3 3 0 0 1 -3 3h-5.5a3 3 0 0 1 -3 -3v-5.5a3 3 0 0 1 3 -3z" style="fill:currentColor"></path><path d="M5 15.500A1.500 1.500 0 0 1 4 14V7a3 3 0 0 1 3-3h7a1.500 1.500 0 0 1 1.400 1" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-check" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M5 12.800l4.300 4.200L19 7.200"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z" style="fill:currentColor"></path><path d="M7.800 12.300l2.900 2.900 5.500-5.700" style="fill:none;stroke:var(--cut,var(--surface));stroke-width:1.8"></path></g></symbol><symbol id="i-sparkle" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M11 3.800c.8 4.6 2.600 6.400 7.200 7.200-4.600.8-6.400 2.600-7.200 7.200-.8-4.600-2.600-6.400-7.200-7.200 4.600-.8 6.400-2.600 7.200-7.200z"></path><path d="M18.500 16.500v4M16.500 18.500h4"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M11 3.800c.8 4.6 2.600 6.400 7.200 7.200-4.600.8-6.400 2.600-7.200 7.200-.8-4.600-2.600-6.400-7.200-7.200 4.600-.8 6.400-2.600 7.200-7.200z" style="fill:currentColor"></path><path d="M18.500 16.500v4M16.500 18.500h4" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-coin" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M3.5 12a8.5 8.5 0 1 0 17.0 0a8.5 8.5 0 1 0 -17.0 0z"></path><path d="M14.6 9.4c-.5-.9-1.5-1.4-2.6-1.4-1.4 0-2.5.8-2.5 1.9 0 2.7 5.1 1.3 5.1 4 0 1.2-1.1 2.1-2.6 2.1-1.2 0-2.3-.6-2.7-1.6"></path><path d="M12 6.3V8M12 16v1.7"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z" style="fill:currentColor"></path><path d="M14.6 9.4c-.5-.9-1.5-1.4-2.6-1.4-1.4 0-2.5.8-2.5 1.9 0 2.7 5.1 1.3 5.1 4 0 1.2-1.1 2.1-2.6 2.1-1.2 0-2.3-.6-2.7-1.6M12 6.3V8M12 16v1.7" style="fill:none;stroke:var(--cut,var(--surface));stroke-width:1.6"></path></g></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0z"></path><path d="M7.500 6H5a1 1 0 0 0-1 1c0 2 1.5 3.500 3.700 3.700M16.500 6H19a1 1 0 0 1 1 1c0 2-1.5 3.500-3.7 3.700"></path><path d="M12 14v4.500M8.500 20h7"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0z" style="fill:currentColor"></path><path d="M7.500 6H5a1 1 0 0 0-1 1c0 2 1.5 3.500 3.700 3.700M16.500 6H19a1 1 0 0 1 1 1c0 2-1.5 3.500-3.7 3.700" style="fill:none;stroke-width:2.5"></path><path d="M12 14v4.500M8.500 20h7" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-shield" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M12 3.2c2.4 1.4 4.7 2.1 7 2.3V11c0 4.6-2.7 7.8-7 9.8-4.3-2-7-5.2-7-9.8V5.5c2.3-.2 4.6-.9 7-2.3z"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M12 3.2c2.4 1.4 4.7 2.1 7 2.3V11c0 4.6-2.7 7.8-7 9.8-4.3-2-7-5.2-7-9.8V5.5c2.3-.2 4.6-.9 7-2.3z" style="fill:currentColor"></path></g></symbol><symbol id="i-users" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M5.8 8.5a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0z"></path><path d="M3.2 19c.5-3 2.9-4.800 5.800-4.800s5.300 1.800 5.800 4.800"></path><path d="M15.500 5.500a3.200 3.200 0 0 1 0 6.100"></path><path d="M17.500 14.600c1.800.6 3 2.200 3.300 4.400"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M5.6 8.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z" style="fill:currentColor"></path><path d="M3.2 19c.5-3 2.9-4.800 5.800-4.800s5.300 1.800 5.800 4.800c-.1.6-.5.9-1 .9H4.200c-.5 0-.9-.3-1-.9z" style="fill:currentColor"></path><path d="M16 5.800a3 3 0 0 1 0 5.6M17.800 14.800c1.600.6 2.700 2.100 3 4.2" style="fill:none;stroke-width:2.5"></path></g></symbol><symbol id="i-message" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M7 4.500h10a3.500 3.500 0 0 1 3.500 3.500v6a3.500 3.500 0 0 1-3.500 3.500h-6l-4.2 3.1a.5.5 0 0 1-.8-.4v-2.800A3.500 3.500 0 0 1 3.500 14V8A3.500 3.500 0 0 1 7 4.500z"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M7 4.500h10a3.500 3.500 0 0 1 3.500 3.500v6a3.500 3.500 0 0 1-3.500 3.500h-6l-4.2 3.1a.5.5 0 0 1-.8-.4v-2.800A3.500 3.500 0 0 1 3.500 14V8A3.500 3.500 0 0 1 7 4.500z" style="fill:currentColor"></path></g></symbol><symbol id="i-lock" viewBox="0 0 24 24"><g style="opacity:var(--ico,1);transition:opacity .28s ease"><path d="M8.2 10.5h7.6a3.2 3.2 0 0 1 3.2 3.2v3.5999999999999996a3.2 3.2 0 0 1 -3.2 3.2h-7.6a3.2 3.2 0 0 1 -3.2 -3.2v-3.5999999999999996a3.2 3.2 0 0 1 3.2 -3.2z"></path><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"></path><path d="M12 14.500v2"></path></g><g style="opacity:var(--icf,0);transition:opacity .28s ease"><path d="M8.2 10.5h7.6a3.2 3.2 0 0 1 3.2 3.2v3.5999999999999996a3.2 3.2 0 0 1 -3.2 3.2h-7.6a3.2 3.2 0 0 1 -3.2 -3.2v-3.5999999999999996a3.2 3.2 0 0 1 3.2 -3.2z" style="fill:currentColor"></path><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" style="fill:none;stroke-width:2.5"></path><path d="M12 14.500v2" style="fill:none;stroke:var(--cut,var(--surface));stroke-width:2.2"></path></g></symbol></defs></svg>
+<div class="app" data-theme="{{ theme }}" data-tint="{{ tint }}" data-size="{{ size }}" data-motion="{{ motion }}">
+<header class="top">
+<button class="burger" aria-label="Open menu" onClick="{{ openMenu }}"><svg class="ic " aria-hidden="true"><use href="#i-menu"></use></svg></button>
+<button class="brand" onClick="{{ goHome }}"><span class="mark"><svg class="ic " aria-hidden="true"><use href="#i-sparkle"></use></svg></span><span class="nm">Sakutina</span><small>Docs</small></button>
+<button class="sbtn" onClick="{{ openPal }}"><svg class="ic " aria-hidden="true"><use href="#i-search"></use></svg><span class="l">Search pages and commands</span><span class="s">Search</span><kbd>Ctrl K</kbd></button>
+<a class="dash" href="{{ dashHref }}" aria-label="Dashboard"><span class="tx">Dashboard</span><svg class="ic " aria-hidden="true"><use href="#i-right"></use></svg></a>
+</header>
+<button class="scrim {{ menuCls }}" aria-label="Close menu" onClick="{{ closeMenu }}"></button>
+<div class="frame">
+<nav class="side {{ menuCls }}" aria-label="Documentation">
+<sc-for list="{{ nav }}" as="g" hint-placeholder-count="4"><h3>{{ g.title }}</h3><sc-for list="{{ g.items }}" as="n" hint-placeholder-count="3"><button class="nv" aria-current="{{ n.cur }}" onClick="{{ n.go }}">{{ n.label }}</button></sc-for></sc-for>
+</nav>
+<main class="sheet {{ sheetCls }}">
+<article class="body">
+<span class="crumb">{{ crumb }}</span>
+<h1 class="tt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"></use></svg><span>{{ title }}</span></h1>
+<p class="lead">{{ lead }}</p>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<h2 id="d-about">About Sakutina</h2>
+<p>Sakutina is a multi-server Discord bot. Each server gets its own settings, economy and data, and nothing is shared between servers. Members use slash commands inside Discord. Administrators configure modules, welcome messages, roles and statistics in the dashboard.</p>
+<h2 id="d-features">Features</h2>
+<div class="cards"><sc-for list="{{ feats }}" as="f" hint-placeholder-count="6"><button class="fc" onClick="{{ f.go }}"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-{{ f.icon }}"></use></svg></span><span><b>{{ f.title }}</b><span>{{ f.text }}</span></span></button></sc-for></div>
+<h2 id="d-start">Where to start</h2>
+<div class="paths"><sc-for list="{{ paths }}" as="w" hint-placeholder-count="4"><button class="path" onClick="{{ w.go }}"><b>{{ w.who }}</b><span>{{ w.text }}</span><svg class="ic " aria-hidden="true"><use href="#i-right"></use></svg></button></sc-for></div>
+<div class="note"><svg class="ic " aria-hidden="true"><use href="#i-lock"></use></svg><p><strong>Your data stays yours.</strong> Message content is never stored, activity is kept 30 days, and /me forget erases your data.</p></div>
+</sc-if>
+
+<sc-if value="{{ isProg }}" hint-placeholder-val="{{ false }}">
+<h2 id="d-xp">XP and levels</h2>
+<p>Members earn XP by chatting, being in voice, reacting and winning events, with a delay between gains and a daily cap so that nobody can farm it. <button class="cmd {{ c.xp.cls }}" title="Copy" onClick="{{ c.xp.copy }}">{{ c.xp.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button> shows your level and rank. Administrators can announce level-ups in a channel and tune the rates from the XP &amp; levels page.</p>
+<h2 id="d-ach">Achievements</h2>
+<p>Achievements unlock automatically from what you do on the server. <button class="cmd {{ c.ach.cls }}" title="Copy" onClick="{{ c.ach.copy }}">{{ c.ach.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button> lists them; the dashboard shows how rare each one is.</p>
+<h2 id="d-quests">Quests</h2>
+<ul class="ql"><li><strong>Daily and weekly quests:</strong> three of each, drawn for you. <button class="cmd {{ c.quests.cls }}" title="Copy" onClick="{{ c.quests.copy }}">{{ c.quests.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button> shows your progress.</li><li><strong>Community quest:</strong> one goal per week for the whole server (for example “send enough messages together”). When it is reached, the reserve pays everyone who took part.</li></ul>
+<p>The community goal adapts to the size of the server: it counts the <strong>human members only, bots excluded</strong>. The first 50 members count fully, the next 450 count for half, and the goal never goes under the level of a 5-member server.</p>
+<div class="calc"><label for="hm"><span>Human members on your server</span><span class="mono">{{ humans }}</span></label><input id="hm" type="range" min="1" max="500" value="{{ humans }}" onInput="{{ onHumans }}"><div class="res" aria-live="polite"><b>{{ counted }}</b><span>members counted for the community goal</span></div></div>
+<h2 id="d-jobs">Jobs</h2>
+<p>Choose a job with <button class="cmd {{ c.job.cls }}" title="Copy" onClick="{{ c.job.copy }}">{{ c.job.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button>. It levels up as you play and changes what <button class="cmd {{ c.work.cls }}" title="Copy" onClick="{{ c.work.copy }}">{{ c.work.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button> pays.</p>
+</sc-if>
+
+<sc-if value="{{ isCmd }}" hint-placeholder-val="{{ false }}">
+<div class="filter"><label class="find"><svg class="ic " aria-hidden="true"><use href="#i-search"></use></svg><span class="sr">Filter commands</span><input type="search" placeholder="Filter commands…" value="{{ q }}" onInput="{{ onQ }}"><small aria-live="polite">{{ count }}</small></label>
+<div class="cats" role="group" aria-label="Category"><sc-for list="{{ cats }}" as="k" hint-placeholder-count="7"><button class="cat" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}">{{ k.label }}</button></sc-for></div></div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3"><section class="grp"><h2>{{ g.title }}</h2><sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4"><div class="row"><div class="chips"><sc-for list="{{ r.chips }}" as="h" hint-placeholder-count="2"><button class="cmd {{ h.cls }}" title="Copy" onClick="{{ h.copy }}">{{ h.text }}<svg class="ic " aria-hidden="true"><use href="#i-copy"></use></svg></button></sc-for></div><span>{{ r.desc }}</span></div></sc-for></section></sc-for>
+<sc-if value="{{ noCmd }}" hint-placeholder-val="{{ false }}"><div class="none">No command matches “{{ q }}”.</div></sc-if>
+</sc-if>
+
+<sc-if value="{{ isNotice }}" hint-placeholder-val="{{ false }}">
+<p class="draft"><b>Draft.</b> Complete the fields in brackets and have the text checked before publishing.</p>
+<h2 id="l-pub">Publisher</h2>
+<p>This website is published by <span class="fill">[Name or company name]</span>, <span class="fill">[legal form, registration number, if any]</span>.</p><p>Address: <span class="fill">[postal address]</span><br>Email: <span class="fill">[contact email]</span><br>Phone: <span class="fill">[phone number]</span></p><p>Publication director: <span class="fill">[full name]</span></p>
+<h2 id="l-host">Hosting</h2>
+<p>The website is hosted by <span class="fill">[host name]</span>, <span class="fill">[host address]</span>, <span class="fill">[host phone number]</span>.</p>
+<h2 id="l-ip">Intellectual property</h2>
+<p>The Sakutina name, its interface and the content of this site belong to the publisher unless stated otherwise. Do not copy them without permission.</p><p>Sakutina is an independent bot. It is not affiliated with, or endorsed by, Discord Inc.</p>
+<h2 id="l-report">Report content</h2>
+<p>To report unlawful content or an abuse of the bot, write to <span class="fill">[contact email]</span> with the server, the message concerned and why you are reporting it.</p>
+</sc-if>
+<sc-if value="{{ isTos }}" hint-placeholder-val="{{ false }}">
+<p class="draft"><b>Draft.</b> Complete the fields in brackets and have the text checked before publishing.</p>
+<h2 id="t-use">Using the service</h2>
+<p>By adding Sakutina to a server or using its commands, you accept these terms and <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer">Discord’s own terms</a>. If you do not, remove the bot and stop using it.</p>
+<h2 id="t-admin">Server administrators</h2>
+<p>You are responsible for how the bot is configured on your server: the modules you switch on, the sanctions you set and telling your members what applies.</p><p>Automatic protection and restoration can fail or act by mistake. Keep your own backup of anything you cannot afford to lose. Deleted messages cannot be restored.</p>
+<h2 id="t-coins">Virtual coins and casino</h2>
+<p>Coins, items and casino winnings have no monetary value. They cannot be bought, sold or exchanged for money.</p><p>Virtual trading uses market quotes as a game. It is not financial advice.</p>
+<h2 id="t-ban">Forbidden use</h2>
+<ul><li>Using the bot to harass, spam or break the law.</li><li>Exploiting a bug or automating commands to gain an advantage.</li><li>Trying to disrupt the service or reach data that is not yours.</li></ul><p>Access can be restricted for a user or a server that breaks these rules.</p>
+<h2 id="t-change">Availability and changes</h2>
+<p>The service is provided as it is, with no guarantee of uninterrupted availability. These terms may change; the date above shows the latest version.</p><p>Governing law: <span class="fill">[country]</span>. Questions: <span class="fill">[contact email]</span>.</p>
+</sc-if>
+<sc-if value="{{ isPriv }}" hint-placeholder-val="{{ false }}">
+<p class="draft"><b>Draft.</b> Complete the fields in brackets and have the text checked before publishing.</p>
+<h2 id="p-who">Who is responsible</h2>
+<p>The controller of your data is <span class="fill">[Name or company name]</span>, <span class="fill">[contact email]</span>.</p>
+<h2 id="p-data">What is processed</h2>
+<ul><li>Discord identifiers, names and avatars.</li><li>Server settings, economy balances, levels and sanctions.</li><li>Activity statistics, kept for 30 days.</li><li>Verification: result, risk score, country, and technical data such as IP address and browser fingerprint, used to detect abuse.</li></ul><p>Messages are read to apply moderation rules and replies. Their content is not stored.</p>
+<h2 id="p-why">Why</h2>
+<p>To run the features a server switches on and to protect it against raids, spam and abuse.</p><p>Legal basis: <span class="fill">[to confirm: legitimate interest, performance of the service]</span>.</p>
+<h2 id="p-see">Who can see it</h2>
+<p>Server staff see what they need to moderate. IP addresses, browsers and fingerprints are never shown to them.</p><p>Data is hosted by <span class="fill">[host name and country]</span>. It is not sold.</p>
+<h2 id="p-keep">How long</h2>
+<p>Activity statistics: 30 days. Verification data: one year. Everything else: until you erase it or the server removes the bot.</p><p><span class="fill">[to confirm: retention after the bot is removed]</span></p>
+<h2 id="p-rights">Your rights</h2>
+<p>Run <code>/me forget</code> to erase the data the bot stores about you. Verification data is not erased by this command and is kept for its one-year period.</p><p>You can also ask to access, correct, erase or object to the use of your data by writing to <span class="fill">[contact email]</span>. In France, you can complain to the <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">CNIL</a>.</p>
+</sc-if>
+<sc-if value="{{ isSoon }}" hint-placeholder-val="{{ false }}"><div class="soon">This page uses the article layout shown on “XP, quests and jobs”. Its text comes from the current documentation.</div></sc-if>
+
+<div class="pager"><sc-if value="{{ hasPrev }}" hint-placeholder-val="{{ false }}"><button class="pg" onClick="{{ prevGo }}"><small>Previous</small><b>{{ prevLabel }}</b></button></sc-if><sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}"><button class="pg nx" onClick="{{ nextGo }}"><small>Next</small><b>{{ nextLabel }}</b></button></sc-if></div>
+</article>
+<sc-if value="{{ hasToc }}" hint-placeholder-val="{{ true }}"><aside class="toc"><b>On this page</b><sc-for list="{{ toc }}" as="t" hint-placeholder-count="3"><button aria-current="{{ t.cur }}" onClick="{{ t.go }}">{{ t.label }}</button></sc-for></aside></sc-if>
+</main>
+</div>
+<sc-if value="{{ palOpen }}" hint-placeholder-val="{{ false }}">
+<div class="ov" onClick="{{ closePal }}"><div class="pal" role="dialog" aria-label="Search" onClick="{{ stop }}">
+<label class="find"><svg class="ic " aria-hidden="true"><use href="#i-search"></use></svg><span class="sr">Search</span><input type="text" autofocus="{{ true }}" placeholder="Search pages and commands…" value="{{ pq }}" onInput="{{ onPq }}" onKeyDown="{{ onPkey }}"><kbd>Esc</kbd></label>
+<div class="pl"><sc-for list="{{ results }}" as="x" hint-placeholder-count="5"><button class="pi {{ x.cls }}" onClick="{{ x.go }}"><span>{{ x.label }}</span><small>{{ x.group }}</small></button></sc-for><sc-if value="{{ noRes }}" hint-placeholder-val="{{ false }}"><div class="none">Nothing matches “{{ pq }}”.</div></sc-if></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;start&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;introduction&quot;,&quot;progression&quot;,&quot;commands&quot;,&quot;legal-notice&quot;,&quot;terms-of-service&quot;,&quot;privacy-policy&quot;],&quot;default&quot;:&quot;introduction&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;}}">
+const SAK_LANGS = [['en', 'English', 'gb'], ['fr', 'Français', 'fr'], ['es', 'Español', 'es'], ['de', 'Deutsch', 'de'], ['pt-BR', 'Português (Brasil)', 'br'], ['it', 'Italiano', 'it'], ['nl', 'Nederlands', 'nl'], ['pl', 'Polski', 'pl'], ['tr', 'Türkçe', 'tr'], ['ru', 'Русский', 'ru'], ['ja', '日本語', 'jp'], ['ko', '한국어', 'kr'], ['zh-CN', '简体中文', 'cn']];
+const sakPrefs = () => {
+  if (!window.__sakPrefs) { let p; try { p = JSON.parse(localStorage.getItem('sak-prefs')); } catch (e) {} window.__sakPrefs = p || {}; }
+  return window.__sakPrefs;
+};
+// Theme change: a plain cross-fade.
+const sakInk = (apply) => { document.startViewTransition(() => new Promise((done) => { apply(); setTimeout(done, 60); })); };
+const sakTh = (c) => {
+  if (!window.__sakPtOn) { window.__sakPtOn = true; window.addEventListener('pointerdown', (e) => { window.__sakPt = { x: e.clientX, y: e.clientY }; }, true); window.addEventListener('keydown', () => { window.__sakPt = null; }, true); }
+  if (!window.__sakFade) {
+    window.__sakFade = true;
+    const run = (n) => { if (n && n.animate && !sakPrefs().calm) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease' }); };
+    setTimeout(() => new MutationObserver((list) => list.forEach((m) => {
+      if (m.type === 'attributes') run(m.target.closest && m.target.closest('svg'));
+      else m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.matches('svg.ic:not(.thm .ic)')) run(n); });
+    })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['href'] }), 1200);
+  }
+  const p = sakPrefs(), mode = p.theme || c.props.theme || 'light';
+  const dark = mode === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
+  const put = (patch, msg) => {
+    window.__sakPrefs = Object.assign({}, sakPrefs(), patch);
+    try { localStorage.setItem('sak-prefs', JSON.stringify(window.__sakPrefs)); } catch (e) {}
+    const apply = () => c.setState({ th: Date.now() });
+    const look = 'theme' in patch || 'tint' in patch || 'size' in patch;
+    const now = window.__sakPrefs.theme, sys = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const flips = 'theme' in patch && (now === 'system' ? sys : now === 'dark') !== dark;
+    if (flips && document.startViewTransition && !window.__sakPrefs.calm && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) sakInk(apply);
+    else if (look && document.startViewTransition && !window.__sakPrefs.calm) document.startViewTransition(() => new Promise((done) => { apply(); setTimeout(done, 40); }));
+    else apply();
+    if (msg && c.say) c.say(msg, null, 'prefs', 'success');
+  };
+  const tab = c.state.stab || 'look', tint = p.tint || 'green', size = p.size || 'm', lang = p.lang || 'en';
+  const pick = (key, cur, list, what) => list.map(([id, label, icon]) => ({ id, label, icon, on: cur === id, go: () => put({ [key]: id }, what + ': ' + label) }));
+  return { theme: dark ? 'dark' : 'light', isDark: dark, isLight: !dark, tint, size, motion: p.calm ? 'off' : 'on',
+    thLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+    thGo: () => put({ theme: dark ? 'light' : 'dark' }),
+    stOpen: !!c.state.set, stCls: c.state.set ? 'open' : '', stLook: tab === 'look', stLang: tab === 'lang',
+    stShow: () => c.setState({ set: true, menuOpen: false, serverMenu: false }),
+    stHide: () => c.setState({ set: false }),
+    stTabs: [['look', 'Appearance', 'sliders2'], ['lang', 'Language', 'globe']].map(([id, label, icon]) => ({ label, icon, on: tab === id, go: () => c.setState({ stab: id }) })),
+    stThemes: pick('theme', mode, [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'monitor']], 'Theme'),
+    stTints: pick('tint', tint, [['green', 'Green'], ['teal', 'Teal'], ['blue', 'Blue'], ['plum', 'Plum'], ['amber', 'Amber']], 'Tint'),
+    stSizes: pick('size', size, [['s', 'Small'], ['m', 'Default'], ['l', 'Large']], 'Text size'),
+    stCalm: !!p.calm, stCalmGo: () => put({ calm: !p.calm }, p.calm ? 'Animations on' : 'Animations reduced'),
+    stLangs: SAK_LANGS.map(([id, name, flag]) => ({ id, name, flag, on: lang === id, go: () => put({ lang: id }, 'Language: ' + name) }))
+  };
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    if (!window.__sakUI) {
+      window.__sakUI = true;
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        const b = document.querySelector('.app .menu-bd') || document.querySelector('.app .js-esc') || document.querySelector('.app .scrim.open, .app .side.open ~ .scrim');
+        if (b) b.click();
+      });
+      setTimeout(() => {
+        document.querySelectorAll('.app .nvs').forEach((n) => {
+          const a = n.querySelector('.nav.on'); if (!a) return;
+          const d = a.getBoundingClientRect().bottom - n.getBoundingClientRect().bottom + 28;
+          if (d > 0) n.scrollTop += d;
+        });
+      }, 420);
+    }
+    this.state = { page: props.start || 'introduction', q: '', cat: 'all', humans: 120, menu: false, pal: false, pq: '', sel: 0, sec: 0, copied: '' };
+  }
+  componentDidMount() {
+    this._key = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.setState({ pal: true, pq: '', sel: 0 }); }
+      else if (e.key === 'Escape') this.setState({ pal: false, menu: false });
+    };
+    this._scroll = () => {
+      let n = 0;
+      this.tocList().forEach((t, i) => { const el = document.getElementById(t[0]); if (el && el.getBoundingClientRect().top < 140) n = i; });
+      if (n !== this.state.sec) this.setState({ sec: n });
+    };
+    window.addEventListener('keydown', this._key);
+    window.addEventListener('scroll', this._scroll, { passive: true });
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this._key); window.removeEventListener('scroll', this._scroll); }
+  go(page, extra) { this.setState({ page, menu: false, pal: false, sec: 0, q: '', cat: 'all', ...(extra || {}) }); window.scrollTo(0, 0); }
+  tocList() {
+    return { 'legal-notice': [['l-pub', 'Publisher'], ['l-host', 'Hosting'], ['l-ip', 'Intellectual property'], ['l-report', 'Report content']], 'terms-of-service': [['t-use', 'Using the service'], ['t-admin', 'Server administrators'], ['t-coins', 'Virtual coins and casino'], ['t-ban', 'Forbidden use'], ['t-change', 'Availability and changes']], 'privacy-policy': [['p-who', 'Who is responsible'], ['p-data', 'What is processed'], ['p-why', 'Why'], ['p-see', 'Who can see it'], ['p-keep', 'How long'], ['p-rights', 'Your rights']], introduction: [['d-about', 'About Sakutina'], ['d-features', 'Features'], ['d-start', 'Where to start']], progression: [['d-xp', 'XP and levels'], ['d-ach', 'Achievements'], ['d-quests', 'Quests'], ['d-jobs', 'Jobs']] }[this.state.page] || [];
+  }
+  chip(text, key) {
+    const k = key || text, done = this.state.copied === k;
+    return { text: done ? 'Copied' : text, cls: done ? 'done' : '', copy: () => {
+      try { navigator.clipboard.writeText(text.replace(' <action>', ' ')).catch(() => {}); } catch (e) {}
+      this.setState({ copied: k }); clearTimeout(this._c); this._c = setTimeout(() => this.setState({ copied: '' }), 1200);
+    } };
+  }
+  commands() {
+    const E = 'Economy', C = 'Casino and market', S = 'Shop and inventory', Y = 'You', O = 'Social', V = 'Server and information', M = 'Moderation and support';
+    return [
+      [E, '/economy', 'balance', 'Check your or another member’s wallet and bank'], [E, '/economy', 'work', 'Earn a salary by working a shift'], [E, '/economy', 'daily', 'Collect the daily reward'], [E, '/economy', 'deposit withdraw', 'Move coins between wallet and bank'], [E, '/economy', 'pay', 'Send coins to another member'], [E, '/economy', 'history', 'View your recent transactions'],
+      [C, '/casino', 'slots blackjack roulette', 'Play classic casino games'], [C, '/casino', 'coinflip dice wheel plinko', 'Play quick games with a chosen risk level'], [C, '/casino', 'des poker', 'Play a dice table game or video poker'], [C, '/market', 'view buy sell', 'Trade the Casino share'], [C, '/market', 'nasdaq nasdaq-buy nasdaq-sell', 'Trade a real Nasdaq quote using virtual coins'],
+      [S, '/shop', 'view buy sell', 'Browse, buy and resell items'], [S, '/player', 'inventory use gift', 'Manage, use and give away your items'], [S, '/shop-admin', 'add edit remove stock', 'Manage the item catalogue'], [S, '/shop-admin', 'give take', 'Give an item to a member or take it back'],
+      [Y, '/me', 'stats', 'View your recent activity'], [Y, '/me', 'xp achievements quests job', 'View your level, achievements, quests and job'], [Y, '/me', 'card', 'Get your profile card as an image'], [Y, '/me', 'forget', 'Erase the data the bot stores about you'], [O, '/interact', '<action>', 'Send one of 24 GIF reactions'],
+      [O, '/marry', 'propose divorce status', 'Propose, divorce or check marriage status'], [O, '/social', 'stats top', 'View interaction counts and rankings'], [O, '/social', 'privacy block unblock blocked', 'Control who can interact with you'], [O, '/suggestion', 'send', 'Send an anonymous suggestion to the server'], [O, '/poll', 'create', 'Start a poll with up to six choices'],
+      [V, '/invites', 'show top', 'View invite counts, who invited whom and the leaderboard'], [V, '/server', 'info leaderboard treasury', 'View the server card, rankings and reserve'], [V, '/server', 'channels stats inactive health', 'Analyze activity and check bot health'], [V, '/server', 'lockdown unlock', 'Turn the anti-raid lockdown on or off'], [V, '/server', 'alerts', 'Choose the alerts channel'], [V, '/info', 'user avatar ping', 'View a member’s card, an avatar or the bot’s latency'], [V, '/bot', 'help changelog', 'View help and release notes, also in private messages'], [V, '/config', 'start', 'Get a link to the dashboard and the getting started guide'],
+      [M, '/mod', 'warn warnings timeout untimeout kick purge', 'Issue sanctions and clean up messages'], [M, '/mod', 'unwarn ban unban', 'Remove a warning, ban or unban a member'], [M, '/ticket', 'panel', 'Post the ticket button in the current channel'], [M, '/verification', 'create', 'Post a CAPTCHA gate that grants a role to members'], [M, '/ticket', 'close add remove', 'Close your ticket or manage who is in it'], [M, '/phaethon', 'profile search', 'View a member’s metadata profile and search by criteria']
+    ].map(([cat, base, subs, desc], i) => ({ id: i, cat, desc, list: subs.split(' ').map((s) => base + ' ' + s) }));
+  }
+  renderVals() {
+    const s = this.state;
+    const P = { introduction: ['Getting Started', 'Introduction', 'A Discord bot with a web dashboard: economy, casino, quests, tickets, moderation and a community toolbox for your server.'],
+      'getting-started': ['Getting Started', 'Getting started', ''], faq: ['Getting Started', 'Frequently asked questions', ''],
+      economy: ['Features', 'Economy and casino', ''], progression: ['Features', 'XP, quests and jobs', 'Levels, achievements, quests and jobs give members something to aim for.'], moderation: ['Features', 'Moderation and security', ''], community: ['Features', 'Community tools', ''], 'custom-messages': ['Features', 'Custom messages and variables', ''],
+      commands: ['Reference', 'Commands', 'Every slash command. Click one to copy it, then paste it in Discord.'], 'legal-notice': ['Legal', 'Legal notice', 'Who publishes and hosts this site.'], 'terms-of-service': ['Legal', 'Terms of Service', 'The rules for using Sakutina. Last updated December 21, 2026.'], 'privacy-policy': ['Legal', 'Privacy Policy', 'What the bot stores, why, and how to erase it. Last updated December 21, 2026.'] };
+    const order = Object.keys(P), at = order.indexOf(s.page), [crumb, title, lead] = P[s.page];
+    const to = (id) => () => this.go(id);
+    const nav = ['Getting Started', 'Features', 'Reference', 'Legal'].map((g) => ({ title: g, items: order.filter((id) => P[id][0] === g).map((id) => ({ label: P[id][1], cur: id === s.page ? 'page' : 'false', go: to(id) })) }));
+    const all = this.commands(), ql = s.q.trim().toLowerCase();
+    const hit = all.filter((r) => (s.cat === 'all' || r.cat === s.cat) && (!ql || (r.list.join(' ') + ' ' + r.desc).toLowerCase().includes(ql)));
+    const catNames = [...new Set(all.map((r) => r.cat))];
+    const groups = catNames.map((c) => ({ title: c, rows: hit.filter((r) => r.cat === c).map((r) => ({ desc: r.desc, chips: r.list.map((t) => this.chip(t)) })) })).filter((g) => g.rows.length);
+    const n = hit.reduce((a, r) => a + r.list.length, 0);
+    const pql = s.pq.trim().toLowerCase();
+    const found = order.map((id) => ({ label: P[id][1], group: 'Page', run: () => this.go(id) }))
+      .concat(all.flatMap((r) => r.list.map((t) => ({ label: t, group: r.cat, run: () => this.go('commands', { q: t }) }))))
+      .filter((x) => !pql || x.label.toLowerCase().includes(pql)).slice(0, 8);
+    const sel = Math.min(s.sel, Math.max(0, found.length - 1));
+    return {
+      ...sakTh(this), dashHref: 'Servers.dc.html', nav, crumb, title, lead,
+      isHome: s.page === 'introduction', isProg: s.page === 'progression', isCmd: s.page === 'commands', isNotice: s.page === 'legal-notice', isTos: s.page === 'terms-of-service', isPriv: s.page === 'privacy-policy', isSoon: !['introduction', 'progression', 'commands', 'legal-notice', 'terms-of-service', 'privacy-policy'].includes(s.page),
+      sheetCls: this.tocList().length ? '' : 'wide', hasToc: this.tocList().length > 0,
+      toc: this.tocList().map(([id, label], i) => ({ label, cur: i === s.sec ? 'true' : 'false', go: () => { const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' }); this.setState({ sec: i }); } })),
+      feats: [['coin', 'Economy and casino', 'Wallet, bank, daily reward, jobs, shop, stock market, slots, blackjack, roulette, poker.', 'economy'], ['trophy', 'Progression', 'XP and levels, achievements, daily and weekly quests, a server-wide weekly quest.', 'progression'], ['shield', 'Moderation and security', 'Warnings, timeouts, bans, auto-moderator, anti-raid lockdown, action log.', 'moderation'], ['users', 'Community tools', 'Tickets, welcome messages, role panels, polls, invite counters, presence statistics.', 'community'], ['message', 'Custom messages', 'Keyword auto-replies with variables such as ${userBalance}.', 'custom-messages'], ['lock', 'Your data', 'How your data is handled, and how to erase it.', 'privacy-policy']].map(([icon, t, text, id]) => ({ icon, title: t, text, go: to(id) })),
+      paths: [['I run a server', 'Set the bot up and turn modules on.', 'getting-started'], ['I am a member', 'See every command you can use.', 'commands'], ['I have a question', 'Read the frequently asked questions.', 'faq'], ['I want the rules', 'Read the Terms of Service.', 'terms-of-service']].map(([who, text, id]) => ({ who, text, go: to(id) })),
+      c: { xp: this.chip('/me xp'), ach: this.chip('/me achievements'), quests: this.chip('/me quests'), job: this.chip('/me job'), work: this.chip('/economy work') },
+      humans: s.humans, counted: Math.max(5, Math.min(s.humans, 50) + Math.floor(Math.max(0, Math.min(s.humans, 500) - 50) / 2)),
+      onHumans: (e) => this.setState({ humans: Number(e.target.value) }),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }), count: n + ' commands', noCmd: n === 0, groups,
+      cats: [['all', 'All']].concat(catNames.map((c) => [c, c])).map(([id, label]) => ({ label, on: s.cat === id ? 'true' : 'false', pick: () => this.setState({ cat: id }) })),
+      hasPrev: at > 0, prevLabel: at > 0 ? P[order[at - 1]][1] : '', prevGo: to(order[Math.max(0, at - 1)]),
+      hasNext: at < order.length - 1, nextLabel: at < order.length - 1 ? P[order[at + 1]][1] : '', nextGo: to(order[Math.min(order.length - 1, at + 1)]),
+      menuCls: s.menu ? 'open' : '', openMenu: () => this.setState({ menu: true }), closeMenu: () => this.setState({ menu: false }), goHome: to('introduction'),
+      palOpen: s.pal, openPal: () => this.setState({ pal: true, pq: '', sel: 0 }), closePal: () => this.setState({ pal: false }), stop: (e) => e.stopPropagation(),
+      pq: s.pq, onPq: (e) => this.setState({ pq: e.target.value, sel: 0 }), noRes: found.length === 0,
+      onPkey: (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const len = found.length || 1; this.setState({ sel: (sel + (e.key === 'ArrowDown' ? 1 : len - 1)) % len }); }
+        else if (e.key === 'Enter' && found[sel]) { e.preventDefault(); found[sel].run(); }
+      },
+      results: found.map((x, i) => ({ label: x.label, group: x.group, cls: i === sel ? 'on' : '', go: x.run }))
+    };
+  }
+}
+</script>
+</body>
+</html>
