@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages reachable without a session: the panel signs in by itself (Discord through Supabase). */
-const PUBLIC_PATHS = ["/login", "/auth/callback"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/turnstile"];
 /** The documentation (guides, terms of service, privacy policy) is readable by anyone. */
 const isDocs = (pathname: string) => pathname === "/docs" || pathname.startsWith("/docs/");
 
