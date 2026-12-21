@@ -187,6 +187,14 @@ export class VerificationService {
     return { recordId, gate, userId: link.userId, assessment, alert: assessment.score >= ALERT_THRESHOLD };
   }
 
+  gatesToPost(limit: number): Promise<readonly Gate[]> {
+    return this.store.gatesToPost(limit);
+  }
+
+  markGate(id: string, status: "posted" | "failed", messageId: string | null): Promise<void> {
+    return this.store.markGate(id, status, messageId);
+  }
+
   setGateEnabled(id: string, enabled: boolean): Promise<void> {
     return this.store.setGateEnabled(id, enabled);
   }

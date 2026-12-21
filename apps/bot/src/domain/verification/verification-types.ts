@@ -1,3 +1,5 @@
+export type GateStatus = "pending" | "posted" | "failed";
+
 /** Un portail : un bouton dans un salon qui mène à la page de vérification et donne `roleId` en cas de réussite. */
 export type Gate = Readonly<{
   id: string;
@@ -8,6 +10,8 @@ export type Gate = Readonly<{
   title: string;
   buttonLabel: string;
   enabled: boolean;
+  /** `pending` : demandé par le panneau, que le bot doit encore publier ; `failed` : le salon n'a pas pu recevoir le message. */
+  status: GateStatus;
   createdBy: string;
   createdAt: Date;
 }>;

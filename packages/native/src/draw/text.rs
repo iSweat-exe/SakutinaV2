@@ -62,15 +62,17 @@ pub(crate) fn clean(text: &str) -> String {
         .collect()
 }
 
-/// Width of the text in pixels; a glyph missing from the font counts as a space.
-pub(crate) fn text_width(font: &FontArc, size: f32, text: &str) -> f32 {
+/// Width of the text in pixels; a glyph missing from the font counts as a space. `spacing` is extra pixels between characters (none after the last).
+pub(crate) fn text_width(font: &FontArc, size: f32, spacing: f32, text: &str) -> f32 {
     let scaled = font.as_scaled(PxScale::from(size));
     let space = scaled.h_advance(font.glyph_id(' '));
     let mut width = 0.0;
     let mut previous = None;
+    let mut count = 0usize;
 
     for character in text.chars() {
         let id = font.glyph_id(character);
+        count += 1;
 
         if id.0 == 0 {
             width += space;
@@ -86,12 +88,12 @@ pub(crate) fn text_width(font: &FontArc, size: f32, text: &str) -> f32 {
         previous = Some(id);
     }
 
-    width
+    (width + spacing * count.saturating_sub(1) as f32).max(0.0)
 }
 
 /// Truncates with "..." to fit `max_width`.
-pub(crate) fn fit_text(font: &FontArc, size: f32, text: &str, max_width: f32) -> String {
-    if text_width(font, size, text) <= max_width {
+pub(crate) fn fit_text(font: &FontArc, size: f32, spacing: f32, text: &str, max_width: f32) -> String {
+    if text_width(font, size, spacing, text) <= max_width {
         return text.to_string();
     }
 
@@ -101,7 +103,7 @@ pub(crate) fn fit_text(font: &FontArc, size: f32, text: &str, max_width: f32) ->
         kept.pop();
         let candidate = format!("{}...", kept.iter().collect::<String>().trim_end());
 
-        if text_width(font, size, &candidate) <= max_width {
+        if text_width(font, size, spacing, &candidate) <= max_width {
             return candidate;
         }
     }
@@ -116,6 +118,7 @@ pub(crate) fn draw_text(
     text: &str,
     position: (f32, f32),
     size: f32,
+    spacing: f32,
     color: [u8; 4],
 ) {
     let (x, baseline) = position;
@@ -129,7 +132,7 @@ pub(crate) fn draw_text(
         let id = font.glyph_id(character);
 
         if id.0 == 0 {
-            cursor += space;
+            cursor += space + spacing;
             previous = None;
             continue;
         }
@@ -139,7 +142,7 @@ pub(crate) fn draw_text(
         }
 
         let glyph = id.with_scale_and_position(scale, ab_glyph::point(cursor, baseline));
-        cursor += scaled.h_advance(id);
+        cursor += scaled.h_advance(id) + spacing;
         previous = Some(id);
 
         if let Some(outlined) = font.outline_glyph(glyph) {
@@ -192,21 +195,21 @@ mod tests {
     #[test]
     fn fit_text_should_truncate_to_the_available_width() {
         let font = load_font().unwrap();
-        let fitted = fit_text(&font, 44.0, &"W".repeat(100), 300.0);
+        let fitted = fit_text(&font, 44.0, 0.0, &"W".repeat(100), 300.0);
 
         assert!(fitted.ends_with("..."));
-        assert!(text_width(&font, 44.0, &fitted) <= 300.0);
-        assert_eq!(fit_text(&font, 44.0, "Ok", 300.0), "Ok");
+        assert!(text_width(&font, 44.0, 0.0, &fitted) <= 300.0);
+        assert_eq!(fit_text(&font, 44.0, 0.0, "Ok", 300.0), "Ok");
     }
 
     #[test]
     fn text_width_should_count_missing_glyphs_as_spaces() {
         let font = load_font().unwrap();
 
-        assert!(text_width(&font, 20.0, "\u{1F600}") > 0.0);
+        assert!(text_width(&font, 20.0, 0.0, "\u{1F600}") > 0.0);
         assert_eq!(
-            text_width(&font, 20.0, "\u{1F600}"),
-            text_width(&font, 20.0, " ")
+            text_width(&font, 20.0, 0.0, "\u{1F600}"),
+            text_width(&font, 20.0, 0.0, " ")
         );
     }
 
@@ -220,8 +223,8 @@ mod tests {
         let font = load_font().unwrap();
         let mut pixmap = Pixmap::new(60, 30).unwrap();
 
-        draw_text(&mut pixmap, &font, "Hi", (-20.0, 20.0), 24.0, [255, 255, 255, 255]);
-        draw_text(&mut pixmap, &font, "Hi", (50.0, 20.0), 24.0, [255, 255, 255, 255]);
+        draw_text(&mut pixmap, &font, "Hi", (-20.0, 20.0), 24.0, 0.0, [255, 255, 255, 255]);
+        draw_text(&mut pixmap, &font, "Hi", (50.0, 20.0), 24.0, 0.0, [255, 255, 255, 255]);
 
         assert!(pixmap.pixels().iter().any(|pixel| pixel.alpha() > 0));
     }
@@ -233,5 +236,15 @@ mod tests {
         assert!(custom_font(&[1, 2, 3, 4]).is_none());
         assert!(custom_font(&[]).is_none());
         assert!(custom_font(&vec![0; MAX_FONT_BYTES + 1]).is_none());
+    }
+
+    #[test]
+    fn text_width_should_grow_by_the_spacing_between_characters_only() {
+        let font = load_font().unwrap();
+        let plain = text_width(&font, 20.0, 0.0, "abcd");
+
+        assert!((text_width(&font, 20.0, 2.0, "abcd") - (plain + 6.0)).abs() < 0.001);
+        assert_eq!(text_width(&font, 20.0, 5.0, "a"), text_width(&font, 20.0, 0.0, "a"));
+        assert!(text_width(&font, 20.0, -50.0, "abcd") >= 0.0);
     }
 }

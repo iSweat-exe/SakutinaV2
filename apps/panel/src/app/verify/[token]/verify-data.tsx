@@ -9,7 +9,12 @@ export async function VerifyData({ params }: Readonly<{ params: Promise<{ token:
 
   if (info.state === "unavailable") {
     return (
-      <Notice title="Verification is unavailable" text="The verification service is not available right now. Try again in a few minutes." />
+      <Notice
+        title="Verification is unavailable"
+        text="The verification service is not available right now. Try again in a few minutes."
+        tone="warn"
+        icon="alert"
+      />
     );
   }
 
@@ -18,6 +23,7 @@ export async function VerifyData({ params }: Readonly<{ params: Promise<{ token:
       <Notice
         title="This link no longer works"
         text="A verification link works once and lasts 10 minutes. Go back to the verification channel on Discord and press the button again to get a new one."
+        icon="clock"
       />
     );
   }

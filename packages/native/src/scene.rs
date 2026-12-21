@@ -107,6 +107,8 @@ pub enum Layer {
         max_width: Option<f32>,
         /// Clockwise rotation in degrees.
         rotation: f32,
+        /// Extra pixels between characters (negative tightens).
+        letter_spacing: f32,
         /// Encoded TTF/OTF bytes; the bundled font is used when absent, too large or unreadable.
         font: Option<Vec<u8>>,
     },
@@ -222,8 +224,9 @@ fn validate(spec: &SceneSpec) -> Result<(), SceneError> {
             | Layer::Gif { x, y, w, h, radius, rotation, .. } => {
                 finite(&[*x, *y, *w, *h, *radius, *rotation]) && *w > 0.0 && *h > 0.0 && *radius >= 0.0
             }
-            Layer::Text { x, y, size, max_width, rotation, .. } => {
-                finite(&[*x, *y, *size, max_width.unwrap_or(0.0), *rotation])
+            Layer::Text { x, y, size, max_width, rotation, letter_spacing, .. } => {
+                finite(&[*x, *y, *size, max_width.unwrap_or(0.0), *rotation, *letter_spacing])
+                    && letter_spacing.abs() <= *size * 2.0
                     && (1.0..=512.0).contains(size)
                     && max_width.is_none_or(|m| m > 0.0)
             }
@@ -366,14 +369,14 @@ fn draw(spec: &SceneSpec, fonts: &[FontArc], sources: &[Source], time_ms: u32) -
                     fill_rect(canvas, (*x, *y, *w, *h), *radius, *color, *gradient)
                 })?;
             }
-            Layer::Text { text, x, y, size, color, align, max_width, rotation, .. } => {
+            Layer::Text { text, x, y, size, color, align, max_width, rotation, letter_spacing, .. } => {
                 let mut line = clean(text);
 
                 if let Some(max) = max_width {
-                    line = fit_text(font, *size, &line, *max);
+                    line = fit_text(font, *size, *letter_spacing, &line, *max);
                 }
 
-                let width = text_width(font, *size, &line);
+                let width = text_width(font, *size, *letter_spacing, &line);
                 let left = match align {
                     Align::Left => *x,
                     Align::Center => x - width / 2.0,
@@ -381,7 +384,7 @@ fn draw(spec: &SceneSpec, fonts: &[FontArc], sources: &[Source], time_ms: u32) -
                 };
 
                 rotated(&mut pixmap, *rotation, (left + width / 2.0, y - size * 0.3), |canvas| {
-                    draw_text(canvas, font, &line, (left, *y), *size, *color);
+                    draw_text(canvas, font, &line, (left, *y), *size, *letter_spacing, *color);
                     Ok(())
                 })?;
             }
@@ -614,7 +617,7 @@ mod tests {
 
     #[test]
     fn render_should_center_text_on_its_anchor() {
-        let layer = |align| Layer::Text { text: "Hi".into(), x: 50.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align, max_width: None, rotation: 0.0, font: None };
+        let layer = |align| Layer::Text { text: "Hi".into(), x: 50.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align, max_width: None, rotation: 0.0, letter_spacing: 0.0, font: None };
         let lit = |png: &[u8]| (0..100).filter(|x| (0..60).any(|y| pixel(png, *x, y) != [10, 20, 30, 255])).collect::<Vec<_>>();
         let left = lit(&render(&spec(vec![layer(Align::Left)])).unwrap());
         let right = lit(&render(&spec(vec![layer(Align::Right)])).unwrap());
@@ -624,7 +627,7 @@ mod tests {
     }
 
     fn text_layer(font: Option<Vec<u8>>) -> Layer {
-        Layer::Text { text: "Hello".into(), x: 5.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align: Align::Left, max_width: None, rotation: 0.0, font }
+        Layer::Text { text: "Hello".into(), x: 5.0, y: 40.0, size: 24.0, color: [255, 255, 255, 255], align: Align::Left, max_width: None, rotation: 0.0, letter_spacing: 0.0, font }
     }
 
     #[test]

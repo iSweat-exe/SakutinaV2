@@ -526,3 +526,37 @@ describe("groups and fonts", () => {
     expect(composeDesign(tree, exampleValues(), {}).scene.layers).toHaveLength(1);
   });
 });
+
+describe("letter spacing", () => {
+  const text = {
+    ...base,
+    id: "t",
+    name: "t",
+    type: "text",
+    x: 0,
+    y: 0,
+    w: 80,
+    h: 20,
+    text: "Hi",
+    size: 20,
+    color: "#ffffff",
+    align: "left",
+  } as const;
+
+  test("is a percentage of the size, sent to the engine in pixels, and absent when 0", () => {
+    const spaced = composeDesign(design([{ ...text, letterSpacing: -5 }]), exampleValues(), {}).scene.layers[0];
+    const plain = composeDesign(design([text]), exampleValues(), {}).scene.layers[0];
+
+    expect(spaced?.letterSpacing).toBeCloseTo(-1);
+    expect(plain && "letterSpacing" in plain).toBe(false);
+  });
+
+  test("is validated and a zero is not stored", () => {
+    const parse = (letterSpacing: unknown) => parseDesign(JSON.parse(JSON.stringify(design([{ ...text, letterSpacing } as never]))));
+
+    expect(parse(12).ok).toBe(true);
+    expect(parse(300).ok).toBe(false);
+    expect(parse("wide").ok).toBe(false);
+    expect(JSON.stringify(parse(0))).not.toContain("letterSpacing");
+  });
+});

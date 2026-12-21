@@ -12,6 +12,7 @@ export const verificationGate = pgTable(
     title: text("title").notNull(),
     buttonLabel: text("button_label").notNull(),
     enabled: boolean("enabled").notNull().default(true),
+    status: text("status").notNull().default("posted"),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -22,6 +22,8 @@ export type ScenePlanLayer = Readonly<{
   size?: number;
   align?: "left" | "center" | "right";
   maxWidth?: number;
+  /** Extra pixels between characters (the design stores a percentage of the size). */
+  letterSpacing?: number;
   data?: Uint8Array;
   /** Encoded TTF of the text's font; absent for the bundled font. */
   font?: Uint8Array;
@@ -148,6 +150,7 @@ function composeLayer(
           align: layer.align,
           maxWidth: layer.w,
           rotation: layer.rotation,
+          ...(layer.letterSpacing ? { letterSpacing: (layer.letterSpacing / 100) * layer.size } : {}),
           text: fillText(layer.text, values),
           ...(font ? { font } : {}),
         },

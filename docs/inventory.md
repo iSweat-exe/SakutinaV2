@@ -181,7 +181,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (78)
+## Migrations (79)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -265,6 +265,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0076_phaethon_behavior_profile.sql` | Phaéthon : profil comportemental. `profile` devient le profil principal (treize profils mesurés sur dix traits, |
 | `0077_verification.sql` | Vérification anti-bot. Le personnel crée un portail (un bouton dans un salon) ; le membre qui clique reçoit un lien |
 | `0078_panel_verification.sql` | Panneau : vérification anti-bot. Le personnel voit ses portails et les vérifications récentes (membre, date, score de |
+| `0079_verification_from_panel.sql` | Vérification anti-bot : créer un portail depuis le panneau. Le panneau n'a aucun accès à Discord : il écrit un portail |
 
 ## Tables (118)
 
@@ -1443,6 +1444,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - enabled : boolean
 - created_by : text
 - created_at : timestamp with time zone
+- status : text
 
 ### `verification_link`
 
@@ -1480,7 +1482,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (118)
+## Fonctions du panneau (119)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1502,6 +1504,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_casino` | `p_guild_id text` | oui |
 | `panel_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_community` | `p_guild_id text` | oui |
+| `panel_create_verification_gate` | `p_guild_id text, p_gate jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_automation` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |

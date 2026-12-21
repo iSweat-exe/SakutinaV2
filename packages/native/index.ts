@@ -14,6 +14,8 @@ export type SceneLayer = Readonly<{
   size?: number;
   align?: "left" | "center" | "right";
   maxWidth?: number;
+  /** Extra pixels between characters, negative to tighten (text). */
+  letterSpacing?: number;
   data?: Uint8Array;
   /** Degrees, clockwise, around the layer's center. */
   rotation?: number;

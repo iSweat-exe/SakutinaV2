@@ -31,6 +31,8 @@ pub struct SceneLayer {
     pub align: Option<String>,
     /// Truncation width (text).
     pub max_width: Option<f64>,
+    /// Extra pixels between characters, negative to tighten (text).
+    pub letter_spacing: Option<f64>,
     /// Encoded image bytes (image, gif).
     pub data: Option<Buffer>,
     /// Clockwise rotation in degrees around the layer's center (any kind).
@@ -127,6 +129,7 @@ fn layer(input: SceneLayer) -> Result<Layer> {
             },
             max_width: input.max_width.map(|v| v as f32),
             rotation,
+            letter_spacing: input.letter_spacing.unwrap_or(0.0) as f32,
             font: input.font.as_ref().map(|bytes| bytes.to_vec()),
         },
         "image" | "gif" => {
