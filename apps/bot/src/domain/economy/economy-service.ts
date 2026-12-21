@@ -1,3 +1,4 @@
+import type { Account } from "@/domain/economy/economy-types.ts";
 import type { InterestRun, TransactionResult, TransferResult } from "@/domain/economy/economy-store.ts";
 import { EconomyError } from "@/domain/economy/economy-error.ts";
 import {
@@ -405,7 +406,7 @@ export class EconomyService extends EconomyMarket {
 
     const now = this.clock();
 
-    return this.transact(guildId, memberId, idempotencyKey, (account) => {
+    const mutate = (account: Account) => {
       const source = kind === "deposit" ? account.wallet : account.bank;
       const target = kind === "deposit" ? account.bank : account.wallet;
       const amount = requested === "all" ? source : requested;
@@ -422,7 +423,9 @@ export class EconomyService extends EconomyMarket {
       const bank = kind === "deposit" ? account.bank + amount : account.bank - amount;
 
       return this.mutation(account, kind, amount, kind, idempotencyKey, now, { wallet, bank });
-    });
+    };
+
+    return this.transact(guildId, memberId, idempotencyKey, mutate, { accountOnly: true });
   }
 }
 

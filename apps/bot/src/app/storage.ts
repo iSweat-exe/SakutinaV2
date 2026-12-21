@@ -60,6 +60,9 @@ import { PostgresAuditLog } from "@/database/postgres/repositories/postgres-audi
 import { PostgresWarningStore } from "@/database/postgres/repositories/postgres-warning-store.ts";
 import { PostgresPhaethonStore } from "@/database/postgres/repositories/postgres-phaethon-store.ts";
 import { PostgresMemberStore } from "@/database/postgres/repositories/postgres-member-store.ts";
+import { PostgresMemberFootprint } from "@/database/postgres/repositories/postgres-member-footprint.ts";
+import { PostgresLeaseStore } from "@/database/postgres/repositories/postgres-lease-store.ts";
+import { freeLease, type LeaseStore } from "@/domain/instance/lease-store.ts";
 import { PostgresEconomyStore } from "@/database/postgres/repositories/postgres-economy-store.ts";
 import { PostgresShopStore } from "@/database/postgres/repositories/postgres-shop-store.ts";
 import { PostgresCommunityStore } from "@/database/postgres/repositories/postgres-community-store.ts";
@@ -86,6 +89,7 @@ import { PostgresVerificationStore } from "@/database/postgres/repositories/post
 import type { WarningStore } from "@/domain/moderation/warning-store.ts";
 import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";
+import { unknownFootprint, type MemberFootprint } from "@/domain/members/member-footprint.ts";
 import { logger } from "@/shared/logger.ts";
 
 export type Storage = Readonly<{
@@ -121,6 +125,8 @@ export type Storage = Readonly<{
   automationStore: AutomationStore;
   inviteStore: InviteStore;
   memberStore: MemberStore;
+  memberFootprint: MemberFootprint;
+  leaseStore: LeaseStore;
   phaethonStore: PhaethonStore;
   warningStore: WarningStore;
   close: () => Promise<void>;
@@ -164,6 +170,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       automationStore: new MemoryAutomationStore(),
       inviteStore: new MemoryInviteStore(),
       memberStore: new MemoryMemberStore(),
+      memberFootprint: unknownFootprint,
+      leaseStore: freeLease,
       phaethonStore: new MemoryPhaethonStore(),
       warningStore: new MemoryWarningStore(),
       close: async () => undefined,
@@ -201,6 +209,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     automationStore: new PostgresAutomationStore(postgres.db),
     inviteStore: new PostgresInviteStore(postgres.db),
     memberStore: new PostgresMemberStore(postgres.db),
+    memberFootprint: new PostgresMemberFootprint(postgres.db),
+    leaseStore: new PostgresLeaseStore(postgres.db),
     phaethonStore: new PostgresPhaethonStore(postgres.db),
     warningStore: new PostgresWarningStore(postgres.db),
     close: () => postgres.close().catch(() => undefined),

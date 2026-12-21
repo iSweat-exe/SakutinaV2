@@ -90,6 +90,6 @@ export const trackingMessages = {
     doneTitle: "Données effacées",
     done: "Compteurs, salons, relations, rythme, présence, identité, fiche, solde, actions et historique d'économie effacés. Votre argent est retourné à la réserve du serveur.",
     keptTitle: "Conservé",
-    kept: "Avertissements de modération, journal d'audit (30 j).",
+    kept: "Avertissements de modération, journal d'audit (30 j), preuves de vérification anti-bot (1 an).",
   },
 } as const;

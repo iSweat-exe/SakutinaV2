@@ -13,6 +13,7 @@ export function composeActivity(storage: Storage): ActivityContext {
     activityTracker,
     activityService: new ActivityService(activityTracker, storage.activityStore, storage.memberStore),
     memberService: new MemberService(storage.memberStore),
+    memberFootprint: storage.memberFootprint,
     voiceSessionTracker: new VoiceSessionTracker((guildId, memberId, channelId, seconds, at) =>
       activityTracker.recordVoiceSeconds(guildId, memberId, channelId, seconds, at),
     ),

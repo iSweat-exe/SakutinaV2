@@ -40,11 +40,6 @@ export const messageCreate = defineEvent({
       return;
     }
 
-    // Message épinglé du salon : remis en bas (au plus une fois toutes les 5 s), sans toucher au message reçu.
-    await bumpSticky(context, message).catch((error: unknown) => {
-      logger.warn("Sticky failed", { error: error instanceof Error ? error.message : String(error) });
-    });
-
     // Compteur infini : un message hors ordre est supprimé et ne compte pour rien (ni activité, ni XP).
     const removed = await enforceCounting(context, message).catch((error: unknown) => {
       logger.warn("Counting failed", { error: error instanceof Error ? error.message : String(error) });
@@ -55,6 +50,27 @@ export const messageCreate = defineEvent({
     if (removed) {
       return;
     }
+
+    // Journal de messages : copie en mémoire (jamais en base), seulement si le serveur l'a ouvert depuis le panneau.
+    await rememberMessage(context, message).catch((error: unknown) => {
+      logger.warn("Message log failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+
+    // Auto-modération avant tout le reste : un message refusé ne compte pour rien et ne déclenche rien.
+    const refused = await enforceAutomod(context, message).catch((error: unknown) => {
+      logger.error("Automod failed", { error: error instanceof Error ? error.message : String(error) });
+
+      return false;
+    });
+
+    if (refused) {
+      return;
+    }
+
+    // Message épinglé du salon : remis en bas (au plus une fois toutes les 5 s), sans toucher au message reçu.
+    await bumpSticky(context, message).catch((error: unknown) => {
+      logger.warn("Sticky failed", { error: error instanceof Error ? error.message : String(error) });
+    });
 
     // Seuls des nombres sont retenus : le contenu du message n'est jamais conservé.
     activityTracker.recordMessage(message.guildId, message.author.id, message.channelId, message.createdAt, {
@@ -95,19 +111,9 @@ export const messageCreate = defineEvent({
       }
     }
 
-    // Journal de messages : copie en mémoire (jamais en base), seulement si le serveur l'a ouvert depuis le panneau.
-    await rememberMessage(context, message).catch((error: unknown) => {
-      logger.warn("Message log failed", { error: error instanceof Error ? error.message : String(error) });
-    });
-
     // Événement aléatoire en cours dans ce salon : réponse au calcul, lettre du pendu (lu puis oublié, jamais conservé).
     await handleEventMessage(context, message).catch((error: unknown) => {
       logger.warn("Random event message failed", { error: error instanceof Error ? error.message : String(error) });
-    });
-
-    // Auto-modération du serveur : supprime le message et, selon la règle, réduit son auteur au silence.
-    await enforceAutomod(context, message).catch((error: unknown) => {
-      logger.error("Automod failed", { error: error instanceof Error ? error.message : String(error) });
     });
 
     // Réponses automatiques écrites par les administrateurs (déclencheur -> texte), avec un délai entre deux réponses.

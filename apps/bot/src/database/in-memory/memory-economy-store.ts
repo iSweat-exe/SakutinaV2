@@ -101,6 +101,11 @@ export class MemoryEconomyStore implements EconomyStore {
       }
 
       const { account, entry, pools } = outcome;
+
+      if (options.accountOnly && pools) {
+        throw new Error("an account-only operation cannot move the guild pools");
+      }
+
       const next = this.commit(state, pools);
 
       this.accounts.set(keyOf(guildId, memberId), account);

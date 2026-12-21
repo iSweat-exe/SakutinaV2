@@ -374,8 +374,11 @@ test("« Annuler » ne supprime rien ; « Effacer » supprime les données de su
   await press(forgetComponents, confirm.fake, context, `fg:confirm:${ME}`);
   expect((await economyService.pools(GUILD)).reserve).toBe(reserveBefore + walletBefore);
 
-  expect(textOf(confirm.calls.updates[0])).toContain(messages.tracking.forget.doneTitle);
+  // La réponse immédiate retire les boutons, le bilan n'arrive qu'après l'effacement.
+  expect(textOf(confirm.calls.updates[0])).toContain(messages.forgetDialog.workingTitle);
   expect(buttonsOf(confirm.calls.updates[0])).toHaveLength(0);
+  expect(textOf(confirm.calls.edits[0])).toContain(messages.tracking.forget.doneTitle);
+  expect(buttonsOf(confirm.calls.edits[0])).toHaveLength(0);
   expect((await context.activityService.totalsForMember(GUILD, ME)).messages).toBe(0);
   expect(await context.memberService.find(GUILD, ME)).toBeNull();
   expect((await context.activityService.totalsForMember(GUILD, OTHER)).messages).toBe(2);
@@ -400,4 +403,15 @@ test("/me forget efface aussi les métiers et les rapports de bug", async () => 
 
   expect((await context.professionService.overview(GUILD, ME)).every((entry) => !entry.unlocked)).toBe(true);
   expect(await context.bugService.forget(ME)).toBe(0);
+});
+
+test("/me forget efface aussi les serveurs que le bot a quittés", async () => {
+  const { context, economyService } = createContext();
+  await economyService.grantStartingBalance("parti", ME, 200);
+  const departed = { ...context, memberFootprint: { guildsOf: async () => ["parti"] } };
+
+  await press(forgetComponents, buttonInteraction({}).fake, departed, `fg:confirm:${ME}`);
+
+  expect(await economyService.getAccount("parti", ME)).toMatchObject({ wallet: 0, bank: 0 });
+  expect((await context.activityService.totalsForMember(GUILD, ME)).messages).toBe(0);
 });

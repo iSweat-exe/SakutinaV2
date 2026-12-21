@@ -1,3 +1,5 @@
+import { Drain } from "@/shared/drain.ts";
+import { unknownFootprint } from "@/domain/members/member-footprint.ts";
 import { MemoryEngagementStore } from "@/database/in-memory/memory-engagement-store.ts";
 import { EngagementService } from "@/domain/engagement/engagement-service.ts";
 import { MemoryProfessionStore } from "@/database/in-memory/memory-profession-store.ts";
@@ -160,6 +162,8 @@ export function createContext() {
   const professionStore = new MemoryProfessionStore(economyStore);
   const bugStore = new MemoryBugStore();
   const context = {
+    drain: new Drain(),
+    memberFootprint: unknownFootprint,
     config: { legacyGuildId: null, adminRoleIds: [], moderatorRoleIds: [] },
     guildService,
     nsfwImages: async (category: string) => {

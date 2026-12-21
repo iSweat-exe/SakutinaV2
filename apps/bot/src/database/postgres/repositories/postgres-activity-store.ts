@@ -25,45 +25,48 @@ export class PostgresActivityStore implements ActivityStore {
   constructor(private readonly db: Database) {}
 
   async add(batch: Omit<ActivityBatch, "presences">): Promise<void> {
-    const additive = Object.fromEntries(
-      COUNTER_NAMES.map((name) => [name, sql`${columns[name]} + excluded.${sql.raw(columns[name].name)}`]),
-    );
+    // One transaction: the counters are additive, so a batch written halfway and retried would be counted twice.
+    await this.db.transaction(async (tx) => {
+      const additive = Object.fromEntries(
+        COUNTER_NAMES.map((name) => [name, sql`${columns[name]} + excluded.${sql.raw(columns[name].name)}`]),
+      );
 
-    for (const rows of chunks(mergeDaily(batch.daily))) {
-      await this.db
-        .insert(activityDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [activityDaily.guildId, activityDaily.memberId, activityDaily.day],
-          set: additive,
-        });
-    }
+      for (const rows of chunks(mergeDaily(batch.daily))) {
+        await tx
+          .insert(activityDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [activityDaily.guildId, activityDaily.memberId, activityDaily.day],
+            set: additive,
+          });
+      }
 
-    for (const rows of chunks(mergeChannels(batch.channels))) {
-      await this.db
-        .insert(activityChannelDaily)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [activityChannelDaily.guildId, activityChannelDaily.memberId, activityChannelDaily.channelId, activityChannelDaily.day],
-          set: {
-            messages: sql`${activityChannelDaily.messages} + excluded.messages`,
-            voiceSeconds: sql`${activityChannelDaily.voiceSeconds} + excluded.voice_seconds`,
-          },
-        });
-    }
+      for (const rows of chunks(mergeChannels(batch.channels))) {
+        await tx
+          .insert(activityChannelDaily)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [activityChannelDaily.guildId, activityChannelDaily.memberId, activityChannelDaily.channelId, activityChannelDaily.day],
+            set: {
+              messages: sql`${activityChannelDaily.messages} + excluded.messages`,
+              voiceSeconds: sql`${activityChannelDaily.voiceSeconds} + excluded.voice_seconds`,
+            },
+          });
+      }
 
-    for (const rows of chunks(mergeHourly(batch.hourly))) {
-      await this.db
-        .insert(activityHourly)
-        .values(rows)
-        .onConflictDoUpdate({
-          target: [activityHourly.guildId, activityHourly.day, activityHourly.hour],
-          set: {
-            messages: sql`${activityHourly.messages} + excluded.messages`,
-            voiceSeconds: sql`${activityHourly.voiceSeconds} + excluded.voice_seconds`,
-          },
-        });
-    }
+      for (const rows of chunks(mergeHourly(batch.hourly))) {
+        await tx
+          .insert(activityHourly)
+          .values(rows)
+          .onConflictDoUpdate({
+            target: [activityHourly.guildId, activityHourly.day, activityHourly.hour],
+            set: {
+              messages: sql`${activityHourly.messages} + excluded.messages`,
+              voiceSeconds: sql`${activityHourly.voiceSeconds} + excluded.voice_seconds`,
+            },
+          });
+      }
+    });
   }
 
   async listForMember(guildId: string, memberId: string): Promise<readonly ActivitySnapshot[]> {

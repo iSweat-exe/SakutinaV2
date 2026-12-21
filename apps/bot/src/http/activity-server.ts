@@ -42,6 +42,8 @@ export type ActivityDeps = Readonly<{
   knowsGuild: (guildId: string) => boolean;
   /** Adventure mode (account screens); without it the endpoint answers `unavailable`. */
   adventure?: Pick<AdventureApi, "handle">;
+  /** True once the bot is stopping: no new player, bet or action is taken. */
+  closing?: () => boolean;
   /** Built interface (`apps/activity/dist`). */
   distDirectory: string;
   /** The bot's own avatar, shown for the dealer. */
@@ -237,7 +239,7 @@ export function createActivityHandler(deps: ActivityDeps) {
    * action, validated here, and the economy rules, cooldowns and ledger are those of the slash commands (`AdventureApi`).
    */
   async function adventure(request: Request): Promise<Response> {
-    if (!deps.adventure) return refuse("unavailable");
+    if (!deps.adventure || deps.closing?.()) return refuse("unavailable");
 
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get("authorization") ?? "");
     const claims = bearer ? verifyToken(bearer[1]!, deps.clientSecret, now()) : null;
@@ -340,6 +342,9 @@ export function createActivityHandler(deps: ActivityDeps) {
       }
 
       if (url.pathname === "/ws") {
+        // No new player once the bot is stopping: the tables are being settled.
+        if (deps.closing?.()) return json({ error: "restarting" }, 503);
+
         const claims = verifyToken(url.searchParams.get("token") ?? "", deps.clientSecret, now());
 
         if (!claims) return json({ error: "unauthorized" }, 401);
@@ -373,7 +378,7 @@ export function createActivityHandler(deps: ActivityDeps) {
       message(socket: Bun.ServerWebSocket<SocketData>, raw: string | Buffer) {
         const message = typeof raw === "string" ? parseClientMessage(raw) : null;
 
-        if (message) {
+        if (message && !deps.closing?.()) {
           const { claims } = socket.data;
 
           void deps.registry.room(claims.guildId, claims.channelId).handle(claims.userId, message);

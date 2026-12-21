@@ -77,10 +77,8 @@ export class PostgresEconomyStore implements EconomyStore {
     return this.db.transaction(async (tx) => {
       await tx
         .insert(economyAccount)
-        .values([
-          { guildId, memberId: fromId },
-          { guildId, memberId: toId },
-        ])
+        // Sorted so that two crossing transfers between new accounts insert them in the same order.
+        .values([fromId, toId].sort().map((memberId) => ({ guildId, memberId })))
         .onConflictDoNothing();
 
       // Toujours dans l'ordre des identifiants : deux virements croisés ne s'attendent jamais l'un l'autre.
@@ -503,9 +501,9 @@ export async function transactIn(
 ): Promise<LooseResult> {
   // Un seul aller-retour : les requêtes partent ensemble et s'exécutent dans cet ordre sur la connexion de la
   // transaction. Le compte existe, puis on le verrouille (les opérations d'un même membre s'exécutent l'une après
-  // l'autre), puis on cherche la clé d'idempotence, puis les caisses sont verrouillées (réserve, puis casino).
+  // l'autre), puis on cherche la clé d'idempotence.
   const at = options.at ?? new Date();
-  const [, [locked], [existing], state] = await Promise.all([
+  const [, [locked], [existing]] = await Promise.all([
     tx.insert(economyAccount).values({ guildId, memberId }).onConflictDoNothing(),
     tx
       .select()
@@ -516,12 +514,15 @@ export async function transactIn(
       .select()
       .from(economyLedger)
       .where(and(eq(economyLedger.guildId, guildId), eq(economyLedger.idempotencyKey, idempotencyKey))),
-    lockPools(tx, guildId, at, options.salaryDay),
   ]);
 
   if (!locked) {
     throw new Error("economy account vanished during transaction");
   }
+
+  // The pools only once the account lock is held. Every other path locks accounts first (transfer, weekly, interest,
+  // forget, panel payouts): sending both batches together locked the pools first and deadlocked against them.
+  const state = options.accountOnly ? await readPools(tx, guildId, at, false) : await lockPools(tx, guildId, at, options.salaryDay);
 
   const current = toAccount(locked);
 
@@ -536,6 +537,11 @@ export async function transactIn(
   }
 
   const { account, entry, pools } = outcome;
+
+  if (options.accountOnly && pools) {
+    throw new Error("an account-only operation cannot move the guild pools");
+  }
+
   const next = commit(state, pools);
 
   const writtenAt = entry?.createdAt ?? at;
@@ -543,7 +549,8 @@ export async function transactIn(
   await Promise.all([
     writeAccount(tx, account, writtenAt),
     entry ? tx.insert(economyLedger).values(entry) : null,
-    writePools(tx, guildId, state, next, pools, memberId, writtenAt),
+    // Unlocked pools must never be written back: the values read may already be stale.
+    options.accountOnly ? null : writePools(tx, guildId, state, next, pools, memberId, writtenAt),
   ]);
 
   return { account, entry, replayed: false };

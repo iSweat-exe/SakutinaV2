@@ -1,7 +1,26 @@
 import { guildIdOf } from "@/discord/guild.ts";
-import { buildForgetCancelled, buildForgetDone } from "@/discord/commands/tracking/forget-panel.ts";
-import type { ComponentHandler } from "@/discord/components/handler.ts";
-import { update } from "@/discord/ui/replies.ts";
+import { buildForgetCancelled, buildForgetDone, buildForgetWorking } from "@/discord/commands/tracking/forget-panel.ts";
+import type { ComponentHandler, ComponentInteraction } from "@/discord/components/handler.ts";
+import { editOriginal, update } from "@/discord/ui/replies.ts";
+import type { MemberFootprint } from "@/domain/members/member-footprint.ts";
+import { DIRECT_MESSAGE_SCOPE_PREFIX } from "@/domain/social/social-types.ts";
+
+/**
+ * « Tout effacer » vaut pour tous les serveurs, pas seulement celui de la commande. The servers come from the stored data
+ * (including the ones the bot has left) and from the member cache (counters not yet written), not from the whole bot.
+ */
+async function concernedGuilds(interaction: ComponentInteraction, footprint: MemberFootprint): Promise<ReadonlySet<string>> {
+  const stored = await footprint.guildsOf(interaction.user.id);
+  const cached = [...interaction.client.guilds.cache.entries()]
+    .filter(([, guild]) => stored === null || guild.members?.cache.has(interaction.user.id))
+    .map(([guildId]) => guildId);
+
+  return new Set([
+    guildIdOf(interaction),
+    ...cached,
+    ...(stored ?? []).filter((guildId) => !guildId.startsWith(DIRECT_MESSAGE_SCOPE_PREFIX)),
+  ]);
+}
 
 /** Confirmation de `/me forget` : seul « Effacer » supprime quoi que ce soit. */
 export const forgetComponents: ComponentHandler = {
@@ -16,6 +35,7 @@ export const forgetComponents: ComponentHandler = {
       economyService,
       cosmeticService,
       memberService,
+      memberFootprint,
       phaethonService,
       shopService,
       socialService,
@@ -35,10 +55,10 @@ export const forgetComponents: ComponentHandler = {
 
     if (id.action === "confirm") {
       // Les données effacées sont toujours celles de l'utilisateur qui clique, vérifié propriétaire par le routeur.
-      // « Tout effacer » vaut pour tous les serveurs du bot, pas seulement celui de la commande.
-      const guildIds = new Set([guildIdOf(interaction), ...interaction.client.guilds.cache.keys()]);
+      // Answered before the work starts: erasing can outlast Discord's 3 s, and the buttons must not be pressed twice.
+      await update(interaction, buildForgetWorking());
 
-      for (const guildId of guildIds) {
+      for (const guildId of await concernedGuilds(interaction, memberFootprint)) {
         await activityService.forget(guildId, interaction.user.id);
         await phaethonService.forget(guildId, interaction.user.id);
         await memberService.forget(guildId, interaction.user.id);
@@ -72,7 +92,7 @@ export const forgetComponents: ComponentHandler = {
       await socialService.forgetDirectMessages(interaction.user.id);
       // Ses messages gardés en mémoire pour le journal de messages (tous serveurs).
       messageCache.forgetMember(interaction.user.id);
-      await update(interaction, buildForgetDone());
+      await editOriginal(interaction, buildForgetDone());
     } else if (id.action === "cancel") {
       await update(interaction, buildForgetCancelled());
     }

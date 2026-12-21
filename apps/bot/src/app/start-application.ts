@@ -1,6 +1,7 @@
 import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
+import { InstanceLease } from "@/domain/instance/instance-lease.ts";
 import { createEventRunner } from "@/discord/community/random-events.ts";
 import { createChangelogFinder, createChangelogRemover, createChangelogSender } from "@/discord/changelog/post.ts";
 import { settleStale } from "@/discord/professions/fishing-flow.ts";
@@ -48,6 +49,8 @@ import { composeTables } from "./composition/tables.ts";
 import { createStorage } from "./storage.ts";
 
 const SHUTDOWN_FLUSH_TIMEOUT_MS = 8_000;
+/** Time given to the commands already running before their stakes are settled. */
+const SHUTDOWN_DRAIN_TIMEOUT_MS = 3_000;
 const DEVELOPER_REFRESH_MS = 60 * 60 * 1_000;
 
 /** Assemble les dépendances, démarre les tâches de fond puis connecte le bot à Discord. */
@@ -98,6 +101,12 @@ export async function startApplication(config: AppConfig): Promise<void> {
     .sync()
     .catch((error: unknown) => logger.error("Changelog sync failed", { error: error instanceof Error ? error.message : String(error) }));
 
+  // One bot connected at a time: during a deployment the new instance waits for the old one to stop.
+  const lease = new InstanceLease(
+    storage.leaseStore,
+    `bot:${config.discordApplicationId ?? "default"}`,
+    () => void shutdown("instance lease lost"),
+  );
   const tables = composeTables(
     config,
     client,
@@ -107,118 +116,124 @@ export async function startApplication(config: AppConfig): Promise<void> {
     developers,
     economy.cosmeticService,
     composeAdventure(client, context),
+    () => core.drain.closing || !lease.held,
   );
-  const roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : null;
   const verificationApi = createVerificationApi({
     client,
     service: moderation.verificationService,
     post: postToChannel,
     auditLog: storage.auditLog,
   });
-  const healthServer = startHealthServer(config, healthService, tables?.handler, verificationApi);
+  const healthServer = startHealthServer(config, healthService, tables?.handler, {
+    ...verificationApi,
+    // Verifying gives a role: only the connected instance can.
+    available: () => lease.held && verificationApi.available(),
+  });
   const todoReminders = new TodoReminderService(storage.todoReminderStore, createTodoReminderNotifier(client));
   const runGiveaways = createGiveawayRunner(client, engagementService);
   const runBirthdays = createBirthdayRunner(client, engagementService);
-  const jobs = startBackgroundJobs({
-    activityService,
-    memberService,
-    voiceSessionTracker,
-    phaethonService,
-    moderationService,
-    presenceSessions,
-    voiceCoPresence,
-    alerts,
-    guildIds: () => [...client.guilds.cache.keys()],
-    sanctionService,
-    spamWindow,
-    messageCache,
-    // Toutes les 5 s : demandes du panneau (modération, anti-raid) et fin des raids calmes depuis 2 minutes.
-    runPanelCommands: async () => {
-      await runModerationCommands();
-      await raidGuard.runPanelCommands();
-      await raidGuard.sweep();
-      // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
-      if (client.isReady()) {
-        await syncRolePanels(client, storage.toolsStore);
-        await syncVerificationGates(client, moderation.verificationService);
-      }
-    },
-    // Toutes les 30 s : giveaways échus et anniversaires du jour. Purge à 6 h : giveaways finis depuis plus de 30 jours.
-    runEngagement: async () => {
-      if (client.isReady()) {
-        await runGiveaways();
-        await runBirthdays();
-      }
-    },
-    purgeEngagement: () => engagementService.purgeExpired(new Date()),
-    purgeRaids: () => antiRaidService.purgeExpired(),
-    purgeVerification: () => moderation.verificationService.purge(),
-    purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
-    purgeTickets: () => core.toolsService.purgeTickets(new Date()),
-    // Toutes les 10 s : les délais échus et les automatisations planifiées. Toutes les 6 h : exécutions en attente abandonnées.
-    runAutomations: async () => {
-      if (client.isReady()) {
-        await automationService.runDue();
-        await automationService.runSchedules();
-      }
-
-      await automationService.flushStats();
-      automationService.sweep();
-    },
-    purgeAutomations: () => automationService.purge(new Date()),
-    // Chaque minute : les tâches de l'équipe dont l'échéance approche (une requête indexée, pas de travail par serveur).
-    runTodoReminders: async () => (client.isReady() ? await todoReminders.run(new Date()) : 0),
-    payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
-    runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
-    purgeCandles: () => economyService.purgeCandles(),
-    // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
-    expireShopRoles: () => shopService.expireRoles(),
-    purgeShop: () => shopService.purgeExpired(),
-    // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
-    // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).
-    refreshQuote: async () => void (await quoteService.refresh()),
-    runRandomEvents: createEventRunner({
-      client,
-      communityService,
-      guildService,
-      board: eventBoard,
-      posts: storage.eventPostStore,
+  // Started once the lease is held: a waiting instance has no Discord connection and must not take work from the other.
+  const startJobs = () =>
+    startBackgroundJobs({
+      activityService,
+      memberService,
+      voiceSessionTracker,
+      phaethonService,
+      moderationService,
+      presenceSessions,
+      voiceCoPresence,
+      alerts,
       guildIds: () => [...client.guilds.cache.keys()],
-    }),
-    // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
-    celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
-    // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).
-    runProgress: async () => {
-      await createVoiceXpRunner({ client, progressService })();
-      await progressService.flush();
-    },
-    // Toutes les 5 minutes : les nouveautés manquantes, une seule fois par serveur et par version.
-    runChangelog: async () => {
-      if (client.isReady()) {
-        await changelogService.publish(
-          createChangelogSender(client),
-          new Date(),
-          createChangelogRemover(client),
-          createChangelogFinder(client),
-        );
-      }
-    },
-    purgeProgress: () => progressService.purgeExpired(new Date()),
-    // Toutes les 30 s : les lignes de pêche dont le minuteur a été perdu sont reprises (appât rendu ou poisson échappé).
-    sweepProfessions: async () => {
-      if (client.isReady()) {
-        await settleStale(client, context, await fishingService.sweep());
-      }
-    },
-    // Lignes de pêche terminées depuis plus d'un jour, rapports de bug résolus depuis 90 jours.
-    purgeProfessions: async () => {
-      const now = new Date();
+      sanctionService,
+      spamWindow,
+      messageCache,
+      // Toutes les 5 s : demandes du panneau (modération, anti-raid) et fin des raids calmes depuis 2 minutes.
+      runPanelCommands: async () => {
+        await runModerationCommands();
+        await raidGuard.runPanelCommands();
+        await raidGuard.sweep();
+        // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
+        if (client.isReady()) {
+          await syncRolePanels(client, storage.toolsStore);
+          await syncVerificationGates(client, moderation.verificationService);
+        }
+      },
+      // Toutes les 30 s : giveaways échus et anniversaires du jour. Purge à 6 h : giveaways finis depuis plus de 30 jours.
+      runEngagement: async () => {
+        if (client.isReady()) {
+          await runGiveaways();
+          await runBirthdays();
+        }
+      },
+      purgeEngagement: () => engagementService.purgeExpired(new Date()),
+      purgeRaids: () => antiRaidService.purgeExpired(),
+      purgeVerification: () => moderation.verificationService.purge(),
+      purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
+      purgeTickets: () => core.toolsService.purgeTickets(new Date()),
+      // Toutes les 10 s : les délais échus et les automatisations planifiées. Toutes les 6 h : exécutions en attente abandonnées.
+      runAutomations: async () => {
+        if (client.isReady()) {
+          await automationService.runDue();
+          await automationService.runSchedules();
+        }
 
-      return (await professionService.purgeFinished(new Date(now.getTime() - 24 * 3_600_000))) + (await bugService.purgeResolved(now));
-    },
-    auditLog: storage.auditLog,
-    telemetry: context.telemetry,
-  });
+        await automationService.flushStats();
+        automationService.sweep();
+      },
+      purgeAutomations: () => automationService.purge(new Date()),
+      // Chaque minute : les tâches de l'équipe dont l'échéance approche (une requête indexée, pas de travail par serveur).
+      runTodoReminders: async () => (client.isReady() ? await todoReminders.run(new Date()) : 0),
+      payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
+      runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
+      purgeCandles: () => economyService.purgeCandles(),
+      // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
+      expireShopRoles: () => shopService.expireRoles(),
+      purgeShop: () => shopService.purgeExpired(),
+      // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
+      // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).
+      refreshQuote: async () => void (await quoteService.refresh()),
+      runRandomEvents: createEventRunner({
+        client,
+        communityService,
+        guildService,
+        board: eventBoard,
+        posts: storage.eventPostStore,
+        guildIds: () => [...client.guilds.cache.keys()],
+      }),
+      // Chaque heure : les anniversaires de mariage du jour, en message privé aux deux époux.
+      celebrateAnniversaries: createAnniversaryRunner({ socialService, notify: createAnniversaryNotifier(client) }),
+      // Chaque minute : l'XP du vocal. Toutes les 6 h : purge de l'XP par heure (30 jours).
+      runProgress: async () => {
+        await createVoiceXpRunner({ client, progressService })();
+        await progressService.flush();
+      },
+      // Toutes les 5 minutes : les nouveautés manquantes, une seule fois par serveur et par version.
+      runChangelog: async () => {
+        if (client.isReady()) {
+          await changelogService.publish(
+            createChangelogSender(client),
+            new Date(),
+            createChangelogRemover(client),
+            createChangelogFinder(client),
+          );
+        }
+      },
+      purgeProgress: () => progressService.purgeExpired(new Date()),
+      // Toutes les 30 s : les lignes de pêche dont le minuteur a été perdu sont reprises (appât rendu ou poisson échappé).
+      sweepProfessions: async () => {
+        if (client.isReady()) {
+          await settleStale(client, context, await fishingService.sweep());
+        }
+      },
+      // Lignes de pêche terminées depuis plus d'un jour, rapports de bug résolus depuis 90 jours.
+      purgeProfessions: async () => {
+        const now = new Date();
+
+        return (await professionService.purgeFinished(new Date(now.getTime() - 24 * 3_600_000))) + (await bugService.purgeResolved(now));
+      },
+      auditLog: storage.auditLog,
+      telemetry: context.telemetry,
+    });
   progressService.onNotice(createNoticeAnnouncer(client, context));
   progressService.onNotice((notice) => fireProgressNotice(context, notice));
   economy.observeEconomy((entry, account) => fireLedgerEntry(context, entry, account));
@@ -281,6 +296,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
   }
 
   let shuttingDown = false;
+  let jobs: ReturnType<typeof startBackgroundJobs> | undefined;
+  let roomSnapshots: ReturnType<typeof startRoomSnapshots> | undefined;
   const shutdown = async (signal: string) => {
     if (shuttingDown) {
       return;
@@ -288,12 +305,14 @@ export async function startApplication(config: AppConfig): Promise<void> {
 
     shuttingDown = true;
     logger.info("Shutdown signal received", { signal });
-    jobs.stop();
+    jobs?.stop();
     fishingBoard.clear();
     botStatus.stop();
     guildSync.stop();
     clearInterval(developerTimer);
     telemetryTimers.forEach((timer) => clearInterval(timer));
+    // Nothing new from here on, and what is running ends first: no stake must arrive after the settlement.
+    await core.drain.close(SHUTDOWN_DRAIN_TIMEOUT_MS);
     // Les mains de blackjack en cours sont terminées : aucune mise n'est perdue à l'arrêt.
     await settleAllGames(context).catch(() => undefined);
     // Stakes on shared tables are given back the same way.
@@ -306,17 +325,26 @@ export async function startApplication(config: AppConfig): Promise<void> {
     presenceSessions.closeAll(closedAt);
     // Ne jamais bloquer l'arrêt si la base ne répond pas.
     await Promise.race([
-      Promise.all([activityService.flush(), phaethonService.flush()]),
+      Promise.all([activityService.flush(), phaethonService.flush(), progressService.flush(), automationService.flushStats()]),
       new Promise((resolve) => setTimeout(resolve, SHUTDOWN_FLUSH_TIMEOUT_MS)),
     ]);
     healthServer.stop();
-    client.destroy();
+    await client.destroy();
+    // Only once disconnected: the next instance connects as soon as the lease is free.
+    await lease.release();
     await storage.close();
     process.exit(0);
   };
 
   process.once("SIGINT", () => void shutdown("SIGINT"));
   process.once("SIGTERM", () => void shutdown("SIGTERM"));
+
+  if (!(await lease.acquire())) {
+    return;
+  }
+
+  jobs = startJobs();
+  roomSnapshots = tables ? startRoomSnapshots(tables.registry, storage.activityRoomStore) : undefined;
 
   // Vérification directe de l'état de l'IP vis-à-vis de Discord avant le login
   try {
@@ -338,7 +366,9 @@ export async function startApplication(config: AppConfig): Promise<void> {
     await client.login(config.discordToken);
   } catch (error) {
     jobs.stop();
+    await roomSnapshots?.stop();
     healthServer.stop();
+    await lease.release();
     await storage.close();
     throw error;
   }

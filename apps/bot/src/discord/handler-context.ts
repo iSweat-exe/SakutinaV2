@@ -1,3 +1,4 @@
+import type { Drain } from "@/shared/drain.ts";
 import type { AppConfig } from "@sakutina/config";
 
 import type { ActivityService } from "@/domain/activity/activity-service.ts";
@@ -32,6 +33,7 @@ import type { PresenceSessions } from "@/domain/phaethon/presence-sessions.ts";
 import type { VoiceCoPresence } from "@/domain/phaethon/voice-copresence.ts";
 import type { AlertPoster } from "@/discord/alerts/alert-poster.ts";
 import type { HealthService } from "@/domain/health/health-service.ts";
+import type { MemberFootprint } from "@/domain/members/member-footprint.ts";
 import type { MemberService } from "@/domain/members/member-service.ts";
 import type { InviteTracker } from "@/discord/invites/invite-tracker.ts";
 import type { InviteService } from "@/domain/invites/invite-service.ts";
@@ -55,6 +57,8 @@ export type CoreContext = Readonly<{
   /** Publie les alertes de Phaéthon dans le salon des administrateurs. */
   alerts: AlertPoster;
   auditLog: AuditLog;
+  /** Closed at shutdown: no new command or control is accepted, so no stake arrives after the settlement. */
+  drain: Drain;
   /** Custom image engine: `scene(...)` templates from `domain/images`; `null` without the native addon. */
   sceneRenderer: SceneRenderer | null;
   /** Designs made in the panel's /dev/embeds editor; put one in a message with `renderEmbed` (`discord/embeds/render-embed.ts`). */
@@ -84,6 +88,7 @@ export type ActivityContext = Readonly<{
   activityTracker: ActivityTracker;
   activityService: ActivityService;
   memberService: MemberService;
+  memberFootprint: MemberFootprint;
   voiceSessionTracker: VoiceSessionTracker;
 }>;
 

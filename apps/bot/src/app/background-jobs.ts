@@ -182,50 +182,47 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
   });
 
   const purge = timed("retention purge", PURGE_INTERVAL_MS, async () => {
-    try {
-      const now = new Date();
-      const activity = await activityService.purgeExpired(now);
-      const audit = await auditLog.purgeBefore(retentionCutoff(now));
-      // Les données de Phaéthon des membres partis partent avant leur fiche, qui sert à les retrouver.
-      const phaethonDeparted = await phaethonService.purgeDeparted();
-      const phaethon = await phaethonService.purgeExpired(now);
-      const warnings = await moderationService.purgeExpired(now);
-      const sanctions = await sanctionService.purgeExpired(now);
-      const profiles = await memberService.purgeDeparted();
-      const candles = await purgeCandles();
-      const raids = await purgeRaids();
-      const verifications = await purgeVerification();
-      const suggestions = await purgeSuggestions();
-      const tickets = await purgeTickets();
-      const automationRuns = await purgeAutomations();
-      const shopEffects = await purgeShop();
-      const progress = await purgeProgress();
-      const professions = await purgeProfessions();
-      const giveaways = await purgeEngagement();
-      logger.info("Retention purge done", {
-        activityRows: activity,
-        auditEvents: audit,
-        departedProfiles: profiles,
-        phaethonRows: phaethon,
-        expiredWarnings: warnings,
-        closedSanctions: sanctions,
-        phaethonDeparted,
-        marketCandles: candles,
-        raids,
-        verifications,
-        suggestions,
-        tickets,
-        automationRuns,
-        shopEffects,
-        progress,
-        professions,
-        giveaways,
-      });
-    } catch (error) {
-      logger.error("Retention purge failed", {
-        error: error instanceof Error ? error.message : String(error),
-      });
-      throw error;
+    const now = new Date();
+    const removed: Record<string, number> = {};
+    const failures: string[] = [];
+    // Each purge on its own: one that keeps failing must not stop the others from honouring their retention.
+    const step = async (name: string, run: () => Promise<number>) => {
+      try {
+        removed[name] = await run();
+      } catch (error) {
+        failures.push(name);
+        logger.error("Retention purge step failed", { step: name, error: error instanceof Error ? error.message : String(error) });
+      }
+    };
+
+    await step("activityRows", () => activityService.purgeExpired(now));
+    await step("auditEvents", () => auditLog.purgeBefore(retentionCutoff(now)));
+    // Les données de Phaéthon des membres partis partent avant leur fiche, qui sert à les retrouver.
+    await step("phaethonDeparted", () => phaethonService.purgeDeparted());
+    await step("phaethonRows", () => phaethonService.purgeExpired(now));
+    await step("expiredWarnings", () => moderationService.purgeExpired(now));
+    await step("closedSanctions", () => sanctionService.purgeExpired(now));
+
+    // Without their profile, the departed members' Phaéthon data could no longer be found: kept for the next pass.
+    if (!failures.includes("phaethonDeparted")) {
+      await step("departedProfiles", () => memberService.purgeDeparted());
+    }
+
+    await step("marketCandles", purgeCandles);
+    await step("raids", purgeRaids);
+    await step("verifications", purgeVerification);
+    await step("suggestions", purgeSuggestions);
+    await step("tickets", purgeTickets);
+    await step("automationRuns", purgeAutomations);
+    await step("shopEffects", purgeShop);
+    await step("progress", purgeProgress);
+    await step("professions", purgeProfessions);
+    await step("giveaways", purgeEngagement);
+    logger.info("Retention purge done", removed);
+
+    // Recorded as a failed run on the /dev page.
+    if (failures.length > 0) {
+      throw new Error(`retention purge failed: ${failures.join(", ")}`);
     }
   });
 

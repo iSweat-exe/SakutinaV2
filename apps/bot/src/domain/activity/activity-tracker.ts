@@ -7,6 +7,7 @@ import {
   type PresenceDelta,
 } from "./activity-types.ts";
 import { EMPTY_COUNTERS, addCounters, countersWith, type Counters } from "./counters.ts";
+import { takeEntries } from "@/shared/take-entries.ts";
 
 /** Faits d'un message, sans son contenu : seules des tailles et des nombres passent ici. */
 export type MessageFacts = Readonly<{
@@ -101,21 +102,14 @@ export class ActivityTracker {
     return [...this.daily.values()];
   }
 
-  /** Retire et renvoie tout ce qui s'est accumulé. */
-  drain(): ActivityBatch {
-    const batch: ActivityBatch = {
-      daily: [...this.daily.values()],
-      channels: [...this.channels.values()],
-      hourly: [...this.hourly.values()],
-      presences: [...this.presences.values()],
+  /** Retire et renvoie ce qui s'est accumulé, pour un serveur ou pour tous. */
+  drain(guildId?: string): ActivityBatch {
+    return {
+      daily: takeEntries(this.daily, guildId),
+      channels: takeEntries(this.channels, guildId),
+      hourly: takeEntries(this.hourly, guildId),
+      presences: takeEntries(this.presences, guildId),
     };
-
-    this.daily = new Map();
-    this.channels = new Map();
-    this.hourly = new Map();
-    this.presences = new Map();
-
-    return batch;
   }
 
   /** Réintègre un lot dont l'écriture a échoué. */

@@ -1,6 +1,6 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, spyOn, test } from "bun:test";
 
-import { activeGames, expireGame, settleAllGames } from "@/discord/casino/blackjack-flow.ts";
+import { BLACKJACK_TIMEOUT_MS, activeGames, expireGame, settleAllGames } from "@/discord/casino/blackjack-flow.ts";
 import { blackjackCommand } from "@/discord/commands/casino/blackjack.ts";
 import { coinflipCommand } from "@/discord/commands/casino/coinflip.ts";
 import { rouletteCommand } from "@/discord/commands/casino/roulette.ts";
@@ -425,5 +425,25 @@ test("une main décidée dès la donne (blackjack) se règle tout de suite", asy
   const round = deal(() => value, 100);
   expect(textOf(command.replies[0])).not.toContain(text.blackjack.hit);
   expect(await wallet()).toBe(900 + payoutOutcome(outcomeOf(round), 100));
+  expect(activeGames()).toBe(0);
+});
+
+test("une main dont le règlement échoue au délai est retentée plus tard", async () => {
+  const setup = await startHand(100);
+  const finish = setup.context.casinoService.finishBlackjack.bind(setup.context.casinoService);
+  const timers = spyOn(globalThis, "setTimeout");
+  setup.context.casinoService.finishBlackjack = async () => {
+    throw new Error("database down");
+  };
+
+  await expireGame(setup.context, setup.gameId);
+
+  expect(activeGames()).toBe(1);
+  expect(timers.mock.calls.map((call) => call[1])).toContain(BLACKJACK_TIMEOUT_MS);
+  timers.mockRestore();
+
+  setup.context.casinoService.finishBlackjack = finish;
+  await expireGame(setup.context, setup.gameId);
+
   expect(activeGames()).toBe(0);
 });
