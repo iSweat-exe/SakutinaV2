@@ -1,82 +1,87 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { Icon, type IconName } from "@/v2/icon";
+import { CopyChip } from "./copy-chip";
 
-/** Building blocks of the documentation pages: plain elements with the reading styles of the docs. */
-export const P = ({ children }: Readonly<{ children: ReactNode }>) => <p className="leading-7 text-foreground/90">{children}</p>;
+/** Building blocks of the documentation pages; their styles are those of `.dcs` (components/public/docs.css). */
+export const P = ({ children }: Readonly<{ children: ReactNode }>) => <p>{children}</p>;
 
-export const Code = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <code className="rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-[0.85em]">{children}</code>
-);
+/** A command becomes a button that copies it; anything else stays inline code. */
+export const Code = ({ children }: Readonly<{ children: ReactNode }>) =>
+  typeof children === "string" && children.startsWith("/") ? <CopyChip text={children} /> : <code>{children}</code>;
 
-export const UL = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <ul className="ml-5 flex list-disc flex-col gap-1.5 leading-7 text-foreground/90 marker:text-primary">{children}</ul>
-);
+export const UL = ({ children }: Readonly<{ children: ReactNode }>) => <ul className="ql">{children}</ul>;
 
-export const OL = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <ol className="ml-5 flex list-decimal flex-col gap-1.5 leading-7 text-foreground/90 marker:text-primary">{children}</ol>
-);
+export const OL = ({ children }: Readonly<{ children: ReactNode }>) => <ol>{children}</ol>;
 
-export const A = ({ href, children }: Readonly<{ href: string; children: ReactNode }>) => (
-  <Link href={href} className="font-medium text-primary underline underline-offset-4 hover:opacity-80">
-    {children}
-  </Link>
-);
+export const A = ({ href, children }: Readonly<{ href: string; children: ReactNode }>) => <Link href={href}>{children}</Link>;
 
 export function Callout({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
-    <aside className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-      <p className="mb-1 text-sm font-semibold">{title}</p>
-      <div className="flex flex-col gap-2 text-sm leading-6 text-foreground/90">{children}</div>
+    <aside className="note">
+      <Icon name="lock" />
+      <p>
+        <strong>{title}</strong> {children}
+      </p>
     </aside>
   );
 }
 
-/** The feature cards of the introduction: a title and a line, in a grid. */
-export function Cards({ items }: Readonly<{ items: ReadonlyArray<Readonly<{ title: string; text: string; href?: string }>> }>) {
+/** The feature cards of the introduction. */
+export function Cards({
+  items,
+}: Readonly<{ items: ReadonlyArray<Readonly<{ title: string; icon: IconName; text: string; href: string }>> }>) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {items.map((item) => {
-        const card = (
-          <div className={cn("h-full rounded-xl border bg-card p-5", item.href && "transition-colors hover:border-primary/50")}>
-            <p className="font-semibold">{item.title}</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.text}</p>
-          </div>
-        );
-
-        return item.href ? (
-          <Link key={item.title} href={item.href}>
-            {card}
-          </Link>
-        ) : (
-          <div key={item.title}>{card}</div>
-        );
-      })}
+    <div className="cards">
+      {items.map((item) => (
+        <Link key={item.title} href={item.href} className="fc">
+          <span className="tile">
+            <Icon name={item.icon} />
+          </span>
+          <span>
+            <b>{item.title}</b>
+            <span>{item.text}</span>
+          </span>
+        </Link>
+      ))}
     </div>
   );
 }
 
-/** A table of commands (or of any two or three columns). */
+/** "Where to start": one line per kind of reader. */
+export function Paths({ items }: Readonly<{ items: ReadonlyArray<Readonly<{ who: string; text: string; href: string }>> }>) {
+  return (
+    <div className="paths">
+      {items.map((item) => (
+        <Link key={item.who} href={item.href} className="path">
+          <b>{item.who}</b>
+          <span>{item.text}</span>
+          <Icon name="right" />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** A table of two or three columns. */
 export function Table({ head, rows }: Readonly<{ head: readonly string[]; rows: ReadonlyArray<readonly ReactNode[]> }>) {
   return (
-    <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground uppercase">
+    <div className="tbl">
+      <table>
+        <thead>
           <tr>
             {head.map((cell) => (
-              <th key={cell} scope="col" className="px-4 py-2.5 font-medium">
+              <th key={cell} scope="col">
                 {cell}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody>
           {rows.map((row, index) => (
-            <tr key={index} className="align-top">
+            <tr key={index}>
               {row.map((cell, column) => (
-                <td key={column} className="px-4 py-2.5 leading-6">
-                  {cell}
-                </td>
+                <td key={column}>{cell}</td>
               ))}
             </tr>
           ))}
