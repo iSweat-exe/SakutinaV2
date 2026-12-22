@@ -4,11 +4,10 @@ import { useState } from "react";
 import { resetInviteCounts } from "@/app/servers/[guildId]/invites/actions";
 import type { Invites } from "@/lib/panel-db/invites/invites-schema";
 import { Button, EmptyState, KpiStrip, PageHeader, Section, Tile, useToast } from "@/v2";
-import { ConfirmDialog } from "@/v2/modal";
 
 const n = (value: number) => value.toLocaleString("en-GB");
 
-/** Leaderboard of inviters. A reset is confirmed in a dialog first, and the database logs who did it. */
+/** Leaderboard of inviters. A reset is press-and-hold, and the database logs who did it. */
 export function InvitesView({
   guildId,
   serverName,
@@ -17,21 +16,19 @@ export function InvitesView({
 }: Readonly<{ guildId: string; serverName: string; initial: Invites; avatars: Readonly<Record<string, string | null>> }>) {
   const toast = useToast();
   const [invites, setInvites] = useState(initial);
-  const [confirming, setConfirming] = useState<string | "all" | null>(null);
   const [busy, setBusy] = useState(false);
   const biggest = Math.max(1, ...invites.inviters.map((inviter) => inviter.present));
-  const target = invites.inviters.find((inviter) => inviter.memberId === confirming);
   const nameOf = (memberId: string, name: string | null) => name ?? `Member …${memberId.slice(-4)}`;
+  const { joined, present, inviters, unattributed } = invites.totals;
 
-  const reset = async () => {
-    if (confirming === null) return;
+  /** Without a member, every counter of the server is reset. */
+  const reset = async (memberId?: string) => {
     setBusy(true);
-    const result = await resetInviteCounts(guildId, confirming === "all" ? undefined : confirming);
+    const result = await resetInviteCounts(guildId, memberId);
     setBusy(false);
     if (result.ok) {
       setInvites(result.data);
-      setConfirming(null);
-      toast.ok(confirming === "all" ? "Every counter was reset" : "Counter reset", { key: "invites-reset" });
+      toast.ok(memberId ? "Counter reset" : "Every counter was reset", { key: "invites-reset" });
     } else {
       toast.bad(result.message, { key: "invites-reset" });
     }
@@ -41,17 +38,27 @@ export function InvitesView({
     <>
       <PageHeader title="Invites" description={`${serverName} · Who brought members in`}>
         {invites.inviters.length > 0 && (
-          <Button variant="danger" onClick={() => setConfirming("all")}>
+          <Button
+            variant="danger"
+            hold="Hold to reset all"
+            title="Every member's count goes back to zero"
+            disabled={busy}
+            onClick={() => void reset()}
+          >
             Reset all
           </Button>
         )}
       </PageHeader>
       <KpiStrip
         items={[
-          { label: "Members invited", value: n(invites.totals.joined) },
-          { label: "Still on the server", value: n(invites.totals.present) },
-          { label: "Inviters", value: n(invites.totals.inviters) },
-          { label: "Unknown invite", value: n(invites.totals.unattributed), context: "Joined with no identifiable invite" },
+          { label: "Members invited", value: n(joined), context: "Since counting began" },
+          {
+            label: "Still on the server",
+            value: n(present),
+            context: joined > 0 ? `${Math.round((present / joined) * 100)}% stayed` : undefined,
+          },
+          { label: "Inviters", value: n(inviters), context: "Members with arrivals" },
+          { label: "Unknown invite", value: n(unattributed), context: "Joined with no identifiable invite" },
         ]}
       />
       <div className="cols2">
@@ -82,24 +89,36 @@ export function InvitesView({
                       <span className="grow">
                         <b>{name}</b>
                         <small>
-                          {n(inviter.joined)} total · {n(inviter.left)} left
+                          {n(inviter.present)} still here · {n(inviter.joined)} joined
                         </small>
                       </span>
                       <span className="lbar" role="img" aria-label={`${n(inviter.present)} still on the server`}>
                         <i style={{ width: `${(inviter.present / biggest) * 100}%` }} />
                       </span>
                       <span className="lval">{n(inviter.present)}</span>
-                      <button
-                        type="button"
-                        className="cfg"
+                      <Button
+                        variant="quiet"
+                        hold="Hold to reset"
                         aria-label={`Reset the counter of ${name}`}
-                        onClick={() => setConfirming(inviter.memberId)}
+                        disabled={busy}
+                        onClick={() => void reset(inviter.memberId)}
                       >
                         Reset
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}
+                {unattributed > 0 && (
+                  <div className="row unk">
+                    <span className="rk" />
+                    <Tile icon="link" />
+                    <span className="grow">
+                      <b>Unknown invite</b>
+                      <small>Joined with no identifiable invite</small>
+                    </span>
+                    <span className="lval">{n(unattributed)}</span>
+                  </div>
+                )}
               </div>
             )}
           </Section>
@@ -134,24 +153,6 @@ export function InvitesView({
           </Section>
         </section>
       </div>
-      <ConfirmDialog
-        open={confirming !== null}
-        danger
-        busy={busy}
-        title={
-          confirming === "all"
-            ? "Reset all invite counts?"
-            : `Reset the counter of ${target ? nameOf(target.memberId, target.name) : "this member"}?`
-        }
-        description={
-          confirming === "all"
-            ? "Every member's count goes back to zero. Counting starts again from the next arrival."
-            : "Their count goes back to zero. Counting starts again from the next arrival."
-        }
-        confirmLabel="Reset"
-        onConfirm={reset}
-        onClose={() => setConfirming(null)}
-      />
     </>
   );
 }

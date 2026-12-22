@@ -5,7 +5,7 @@ import { saveProgress } from "@/app/servers/[guildId]/progression/actions";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number, short } from "@/lib/format";
 import { PROGRESS_LIMITS, levelRewardFor, type Progress, type ProgressSettings } from "@/lib/panel-db/progress/progress-schema";
-import { EmptyState, Input, KpiStrip, PageHeader, SaveStatus, Section, Switch, useAutoSave } from "@/v2";
+import { EmptyState, Icon, KpiStrip, PageHeader, SaveStatus, Section, Switch, useAutoSave } from "@/v2";
 
 type NumberKey = { [K in keyof ProgressSettings]: ProgressSettings[K] extends number ? K : never }[keyof ProgressSettings];
 type Form = Readonly<Record<NumberKey, string> & { enabled: boolean; announceLevelUp: boolean }>;
@@ -36,6 +36,7 @@ function NumRow({
   field,
   form,
   onChange,
+  step = 1,
 }: Readonly<{
   title: string;
   hint: string;
@@ -43,27 +44,40 @@ function NumRow({
   field: NumberKey;
   form: Form;
   onChange: (key: NumberKey, value: string) => void;
+  step?: number;
 }>) {
   const { min, max } = PROGRESS_LIMITS[field];
+  const nudge = (direction: 1 | -1) => {
+    const value = Math.trunc(Number(form[field])) || 0;
+    onChange(field, String(Math.min(max, Math.max(min, value + direction * step))));
+  };
   return (
     <div className="set">
       <span className="grow">
         <b>{title}</b>
         <small>{hint}</small>
       </span>
-      <span className="xpunit">
-        <Input
-          className="xpin"
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          aria-label={title}
-          invalid={parse(form[field], field) === null}
-          value={form[field]}
-          onChange={(event) => onChange(field, event.target.value)}
-        />
-        <span>{unit}</span>
+      <span className={parse(form[field], field) === null ? "stp xpstp err" : "stp xpstp"} role="group" aria-label={title}>
+        <button type="button" aria-label={`Decrease ${title}`} onClick={() => nudge(-1)}>
+          <Icon name="minus" />
+        </button>
+        <span className="v">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            aria-label={title}
+            aria-invalid={parse(form[field], field) === null || undefined}
+            style={{ width: `${Math.max(2, form[field].length)}ch` }}
+            value={form[field]}
+            onChange={(event) => onChange(field, event.target.value)}
+          />
+          <small>{unit}</small>
+        </span>
+        <button type="button" aria-label={`Increase ${title}`} onClick={() => nudge(1)}>
+          <Icon name="plus" />
+        </button>
       </span>
     </div>
   );
@@ -154,12 +168,20 @@ export function ProgressionView({ guildId, serverName, progress }: Readonly<{ gu
             <NumRow
               title="Message cooldown"
               hint="Between counted messages."
-              unit="seconds"
+              unit="s"
               field="messageCooldownSeconds"
+              step={5}
               form={form}
               onChange={set}
             />
-            <NumRow title="Per voice minute" hint="With someone, not AFK." unit="XP / min" field="voiceXp" form={form} onChange={set} />
+            <NumRow
+              title="Per voice minute"
+              hint="Per minute, with someone, not AFK."
+              unit="XP"
+              field="voiceXp"
+              form={form}
+              onChange={set}
+            />
             <NumRow title="Per reaction" hint="At most every 30 s." unit="XP" field="reactionXp" form={form} onChange={set} />
             <div className="set">
               <span className="grow">
@@ -181,7 +203,7 @@ export function ProgressionView({ guildId, serverName, progress }: Readonly<{ gu
           </div>
           <div className="feed">
             <NumRow title="Decay" hint="Each gain is worth less, floor 20%." unit="%" field="decayPercent" form={form} onChange={set} />
-            <NumRow title="Daily cap" hint="0 = no cap." unit="XP / day" field="dailyXpCap" form={form} onChange={set} />
+            <NumRow title="Daily cap" hint="Per day, 0 = no cap." unit="XP" field="dailyXpCap" step={50} form={form} onChange={set} />
           </div>
           <div className="sh">
             <div>
@@ -198,12 +220,12 @@ export function ProgressionView({ guildId, serverName, progress }: Readonly<{ gu
               form={form}
               onChange={set}
             />
-            <NumRow title="At least" hint="Minimum per level." unit="coins" field="levelRewardMin" form={form} onChange={set} />
-            <NumRow title="At most" hint="Maximum per level." unit="coins" field="levelRewardMax" form={form} onChange={set} />
+            <NumRow title="At least" hint="Minimum per level." unit="coins" field="levelRewardMin" step={10} form={form} onChange={set} />
+            <NumRow title="At most" hint="Maximum per level." unit="coins" field="levelRewardMax" step={100} form={form} onChange={set} />
             <NumRow
               title="Daily reward budget"
-              hint="Shared by levels, quests, jobs."
-              unit="‰ / day"
+              hint="Per day, shared by levels, quests, jobs."
+              unit="‰"
               field="rewardBudgetPermille"
               form={form}
               onChange={set}
@@ -221,12 +243,11 @@ export function ProgressionView({ guildId, serverName, progress }: Readonly<{ gu
               <EmptyState icon="star" title="Nobody has XP yet" />
             ) : (
               <div className="feed lb">
-                {progress.top.map((member, index) => {
+                {progress.top.map((member) => {
                   const name = member.name ?? `Member …${member.memberId.slice(-4)}`;
                   const avatar = memberAvatarUrl(member.memberId, member.avatar);
                   return (
                     <div className="row" key={member.memberId}>
-                      <span className="rk">{index + 1}</span>
                       <span className="pfp">
                         {avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element -- Discord CDN avatar, size fixed by the tile

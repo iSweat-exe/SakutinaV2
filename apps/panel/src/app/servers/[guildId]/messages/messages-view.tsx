@@ -3,23 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { removeCustomMessage, saveCustomMessage } from "@/app/servers/[guildId]/messages/actions";
+import { LargeEditor } from "./large-editor";
 import { MESSAGE_VARIABLES } from "@/lib/message-variables";
 import type { CustomMessage, CustomMessageInput, CustomMessages } from "@/lib/panel-db/tools/tools-schema";
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Icon,
-  Input,
-  KpiStrip,
-  Segmented,
-  Switch,
-  Tag,
-  Textarea,
-  Tile,
-  useAutoSave,
-  useToast,
-} from "@/v2";
+import { Button, EmptyState, Icon, Input, KpiStrip, Segmented, Switch, Tag, Textarea, Tile, useAutoSave, useToast } from "@/v2";
 
 const MATCH: Record<CustomMessage["match"], string> = { exact: "is exactly", starts: "starts with", contains: "contains" };
 const SAMPLE: Record<string, string> = {
@@ -141,7 +128,7 @@ function Editor({
       : NEW,
   );
   const [cooldown, setCooldown] = useState(String(draft.cooldownSeconds));
-  const [confirm, setConfirm] = useState(false);
+  const [large, setLarge] = useState(false);
   const [busy, setBusy] = useState(false);
   const patch = (change: Partial<Draft>) => {
     const next = { ...draft, ...change };
@@ -176,7 +163,6 @@ function Editor({
     setBusy(true);
     const result = await removeCustomMessage(guildId, item.id);
     setBusy(false);
-    setConfirm(false);
     if (!result.ok) return void toast.bad(result.message, { key: "reply" });
     toast.ok("Reply deleted", { key: "reply" });
     onSaved();
@@ -231,11 +217,15 @@ function Editor({
             <span className="hn">{draft.response.length} / 1500</span>
           </div>
           <Textarea
+            className="auto"
             aria-label="Reply"
             maxLength={1500}
             value={draft.response}
             onChange={(event) => patch({ response: event.target.value })}
           />
+          <button type="button" className="bx-open" onClick={() => setLarge(true)}>
+            Open in large editor
+          </button>
           <div className="vv">
             <span>Insert</span>
             {MESSAGE_VARIABLES.map((v) => (
@@ -286,7 +276,7 @@ function Editor({
         </div>
         <div className="rl-acts">
           {item ? (
-            <Button variant="danger" icon="trash" onClick={() => setConfirm(true)}>
+            <Button variant="danger" icon="trash" hold="Hold to delete" disabled={busy} onClick={() => void remove()}>
               Delete reply
             </Button>
           ) : (
@@ -296,16 +286,18 @@ function Editor({
           )}
         </div>
       </div>
-      <ConfirmDialog
-        open={confirm}
-        title="Delete this reply?"
-        description="The bot stops answering to this trigger."
-        confirmLabel="Delete"
-        danger
-        busy={busy}
-        onConfirm={() => void remove()}
-        onClose={() => setConfirm(false)}
-      />
+      {large && (
+        <LargeEditor
+          initial={draft.response}
+          max={1500}
+          preview={preview}
+          onClose={() => setLarge(false)}
+          onSave={(response) => {
+            patch({ response });
+            setLarge(false);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -22,7 +22,7 @@ import {
   type SocialMemberHit,
   type SocialSettings,
 } from "@/lib/panel-db/social/social-schema";
-import { Button, ConfirmDialog, Icon, Input, KpiStrip, Section, Switch, useToast } from "@/v2";
+import { Button, Icon, Input, KpiStrip, PageHeader, SaveStatus, Section, Switch, useToast } from "@/v2";
 
 const SETTINGS = [
   ["enabled", "Social module", "Off: /interact and /marry refuse."],
@@ -31,7 +31,12 @@ const SETTINGS = [
 ] as const;
 
 /** Settings, actions and GIFs autosave: each change answers with a toast, and the switches can be undone. */
-export function SocialView({ guildId, initial, members }: Readonly<{ guildId: string; initial: Social; members: SocialMemberHit[] }>) {
+export function SocialView({
+  guildId,
+  serverName,
+  initial,
+  members,
+}: Readonly<{ guildId: string; serverName: string; initial: Social; members: SocialMemberHit[] }>) {
   const toast = useToast();
   const [social, setSocial] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -76,6 +81,9 @@ export function SocialView({ guildId, initial, members }: Readonly<{ guildId: st
 
   return (
     <div className="pg-social">
+      <PageHeader title="Social" description={`${serverName} · Members interact with /interact <type> <target>`}>
+        <SaveStatus state={busy ? "saving" : "saved"} />
+      </PageHeader>
       <KpiStrip
         items={[
           { label: "Total interactions", value: number(social.totals.interactions), context: "received" },
@@ -105,6 +113,7 @@ export function SocialView({ guildId, initial, members }: Readonly<{ guildId: st
                 <span className="grow">
                   <b>{ACTION_LABELS[action.action]}</b>
                   <small className="cmd">/interact {action.action} @member</small>
+                  <small className="muses">{number(action.received)} uses</small>
                 </span>
                 <span className="uses">{number(action.received)}</span>
                 <button
@@ -221,7 +230,6 @@ function Counters({
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<SocialMemberHit | "all" | null>(null);
   const [busy, setBusy] = useState(false);
   const first = useRef(true);
 
@@ -248,13 +256,10 @@ function Counters({
     };
   }, [guildId, query]);
 
-  async function reset() {
-    if (!confirm) return;
-    const target = confirm;
+  async function reset(target: SocialMemberHit | "all") {
     setBusy(true);
     const result = await resetCounts(guildId, target === "all" ? {} : { memberId: target.memberId });
     setBusy(false);
-    setConfirm(null);
     if (!result.ok) return void toast.bad(result.message, { key: "reset" });
     onSocial(result.data);
     setHits((list) => (target === "all" ? [] : list.filter((hit) => hit.memberId !== target.memberId)));
@@ -266,7 +271,7 @@ function Counters({
       title="Counters"
       caption={query.trim() ? `${number(hits.length)} found` : "Most received first."}
       aside={
-        <Button variant="danger" onClick={() => setConfirm("all")}>
+        <Button variant="danger" hold="Hold to reset all" disabled={busy || hits.length === 0} onClick={() => void reset("all")}>
           Reset all
         </Button>
       }
@@ -304,27 +309,19 @@ function Counters({
                 <small>{entries.map(([action, count]) => `${ACTION_LABELS[action]} ×${number(count)}`).join(" · ")}</small>
               </span>
               <span className="uses">{number(hit.total)}</span>
-              <Button variant="quiet" aria-label={`Reset the counters of ${name}`} onClick={() => setConfirm(hit)}>
+              <Button
+                variant="quiet"
+                hold="Hold to reset"
+                aria-label={`Reset the counters of ${name}`}
+                disabled={busy}
+                onClick={() => void reset(hit)}
+              >
                 Reset
               </Button>
             </div>
           );
         })}
       </div>
-      <ConfirmDialog
-        open={confirm !== null}
-        title={confirm === "all" ? "Reset every counter?" : "Reset these counters?"}
-        description={
-          confirm === "all"
-            ? "Every member's received interactions go back to zero. This cannot be undone."
-            : "This member's received interactions go back to zero. This cannot be undone."
-        }
-        confirmLabel="Reset"
-        danger
-        busy={busy}
-        onConfirm={() => void reset()}
-        onClose={() => setConfirm(null)}
-      />
     </Section>
   );
 }

@@ -6,6 +6,15 @@ import { JOB_SWITCH_HOURS, type ProgressFeatures } from "@/lib/panel-db/achievem
 import type { JobStats } from "@/lib/panel-db/jobs/jobs-schema";
 import { EmptyState, Input, KpiStrip, PageHeader, SaveStatus, Section, Switch, Tile, useAutoSave } from "@/v2";
 import { JobLevels } from "@/v2/job-levels";
+import type { IconName } from "@/v2";
+
+const ICONS: Readonly<Record<string, IconName>> = {
+  speaker: "mic",
+  chronicler: "message",
+  labourer: "briefcase",
+  gambler: "dice",
+  trader: "chart",
+};
 
 /** Settings autosave (no Save button); the levels of each job are read-only. */
 export function JobsView({
@@ -96,7 +105,7 @@ export function JobsView({
                     aria-pressed={item.id === job?.id}
                     onClick={() => setJobId(item.id)}
                   >
-                    <Tile icon="briefcase" accent={item.id === job?.id} />
+                    <Tile icon={ICONS[item.id] ?? "briefcase"} accent />
                     <span className="grow">
                       <b>{item.name}</b>
                       <small>{item.description}</small>

@@ -11,6 +11,25 @@ const hours = (seconds: number) => Math.round(seconds / 3600);
 const n = (value: number) => value.toLocaleString("en-GB");
 const total = (seconds: PresenceSeconds) => PRESENCE_STATUSES.reduce((sum, status) => sum + seconds[status], 0);
 
+/** Overlays reuse the game's name ("Fortnite with Medal"): they share its colour and initials. */
+const baseName = (name: string) => name.replace(/ (with|Tracker).*$/, "");
+
+function tintOf(name: string) {
+  let hue = 0;
+  for (const c of baseName(name)) hue = (hue * 31 + c.charCodeAt(0)) % 360;
+  return { background: `hsl(${hue} 38% 90%)`, color: `hsl(${hue} 40% 28%)` };
+}
+
+const initialsOf = (name: string, kind: string) =>
+  kind.toLowerCase() === "listening"
+    ? "♪"
+    : baseName(name)
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word[0] ?? "")
+        .join("")
+        .toUpperCase();
+
 /** Time the members spend online, idle, busy or away, and what they play. Totals only: no member is named. Reads cookies: render it inside <Suspense>. */
 export function PresenceData({ params }: Readonly<{ params: Promise<{ guildId: string }> }>) {
   return (
@@ -92,15 +111,16 @@ export function PresenceData({ params }: Readonly<{ params: Promise<{ guildId: s
                   {presence.games.map((game, index) => (
                     <div className="ta" key={`${game.kind}:${game.name}`}>
                       <span className="n">{index + 1}</span>
-                      <span className="gi" aria-hidden>
+                      <span
+                        className="gi"
+                        aria-hidden
+                        style={game.applicationId && presence.icons.get(game.applicationId) ? undefined : tintOf(game.name)}
+                      >
                         {game.applicationId && presence.icons.get(game.applicationId) ? (
                           // eslint-disable-next-line @next/next/no-img-element -- Discord CDN icon, size fixed by the tile
                           <img src={presence.icons.get(game.applicationId)} alt="" />
                         ) : (
-                          game.name
-                            .replace(/[^\p{L}\p{N}]/gu, "")
-                            .slice(0, 2)
-                            .toUpperCase()
+                          initialsOf(game.name, game.kind)
                         )}
                       </span>
                       <span className="grow">
@@ -108,7 +128,9 @@ export function PresenceData({ params }: Readonly<{ params: Promise<{ guildId: s
                       </span>
                       <span className="k">{game.kind}</span>
                       <span className="hh">{n(hours(game.seconds))} h</span>
-                      <span className="m">{n(game.players)} members</span>
+                      <span className="m">
+                        {n(game.players)} {game.players === 1 ? "member" : "members"}
+                      </span>
                     </div>
                   ))}
                 </div>
