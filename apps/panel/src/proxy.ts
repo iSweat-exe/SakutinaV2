@@ -7,6 +7,7 @@ const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/turnstile", "/api/verifi
 const isVerify = (pathname: string) => pathname.startsWith("/verify/");
 /** The documentation (guides, terms of service, privacy policy) is readable by anyone. */
 const isDocs = (pathname: string) => pathname === "/docs" || pathname.startsWith("/docs/");
+const SITE_PATHS = ["/", "/legal-notice", "/terms", "/privacy"];
 
 /** Sans session, on renvoie vers /login ; avec une session, /login renvoie vers la liste des serveurs. */
 export async function proxy(request: NextRequest) {
@@ -36,7 +37,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublic =
-    PUBLIC_PATHS.some((path) => request.nextUrl.pathname === path) ||
+    [...PUBLIC_PATHS, ...SITE_PATHS].includes(request.nextUrl.pathname) ||
     isDocs(request.nextUrl.pathname) ||
     isVerify(request.nextUrl.pathname);
 
