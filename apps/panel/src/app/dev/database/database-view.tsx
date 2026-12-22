@@ -17,7 +17,6 @@ export function DatabaseView({ data: db, now }: Readonly<{ data: DevDatabase; no
   const percent = Math.min(100, Math.round((1000 * db.dbBytes) / db.limitBytes) / 10);
   const projection = projectSaturation(db.history, db.limitBytes, clock);
   const silentDays = db.lastHeartbeatAt ? (now - new Date(db.lastHeartbeatAt).getTime()) / 86_400_000 : null;
-  const biggest = Math.max(1, ...db.tables.map((table) => table.bytes));
 
   const columns: Column<Table>[] = [
     {
@@ -28,9 +27,6 @@ export function DatabaseView({ data: db, now }: Readonly<{ data: DevDatabase; no
       cell: (table) => (
         <>
           <span className="mn">{table.name}</span>
-          <span className="mini" style={{ ["--w" as string]: `${(table.bytes / biggest) * 100}%` }}>
-            <i />
-          </span>
         </>
       ),
     },

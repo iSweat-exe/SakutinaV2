@@ -19,7 +19,6 @@ export function CommandsView({ data }: Readonly<{ data: DevCommands }>) {
   const total = used.reduce((sum, row) => sum + row.ok + row.failed, 0);
   const failed = used.reduce((sum, row) => sum + row.failed, 0);
   const top = used.slice(0, 15);
-  const peak = Math.max(1, ...top.map((row) => row.ok + row.failed));
 
   // Never-used commands grouped by their first word ("casino slots" under "casino"), filtered by the search box.
   const families = useMemo(() => {
@@ -88,9 +87,6 @@ export function CommandsView({ data }: Readonly<{ data: DevCommands }>) {
                 <div className="dv-rank" key={row.command}>
                   <div>
                     <b>{row.command}</b>
-                    <span className="mini" style={{ ["--w" as string]: `${((row.ok + row.failed) / peak) * 100}%` }}>
-                      <i />
-                    </span>
                   </div>
                   <span className="mn">{row.avgMs === null ? "" : `${number(row.avgMs)} ms`}</span>
                   <b className="n">{number(row.ok + row.failed)}</b>
