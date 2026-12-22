@@ -111,6 +111,10 @@ export class SanctionService {
     return this.store.postponeLift(id, attempts, after);
   }
 
+  temporaryBanReasons(guildId: string, memberId: string): Promise<readonly string[]> {
+    return this.store.temporaryBanReasons(guildId, memberId);
+  }
+
   adoptReissued(id: number, reason: string): Promise<void> {
     return this.store.adoptReissued(id, reason.slice(0, 300));
   }

@@ -118,6 +118,9 @@ export interface SanctionStore {
   /** Notes a failed attempt to lift an expired ban, and when to try again. */
   postponeLift(id: number, attempts: number, after: Date): Promise<void>;
 
+  /** Reasons of the temporary bans recorded for a member, lifted or replaced ones included. */
+  temporaryBanReasons(guildId: string, memberId: string): Promise<readonly string[]>;
+
   /** An expired ban that someone else has since re-issued on Discord: it becomes theirs, and permanent. */
   adoptReissued(id: number, reason: string): Promise<void>;
 

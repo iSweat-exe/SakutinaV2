@@ -130,6 +130,12 @@ export class PostgresSanctionStore implements SanctionStore {
           sql`coalesce(${moderationSanction.revokedAt}, ${moderationSanction.endsAt}) < ${before.toISOString()}::timestamptz`,
           // A temporary ban is only over once it has been lifted.
           or(sql`${moderationSanction.kind} <> 'ban'`, isNotNull(moderationSanction.revokedAt)),
+          // Discord keeps the reason of the first ban when a temporary one is replaced: it is needed until the last one ends.
+          sql`NOT (${moderationSanction.kind} = 'ban' AND ${moderationSanction.endsAt} IS NOT NULL AND EXISTS (
+            SELECT 1 FROM moderation_sanction AS running
+            WHERE running.guild_id = ${moderationSanction.guildId} AND running.member_id = ${moderationSanction.memberId}
+              AND running.kind = 'ban' AND running.revoked_at IS NULL AND running.ends_at IS NOT NULL
+          ))`,
         ),
       )
       .returning({ id: moderationSanction.id });
@@ -199,6 +205,22 @@ export class PostgresSanctionStore implements SanctionStore {
 
   async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
     await this.db.update(moderationSanction).set({ liftAttempts: attempts, liftAfter: after }).where(eq(moderationSanction.id, id));
+  }
+
+  async temporaryBanReasons(guildId: string, memberId: string): Promise<readonly string[]> {
+    const rows = await this.db
+      .select({ reason: moderationSanction.reason })
+      .from(moderationSanction)
+      .where(
+        and(
+          eq(moderationSanction.guildId, guildId),
+          eq(moderationSanction.memberId, memberId),
+          eq(moderationSanction.kind, "ban"),
+          isNotNull(moderationSanction.endsAt),
+        ),
+      );
+
+    return rows.map(({ reason }) => reason);
   }
 
   async adoptReissued(id: number, reason: string): Promise<void> {
