@@ -484,3 +484,398 @@
     flex: 1;
   }
 }
+
+/* Your servers */
+.v2 .sv {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: var(--bg);
+}
+.v2 .svbrand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.v2 .svbrand .mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+}
+.v2 .svbrand .mark .ic {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.6s var(--ease);
+}
+.v2 .svbrand:hover .mark .ic {
+  transform: rotate(90deg);
+}
+.v2 .sv main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 0 88px;
+}
+.v2 .sv main:has(.svfind) {
+  justify-content: flex-start;
+  padding-top: 56px;
+}
+.v2 .sv h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.v2 .sv h1 .ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+  --ico: 0;
+  --icf: 1;
+  --cut: var(--bg);
+}
+.v2 .svsub {
+  margin: 10px 0 0;
+  font-size: 16px;
+  color: var(--ink-3);
+  text-align: center;
+}
+.v2 .svwait,
+.v2 .svmsg {
+  margin-top: 44px;
+  width: 100%;
+  max-width: 564px;
+  display: grid;
+  gap: 20px;
+}
+.v2 .svwait {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.v2 .svlist {
+  list-style: none;
+  margin: 44px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 1160px;
+}
+.v2 .svlist li {
+  width: 272px;
+  display: flex;
+  animation: v2-rise 0.55s var(--ease) both;
+}
+.v2 .svlist li:first-child {
+  animation-delay: 90ms;
+}
+.v2 .svlist li:nth-child(2) {
+  animation-delay: 160ms;
+}
+.v2 .svlist li:nth-child(n + 3) {
+  animation-delay: 210ms;
+}
+.v2 .svcard {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  padding: 34px 22px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  color: inherit;
+  transition:
+    transform 0.28s var(--ease),
+    border-color 0.2s,
+    box-shadow 0.28s var(--ease);
+}
+.v2 .svcard:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-float);
+}
+.v2 .svcard:active {
+  transform: translateY(-1px) scale(0.985);
+}
+.v2 .svcard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.v2 .svav {
+  width: 88px;
+  height: 88px;
+  border-radius: 26px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 26px;
+  transition:
+    border-radius 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+.v2 .svav img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.v2 .svcard:hover .svav {
+  border-radius: 44px;
+  transform: scale(1.04);
+}
+.v2 .svtx {
+  margin-top: 20px;
+  max-width: 100%;
+}
+.v2 .svtx b {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v2 .svtx small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .svgo {
+  margin-top: 24px;
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.v2 .svgo .ic {
+  transition: transform 0.28s var(--ease);
+}
+.v2 .svcard:hover .svgo,
+.v2 .svgo.busy {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.v2 .svcard:hover .svgo .ic {
+  transform: translateX(5px);
+}
+.v2 .svgo i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: svspin 0.7s linear infinite;
+}
+@keyframes svspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.v2 .svstick {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+  margin-top: 24px;
+  background: var(--bg);
+}
+.v2 .svfind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  width: 100%;
+  max-width: 920px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.v2 .svfind:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.v2 .svfind .ic {
+  color: var(--ink-3);
+  flex: none;
+}
+.v2 .svfind input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+}
+.v2 .svfind small {
+  font-size: 13px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.v2 .svlist.many {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  max-width: 920px;
+}
+.v2 .svlist.many li {
+  width: auto;
+  min-width: 0;
+  animation-delay: 0ms;
+}
+.v2 .many .svcard {
+  grid-template-columns: 48px minmax(0, 1fr) 36px;
+  column-gap: 13px;
+  align-items: center;
+  justify-items: stretch;
+  text-align: left;
+  padding: 12px;
+  border-radius: 16px;
+}
+.v2 .many .svcard:hover {
+  transform: translateY(-2px);
+}
+.v2 .many .svav {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  font-size: 16px;
+  transform: none;
+}
+.v2 .many .svcard:hover .svav {
+  border-radius: 24px;
+}
+.v2 .many .svtx {
+  margin: 0;
+  min-width: 0;
+}
+.v2 .many .svtx b {
+  font-size: 15.5px;
+}
+.v2 .many .svtx small {
+  font-size: 13px;
+}
+.v2 .many .svgo {
+  margin: 0;
+  height: 36px;
+  border-radius: 10px;
+}
+.v2 .many .svcard:hover .svgo .ic {
+  transform: translateX(3px);
+}
+.v2 .svnone {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+  text-align: center;
+}
+.v2 .svnone button {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+@media (max-width: 560px) {
+  .v2 .sv {
+    padding: 16px;
+  }
+  .v2 .sv main,
+  .v2 .sv main:has(.svfind) {
+    justify-content: flex-start;
+    padding: 48px 0 24px;
+  }
+  .v2 .sv main:has(.svfind) {
+    padding-top: 40px;
+  }
+  .v2 .sv h1,
+  .v2 .svsub {
+    align-self: stretch;
+    text-align: left;
+  }
+  .v2 .sv h1 {
+    font-size: 30px;
+  }
+  .v2 .svstick {
+    margin-top: 16px;
+  }
+  .v2 .svlist {
+    margin-top: 28px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .v2 .svlist li {
+    width: 100%;
+  }
+  .v2 .svlist.many {
+    margin-top: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v2 .svlist:not(.many) .svcard {
+    grid-template-columns: 56px minmax(0, 1fr) 40px;
+    column-gap: 14px;
+    align-items: center;
+    justify-items: stretch;
+    text-align: left;
+    padding: 14px;
+  }
+  .v2 .svlist:not(.many) .svav {
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
+    font-size: 18px;
+  }
+  .v2 .svlist:not(.many) .svtx {
+    margin: 0;
+  }
+  .v2 .svlist:not(.many) .svtx b {
+    font-size: 16.5px;
+  }
+  .v2 .svlist:not(.many) .svgo {
+    margin: 0;
+    height: 40px;
+  }
+}
