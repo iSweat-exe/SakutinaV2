@@ -202,3 +202,10 @@
 .v2 .dt[aria-label="Largest tables"] .tr.th {
   display: none;
 }
+
+/* Every other day is blank, so a "Dec 7" label may spill over its neighbours instead of being cut. */
+.v2.dev .cx .xl span {
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
