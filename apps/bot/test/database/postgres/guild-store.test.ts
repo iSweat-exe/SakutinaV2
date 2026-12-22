@@ -1,4 +1,4 @@
-import { defaultSettings } from "@/domain/guilds/guild-types.ts";
+import { defaultSettings, DEFAULT_AUTOMOD } from "@/domain/guilds/guild-types.ts";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -85,6 +85,7 @@ test("les réglages changés directement en base (comme le fait le panneau) sont
     wealthTaxPermille: 8,
     idleTaxPermille: 30,
     automod: {
+      ...DEFAULT_AUTOMOD,
       spam: true,
       links: false,
       words: true,

@@ -7,6 +7,7 @@ import { messages } from "@/discord/messages.ts";
 import { createPanel } from "@/discord/ui/panels.ts";
 import { respondPrivately } from "@/discord/ui/replies.ts";
 import { MAX_REASON_LENGTH } from "@/domain/moderation/moderation-rules.ts";
+import { AUTOMOD_ACTOR } from "@/domain/moderation/sanction-store.ts";
 
 const text = messages.moderation;
 
@@ -32,7 +33,7 @@ export const warningsCommand: Command = {
                 text.warnings.line(
                   warning.id,
                   discordTime(warning.createdAt),
-                  `<@${warning.moderatorId}>`,
+                  warning.moderatorId === AUTOMOD_ACTOR ? text.warnings.automod : `<@${warning.moderatorId}>`,
                   plain(warning.reason, MAX_REASON_LENGTH),
                 ),
               )

@@ -31,6 +31,7 @@ async function purge(failing: readonly string[]) {
     phaethonService: { purgeDeparted: step("phaethonDeparted"), purgeExpired: step("phaethon") },
     moderationService: { purgeExpired: step("warnings") },
     sanctionService: { purgeExpired: step("sanctions") },
+    automodService: { purgeExpired: step("automod"), flush: async () => undefined },
     memberService: { purgeDeparted: step("profiles") },
     purgeCandles: step("candles"),
     purgeRaids: step("raids"),

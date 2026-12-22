@@ -13,6 +13,8 @@ import { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { CoreParts } from "./core.ts";
 import type { Storage } from "../storage.ts";
+import { AutomodService } from "@/domain/moderation/automod-service.ts";
+import { createPatternEngine } from "../pattern-engine.ts";
 
 /** Le contexte de modération, plus ce que `start-application` garde pour les tâches de fond (demandes du panneau, purge). */
 export type ModerationParts = ModerationContext &
@@ -47,6 +49,7 @@ export function composeModeration(
     moderationService: new ModerationService(storage.warningStore),
     sanctionService,
     spamWindow: new SpamWindow(),
+    automodService: new AutomodService(storage.automodStore, createPatternEngine()),
     antiRaidService,
     verificationService,
     raidGuard: createRaidGuard({

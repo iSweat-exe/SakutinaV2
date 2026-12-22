@@ -9,8 +9,11 @@ import { PanelDataError, PanelForbiddenError } from "./errors";
  * who the caller is (apps/bot/.../migrations), so a bug in the panel cannot widen access.
  * Reads cookies: call it behind <Suspense>.
  */
-/** Arguments a `panel_*` function takes: text, numbers, booleans, lists of text and (for a record to save) a JSON object. */
-export type RpcArgs = Record<string, string | number | boolean | readonly string[] | Readonly<Record<string, unknown>>>;
+/** Arguments a `panel_*` function takes: text, numbers, booleans, lists of text and (for a record to save) a JSON object or list. */
+export type RpcArgs = Record<
+  string,
+  string | number | boolean | readonly string[] | Readonly<Record<string, unknown>> | readonly Readonly<Record<string, unknown>>[]
+>;
 
 export async function callPanelFunction<T>(name: string, args: RpcArgs, parse: (value: unknown) => T | null): Promise<T> {
   const supabase = await createClient();

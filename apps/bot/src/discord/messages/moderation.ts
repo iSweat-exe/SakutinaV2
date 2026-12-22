@@ -12,6 +12,7 @@ export const moderationMessages = {
     description: "Lister les avertissements d'un membre",
     title: "Avertissements",
     empty: "Aucun avertissement.",
+    automod: "Sakutina",
     total: (total: number, shown: number) => (total > shown ? `${total} au total · ${shown} derniers affichés` : `${total} au total`),
     line: (id: number, when: string, moderator: string, reason: string) => `**n°${id}** ${when} par ${moderator} — ${reason}`,
   },

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { failureOf, isIdList, isText } from "./save-result";
-import { parseAutomod, parseCustomMessages, parseOnboarding, parseRolePanels, parseTickets } from "./tools-schema";
+import { parseCustomMessages, parseOnboarding, parseRolePanels, parseTickets } from "./tools-schema";
 import { PanelDataError, PanelForbiddenError } from "../errors";
 
 const directory = {
@@ -64,35 +64,6 @@ describe("accueil", () => {
   test("lu tel quel, refusé s'il manque un réglage", () => {
     expect(parseOnboarding(onboarding)).toMatchObject({ welcomeEnabled: true, welcomeChannelId: "c1", autoRoleIds: ["r1"] });
     expect(parseOnboarding({ ...onboarding, dm_message: 3 })).toBeNull();
-  });
-});
-
-describe("auto-modération", () => {
-  const automod = {
-    ...directory,
-    spam: true,
-    links: false,
-    words: true,
-    mentions: false,
-    caps: true,
-    invites: false,
-    banned_words: ["arnaque"],
-    mute_minutes: 30,
-    exempt_role_ids: ["r1"],
-    log_channel_id: "c1",
-    actions_7d: 12,
-  };
-
-  test("toutes les règles sont lues", () => {
-    expect(parseAutomod(automod)).toMatchObject({
-      spam: true,
-      caps: true,
-      invites: false,
-      bannedWords: ["arnaque"],
-      muteMinutes: 30,
-      actions7d: 12,
-    });
-    expect(parseAutomod({ ...automod, caps: "oui" })).toBeNull();
   });
 });
 

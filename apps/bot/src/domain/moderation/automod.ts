@@ -1,42 +1,60 @@
 import type { AutomodSettings } from "@/domain/guilds/guild-types.ts";
+import type { AutomodAction, AutomodRule } from "./automod-rules.ts";
 
-export type AutomodRule = "spam" | "links" | "words" | "mentions" | "caps" | "invites";
+export type { AutomodRule };
 
 export type Violation = Readonly<{
-  rule: AutomodRule;
-  /** Le message est supprimé dans tous les cas ; `punish` ajoute un mute de la durée du serveur. */
-  punish: boolean;
+  rule: AutomodRule | "filter";
+  /** Whether the offence counts towards the sanction ladder. The message is deleted either way. */
+  action: AutomodAction;
+  filter?: Readonly<{ id: number; name: string }>;
 }>;
 
-/** Ce que l'auto-modération regarde d'un message. Le texte n'est jamais conservé : il sert à décider, puis disparaît. */
+/** What auto-moderation looks at. The text is never kept: it decides, then disappears. */
 export type MessageFacts = Readonly<{
   guildId: string;
   memberId: string;
+  /** Already passed through {@link cleanText}, forwarded messages included. */
   text: string;
-  /** Personnes distinctes mentionnées (utilisateurs, hors réponse automatique). */
+  /** Distinct members mentioned (the ping of a reply does not count). */
   mentionedUsers: number;
-  /** Jours depuis l'arrivée du membre sur le serveur ; `null` si inconnu. */
-  memberAgeDays: number | null;
+  roleIds: readonly string[];
+  /** The channel and, for a thread, its parent: a thread inherits what is set on its channel. */
+  channelIds: readonly string[];
+  /** An invite to another server. */
+  foreignInvite: boolean;
   at: number;
 }>;
 
-/** Plus de 5 personnes mentionnées d'un coup : mute. */
-export const MENTION_LIMIT = 5;
-/** « Nouveau » membre pour le filtre de liens : arrivé depuis moins de 7 jours. */
-export const NEWCOMER_DAYS = 7;
-/** Spam : au moins 5 messages en 8 secondes… */
+/** Default number of messages in {@link BURST_WINDOW_MS} that makes spam, as does the same message 3 times in 30 s. */
 export const BURST_MESSAGES = 5;
-export const BURST_WINDOW_MS = 8_000;
-/** …ou le même message au moins 3 fois en 30 secondes. */
+export const BURST_WINDOW_MS = 5_000;
 export const REPEAT_MESSAGES = 3;
 export const REPEAT_WINDOW_MS = 30_000;
 
-/** Au moins 11 lettres, dont plus de 70 % en majuscules. */
+/** Shorter messages are never shouting. */
 export const CAPS_MIN_LETTERS = 11;
-export const CAPS_RATIO = 0.7;
 
-const INVITE = /discord(?:app)?\.(?:gg|com\/invite)\/\S+/i;
-const LINK = /discord(?:app)?\.(?:gg|com\/invite)\/\S+|https?:\/\/\S+|www\.\S+/i;
+const LINK = /(?:discord(?:app)?\.com\/invite|discord\.(?:gg|me|io|li)|dsc\.gg)\/\S+|(?<![\w.-])\.gg\/\S+|https?:\/\/\S+|www\.\S+/i;
+const INVITE_CODE = /(?:discord(?:app)?\.com\/invite|discord\.gg|(?<![\w.-])\.gg)\/([\w-]+)/gi;
+/** Listing sites and vanity redirectors: never a link to the server itself. */
+const THIRD_PARTY_INVITE = /(?:discord\.(?:me|io|li)|dsc\.gg)\/[\w-]+/i;
+// Invisible characters slipped inside a word to get past a filter.
+const INVISIBLE =
+  /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g;
+
+/** The form every rule reads: composed accents, no invisible characters. */
+export function cleanText(text: string): string {
+  return text.replace(INVISIBLE, "").normalize("NFC");
+}
+
+/** The Discord invite codes of a text, and whether it advertises a server through a third-party site. */
+export function inviteCodes(text: string): Readonly<{ codes: readonly string[]; thirdParty: boolean }> {
+  return {
+    codes: [...new Set([...text.matchAll(INVITE_CODE)].map((match) => match[1]!))],
+    thirdParty: THIRD_PARTY_INVITE.test(text),
+  };
+}
 
 const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -49,7 +67,7 @@ export class SpamWindow {
   private readonly recent = new Map<string, { at: number; text: string }[]>();
 
   /** Enregistre un message et dit s'il fait déborder la rafale ou la répétition. */
-  observe(guildId: string, memberId: string, content: string, at: number): boolean {
+  observe(guildId: string, memberId: string, content: string, at: number, limit = BURST_MESSAGES): boolean {
     const key = `${guildId}:${memberId}`;
     const text = normalize(content);
     const window = (this.recent.get(key) ?? []).filter((entry) => at - entry.at <= REPEAT_WINDOW_MS);
@@ -57,7 +75,7 @@ export class SpamWindow {
     window.push({ at, text });
     this.recent.set(key, window);
 
-    const burst = window.filter((entry) => at - entry.at <= BURST_WINDOW_MS).length >= BURST_MESSAGES;
+    const burst = window.filter((entry) => at - entry.at <= BURST_WINDOW_MS).length >= limit;
     const repeated = text.length > 0 && window.filter((entry) => entry.text === text).length >= REPEAT_MESSAGES;
 
     return burst || repeated;
@@ -84,7 +102,7 @@ export class SpamWindow {
 
 /** Mots interdits en mots entiers, sans tenir compte de la casse ni des accents composés. */
 export function matchesBannedWord(content: string, words: readonly string[]): boolean {
-  const list = words.map((word) => word.trim()).filter(Boolean);
+  const list = words.map((word) => cleanText(word).trim()).filter(Boolean);
 
   if (list.length === 0) {
     return false;
@@ -92,48 +110,49 @@ export function matchesBannedWord(content: string, words: readonly string[]): bo
 
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.map(escape).join("|")})(?![\\p{L}\\p{N}])`, "iu");
 
-  return pattern.test(content.normalize("NFC"));
+  return pattern.test(cleanText(content));
 }
 
-/** Vrai si le message est criaillé : assez de lettres, et presque toutes en majuscules. */
-export function isShouting(content: string): boolean {
+/** Enough letters, and more than `percent` % of them capitals (100 %: all of them). */
+export function isShouting(content: string, percent = 70): boolean {
   const letters = [...content].filter((char) => char.toLowerCase() !== char.toUpperCase());
 
   if (letters.length < CAPS_MIN_LETTERS) {
     return false;
   }
 
-  return letters.filter((char) => char === char.toUpperCase()).length / letters.length > CAPS_RATIO;
+  const share = (letters.filter((char) => char === char.toUpperCase()).length / letters.length) * 100;
+
+  return share > Math.min(percent, 99.99);
 }
 
-/** La première règle activée que le message enfreint, ou `null`. Mentions, puis spam, invitations, liens, mots, majuscules. */
-export function evaluateAutomod(facts: MessageFacts, settings: AutomodSettings, spam: SpamWindow): Violation | null {
-  // Le spam voit tous les messages, même quand une autre règle les attrape : la rafale se mesure en entier.
-  const burst = settings.spam ? spam.observe(facts.guildId, facts.memberId, facts.text, facts.at) : false;
+/** The built-in rules the message breaks, in order of precedence. A rule's exempt roles and channels skip it. */
+export function evaluateAutomod(facts: MessageFacts, settings: AutomodSettings, spam: SpamWindow): readonly Violation[] {
+  const applies = (name: AutomodRule) => {
+    const rule = settings.rules[name];
 
-  if (settings.mentions && facts.mentionedUsers > MENTION_LIMIT) {
-    return { rule: "mentions", punish: true };
-  }
+    return (
+      settings[name] &&
+      !rule.exemptRoleIds.some((id) => facts.roleIds.includes(id)) &&
+      !rule.exemptChannelIds.some((id) => facts.channelIds.includes(id))
+    );
+  };
+  // Spam sees every message, even one another rule catches: a burst is measured as a whole.
+  const burst = applies("spam") ? spam.observe(facts.guildId, facts.memberId, facts.text, facts.at, settings.rules.spam.threshold) : false;
+  const broken: Readonly<Record<AutomodRule, () => boolean>> = {
+    mentions: () => facts.mentionedUsers > settings.rules.mentions.threshold,
+    spam: () => burst,
+    invites: () => facts.foreignInvite,
+    links: () => LINK.test(facts.text),
+    words: () => matchesBannedWord(facts.text, settings.bannedWords),
+    caps: () => isShouting(facts.text, settings.rules.caps.threshold),
+  };
+  const order: readonly AutomodRule[] = ["mentions", "spam", "invites", "links", "words", "caps"];
 
-  if (burst) {
-    return { rule: "spam", punish: true };
-  }
+  return order.filter((name) => applies(name) && broken[name]()).map((name) => ({ rule: name, action: settings.rules[name].action }));
+}
 
-  if (settings.invites && INVITE.test(facts.text)) {
-    return { rule: "invites", punish: false };
-  }
-
-  if (settings.links && facts.memberAgeDays !== null && facts.memberAgeDays < NEWCOMER_DAYS && LINK.test(facts.text)) {
-    return { rule: "links", punish: false };
-  }
-
-  if (settings.words && matchesBannedWord(facts.text, settings.bannedWords)) {
-    return { rule: "words", punish: false };
-  }
-
-  if (settings.caps && isShouting(facts.text)) {
-    return { rule: "caps", punish: false };
-  }
-
-  return null;
+/** One sanction per message: the first rule that follows the ladder, else the first one broken. */
+export function chooseViolation(violations: readonly Violation[]): Violation | null {
+  return violations.find((violation) => violation.action === "ladder") ?? violations[0] ?? null;
 }

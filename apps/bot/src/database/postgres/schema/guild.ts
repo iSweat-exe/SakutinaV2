@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, integer, pgTable, primaryKey, text, timestamp, jsonb } from "drizzle-orm/pg-core";
 
 /**
  * Serveurs du bot, gestionnaires et réglages par serveur. Doit rester identique à
@@ -54,6 +54,9 @@ export const guildSettings = pgTable("guild_settings", {
   automodLogChannelId: text("automod_log_channel_id"),
   bannedWords: text("banned_words").array().notNull().default([]),
   defaultMuteMinutes: integer("default_mute_minutes").notNull().default(60),
+  automodRules: jsonb("automod_rules").notNull().default({}),
+  automodLadder: jsonb("automod_ladder"),
+  automodWindowHours: integer("automod_window_hours").notNull().default(168),
   antiraidEnabled: boolean("antiraid_enabled").notNull().default(false),
   antiraidJoinThreshold: integer("antiraid_join_threshold").notNull().default(10),
   antiraidWindowSeconds: integer("antiraid_window_seconds").notNull().default(30),

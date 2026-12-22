@@ -131,47 +131,147 @@ test("accueil : réglages validés, seuls les rôles que le bot peut donner sont
   await refused("panel_set_onboarding", { ...welcome, welcome_message: "" });
 });
 
-const automod = {
-  spam: true,
-  links: false,
-  words: true,
-  mentions: false,
-  caps: true,
-  invites: true,
-  banned_words: ["Arnaque", " arnaque ", "scam"],
-  mute_minutes: 30,
-  exempt_role_ids: ["r3"],
-  log_channel_id: "c1",
-};
+test("auto-modération : réglages par règle, échelle et réglages généraux, lus par le bot", async () => {
+  const initial = await call("panel_automod", "g");
+  expect(initial).toMatchObject({ actions_7d: 0, checked_7d: 0, window_hours: 168, filters: [], recent: [], exempt_role_ids: [] });
+  // No ban step unless an administrator adds one.
+  expect(list(initial.ladder)).toEqual([
+    { at: 1, action: "warn", minutes: null },
+    { at: 3, action: "mute", minutes: 60 },
+    { at: 5, action: "mute", minutes: 1440 },
+  ]);
+  expect(obj(initial.rules).spam).toMatchObject({ enabled: false, action: "ladder", threshold: 5 });
+  expect(obj(initial.rules).caps).toMatchObject({ action: "delete", threshold: 70 });
 
-test("auto-modération : toutes les règles s'écrivent, le bot les lit", async () => {
-  const saved = await set("panel_set_automod_rules", automod);
-  expect(saved).toMatchObject({
-    spam: true,
-    caps: true,
-    invites: true,
-    banned_words: ["arnaque", "scam"],
-    mute_minutes: 30,
+  const rule = (name: string, value: Json) => call("panel_set_automod_rule", "g", name, JSON.stringify(value));
+  await rule("spam", { enabled: true, threshold: 8, exempt_role_ids: ["r3", "supprimé"], exempt_channel_ids: ["c1", "c9"] });
+  const saved = await rule("spam", { action: "delete" });
+  expect(obj(saved.rules).spam).toMatchObject({
+    enabled: true,
+    action: "delete",
+    threshold: 8,
+    exempt_role_ids: ["r3"],
+    exempt_channel_ids: ["c1"],
+  });
+
+  for (const [name, value] of [
+    ["spam", { threshold: 1 }],
+    ["mentions", { threshold: 21 }],
+    ["links", { threshold: 5 }],
+    ["caps", { action: "ban" }],
+    ["inconnue", { enabled: true }],
+  ] as const) {
+    await expect(rule(name, value)).rejects.toThrow();
+  }
+
+  const ladder = (steps: unknown, window: number) => call("panel_set_automod_ladder", "g", JSON.stringify(steps), window);
+  const stepped = await ladder(
+    [
+      { at: 2, action: "mute", minutes: 10 },
+      { at: 4, action: "ban", minutes: null },
+    ],
+    24,
+  );
+  expect(stepped.window_hours).toBe(24);
+  expect(list(stepped.ladder)).toEqual([
+    { at: 2, action: "mute", minutes: 10 },
+    { at: 4, action: "ban", minutes: null },
+  ]);
+  await expect(
+    ladder(
+      [
+        { at: 2, action: "warn" },
+        { at: 2, action: "warn" },
+      ],
+      24,
+    ),
+  ).rejects.toThrow();
+  await expect(ladder([], 25)).rejects.toThrow();
+
+  // "Mute length" of the Moderation page is the first mute step.
+  expect(await call("panel_set_automod", "g", null, null, null, null, null, 45)).toMatchObject({ mute_minutes: 45 });
+  expect(list((await call("panel_automod", "g")).ladder)[0]).toEqual({ at: 2, action: "mute", minutes: 45 });
+
+  expect(await call("panel_set_automod_general", "g", "c1", ["r3", "disparu"])).toMatchObject({
+    log_channel_id: "c1",
     exempt_role_ids: ["r3"],
   });
 
-  expect((await guilds.getSettings("g"))?.automod).toEqual({
+  expect((await guilds.getSettings("g"))?.automod).toMatchObject({
     spam: true,
-    links: false,
-    words: true,
-    mentions: false,
-    caps: true,
-    invites: true,
-    bannedWords: ["arnaque", "scam"],
     exemptRoleIds: ["r3"],
     logChannelId: "c1",
-    muteMinutes: 30,
+    muteMinutes: 45,
+    windowHours: 24,
+    ladder: [
+      { at: 2, action: "mute", minutes: 45 },
+      { at: 4, action: "ban", minutes: null },
+    ],
+    rules: { spam: { action: "delete", threshold: 8, exemptRoleIds: ["r3"], exemptChannelIds: ["c1"] } },
   });
+});
 
-  await refused("panel_set_automod_rules", { ...automod, mute_minutes: 0 });
-  await refused("panel_set_automod_rules", { ...automod, banned_words: ["x".repeat(40)] });
-  await refused("panel_set_automod_rules", { ...automod, exempt_role_ids: ["inconnu"] });
-  await refused("panel_set_automod_rules", { ...automod, log_channel_id: "c9" });
+test("filtres personnalisés : création, mise à jour, portée, limite et suppression, par serveur", async () => {
+  const filter = {
+    name: "Nitro",
+    pattern: "free\\s*nitro",
+    channel_mode: "except",
+    channel_ids: ["c1", "c9"],
+    role_mode: "all",
+    role_ids: [],
+    action: "ladder",
+    enabled: true,
+  };
+  const created = await set("panel_save_automod_filter", filter);
+  const id = Number(created.saved_id);
+  expect(list(created.filters)).toEqual([expect.objectContaining({ id, name: "Nitro", channel_ids: ["c1"], hits: 0, error: null })]);
+
+  await refused("panel_save_automod_filter", { ...filter, name: " " });
+  await refused("panel_save_automod_filter", { ...filter, pattern: "x".repeat(501) });
+  await refused("panel_save_automod_filter", { ...filter, channel_mode: "only", channel_ids: ["c9"] });
+  await refused("panel_save_automod_filter", { ...filter, role_mode: "some" });
+  // Another server can neither change nor delete it.
+  await actAs(client, OTHER_ADMIN);
+  await refused("panel_save_automod_filter", { ...filter, id, channel_mode: "all" }, "h");
+  await expect(call("panel_delete_automod_filter", "h", id)).rejects.toThrow();
+  await actAs(client, ADMIN);
+
+  await client.query("UPDATE automod_filter SET error = 'motif refusé' WHERE id = $1", [id]);
+  expect(obj(list((await set("panel_save_automod_filter", { ...filter, id, enabled: false })).filters)[0])).toMatchObject({
+    enabled: false,
+    error: "motif refusé",
+  });
+  expect(obj(list((await set("panel_save_automod_filter", { ...filter, id, pattern: "scam" })).filters)[0]).error).toBeNull();
+
+  await client.exec(`
+    INSERT INTO automod_filter (guild_id, name, pattern) SELECT 'g', 'f' || n, 'x' FROM generate_series(1, 24) AS n;
+  `);
+  await refused("panel_save_automod_filter", filter);
+  expect(list((await call("panel_delete_automod_filter", "g", id)).filters)).toHaveLength(24);
+});
+
+test("auto-modération : compteurs, dernières actions et effacement lus depuis les infractions", async () => {
+  await client.exec(`
+    INSERT INTO member_profile (guild_id, member_id, first_seen_at, display_name) VALUES ('g', 'm7', now(), 'Aiko');
+    INSERT INTO automod_offence (guild_id, member_id, rule, channel_id, outcome, minutes, ladder, created_at) VALUES
+      ('g', 'm7', 'spam', 'c1', 'muted', 10, true, now() - interval '1 minute'),
+      ('g', 'm7', 'words', 'c1', 'deleted', NULL, false, now() - interval '8 days'),
+      ('h', 'm7', 'spam', 'c9', 'deleted', NULL, false, now());
+    INSERT INTO automod_daily (guild_id, day, checked) VALUES
+      ('g', (now() AT TIME ZONE 'utc')::date, 12), ('g', (now() AT TIME ZONE 'utc')::date - 9, 100), ('h', (now() AT TIME ZONE 'utc')::date, 5);
+  `);
+  const page = await call("panel_automod", "g");
+
+  expect(page).toMatchObject({ actions_7d: 1, checked_7d: 12 });
+  expect(obj(page.rules).spam).toMatchObject({ hits: 1 });
+  expect(obj(page.rules).words).toMatchObject({ hits: 0 });
+  expect(obj(list(page.recent)[0])).toMatchObject({
+    member_id: "m7",
+    name: "Aiko",
+    channel_name: "accueil",
+    outcome: "muted",
+    minutes: 10,
+  });
 });
 
 test("panneaux de rôles : création, mise à jour, publication par le bot, suppression", async () => {

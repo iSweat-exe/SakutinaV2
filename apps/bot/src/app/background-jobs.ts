@@ -13,6 +13,7 @@ import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { TelemetryService } from "@/domain/telemetry/telemetry-service.ts";
 import { forEachConcurrent, GUILD_JOB_CONCURRENCY } from "@/shared/concurrency.ts";
 import { logger } from "@/shared/logger.ts";
+import type { AutomodService } from "@/domain/moderation/automod-service.ts";
 
 const FLUSH_INTERVAL_MS = 60_000;
 const PURGE_INTERVAL_MS = 6 * 60 * 60_000;
@@ -56,6 +57,8 @@ type Dependencies = Readonly<{
   guildIds: () => readonly string[];
   sanctionService: SanctionService;
   spamWindow: SpamWindow;
+  /** Writes the count of checked messages and purges the offences. */
+  automodService: AutomodService;
   /** Copies en mémoire du journal de messages : celles de plus de 24 h sont effacées chaque minute. */
   messageCache: MessageCache;
   /** Exécute les demandes en attente écrites par le panneau. */
@@ -139,6 +142,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     guildIds,
     sanctionService,
     spamWindow,
+    automodService,
     messageCache,
     runPanelCommands,
     payInterest,
@@ -179,6 +183,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     await activityService.flush();
     await phaethonService.flush();
     spamWindow.sweep(now.getTime());
+    await automodService.flush();
     messageCache.sweep(now.getTime());
   });
 
@@ -210,6 +215,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     };
 
     await step("activityRows", () => activityService.purgeExpired(now));
+    await step("automodRows", () => automodService.purgeExpired(now));
     await step("auditEvents", () => auditLog.purgeBefore(retentionCutoff(now)));
     // Les données de Phaéthon des membres partis partent avant leur fiche, qui sert à les retrouver.
     await step("phaethonDeparted", () => phaethonService.purgeDeparted());

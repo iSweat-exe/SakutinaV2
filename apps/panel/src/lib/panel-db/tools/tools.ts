@@ -1,13 +1,10 @@
 import "server-only";
 import { callGuildFunction } from "../rpc";
 import {
-  parseAutomod,
   parseCustomMessages,
   parseOnboarding,
   parseRolePanels,
   parseTickets,
-  type Automod,
-  type AutomodSettings,
   type CustomMessageInput,
   type CustomMessages,
   type Onboarding,
@@ -19,7 +16,7 @@ import {
 } from "./tools-schema";
 
 /**
- * The server tools (tickets, welcome, auto-moderation, role panels, custom messages) of one server, with the signed-in user's
+ * The server tools (tickets, welcome, role panels, custom messages) of one server, with the signed-in user's
  * session. Throws PanelForbiddenError / PanelDataError. Every write is validated by the database (the caller manages the
  * server, every channel, role and category is one the bot knows) and logged in the audit trail with its author; each returns
  * the page as it is now. Reads cookies: call them behind <Suspense>.
@@ -64,29 +61,6 @@ export const setOnboarding = (guildId: string, change: OnboardingSettings): Prom
       },
     },
     parseOnboarding,
-  );
-
-export const getAutomod = (guildId: string): Promise<Automod> => callGuildFunction("panel_automod", guildId, {}, parseAutomod);
-
-export const setAutomod = (guildId: string, change: AutomodSettings): Promise<Automod> =>
-  callGuildFunction(
-    "panel_set_automod_rules",
-    guildId,
-    {
-      p_settings: {
-        spam: change.spam,
-        links: change.links,
-        words: change.words,
-        mentions: change.mentions,
-        caps: change.caps,
-        invites: change.invites,
-        banned_words: [...change.bannedWords],
-        mute_minutes: change.muteMinutes,
-        exempt_role_ids: [...change.exemptRoleIds],
-        log_channel_id: change.logChannelId,
-      },
-    },
-    parseAutomod,
   );
 
 export const getRolePanels = (guildId: string): Promise<RolePanels> => callGuildFunction("panel_role_panels", guildId, {}, parseRolePanels);

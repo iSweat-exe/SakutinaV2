@@ -97,6 +97,9 @@ import type { PhaethonStore } from "@/domain/phaethon/phaethon-store.ts";
 import type { MemberStore } from "@/domain/members/member-store.ts";
 import { unknownFootprint, type MemberFootprint } from "@/domain/members/member-footprint.ts";
 import { logger } from "@/shared/logger.ts";
+import { MemoryAutomodStore } from "@/database/in-memory/memory-automod-store.ts";
+import { PostgresAutomodStore } from "@/database/postgres/repositories/postgres-automod-store.ts";
+import type { AutomodStore } from "@/domain/moderation/automod-store.ts";
 
 export type Storage = Readonly<{
   activityStore: ActivityStore;
@@ -115,6 +118,7 @@ export type Storage = Readonly<{
   bugStore: BugStore;
   socialStore: SocialStore;
   sanctionStore: SanctionStore;
+  automodStore: AutomodStore;
   raidStore: RaidStore;
   antiNukeStore: AntiNukeStore;
   /** Portails de vérification anti-bot, preuves (IP et empreinte hachées) et faits de risque. */
@@ -167,6 +171,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       socialStore: new MemorySocialStore(),
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
+      automodStore: new MemoryAutomodStore(),
       raidStore: new MemoryRaidStore(),
       antiNukeStore: new MemoryAntiNukeStore(),
       verificationStore: new MemoryVerificationStore(),
@@ -209,6 +214,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     socialStore: new PostgresSocialStore(postgres.db),
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),
+    automodStore: new PostgresAutomodStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),
     antiNukeStore: new PostgresAntiNukeStore(postgres.db),
     verificationStore: new PostgresVerificationStore(postgres.db),

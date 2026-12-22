@@ -1,4 +1,4 @@
-/** Shapes returned by the tool functions (`panel_tickets`, `panel_onboarding`, `panel_automod`, `panel_role_panels`, `panel_custom_messages`) and their validation (no I/O). */
+/** Shapes returned by the tool functions (`panel_tickets`, `panel_onboarding`, `panel_role_panels`, `panel_custom_messages`) and their validation (no I/O). */
 
 export type Channel = Readonly<{ id: string; name: string; category: string | null }>;
 export type Role = Readonly<{ id: string; name: string; color: number; assignable: boolean }>;
@@ -40,23 +40,6 @@ export type Onboarding = Directory &
   }>;
 
 export type OnboardingSettings = Omit<Onboarding, keyof Directory>;
-
-export type Automod = Directory &
-  Readonly<{
-    spam: boolean;
-    links: boolean;
-    words: boolean;
-    mentions: boolean;
-    caps: boolean;
-    invites: boolean;
-    bannedWords: readonly string[];
-    muteMinutes: number;
-    exemptRoleIds: readonly string[];
-    logChannelId: string | null;
-    actions7d: number;
-  }>;
-
-export type AutomodSettings = Omit<Automod, keyof Directory | "actions7d">;
 
 export type RoleMenuKind = "reaction" | "button" | "select";
 export type RoleMenuMode = "toggle" | "add" | "remove" | "single";
@@ -238,39 +221,6 @@ export function parseOnboarding(value: unknown): Onboarding | null {
     dmEnabled: value.dm_enabled,
     dmMessage: value.dm_message,
     autoRoleIds: value.auto_role_ids,
-  };
-}
-
-export function parseAutomod(value: unknown): Automod | null {
-  if (!isObject(value)) return null;
-
-  const directory = parseDirectory(value);
-  const log = textOrNull(value.log_channel_id);
-
-  if (
-    !directory ||
-    log === undefined ||
-    !(["spam", "links", "words", "mentions", "caps", "invites"] as const).every((key) => typeof value[key] === "boolean") ||
-    !isStrings(value.banned_words) ||
-    !isCount(value.mute_minutes) ||
-    !isStrings(value.exempt_role_ids) ||
-    !isCount(value.actions_7d)
-  )
-    return null;
-
-  return {
-    ...directory,
-    spam: value.spam as boolean,
-    links: value.links as boolean,
-    words: value.words as boolean,
-    mentions: value.mentions as boolean,
-    caps: value.caps as boolean,
-    invites: value.invites as boolean,
-    bannedWords: value.banned_words,
-    muteMinutes: value.mute_minutes,
-    exemptRoleIds: value.exempt_role_ids,
-    logChannelId: log,
-    actions7d: value.actions_7d,
   };
 }
 
