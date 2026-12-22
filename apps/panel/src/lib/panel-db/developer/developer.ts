@@ -13,6 +13,7 @@ import {
 } from "./telemetry-schema";
 import { parseDevOverview, type DevOverview } from "./developer-schema";
 import { parseBugReports, type BugReports } from "./bugs-schema";
+import { parseDevVerifications } from "./verifications-schema";
 import { parseTodos, type TodoPriority, type TodoSize, type TodoStatus, type Todos } from "./todos-schema";
 
 export type DeveloperAccess = Readonly<{ state: "granted" | "denied" | "unavailable" }>;
@@ -39,6 +40,7 @@ export const getDevCommands = () => callPanelFunction("panel_dev_commands", {}, 
 export const getDevJobs = () => callPanelFunction("panel_dev_jobs", {}, parseDevJobs);
 export const getDevShards = () => callPanelFunction("panel_dev_shards", {}, parseDevShards);
 export const getDevUptime = () => callPanelFunction("panel_dev_uptime", {}, parseDevUptime);
+export const getDevVerifications = () => callPanelFunction("panel_dev_verifications", {}, parseDevVerifications);
 export const getDevDatabase = () => callPanelFunction("panel_dev_database", {}, parseDevDatabase);
 export const getDevGrowth = () => callPanelFunction("panel_dev_growth", {}, parseDevGrowth);
 export const getDevGuilds = () => callPanelFunction("panel_dev_guilds", {}, parseDevGuilds);
