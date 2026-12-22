@@ -1,4 +1,4 @@
-import { A, Cards, P } from "@/components/docs/prose";
+import { Callout, Cards, P, Paths } from "@/components/docs/prose";
 import type { DocPage } from "./types";
 
 export const introduction: DocPage = {
@@ -31,33 +31,39 @@ export const introduction: DocPage = {
           items={[
             {
               title: "Economy and casino",
+              icon: "coins",
               text: "Wallet, bank, daily reward, jobs, a shop and a stock market, plus slots, blackjack, roulette, poker and more.",
               href: "/docs/economy",
             },
             {
               title: "Progression",
+              icon: "trophy",
               text: "XP and levels, achievements, daily and weekly quests, and a weekly quest the whole server completes together.",
               href: "/docs/progression",
             },
             {
               title: "Moderation and security",
+              icon: "shield",
               text: "Warnings, timeouts, bans, an auto-moderator and an anti-raid lockdown, with a log of every action.",
               href: "/docs/moderation",
             },
             {
               title: "Community tools",
+              icon: "users",
               text: "Tickets, welcome messages, role panels, polls, invite counters and presence statistics.",
               href: "/docs/community",
             },
             {
               title: "Custom messages",
+              icon: "message",
               text: "Automatic replies to a keyword, with variables such as ${userBalance} that read the bot’s data.",
               href: "/docs/custom-messages",
             },
             {
-              title: "Your data stays yours",
-              text: "Message content is never stored, activity is kept 30 days, and /me forget erases what the bot knows about you.",
-              href: "/docs/privacy-policy",
+              title: "Your data",
+              icon: "lock",
+              text: "How your data is handled, and how to erase it.",
+              href: "/privacy",
             },
           ]}
         />
@@ -67,12 +73,19 @@ export const introduction: DocPage = {
       id: "where-to-start",
       title: "Where to start",
       body: (
-        <P>
-          Server owners and administrators: read <A href="/docs/getting-started">Getting started</A>. Members: the{" "}
-          <A href="/docs/commands">command list</A> shows everything you can type. Questions and answers are in the{" "}
-          <A href="/docs/faq">FAQ</A>, and the rules of use are in the <A href="/docs/terms-of-service">Terms of Service</A> and the{" "}
-          <A href="/docs/privacy-policy">Privacy Policy</A>.
-        </P>
+        <>
+          <Paths
+            items={[
+              { who: "I run a server", text: "Set the bot up and turn modules on.", href: "/docs/getting-started" },
+              { who: "I am a member", text: "See every command you can use.", href: "/docs/commands" },
+              { who: "I have a question", text: "Read the frequently asked questions.", href: "/docs/faq" },
+              { who: "I want the rules", text: "Read the Terms of Service.", href: "/terms" },
+            ]}
+          />
+          <Callout title="Your data stays yours.">
+            Message content is never stored, activity is kept 30 days, and /me forget erases your data.
+          </Callout>
+        </>
       ),
     },
   ],

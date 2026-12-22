@@ -1,3 +1,4 @@
+import { GoalCalculator } from "@/components/docs/goal-calculator";
 import { Code, P, UL } from "@/components/docs/prose";
 import type { DocPage } from "./types";
 
@@ -46,6 +47,7 @@ export const progression: DocPage = {
             50 members count fully, the next 450 count for half, and the goal never goes under the level of a 5-member server. A small
             server gets a goal it can reach, and a large server is not given an impossible one just because most of its members are quiet.
           </P>
+          <GoalCalculator />
         </>
       ),
     },
