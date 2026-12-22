@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ShopResult } from "@/app/servers/[guildId]/shop/actions";
 import { changeItemState, saveShopCategory, saveShopSettings } from "@/app/servers/[guildId]/shop/actions";
 import { KIND_LABELS, effectSummary, itemLabel } from "@/components/shop/shop-helpers";
-import { number } from "@/lib/format";
+import { number, short } from "@/lib/format";
 import { SHOP_LIMITS, type Shop, type ShopItem, type ShopMemberHit, type ShopSales } from "@/lib/panel-db/shop/shop-schema";
 import {
   Banner,
   Button,
-  ConfirmDialog,
   EmptyState,
   Icon,
   Input,
@@ -23,15 +22,13 @@ import {
   Tile,
   useAutoSave,
   useToast,
-  type IconName,
 } from "@/v2";
+import { KIND_ICON } from "./kind-icon";
 import { ShopItemModal } from "./shop-item-modal";
 import { ShopMembers } from "./shop-members";
 import { ShopSalesView } from "./shop-sales";
 
 type Tab = "catalogue" | "sales" | "members" | "settings";
-
-const KIND_ICON: Record<ShopItem["kind"], IconName> = { role: "users", boost: "bolt", object: "box", consumable: "gift" };
 
 /** Catalogue, sales, members' inventories and settings. Settings autosave; the rest act on a click and say so in a toast. */
 export function ShopView({
@@ -46,14 +43,16 @@ export function ShopView({
   const [shop, setShop] = useState(initial);
   const [editing, setEditing] = useState<ShopItem | null>(null);
   const [creating, setCreating] = useState(false);
-  const [archiving, setArchiving] = useState<ShopItem | null>(null);
+  const [addingCategory, setAddingCategory] = useState(false);
   const [categoryName, setCategoryName] = useState("");
   const [resale, setResale] = useState(initial.settings.resalePercent);
   const [boost, setBoost] = useState(initial.settings.boostMaxPercent);
   const visible = shop.items.filter((item) => item.active).length;
 
+  // Memoised: the hook compares by identity, a fresh object each render would save forever.
+  const settingsValue = useMemo(() => ({ resale, boost }), [resale, boost]);
   const state = useAutoSave(
-    { resale, boost },
+    settingsValue,
     async (value) => {
       const result = await saveShopSettings(guildId, { resalePercent: value.resale, boostMaxPercent: value.boost });
       if (!result.ok) throw new Error(result.message);
@@ -110,20 +109,20 @@ export function ShopView({
       <KpiStrip
         items={[
           { label: "Items in the shop", value: number(visible), context: `${shop.items.length - visible} hidden` },
-          { label: "Revenue, 30 days", value: number(sales.revenue), context: `${number(sales.orders)} orders` },
+          { label: "Revenue, 30 days", value: short(sales.revenue), context: `${number(sales.orders)} orders` },
           { label: "Units sold, 30 days", value: number(sales.units), context: `${number(sales.refunds)} refunded` },
         ]}
       />
-      <div className="shseg">
+      <div className="ecseg shseg">
         <Segmented
           label="Shop view"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "catalogue", label: "Catalogue" },
-            { value: "sales", label: "Sales" },
-            { value: "members", label: "Members" },
-            { value: "settings", label: "Settings" },
+            { value: "catalogue", label: "Catalogue", icon: "bag" },
+            { value: "sales", label: "Sales", icon: "ticket" },
+            { value: "members", label: "Members", icon: "users" },
+            { value: "settings", label: "Settings", icon: "gear" },
           ]}
         />
       </div>
@@ -136,7 +135,8 @@ export function ShopView({
                 <h2 className="t">Catalogue</h2>
                 <p>{shop.items.length} items. Switch one off to hide it from the shop.</p>
               </div>
-              <Button icon="plus" onClick={() => setCreating(true)}>
+              <Button onClick={() => setCreating(true)}>
+                <Icon name="plus" />
                 New item
               </Button>
             </div>
@@ -158,12 +158,20 @@ export function ShopView({
                     </span>
                     <span className="pr">{number(item.price)}</span>
                     <span className="sd">
-                      {number(item.unitsSold)} sold{item.stock !== null ? ` · ${number(item.stock)} left` : ""}
+                      {number(item.unitsSold)} sold · {item.stock !== null ? `${number(item.stock)} left` : "no limit"}
                     </span>
                     <Button variant="quiet" icon="pen" onClick={() => setEditing(item)}>
                       Edit
                     </Button>
-                    <button type="button" className="shib" aria-label={`Archive ${item.name}`} onClick={() => setArchiving(item)}>
+                    <button
+                      type="button"
+                      className="shib"
+                      aria-label={`Archive ${item.name}`}
+                      data-hold="Hold to archive"
+                      onClick={() =>
+                        act(`shop-${item.id}`, () => changeItemState(guildId, item.id, { archive: true }), setShop, `${item.name} archived`)
+                      }
+                    >
                       <Icon name="trash" />
                     </button>
                     <Switch checked={item.active} label={`${item.name} shown in the shop`} onChange={(next) => flipItem(item, next)} />
@@ -178,61 +186,80 @@ export function ShopView({
                 <h2 className="t">Categories</h2>
                 <p>Deleting keeps the items.</p>
               </div>
-            </div>
-            <div className="chps">
-              {shop.categories.length === 0 && <span className="shnone">No category yet.</span>}
-              {shop.categories.map((category) => (
-                <span className="chp" key={category.id}>
-                  {category.name} <span className="mono">{category.items}</span>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${category.name}`}
-                    onClick={() =>
-                      act(
-                        `shop-cat-${category.id}`,
-                        () => saveShopCategory(guildId, { id: category.id, remove: true }),
-                        setShop,
-                        "Category deleted",
-                      )
-                    }
-                  >
-                    <Icon name="x" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <form
-              className="shcat"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!categoryName.trim()) return;
-                act(
-                  "shop-cat",
-                  () => saveShopCategory(guildId, { name: categoryName }),
-                  (next) => {
-                    setShop(next);
-                    setCategoryName("");
-                  },
-                  "Category added",
-                );
-              }}
-            >
-              <Input
-                aria-label="New category name"
-                placeholder="New category"
-                maxLength={SHOP_LIMITS.categoryMax}
-                value={categoryName}
-                onChange={(event) => setCategoryName(event.target.value)}
-              />
-              <Button type="submit" disabled={!categoryName.trim()}>
-                Add
+              <Button aria-expanded={addingCategory} onClick={() => setAddingCategory(true)}>
+                <Icon name="plus" />
+                New category
               </Button>
-            </form>
+            </div>
+            {addingCategory && (
+              <form
+                className="shr catf"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!categoryName.trim()) return;
+                  act(
+                    "shop-cat",
+                    () => saveShopCategory(guildId, { name: categoryName }),
+                    (next) => {
+                      setShop(next);
+                      setCategoryName("");
+                      setAddingCategory(false);
+                    },
+                    "Category added",
+                  );
+                }}
+              >
+                <Tile icon="grid" />
+                <Input
+                  autoFocus
+                  aria-label="Category name"
+                  placeholder="Category name"
+                  maxLength={SHOP_LIMITS.categoryMax}
+                  value={categoryName}
+                  onChange={(event) => setCategoryName(event.target.value)}
+                  onKeyDown={(event) => event.key === "Escape" && setAddingCategory(false)}
+                />
+                <Button variant="quiet" onClick={() => setAddingCategory(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!categoryName.trim()}>
+                  Add
+                </Button>
+              </form>
+            )}
+            {shop.categories.length === 0 && !addingCategory && <p className="cate">No categories yet.</p>}
+            {shop.categories.map((category) => (
+              <div className="shr" key={category.id}>
+                <Tile icon="grid" />
+                <span className="grow">
+                  <b>{category.name}</b>
+                  <small>
+                    {number(category.items)} {category.items === 1 ? "item" : "items"}
+                  </small>
+                </span>
+                <button
+                  type="button"
+                  className="shib"
+                  aria-label={`Delete ${category.name}`}
+                  data-hold="Hold to delete"
+                  onClick={() =>
+                    act(
+                      `shop-cat-${category.id}`,
+                      () => saveShopCategory(guildId, { id: category.id, remove: true }),
+                      setShop,
+                      "Category deleted",
+                    )
+                  }
+                >
+                  <Icon name="trash" />
+                </button>
+              </div>
+            ))}
           </section>
         </>
       )}
 
-      {tab === "sales" && <ShopSalesView guildId={guildId} initial={sales} unit={shop.currencyName.toLowerCase()} />}
+      {tab === "sales" && <ShopSalesView guildId={guildId} initial={sales} unit={shop.currencyName.toLowerCase()} items={shop.items} />}
       {tab === "members" && <ShopMembers guildId={guildId} shop={shop} holders={holders} />}
 
       {tab === "settings" && (
@@ -285,19 +312,6 @@ export function ShopView({
           }}
         />
       )}
-      <ConfirmDialog
-        open={archiving !== null}
-        danger
-        title={`Archive ${archiving?.name ?? ""}?`}
-        description="Members who own it keep it, but it leaves the shop for good."
-        confirmLabel="Archive"
-        onClose={() => setArchiving(null)}
-        onConfirm={() => {
-          const item = archiving;
-          setArchiving(null);
-          if (item) act(`shop-${item.id}`, () => changeItemState(guildId, item.id, { archive: true }), setShop, `${item.name} archived`);
-        }}
-      />
     </div>
   );
 }
