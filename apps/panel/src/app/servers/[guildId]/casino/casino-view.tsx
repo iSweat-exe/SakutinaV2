@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveCasinoGame } from "@/app/servers/[guildId]/casino/actions";
 import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
-import { number, signed } from "@/lib/format";
+import { number, short, signed } from "@/lib/format";
 import { effectiveMaxBet, type Casino, type CasinoGame, type GameName } from "@/lib/panel-db/casino/casino-schema";
 import type { Modules } from "@/lib/panel-db/modules/modules-schema";
-import { Icon, KpiStrip, PageHeader, Switch, Tag, useToast, type IconName } from "@/v2";
+import { Icon, KpiStrip, PageHeader, SaveStatus, Switch, useToast, type IconName, type SaveState } from "@/v2";
 
 const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blurb: string; icon: IconName }>> = {
   slots: { title: "Slots", command: "/casino slots", blurb: "Up to ×120", icon: "star" },
@@ -19,21 +19,20 @@ const GAME_INFO: Record<GameName, Readonly<{ title: string; command: string; blu
   plinko: { title: "Plinko", command: "/casino plinko", blurb: "Up to ×20", icon: "chart" },
 };
 
-/** Games also played at a shared table in the Discord Activity: same rules and limits as /casino (apps/bot/src/tables). */
-const IN_ACTIVITY: ReadonlySet<GameName> = new Set(["slots", "blackjack", "roulette"]);
-
 /** The house switch, the seven games and what each one is allowed to take; every switch can be undone from its toast. */
 export function CasinoView({
   guildId,
   serverName,
   casino: initial,
   modules: initialModules,
-}: Readonly<{ guildId: string; serverName: string; casino: Casino; modules: Modules }>) {
+  account,
+}: Readonly<{ guildId: string; serverName: string; casino: Casino; modules: Modules; account: number | null }>) {
   const router = useRouter();
   const toast = useToast();
   const [casino, setCasino] = useState(initial);
   const [houseOn, setHouseOn] = useState(initialModules.casino);
   const [openGame, setOpenGame] = useState<GameName | null>(null);
+  const [saving, setSaving] = useState<SaveState>("saved");
   const unit = casino.currencyName;
 
   const open = houseOn ? casino.games.filter((game) => game.enabled).length : 0;
@@ -63,7 +62,9 @@ export function CasinoView({
       ...current,
       games: current.games.map((item) => (item.game === game.game ? { ...item, enabled } : item)),
     }));
+    setSaving("saving");
     void saveCasinoGame(guildId, game.game, { enabled }).then((result) => {
+      setSaving(result.ok ? "saved" : "error");
       if (!result.ok) {
         setCasino((current) => ({
           ...current,
@@ -82,20 +83,54 @@ export function CasinoView({
 
   return (
     <div className="pg-casino">
-      <PageHeader title="Casino" description={`${serverName} · ${casino.games.length} games, played with server coins`} />
+      <PageHeader title="Casino" description={`${serverName} · ${casino.games.length} games, played with server coins`}>
+        <SaveStatus state={saving} />
+      </PageHeader>
       <section className="house" aria-label="Casino">
         <div className="hs">
           <span className="hl2">The house is</span>
-          <b className={houseOn ? "hv2" : "hv2 off"}>{houseOn ? "Open" : "Closed"}</b>
+          <b className={houseOn ? "hv2" : "hv2 off"}>{houseOn ? "open" : "closed"}</b>
           <span className="hd">{houseOn ? "Every game follows its own switch." : "All games refuse bets."}</span>
         </div>
         <Switch checked={houseOn} label="Casino open" onChange={flipHouse} />
       </section>
       <KpiStrip
         items={[
-          { label: "Games open", value: `${open} / ${casino.games.length}`, context: "each has its own switch" },
+          {
+            label: "Games open",
+            value: (
+              <>
+                {open}
+                <small className="of">/ {casino.games.length}</small>
+              </>
+            ),
+            context: "each has its own switch",
+          },
           { label: "Rounds, 24 h", value: number(rounds), context: "across all games" },
-          { label: "House result, 24 h", value: signed(net), context: net < 0 ? "players are ahead" : unit },
+          {
+            label: "House result, 24 h",
+            value: (
+              <span className={net < 0 ? "neg" : undefined}>
+                {signed(net)}
+                <small className="of">{unit}</small>
+              </span>
+            ),
+            context: net < 0 ? "players are ahead" : "the house is ahead or even",
+          },
+          ...(account === null
+            ? []
+            : [
+                {
+                  label: "Casino account",
+                  value: (
+                    <>
+                      {short(account)}
+                      <small className="of">{unit}</small>
+                    </>
+                  ),
+                  context: "covers every bet",
+                },
+              ]),
         ]}
       />
       <section className={houseOn ? "gm" : "gm off"} aria-label="Games">
@@ -132,17 +167,14 @@ export function CasinoView({
                     <Icon name={info.icon} />
                   </span>
                   <span className="gn">
-                    <b>
-                      {info.title}
-                      {IN_ACTIVITY.has(game.game) && <Tag>Activity</Tag>}
-                    </b>
+                    <b>{info.title}</b>
                     <small>{info.blurb}</small>
                   </span>
                   <span className="gbet">
                     <b className="mono">
-                      {number(casino.minBet)} to {number(limit)}
+                      {number(casino.minBet)} – {number(limit)}
                     </b>
-                    <small className={capped ? "warn" : ""}>{capped ? "capped by the account" : "the game's own cap"}</small>
+                    <small className={capped ? "warn" : ""}>{capped ? "Capped by the casino account" : "The game’s own cap"}</small>
                   </span>
                   <span className="gx mono">{number(game.rounds24h)}</span>
                   <span className={game.houseNet24h < 0 ? "gx mono bad" : "gx mono"}>
@@ -156,21 +188,21 @@ export function CasinoView({
                 <div className="gdi">
                   <div className="gdc">
                     <Detail title="Smallest bet" hint="Players can’t bet less">
-                      <span className="mono">
-                        {number(casino.minBet)} {unit}
-                      </span>
+                      <label className="inp">
+                        <input type="text" aria-label={`${info.title} smallest bet`} value={casino.minBet} readOnly />
+                        <em>{unit}</em>
+                      </label>
                     </Detail>
                     <Detail
                       title="Largest bet"
                       hint={
-                        capped
-                          ? `Capped by the casino account (covers ${number(game.coveredBet ?? 0)}); it grows with the account.`
-                          : `The game's own cap (${number(game.maxBet)}).`
+                        capped ? `Capped at ${number(game.coveredBet ?? 0)} by the casino account; it grows with it.` : "The game’s own cap"
                       }
                     >
-                      <span className="mono">
-                        {number(limit)} {unit}
-                      </span>
+                      <label className="inp">
+                        <input type="text" aria-label={`${info.title} largest bet`} value={limit} readOnly />
+                        <em>{unit}</em>
+                      </label>
                     </Detail>
                     <Detail title="Command" hint="Players type it in any channel">
                       <button
@@ -182,7 +214,7 @@ export function CasinoView({
                         }}
                       >
                         {info.command}
-                        <Icon name="copy" />
+                        <Icon name="doc" />
                       </button>
                     </Detail>
                   </div>
@@ -192,17 +224,13 @@ export function CasinoView({
           );
         })}
       </section>
-      <p className="cnote">
-        Poker (2 to 6 players, buy-in 200 to 1,000, 5% rake from the flop) and Dice (shared 3D throw) are played at a shared table in the
-        Discord Activity, with no switch of their own. Lost bets feed the casino account (5% to the jackpot).
-      </p>
     </div>
   );
 }
 
 function Detail({ title, hint, children }: Readonly<{ title: string; hint: string; children: React.ReactNode }>) {
   return (
-    <div className="wfld">
+    <div className="cfld">
       <span className="fl">
         <b>{title}</b>
         <small>{hint}</small>

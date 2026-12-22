@@ -48,15 +48,17 @@ export function MarketView({
   return (
     <>
       {nasdaq && (
-        <Segmented
-          label="Share"
-          options={[
-            { value: "casino", label: "Casino share" },
-            { value: "nasdaq", label: "Nasdaq 100" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+        <div className="ecseg mkseg">
+          <Segmented
+            label="Share"
+            options={[
+              { value: "casino", label: "Casino share" },
+              { value: "nasdaq", label: "Nasdaq 100" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        </div>
       )}
       {showNasdaq ? (
         nasdaqCandles ? (
