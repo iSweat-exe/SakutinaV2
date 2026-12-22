@@ -63,6 +63,11 @@ export class AntiNukeService {
     return { kind: "trip", trigger: tripped, actions, incident };
   }
 
+  /** Quelqu'un agit, ou un incident est ouvert : ce que le serveur montre maintenant est douteux. */
+  async attacking(guildId: string): Promise<boolean> {
+    return this.window.busy(guildId, this.clock()) || (await this.store.openIncident(guildId)) !== null;
+  }
+
   /** Aucune photo pendant une attaque, ni tant que ses dégâts ne sont pas réparés. */
   async frozen(guildId: string): Promise<boolean> {
     const now = this.clock();
