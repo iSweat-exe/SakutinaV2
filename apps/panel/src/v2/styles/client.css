@@ -37,3 +37,8 @@
     white-space: normal;
   }
 }
+
+/* Changelog */
+.v2 .clit {
+  padding: 9px 0;
+}
