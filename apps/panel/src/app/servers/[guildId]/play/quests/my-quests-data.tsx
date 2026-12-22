@@ -1,31 +1,52 @@
-import { EmptyState, Meter, Section, Tag, Tile } from "@/v2";
+import { EmptyState, KpiStrip, Section, Tag, Tile } from "@/v2";
 import { GuildPage } from "@/v2/guild-page";
 import { getMyQuests } from "@/lib/panel-db/quests/quests";
 import type { MyQuest } from "@/lib/panel-db/quests/quests-schema";
 
+const n = (value: number) => value.toLocaleString("en-GB");
+
+function Track({ value, max, label }: Readonly<{ value: number; max: number; label: string }>) {
+  const percent = max > 0 ? Math.min(100, Math.floor((value / max) * 100)) : 0;
+  return (
+    <span className="mtrk">
+      <span className="trk" role="progressbar" aria-label={label} aria-valuenow={percent}>
+        <i style={{ width: `${percent}%` }} />
+      </span>
+      <span className="pct">
+        {n(Math.min(value, max))}/{n(max)}
+      </span>
+    </span>
+  );
+}
+
 function QuestRows({ quests }: Readonly<{ quests: readonly MyQuest[] }>) {
   return (
-    <div className="mods">
+    <ul className="mql">
       {quests.map((quest) => {
         const done = quest.doneAt !== null;
+        const name = quest.name ?? quest.questId;
         return (
-          <div className="mod" key={quest.questId} style={{ alignItems: "flex-start" }}>
+          <li className="mqr" key={quest.questId}>
             <Tile icon={done ? "check" : "target"} accent={done} />
             <span className="grow">
-              <b>{quest.name ?? quest.questId}</b>
+              <b>{name}</b>
               <small>{quest.description}</small>
-              <span className="tags" style={{ marginTop: 8 }}>
-                <Tag icon="star">{quest.xp.toLocaleString("en-GB")} XP</Tag>
-                <Tag icon="coins">{quest.coins.toLocaleString("en-GB")}</Tag>
-              </span>
-              <div style={{ marginTop: 8 }}>
-                <Meter value={quest.progress} max={quest.goal} label={`Progress for ${quest.name ?? quest.questId}`} />
-              </div>
             </span>
-          </div>
+            <span className="tags">
+              <Tag tone="ac" icon="star">
+                +{n(quest.xp)} XP
+              </Tag>
+              <Tag icon="coins">{n(quest.coins)}</Tag>
+            </span>
+            <Track value={quest.progress} max={quest.goal} label={`Progress for ${name}`} />
+            <span className={`mst${done ? " done" : ""}`}>
+              <i />
+              {done ? "Done" : "Open"}
+            </span>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -37,11 +58,7 @@ export function MyQuestsData({ params }: Readonly<{ params: Promise<{ guildId: s
       scope="member"
       title="My quests"
       load={getMyQuests}
-      description={(serverName, quests) =>
-        quests.enabled
-          ? `${serverName} · ${quests.items.filter((quest) => quest.doneAt !== null).length} of ${quests.items.length} done`
-          : `${serverName} · Quests are closed`
-      }
+      description={(serverName, quests) => (quests.enabled ? `${serverName} · Your goals right now` : `${serverName} · Quests are closed`)}
     >
       {(quests) => {
         const daily = quests.items.filter((quest) => quest.period === "daily");
@@ -53,8 +70,19 @@ export function MyQuestsData({ params }: Readonly<{ params: Promise<{ guildId: s
         if (quests.items.length === 0 && !community)
           return <EmptyState icon="target" title="No quests yet" hint="Run /me quests in Discord." />;
 
+        const open = quests.items.filter((quest) => quest.doneAt === null);
+        const doneOf = (list: readonly MyQuest[]) => `${list.filter((quest) => quest.doneAt !== null).length}/${list.length}`;
+
         return (
           <>
+            <KpiStrip
+              items={[
+                { label: "Done today", value: doneOf(daily), context: "daily quests" },
+                { label: "Done this week", value: doneOf(weekly), context: "weekly quests" },
+                { label: "XP left", value: n(open.reduce((sum, quest) => sum + quest.xp, 0)), context: "in your open quests" },
+                { label: "Coins left", value: n(open.reduce((sum, quest) => sum + quest.coins, 0)), context: "in your open quests" },
+              ]}
+            />
             {daily.length > 0 && (
               <Section title="Today">
                 <QuestRows quests={daily} />
@@ -67,19 +95,20 @@ export function MyQuestsData({ params }: Readonly<{ params: Promise<{ guildId: s
             )}
             {community && (
               <Section title="Community quest" caption={community.name ?? community.questId}>
-                <div className="mod" style={{ borderTop: 0, alignItems: "flex-start" }}>
-                  <Tile icon="users" accent={community.doneAt !== null} />
-                  <span className="grow">
-                    <small>{community.description}</small>
-                    <div style={{ marginTop: 8 }}>
-                      <Meter value={Math.min(community.progress, community.goal)} max={community.goal} label="Community progress" />
-                    </div>
-                    <span className="when" style={{ display: "block", marginTop: 8 }}>
-                      Your share {community.mine.toLocaleString("en-GB")}
-                      {community.doneAt ? " · done" : ""}
+                <ul className="mql">
+                  <li className="mqr">
+                    <Tile icon="users" accent={community.doneAt !== null} />
+                    <span className="grow">
+                      <b>{community.description}</b>
+                      <small>Your share {n(community.mine)}</small>
                     </span>
-                  </span>
-                </div>
+                    <Track value={community.progress} max={community.goal} label="Community progress" />
+                    <span className={`mst${community.doneAt ? " done" : ""}`}>
+                      <i />
+                      {community.doneAt ? "Done" : "Open"}
+                    </span>
+                  </li>
+                </ul>
               </Section>
             )}
           </>
