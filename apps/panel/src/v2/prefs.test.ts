@@ -24,6 +24,11 @@ describe("appearance preferences", () => {
     expect(parsePrefs(null, '{"tint":"red","size":"xl","calm":"yes"}')).toEqual(DEFAULT_PREFS);
   });
 
+  test("keeps a known language and ignores another", () => {
+    expect(parsePrefs(null, '{"lang":"pt-BR"}').lang).toBe("pt-BR");
+    expect(parsePrefs(null, '{"lang":"xx"}').lang).toBe("en");
+  });
+
   test("the pre-paint script agrees with the parser", () => {
     const cases: ReadonlyArray<[string | null, string | null, boolean]> = [
       [null, null, false],
