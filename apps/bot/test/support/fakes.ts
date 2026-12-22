@@ -72,6 +72,8 @@ import { EconomyService } from "@/domain/economy/economy-service.ts";
 import { PhaethonService } from "@/domain/phaethon/phaethon-service.ts";
 import { PhaethonTracker } from "@/domain/phaethon/phaethon-tracker.ts";
 import { MemberService } from "@/domain/members/member-service.ts";
+import { MemoryAutomodStore } from "@/database/in-memory/memory-automod-store.ts";
+import { AutomodService } from "@/domain/moderation/automod-service.ts";
 
 export const GUILD = "guild";
 export const ME = "111";
@@ -96,6 +98,9 @@ export const user = (id: string, displayName: string): FakeUser => ({
 });
 
 /** Contexte complet avec des stockages en mémoire : ME a 1 message, OTHER en a 2. */
+/** A stand-in for the Rust engine, with the same contract (case-insensitive, throws on an invalid pattern). */
+export const testPatternEngine = (pattern: string) => new RegExp(pattern, "i");
+
 export function createContext() {
   const tracker = new ActivityTracker();
   const members = new MemoryMemberStore();
@@ -175,7 +180,8 @@ export function createContext() {
   const phaethonTracker = new PhaethonTracker();
   const phaethonService = new PhaethonService(phaethonTracker, new MemoryPhaethonStore(), activityService, memberService);
   const auditLog = new MemoryAuditLog();
-  const moderationService = new ModerationService(new MemoryWarningStore());
+  const warningStore = new MemoryWarningStore();
+  const moderationService = new ModerationService(warningStore);
   const guildStore = new MemoryGuildStore();
   /** Le tirage des jeux : les tests fixent `rng.next` pour choisir l'issue. */
   const rng = { next: () => 0.5 };
@@ -189,6 +195,7 @@ export function createContext() {
   const sanctionService = new SanctionService(sanctionStore);
   const verificationService = new VerificationService(new MemoryVerificationStore(), "test-salt");
   const antiNukeStore = new MemoryAntiNukeStore();
+  const automodStore = new MemoryAutomodStore();
   /** La bourse : les tests fixent `quotes.next` (`null` = toutes les sources en panne) ; 441,90 $ par défaut. */
   const quotes = { next: { priceCents: 44_190, previousCloseCents: 43_750, source: "test" } as SourceQuote | null, reads: 0 };
   const quoteService = new QuoteService([{ name: "test", fetch: async () => (quotes.reads++, quotes.next) }], new MemoryQuoteStore());
@@ -220,6 +227,7 @@ export function createContext() {
     antiNukeStore,
     casinoService,
     spamWindow: new SpamWindow(),
+    automodService: new AutomodService(automodStore, testPatternEngine),
     activityTracker: tracker,
     activityService,
     memberService,
@@ -264,6 +272,8 @@ export function createContext() {
     rng,
     guildStore,
     sanctionStore,
+    automodStore,
+    warningStore,
     tracker,
     economyService,
     professionStore,

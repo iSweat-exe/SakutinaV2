@@ -54,6 +54,7 @@ import type { NsfwImageProvider } from "@/shared/nsfw-images.ts";
 import type { AntiNukeGuard } from "@/discord/anti-nuke/guard.ts";
 import type { RaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import type { VerificationService } from "@/domain/verification/verification-service.ts";
+import type { AutomodService } from "@/domain/moderation/automod-service.ts";
 
 /** Ce que tout le monde utilise : configuration, serveurs, journal d'audit, santé, alertes. */
 export type CoreContext = Readonly<{
@@ -113,6 +114,7 @@ export type ModerationContext = Readonly<{
   sanctionService: SanctionService;
   /** Mémoire à court terme du filtre de spam. */
   spamWindow: SpamWindow;
+  automodService: AutomodService;
   /** Anti-raid : détection des rafales d'arrivées, verrouillage et restauration du serveur. */
   raidGuard: RaidGuard;
   /** Anti-nuke : arrête un compte qui détruit le serveur, le photographie et le remet en état. */

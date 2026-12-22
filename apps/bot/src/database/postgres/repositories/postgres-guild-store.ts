@@ -5,6 +5,8 @@ import { GAMES, type CasinoSettings, type Game } from "@/domain/casino/casino-ru
 import type { GuildStore } from "@/domain/guilds/guild-store.ts";
 import type { BotGuild, GuildChannelEntry, GuildSettings } from "@/domain/guilds/guild-types.ts";
 import type { Database } from "../connection.ts";
+import { parseLadder } from "@/domain/moderation/automod-ladder.ts";
+import { parseRules, rulesToJson } from "@/domain/moderation/automod-rules.ts";
 import {
   botGuild,
   guildChannel,
@@ -140,6 +142,9 @@ export class PostgresGuildStore implements GuildStore {
             exemptRoleIds: row.automodExemptRoleIds,
             logChannelId: row.automodLogChannelId,
             muteMinutes: row.defaultMuteMinutes,
+            rules: parseRules(row.automodRules),
+            ladder: parseLadder(row.automodLadder),
+            windowHours: row.automodWindowHours,
           },
           antiRaid: {
             enabled: row.antiraidEnabled,
@@ -182,6 +187,9 @@ export class PostgresGuildStore implements GuildStore {
         automodLogChannelId: settings.automod.logChannelId,
         bannedWords: [...settings.automod.bannedWords],
         defaultMuteMinutes: settings.automod.muteMinutes,
+        automodRules: rulesToJson(settings.automod.rules),
+        automodLadder: settings.automod.ladder === null ? null : [...settings.automod.ladder],
+        automodWindowHours: settings.automod.windowHours,
         antiraidEnabled: settings.antiRaid.enabled,
         antiraidJoinThreshold: settings.antiRaid.joinThreshold,
         antiraidWindowSeconds: settings.antiRaid.windowSeconds,

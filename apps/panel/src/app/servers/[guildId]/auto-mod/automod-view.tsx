@@ -1,148 +1,235 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { saveAutomod } from "@/app/servers/[guildId]/auto-mod/actions";
-import type { Automod, AutomodSettings } from "@/lib/panel-db/tools/tools-schema";
-import { ChannelDropdown, Input, KpiStrip, PageHeader, RoleChips, SaveStatus, Section, Switch, Textarea, Tile, useAutoSave } from "@/v2";
-import type { IconName } from "@/v2";
+import { useRef, useState, type CSSProperties } from "react";
+import type { RulePatch } from "@/lib/panel-db/automod/automod";
+import { RULES, filterInput } from "@/lib/panel-db/automod/automod-format";
+import type { AutomodPage, Filter, FilterInput, RuleKey, Step } from "@/lib/panel-db/automod/automod-schema";
+import { Icon, KpiStrip, useToast } from "@/v2";
+import { loadAutomod, removeFilter, saveFilter, saveGeneral, saveLadder, saveRule, type AutomodResult } from "./actions";
+import { FilterDrawer } from "./filter-drawer";
+import { Filters } from "./filters";
+import { General } from "./general";
+import { Ladder } from "./ladder";
+import { Recent } from "./recent";
+import { RuleDetail, RuleList } from "./rules";
+import "../moderation/moderation.css";
+import "./auto-mod.css";
 
-type Rule = "spam" | "links" | "words" | "mentions" | "caps" | "invites";
+/** Thin-space thousands, as in the mockup. */
+const count = (value: number) => value.toLocaleString("en-US").replaceAll(",", "\u202f");
+const rise = (delay: number) => ({ "--d": `${delay}ms` }) as CSSProperties;
 
-const RULES: ReadonlyArray<Readonly<{ key: Rule; label: string; hint: string; icon: IconName }>> = [
-  { key: "spam", label: "Spam", hint: "5 messages in 8 seconds, or the same message 3 times in 30: delete and mute.", icon: "message" },
-  { key: "mentions", label: "Mass mentions", hint: "More than 5 people mentioned at once: delete and mute.", icon: "users" },
-  { key: "invites", label: "Server invites", hint: "discord.gg and discord.com/invite links, from anyone: delete.", icon: "link" },
-  { key: "links", label: "Links from newcomers", hint: "Any link from a member who joined less than 7 days ago: delete.", icon: "user" },
-  { key: "caps", label: "Shouting", hint: "Messages of 11+ letters that are mostly capitals: delete.", icon: "alert" },
-  { key: "words", label: "Banned words", hint: "Whole words from the list below: delete.", icon: "flag" },
-];
+type Toast = Readonly<{ message: string; key: string; undo?: () => void }>;
+type Drawer = Readonly<{ filter: FilterInput; sample: string }>;
 
-const MUTE = { min: 1, max: 40320 } as const;
+/** The rules, the server's own filters and the sanction ladder; every change is saved at once. */
+export function AutomodView({ guildId, serverName, initial }: Readonly<{ guildId: string; serverName: string; initial: AutomodPage }>) {
+  const toast = useToast();
+  const [page, setPage] = useState(initial);
+  const [saving, setSaving] = useState(0);
+  const [selected, setSelected] = useState<RuleKey>("spam");
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
+  // Writes go one after the other, so an older answer can never overwrite a newer change.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef(0);
+  const confirmed = useRef(initial);
+  const now = Date.parse(page.generatedAt);
 
-/** Which rules run, the banned words, who is spared and where the bot reports; every change autosaves. */
-export function AutomodView({ guildId, serverName, automod }: Readonly<{ guildId: string; serverName: string; automod: Automod }>) {
-  const [rules, setRules] = useState<Record<Rule, boolean>>({
-    spam: automod.spam,
-    links: automod.links,
-    words: automod.words,
-    mentions: automod.mentions,
-    caps: automod.caps,
-    invites: automod.invites,
-  });
-  const [words, setWords] = useState(automod.bannedWords.join("\n"));
-  const [muteMinutes, setMuteMinutes] = useState(automod.muteMinutes);
-  const [exemptRoleIds, setExemptRoleIds] = useState<readonly string[]>(automod.exemptRoleIds);
-  const [logChannelId, setLogChannelId] = useState(automod.logChannelId);
+  const roles = page.roles.map((role) => ({ id: role.id, name: role.name }));
+  const channels = page.channels.map((channel) => ({ id: channel.id, name: `#${channel.name}` }));
 
-  const parsedWords = useMemo(
-    () =>
-      [
-        ...new Set(
-          words
-            .split(/[\n,]/)
-            .map((word) => word.trim().toLowerCase())
-            .filter(Boolean),
-        ),
-      ].sort(),
-    [words],
-  );
-  const valid =
-    parsedWords.length <= 100 && parsedWords.every((word) => word.length <= 32) && muteMinutes >= MUTE.min && muteMinutes <= MUTE.max;
-  // While the form is invalid the saved baseline is kept, so nothing the database would refuse is ever sent.
-  const draft = useMemo<AutomodSettings>(
-    () => ({ ...rules, bannedWords: parsedWords, muteMinutes, exemptRoleIds, logChannelId }),
-    [rules, parsedWords, muteMinutes, exemptRoleIds, logChannelId],
-  );
-  const [sent, setSent] = useState(draft);
-  if (valid && sent !== draft) setSent(draft);
+  /** Shows the change at once, saves it, and takes the page back from the database. */
+  function commit(
+    change: (current: AutomodPage) => AutomodPage,
+    write: () => Promise<AutomodResult>,
+    done: Toast | ((saved: AutomodPage) => Toast),
+  ) {
+    setPage(change);
+    pending.current += 1;
+    setSaving(pending.current);
 
-  const state = useAutoSave(
-    sent,
-    async (value) => {
-      const result = await saveAutomod(guildId, value);
-      if (!result.ok) throw new Error(result.message);
-    },
-    { label: "Auto-Mod settings" },
-  );
-  const on = RULES.filter((rule) => rules[rule.key]).length;
+    queue.current = queue.current.then(async () => {
+      let result = await write().catch((): AutomodResult => ({ ok: false, error: "unavailable" }));
+      pending.current -= 1;
+      setSaving(pending.current);
+
+      if (result.ok) {
+        const previous = confirmed.current;
+        confirmed.current = result.page;
+        if (pending.current === 0) setPage(result.page);
+
+        const { message, key, undo } =
+          typeof done === "function" ? done({ ...result.page, filters: newSince(previous, result.page) }) : done;
+        toast.ok(message, { key, ...(undo ? { undo } : {}) });
+        return;
+      }
+
+      toast.bad(result.error === "forbidden" ? "You may not change auto-moderation" : "Could not save auto-moderation", { key: "am:save" });
+      result = await loadAutomod(guildId).catch((): AutomodResult => ({ ok: false, error: "unavailable" }));
+      if (result.ok) confirmed.current = result.page;
+      setPage(confirmed.current);
+    });
+  }
+
+  function patchRule(rule: RuleKey, patch: RulePatch, message: string, key: string, undo?: RulePatch) {
+    commit(
+      (current) => ({ ...current, rules: { ...current.rules, [rule]: { ...current.rules[rule], ...patch } } }),
+      () => saveRule(guildId, rule, patch),
+      { message, key, ...(undo ? { undo: () => patchRule(rule, undo, "Change undone", key) } : {}) },
+    );
+  }
+
+  function changeLadder(steps: readonly Step[], windowHours: number, message: string, undoable = true) {
+    const before = { steps: page.ladder, windowHours: page.windowHours };
+
+    commit(
+      (current) => ({ ...current, ladder: steps, windowHours }),
+      () => saveLadder(guildId, steps, windowHours),
+      {
+        message,
+        key: "am:ladder",
+        ...(undoable ? { undo: () => changeLadder(before.steps, before.windowHours, "Change undone", false) } : {}),
+      },
+    );
+  }
+
+  function storeFilter(filter: FilterInput, message: string, undo?: () => void) {
+    commit(
+      (current) => ({
+        ...current,
+        filters: current.filters.map((item) => (item.id === filter.id ? { ...item, ...filter, id: item.id } : item)),
+      }),
+      () => saveFilter(guildId, filter),
+      (saved) => {
+        // A new filter gets its number from the database: undoing it deletes that one.
+        const created = filter.id === null ? saved.filters[0] : undefined;
+        const back = created ? () => deleteFilter(created, `${created.name} deleted`) : undo;
+
+        return { message, key: `am:filter:${filter.id ?? "new"}`, ...(back ? { undo: back } : {}) };
+      },
+    );
+  }
+
+  function toggleFilter(filter: Filter, undoable = true) {
+    const enabled = !filter.enabled;
+
+    storeFilter(
+      { ...filterInput(filter), enabled },
+      `${filter.name} turned ${enabled ? "on" : "off"}`,
+      undoable ? () => toggleFilter({ ...filter, enabled }, false) : undefined,
+    );
+  }
+
+  function deleteFilter(filter: Filter, message: string) {
+    commit(
+      (current) => ({ ...current, filters: current.filters.filter((item) => item.id !== filter.id) }),
+      () => removeFilter(guildId, filter.id),
+      { message, key: "am:filter:del", undo: () => storeFilter({ ...filterInput(filter), id: null }, "Filter restored") },
+    );
+  }
+
+  function changeGeneral(logChannelId: string | null, exemptRoleIds: readonly string[], message: string) {
+    commit(
+      (current) => ({ ...current, logChannelId, exemptRoleIds }),
+      () => saveGeneral(guildId, logChannelId, exemptRoleIds),
+      { message, key: "am:general" },
+    );
+  }
+
+  const edited = drawer?.filter.id ?? null;
+  const stored = page.filters.find((filter) => filter.id === edited) ?? null;
 
   return (
-    <>
-      <PageHeader title="Auto-Mod" description={`${serverName} · Rules that act on messages before a moderator has to`}>
-        <SaveStatus state={state} />
-      </PageHeader>
-      <KpiStrip
-        items={[
-          { label: "Actions, 7 d", value: automod.actions7d.toLocaleString("en-GB"), context: "Messages removed or members muted" },
-          { label: "Rules on", value: `${on} of ${RULES.length}`, context: "Each one has its own switch" },
-        ]}
-      />
-      <Section title="Rules" caption="Each rule is off until you turn it on. Moderators and administrators are never touched.">
-        <div className="feed">
-          {RULES.map((rule) => (
-            <div className="row" key={rule.key}>
-              <Tile icon={rule.icon} accent={rules[rule.key]} />
-              <span className="grow">
-                <b>{rule.label}</b>
-                <small>{rule.hint}</small>
-              </span>
-              <Switch
-                checked={rules[rule.key]}
-                label={rule.label}
-                onChange={(next) => setRules((value) => ({ ...value, [rule.key]: next }))}
-              />
-            </div>
-          ))}
-        </div>
-      </Section>
-      <Section title="Details" caption="Words, mute length, exemptions and reports.">
+    <div className="pg-automod">
+      <header className="head">
         <div>
-          <div className="set" style={{ alignItems: "flex-start", flexDirection: "column" }}>
-            <span className="grow">
-              <b>Banned words</b>
-              <small>One per line, up to 100 words of 32 characters ({parsedWords.length} now).</small>
-            </span>
-            <Textarea
-              aria-label="Banned words list"
-              invalid={!valid && parsedWords.length > 0}
-              value={words}
-              onChange={(event) => setWords(event.target.value)}
-              style={{ width: "100%" }}
-            />
-          </div>
-          <div className="set">
-            <span className="grow">
-              <b>Mute length</b>
-              <small>For spam and mass mentions; 1 to 40320 minutes (28 days).</small>
-            </span>
-            <Input
-              type="number"
-              inputMode="numeric"
-              aria-label="Mute length in minutes"
-              min={MUTE.min}
-              max={MUTE.max}
-              invalid={muteMinutes < MUTE.min || muteMinutes > MUTE.max}
-              value={muteMinutes}
-              onChange={(event) => setMuteMinutes(Math.trunc(event.target.valueAsNumber) || 0)}
-            />
-            <span className="when">minutes</span>
-          </div>
-          <div className="set">
-            <span className="grow">
-              <b>Report channel</b>
-              <small>Each removal is reported here (member, channel, rule); never the message.</small>
-            </span>
-            <ChannelDropdown label="Report channel" value={logChannelId} channels={automod.channels} onChange={setLogChannelId} />
-          </div>
-          <div className="set" style={{ alignItems: "flex-start", flexDirection: "column" }}>
-            <span className="grow">
-              <b>Exempt roles</b>
-              <small>Members with these roles are never filtered (up to 20).</small>
-            </span>
-            <RoleChips label="Exempt roles" roles={automod.roles} value={exemptRoleIds} max={20} onChange={setExemptRoleIds} />
-          </div>
+          <h1 className="tt">
+            <Icon name="bolt" />
+            <span>Auto-Mod</span>
+          </h1>
+          <p className="sub">{serverName} · Rules that act on messages before a moderator has to</p>
         </div>
-      </Section>
-    </>
+        <div className="tools">
+          <span className={saving > 0 ? "saved busy" : "saved"} role="status">
+            <Icon name="check" />
+            {saving > 0 ? "Saving…" : "All changes saved"}
+          </span>
+        </div>
+      </header>
+      <div className="rise" style={rise(70)}>
+        <KpiStrip
+          items={[
+            { label: "Actions, 7 d", value: count(page.actions7d), context: "messages handled by rules" },
+            { label: "Messages checked", value: count(page.checked7d), context: "in the last 7 days" },
+            {
+              label: "Rules on",
+              value: `${RULES.filter(({ key }) => page.rules[key].enabled).length} / ${RULES.length}`,
+              context: "each one has its own switch",
+            },
+          ]}
+        />
+      </div>
+      <div className="cols2 rise" style={rise(130)}>
+        <RuleList rules={page.rules} selected={selected} onSelect={setSelected} />
+        <RuleDetail
+          ruleKey={selected}
+          rule={page.rules[selected]}
+          roles={roles}
+          channels={channels}
+          onPatch={(patch, message, key, undo) => patchRule(selected, patch, message, key, undo)}
+        />
+      </div>
+      <div className="rise" style={rise(160)}>
+        <Filters
+          filters={page.filters}
+          roles={roles}
+          channels={channels}
+          onOpen={(filter, sample = "") => setDrawer({ filter, sample })}
+          onToggle={(filter) => toggleFilter(filter)}
+        />
+      </div>
+      <div className="rise" style={rise(175)}>
+        <Ladder steps={page.ladder} windowHours={page.windowHours} onChange={changeLadder} />
+      </div>
+      <div className="rise" style={rise(190)}>
+        <Recent actions={page.recent} now={now} />
+      </div>
+      <div className="rise" style={rise(200)}>
+        <General
+          logChannelId={page.logChannelId}
+          exemptRoleIds={page.exemptRoleIds}
+          channels={page.channels}
+          roles={roles}
+          onChange={changeGeneral}
+        />
+      </div>
+      {drawer && (
+        <FilterDrawer
+          initial={drawer.filter}
+          sample={drawer.sample}
+          botError={stored?.error ?? null}
+          roles={roles}
+          channels={channels}
+          onClose={() => setDrawer(null)}
+          onSave={(filter) => {
+            setDrawer(null);
+            storeFilter(
+              filter,
+              filter.id === null ? "Filter created" : "Filter saved",
+              stored ? () => storeFilter(filterInput(stored), "Change undone") : undefined,
+            );
+          }}
+          onDelete={() => {
+            setDrawer(null);
+            if (stored) deleteFilter(stored, `${stored.name} deleted`);
+          }}
+        />
+      )}
+    </div>
   );
+}
+
+/** The filters of `saved` that `before` did not have. */
+function newSince(before: AutomodPage, saved: AutomodPage): readonly Filter[] {
+  return saved.filters.filter((filter) => !before.filters.some((item) => item.id === filter.id));
 }

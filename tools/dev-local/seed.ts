@@ -2,6 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 import { DEV_USERS, memberId } from "./seed/shared.ts";
 import { seedExtremes } from "./seed/extremes.ts";
+import { seedAutomod } from "./seed/automod.ts";
 import { seedTools } from "./seed/tools.ts";
 import { seedVerification } from "./seed/verification.ts";
 import { seedCommunity } from "./seed/community.ts";
@@ -395,6 +396,7 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   await seedActivityRooms(client, guildId, now);
   await seedTools(client, guildId);
   await seedCommunity(client, guildId);
+  await seedAutomod(client, guildId, now);
   await seedVerification(client, guildId, now);
 
   if (process.env.DEV_LOCAL_EXTREMES === "1") {

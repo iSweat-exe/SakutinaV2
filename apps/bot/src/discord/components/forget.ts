@@ -40,6 +40,7 @@ export const forgetComponents: ComponentHandler = {
       shopService,
       roleGrantService,
       sanctionService,
+      automodService,
       socialService,
       toolsService,
       automationService,
@@ -94,6 +95,7 @@ export const forgetComponents: ComponentHandler = {
         await antiNuke.forget(guildId, interaction.user.id);
         // Sanctions programmées déjà traitées ; celles en attente restent, comme les sanctions en cours.
         await sanctionService.forget(guildId, interaction.user.id);
+        await automodService.forget(guildId, interaction.user.id);
       }
       // Rapports de bug envoyés (tous serveurs).
       await bugService.forget(interaction.user.id);

@@ -92,7 +92,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { guildService, guildSync, alerts, healthService, developers } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
-  const { moderationService, sanctionService, spamWindow, raidGuard, antiNuke } = moderation;
+  const { moderationService, sanctionService, spamWindow, automodService, raidGuard, antiNuke } = moderation;
   const { economyService, shopService, socialService, quoteService } = economy;
   const { communityService, messageCache, eventBoard, engagementService } = community;
   const { progressService } = progress;
@@ -150,6 +150,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
       guildIds: () => [...client.guilds.cache.keys()],
       sanctionService,
       spamWindow,
+      automodService,
       messageCache,
       // Toutes les 5 s : demandes du panneau (modération, anti-raid, anti-nuke), fin des raids calmes depuis 2 minutes,
       // restaurations et photos de l'anti-nuke.
@@ -340,7 +341,13 @@ export async function startApplication(config: AppConfig): Promise<void> {
     presenceSessions.closeAll(closedAt);
     // Ne jamais bloquer l'arrêt si la base ne répond pas.
     await Promise.race([
-      Promise.all([activityService.flush(), phaethonService.flush(), progressService.flush(), automationService.flushStats()]),
+      Promise.all([
+        activityService.flush(),
+        phaethonService.flush(),
+        progressService.flush(),
+        automationService.flushStats(),
+        automodService.flush(),
+      ]),
       new Promise((resolve) => setTimeout(resolve, SHUTDOWN_FLUSH_TIMEOUT_MS)),
     ]);
     healthServer.stop();

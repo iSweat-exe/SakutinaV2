@@ -190,7 +190,7 @@ Ajouter : `bun run new event`.
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 | `guildAuditLogEntryCreate` | non | `apps/bot/src/discord/events/guild-audit-log-entry-create.ts` |
 
-## Migrations (84)
+## Migrations (85)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -280,8 +280,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0082_self_role_menus.sql` | Self-role menus: reactions, buttons or a dropdown, an assignment mode, a limit per member and a duration per role. A new |
 | `0083_anti_nuke.sql` | Anti-nuke : protection contre un administrateur ou un bot qui détruit le serveur, avec restauration. |
 | `0085_temporary_moderation.sql` | Modération temporaire : mutes et bannissements programmés, et levée automatique des bannissements temporaires. |
+| `0086_automod_ladder_filters.sql` | Auto-moderation: per-rule settings, custom regex filters, sanction ladder and offences. |
 
-## Tables (135)
+## Tables (138)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -536,6 +537,40 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - context : jsonb
 - depth : integer
 - run_at : timestamp with time zone
+- created_at : timestamp with time zone
+
+### `automod_daily`
+
+- **guild_id** : text
+- **day** : date
+- checked : integer
+
+### `automod_filter`
+
+- **id** : integer
+- guild_id : text
+- name : text
+- pattern : text
+- channel_mode : text
+- channel_ids : ARRAY
+- role_mode : text
+- role_ids : ARRAY
+- action : text
+- enabled : boolean
+- error : text, nullable
+- created_at : timestamp with time zone
+
+### `automod_offence`
+
+- **id** : integer
+- guild_id : text
+- member_id : text
+- rule : text
+- filter_id : integer, nullable
+- channel_id : text
+- outcome : text
+- minutes : integer, nullable
+- ladder : boolean
 - created_at : timestamp with time zone
 
 ### `bot_command_stat`
@@ -895,6 +930,9 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - automod_invites : boolean
 - automod_exempt_role_ids : ARRAY
 - automod_log_channel_id : text, nullable
+- automod_rules : jsonb
+- automod_ladder : jsonb, nullable
+- automod_window_hours : integer
 
 ### `guild_treasury`
 
@@ -1705,7 +1743,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (126)
+## Fonctions du panneau (130)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1732,6 +1770,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_create_verification_gate` | `p_guild_id text, p_gate jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_custom_messages` | `p_guild_id text` | oui |
 | `panel_delete_automation` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
+| `panel_delete_automod_filter` | `p_guild_id text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_delete_custom_message` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_delete_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_dev_bugs` | `` | oui |
@@ -1791,6 +1830,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_revoke_sanction` | `p_guild_id text, p_kind text DEFAULT NULL::text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_role` | `p_guild_id text` | oui |
 | `panel_role_panels` | `p_guild_id text` | oui |
+| `panel_save_automod_filter` | `p_guild_id text, p_filter jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_schedule_sanction` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_kind text DEFAULT NULL::text, p_duration_seconds integer DEFAULT NULL::integer, p_starts_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_reason text DEFAULT NULL::text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_anti_nuke` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
@@ -1798,7 +1838,9 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_set_auto_roles` | `p_guild_id text, p_roles jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automation` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
-| `panel_set_automod_rules` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
+| `panel_set_automod_general` | `p_guild_id text, p_log_channel_id text DEFAULT NULL::text, p_exempt_role_ids text[] DEFAULT NULL::text[]` | oui |
+| `panel_set_automod_ladder` | `p_guild_id text, p_steps jsonb DEFAULT NULL::jsonb, p_window_hours integer DEFAULT NULL::integer` | oui |
+| `panel_set_automod_rule` | `p_guild_id text, p_rule text DEFAULT NULL::text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_casino_game` | `p_guild_id text, p_game text DEFAULT NULL::text, p_enabled boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_changelog` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_counting` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_channel_id text DEFAULT NULL::text` | oui |

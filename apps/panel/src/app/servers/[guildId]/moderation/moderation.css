@@ -1,26 +1,26 @@
-/* Moderation page, values taken from the mockup. Scoped to the page, drawer and dialog included. */
+/* Moderation page, values taken from the mockup. Scoped to the page, drawer and dialog included; Auto-Mod reuses them. */
 
-.v2 .pg-moderation h1.tt {
+.v2 :is(.pg-moderation, .pg-automod) h1.tt {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.v2 .pg-moderation h1.tt .ic {
+.v2 :is(.pg-moderation, .pg-automod) h1.tt .ic {
   width: 28px;
   height: 28px;
   flex: none;
   color: var(--accent);
 }
 @media (max-width: 700px) {
-  .v2 .pg-moderation h1.tt {
+  .v2 :is(.pg-moderation, .pg-automod) h1.tt {
     gap: 10px;
   }
-  .v2 .pg-moderation h1.tt .ic {
+  .v2 :is(.pg-moderation, .pg-automod) h1.tt .ic {
     width: 24px;
     height: 24px;
   }
 }
-.v2 .pg-moderation .saved {
+.v2 :is(.pg-moderation, .pg-automod) .saved {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -28,7 +28,7 @@
   font-size: 13.5px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .saved .ic {
+.v2 :is(.pg-moderation, .pg-automod) .saved .ic {
   width: 16px;
   height: 16px;
   color: var(--accent);
@@ -36,13 +36,13 @@
     opacity 0.2s,
     transform 0.2s var(--ease);
 }
-.v2 .pg-moderation .saved.busy .ic {
+.v2 :is(.pg-moderation, .pg-automod) .saved.busy .ic {
   opacity: 0.35;
   transform: scale(0.7);
 }
 
 /* Segmented control: the pill and its light copy of the labels slide together. */
-.v2 .pg-moderation .mseg {
+.v2 :is(.pg-moderation, .pg-automod) .mseg {
   position: relative;
   display: inline-grid;
   grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
@@ -51,8 +51,8 @@
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.v2 .pg-moderation .mseg > button,
-.v2 .pg-moderation .mseg-ov > span {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button,
+.v2 :is(.pg-moderation, .pg-automod) .mseg-ov > span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -67,22 +67,22 @@
   text-align: center;
   white-space: nowrap;
 }
-.v2 .pg-moderation .mseg > button {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button {
   position: relative;
   z-index: 1;
   color: var(--ink-3);
   transition: color 0.16s;
 }
-.v2 .pg-moderation .mseg > button:hover {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button:hover {
   color: var(--ink);
 }
-.v2 .pg-moderation .mseg > button[aria-pressed="true"] {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button[aria-pressed="true"] {
   color: var(--ink-3);
 }
-.v2 .pg-moderation .mseg > button:active {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button:active {
   transform: scale(0.97);
 }
-.v2 .pg-moderation .mseg .n {
+.v2 :is(.pg-moderation, .pg-automod) .mseg .n {
   display: inline-grid;
   place-items: center;
   min-width: 18px;
@@ -96,10 +96,10 @@
   font-variant-numeric: tabular-nums;
   background: var(--hover);
 }
-.v2 .pg-moderation .mseg > button.z .n {
+.v2 :is(.pg-moderation, .pg-automod) .mseg > button.z .n {
   opacity: 0.55;
 }
-.v2 .pg-moderation .mseg-ov {
+.v2 :is(.pg-moderation, .pg-automod) .mseg-ov {
   position: absolute;
   inset: 3px;
   z-index: 2;
@@ -112,72 +112,72 @@
   clip-path: inset(0 calc((var(--n) - var(--x) - 1) * 100% / var(--n)) 0 calc(var(--x) * 100% / var(--n)) round 999px);
   transition: clip-path 0.46s cubic-bezier(0.65, 0, 0.2, 1);
 }
-.v2 .pg-moderation .mseg-ov .n {
+.v2 :is(.pg-moderation, .pg-automod) .mseg-ov .n {
   background: color-mix(in srgb, var(--surface) 22%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
-  .v2 .pg-moderation .mseg-ov {
+  .v2 :is(.pg-moderation, .pg-automod) .mseg-ov {
     transition: none;
   }
 }
 @media (max-width: 560px) {
-  .v2 .pg-moderation .sanc .sh .mseg {
+  .v2 :is(.pg-moderation, .pg-automod) .sanc .sh .mseg {
     width: 100%;
   }
 }
 
 /* Lists */
-.v2 .pg-moderation .sh + .feed,
-.v2 .pg-moderation .sh + .nxlist,
-.v2 .pg-moderation .sh + div:not([class]) {
+.v2 :is(.pg-moderation, .pg-automod) .sh + .feed,
+.v2 :is(.pg-moderation, .pg-automod) .sh + .nxlist,
+.v2 :is(.pg-moderation, .pg-automod) .sh + div:not([class]) {
   margin-top: 0;
 }
-.v2 .pg-moderation .pfp.k-ban .sb {
+.v2 :is(.pg-moderation, .pg-automod) .pfp.k-ban .sb {
   background: var(--bad-bg);
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .pfp.k-warn .sb {
+.v2 :is(.pg-moderation, .pg-automod) .pfp.k-warn .sb {
   background: var(--warn-bg);
   color: var(--warn-fg);
 }
-.v2 .pg-moderation .pfp img {
+.v2 :is(.pg-moderation, .pg-automod) .pfp img {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
 }
-.v2 .pg-moderation .sanc .row {
+.v2 :is(.pg-moderation, .pg-automod) .sanc .row {
   animation: v2-fade 0.25s var(--ease);
 }
-.v2 .pg-moderation .row .grow {
+.v2 :is(.pg-moderation, .pg-automod) .row .grow {
   overflow-wrap: break-word;
 }
 /* The mockup keeps two figures a line on a phone. */
 @media (max-width: 1100px) {
-  .v2 .pg-moderation .kpis {
+  .v2 :is(.pg-moderation, .pg-automod) .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .v2 .pg-moderation .kpi:nth-child(odd) {
+  .v2 :is(.pg-moderation, .pg-automod) .kpi:nth-child(odd) {
     border-left: 0;
     padding-left: 0;
   }
-  .v2 .pg-moderation .kpi:nth-child(even) {
+  .v2 :is(.pg-moderation, .pg-automod) .kpi:nth-child(even) {
     border-left: 1px solid var(--line);
   }
-  .v2 .pg-moderation .kpi:nth-child(-n + 2) {
+  .v2 :is(.pg-moderation, .pg-automod) .kpi:nth-child(-n + 2) {
     border-top: 0;
   }
-  .v2 .pg-moderation .kpi:nth-child(n + 3) {
+  .v2 :is(.pg-moderation, .pg-automod) .kpi:nth-child(n + 3) {
     border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 560px) {
-  .v2 .pg-moderation .kpi:nth-child(even) {
+  .v2 :is(.pg-moderation, .pg-automod) .kpi:nth-child(even) {
     padding-left: 14px;
   }
 }
-.v2 .pg-moderation .rev {
+.v2 :is(.pg-moderation, .pg-automod) .rev {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-3);
@@ -187,18 +187,18 @@
     background 0.14s,
     color 0.14s;
 }
-.v2 .pg-moderation .rev:hover:not(:disabled) {
+.v2 :is(.pg-moderation, .pg-automod) .rev:hover:not(:disabled) {
   background-color: var(--hover);
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .rev:active {
+.v2 :is(.pg-moderation, .pg-automod) .rev:active {
   transform: scale(0.95);
 }
-.v2 .pg-moderation .rev:disabled {
+.v2 :is(.pg-moderation, .pg-automod) .rev:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.v2 .pg-moderation .empty2 {
+.v2 :is(.pg-moderation, .pg-automod) .empty2 {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -208,25 +208,25 @@
   border: 1px dashed var(--line-strong);
   border-radius: 16px;
 }
-.v2 .pg-moderation .empty2 .tile {
+.v2 :is(.pg-moderation, .pg-automod) .empty2 .tile {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   margin-bottom: 6px;
 }
-.v2 .pg-moderation .empty2 b {
+.v2 :is(.pg-moderation, .pg-automod) .empty2 b {
   font-size: 16.5px;
   font-weight: 650;
 }
-.v2 .pg-moderation .empty2 p {
+.v2 :is(.pg-moderation, .pg-automod) .empty2 p {
   margin: 0;
   font-size: 14px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .nxsched {
+.v2 :is(.pg-moderation, .pg-automod) .nxsched {
   margin-top: 28px;
 }
-.v2 .pg-moderation .nxrow {
+.v2 :is(.pg-moderation, .pg-automod) .nxrow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -234,28 +234,28 @@
   padding: 12px 0;
   border-top: 1px solid var(--line);
 }
-.v2 .pg-moderation .nxrow .grow {
+.v2 :is(.pg-moderation, .pg-automod) .nxrow .grow {
   /* A long name sends the date to the next line rather than being cut letter by letter. */
   flex: 1 1 140px;
   min-width: 0;
 }
-.v2 .pg-moderation .nxrow b {
+.v2 :is(.pg-moderation, .pg-automod) .nxrow b {
   display: block;
   font-size: 14.5px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.v2 .pg-moderation .nxrow small {
+.v2 :is(.pg-moderation, .pg-automod) .nxrow small {
   display: block;
   font-size: 13px;
   color: var(--ink-3);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.v2 .pg-moderation .when.bad {
+.v2 :is(.pg-moderation, .pg-automod) .when.bad {
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .nxnote {
+.v2 :is(.pg-moderation, .pg-automod) .nxnote {
   margin: 0;
   font-size: 13px;
   color: var(--ink-3);
@@ -263,35 +263,35 @@
 }
 
 /* Buttons */
-.v2 .pg-moderation .btn {
+.v2 :is(.pg-moderation, .pg-automod) .btn {
   justify-content: center;
 }
-.v2 .pg-moderation .btn .ic {
+.v2 :is(.pg-moderation, .pg-automod) .btn .ic {
   width: 16px;
   height: 16px;
 }
-.v2 .pg-moderation .btn.sm {
+.v2 :is(.pg-moderation, .pg-automod) .btn.sm {
   height: 34px;
   padding: 0 12px;
   font-size: 14px;
 }
-.v2 .pg-moderation .btn.quiet {
+.v2 :is(.pg-moderation, .pg-automod) .btn.quiet {
   background: transparent;
   color: var(--ink-2);
   box-shadow: none;
 }
-.v2 .pg-moderation .btn.quiet:hover {
+.v2 :is(.pg-moderation, .pg-automod) .btn.quiet:hover {
   background: var(--hover);
   color: var(--ink);
 }
-.v2 .pg-moderation .btn.dng {
+.v2 :is(.pg-moderation, .pg-automod) .btn.dng {
   background-color: var(--bad-fg);
   color: var(--surface);
 }
-.v2 .pg-moderation .btn.dng:hover {
+.v2 :is(.pg-moderation, .pg-automod) .btn.dng:hover {
   background-color: color-mix(in srgb, var(--bad-fg) 86%, var(--ink));
 }
-.v2 .pg-moderation .btn.off {
+.v2 :is(.pg-moderation, .pg-automod) .btn.off {
   background: var(--surface-2);
   color: var(--ink-3);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -300,7 +300,7 @@
 }
 
 /* Hold to confirm: the fill lasts as long as the hold. */
-.v2 .pg-moderation [data-hold] {
+.v2 :is(.pg-moderation, .pg-automod) [data-hold] {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -320,13 +320,13 @@
     transform 0.15s,
     opacity 0.15s !important;
 }
-.v2 .pg-moderation .rev[data-hold]:hover:not(:disabled) {
+.v2 :is(.pg-moderation, .pg-automod) .rev[data-hold]:hover:not(:disabled) {
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .btn.dng[data-hold]:hover {
+.v2 :is(.pg-moderation, .pg-automod) .btn.dng[data-hold]:hover {
   color: var(--surface);
 }
-.v2 .pg-moderation [data-hold][data-holding] {
+.v2 :is(.pg-moderation, .pg-automod) [data-hold][data-holding] {
   background-size: 100% 100% !important;
   color: var(--bad-fg);
   transform: scale(0.97);
@@ -336,10 +336,10 @@
     color 0.15s,
     transform 0.15s !important;
 }
-.v2 .pg-moderation .btn.dng[data-hold][data-holding] {
+.v2 :is(.pg-moderation, .pg-automod) .btn.dng[data-hold][data-holding] {
   background-color: var(--surface);
 }
-.v2 .pg-moderation .holdtip {
+.v2 :is(.pg-moderation, .pg-automod) .holdtip {
   position: fixed;
   z-index: 200;
   transform: translate(-50%, -100%);
@@ -355,7 +355,7 @@
 }
 
 /* Auto-moderation column */
-.v2 .pg-moderation .mdfld {
+.v2 :is(.pg-moderation, .pg-automod) .mdfld {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -363,24 +363,24 @@
   padding: 16px 0;
   border-top: 1px solid var(--line);
 }
-.v2 .pg-moderation .mdfld.col {
+.v2 :is(.pg-moderation, .pg-automod) .mdfld.col {
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
 }
-.v2 .pg-moderation .fl b {
+.v2 :is(.pg-moderation, .pg-automod) .fl b {
   display: block;
   font-weight: 600;
   font-size: 15px;
   line-height: 1.3;
 }
-.v2 .pg-moderation .fl small {
+.v2 :is(.pg-moderation, .pg-automod) .fl small {
   display: block;
   font-size: 13.5px;
   color: var(--ink-3);
   line-height: 1.35;
 }
-.v2 .pg-moderation .mdmin {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -396,18 +396,18 @@
     border-color 0.16s,
     box-shadow 0.16s;
 }
-.v2 .pg-moderation .mdmin:hover {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin:hover {
   border-color: var(--ink-3);
 }
-.v2 .pg-moderation .mdmin:focus-within {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
-.v2 .pg-moderation .mdmin.err {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin.err {
   border-color: var(--bad-fg);
   box-shadow: 0 0 0 3px var(--bad-bg);
 }
-.v2 .pg-moderation .mdmin input {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin input {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -420,27 +420,27 @@
   text-align: right;
   color: var(--ink);
 }
-.v2 .pg-moderation .mdmin em {
+.v2 :is(.pg-moderation, .pg-automod) .mdmin em {
   font-style: normal;
   font-size: 13px;
 }
-.v2 .pg-moderation .ferr {
+.v2 :is(.pg-moderation, .pg-automod) .ferr {
   margin: -6px 0 12px;
   text-align: right;
   font-size: 13px;
   color: var(--bad-fg);
   animation: v2-fade 0.2s var(--ease);
 }
-.v2 .pg-moderation .ws {
+.v2 :is(.pg-moderation, .pg-automod) .ws {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   transition: opacity 0.2s;
 }
-.v2 .pg-moderation .ws.off {
+.v2 :is(.pg-moderation, .pg-automod) .ws.off {
   opacity: 0.5;
 }
-.v2 .pg-moderation .wc {
+.v2 :is(.pg-moderation, .pg-automod) .wc {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -452,15 +452,15 @@
   font-size: 13.5px;
   overflow-wrap: anywhere;
 }
-.v2 .pg-moderation button.wc.more {
+.v2 :is(.pg-moderation, .pg-automod) button.wc.more {
   color: var(--accent);
   font-weight: 600;
 }
-.v2 .pg-moderation .wsnone {
+.v2 :is(.pg-moderation, .pg-automod) .wsnone {
   font-size: 13.5px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .wsft {
+.v2 :is(.pg-moderation, .pg-automod) .wsft {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -468,11 +468,11 @@
   font-size: 12.5px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .wsft b {
+.v2 :is(.pg-moderation, .pg-automod) .wsft b {
   font-family: var(--v2-mono);
   font-weight: 400;
 }
-.v2 .pg-moderation .bx-btn {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn {
   height: 38px;
   padding: 0 16px;
   border-radius: 10px;
@@ -484,32 +484,32 @@
     opacity 0.16s,
     transform 0.16s;
 }
-.v2 .pg-moderation .bx-btn:hover {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn:hover {
   background: var(--hover);
 }
-.v2 .pg-moderation .bx-btn:active {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn:active {
   transform: scale(0.97);
 }
-.v2 .pg-moderation .bx-btn.go {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn.go {
   background: var(--accent);
   color: var(--surface);
   box-shadow: none;
 }
-.v2 .pg-moderation .bx-btn.go:hover {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn.go:hover {
   opacity: 0.9;
 }
-.v2 .pg-moderation .bx-btn:disabled {
+.v2 :is(.pg-moderation, .pg-automod) .bx-btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
 /* Drawer */
-.v2 .pg-moderation .ov.vov {
+.v2 :is(.pg-moderation, .pg-automod) .ov.vov {
   justify-content: flex-end;
   align-items: stretch;
   padding: 0;
 }
-.v2 .pg-moderation .vdr {
+.v2 :is(.pg-moderation, .pg-automod) .vdr {
   display: flex;
   flex-direction: column;
   width: min(440px, 100%);
@@ -524,31 +524,31 @@
     opacity: 0;
   }
 }
-.v2 .pg-moderation .vdr header {
+.v2 :is(.pg-moderation, .pg-automod) .vdr header {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 22px 24px 16px;
   border-bottom: 1px solid var(--line);
 }
-.v2 .pg-moderation .vdr header .grow {
+.v2 :is(.pg-moderation, .pg-automod) .vdr header .grow {
   flex: 1;
 }
-.v2 .pg-moderation .vdr header .icb {
+.v2 :is(.pg-moderation, .pg-automod) .vdr header .icb {
   flex: none;
 }
-.v2 .pg-moderation .vdr h2 {
+.v2 :is(.pg-moderation, .pg-automod) .vdr h2 {
   margin: 0;
   font-size: 19px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
-.v2 .pg-moderation .vdr header p {
+.v2 :is(.pg-moderation, .pg-automod) .vdr header p {
   margin: 2px 0 0;
   font-size: 13.5px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .vxvb {
+.v2 :is(.pg-moderation, .pg-automod) .vxvb {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -557,7 +557,7 @@
   overflow-y: auto;
   padding: 20px 24px;
 }
-.v2 .pg-moderation .vdr footer {
+.v2 :is(.pg-moderation, .pg-automod) .vdr footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -565,36 +565,36 @@
   padding: 14px 24px;
   border-top: 1px solid var(--line);
 }
-.v2 .pg-moderation .vdr footer .why {
+.v2 :is(.pg-moderation, .pg-automod) .vdr footer .why {
   flex: 1;
   min-width: 0;
 }
-.v2 .pg-moderation .vdr footer .btn {
+.v2 :is(.pg-moderation, .pg-automod) .vdr footer .btn {
   flex: none;
   white-space: nowrap;
 }
 @media (max-width: 560px) {
-  .v2 .pg-moderation .vdr footer {
+  .v2 :is(.pg-moderation, .pg-automod) .vdr footer {
     justify-content: flex-end;
   }
-  .v2 .pg-moderation .vdr footer .why {
+  .v2 :is(.pg-moderation, .pg-automod) .vdr footer .why {
     flex: 1 0 100%;
   }
 }
-.v2 .pg-moderation .nxf {
+.v2 :is(.pg-moderation, .pg-automod) .nxf {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
-.v2 .pg-moderation .nxf > span {
+.v2 :is(.pg-moderation, .pg-automod) .nxf > span {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
 }
-.v2 .pg-moderation .nxf .mseg {
+.v2 :is(.pg-moderation, .pg-automod) .nxf .mseg {
   width: 100%;
 }
-.v2 .pg-moderation .nxin {
+.v2 :is(.pg-moderation, .pg-automod) .nxin {
   box-sizing: border-box;
   width: 100%;
   height: 40px;
@@ -606,29 +606,29 @@
   box-shadow: var(--shadow-xs);
   font: inherit;
 }
-.v2 .pg-moderation .nxwhen {
+.v2 :is(.pg-moderation, .pg-automod) .nxwhen {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.v2 .pg-moderation .ddw {
+.v2 :is(.pg-moderation, .pg-automod) .ddw {
   position: relative;
 }
-.v2 .pg-moderation .menu-bd {
+.v2 :is(.pg-moderation, .pg-automod) .menu-bd {
   position: fixed;
   inset: 0;
   z-index: 30;
   cursor: default;
 }
-.v2 .pg-moderation .ddm .ddq {
+.v2 :is(.pg-moderation, .pg-automod) .ddm .ddq {
   margin-bottom: 4px;
 }
-.v2 .pg-moderation .ddm .ddn {
+.v2 :is(.pg-moderation, .pg-automod) .ddm .ddn {
   padding: 8px 10px;
 }
 
 /* Banned words dialog */
-.v2 .pg-moderation .bx {
+.v2 :is(.pg-moderation, .pg-automod) .bx {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -636,14 +636,14 @@
   place-items: center;
   padding: 20px;
 }
-.v2 .pg-moderation .bx-bd {
+.v2 :is(.pg-moderation, .pg-automod) .bx-bd {
   position: absolute;
   inset: 0;
   background: var(--scrim);
   cursor: default;
   animation: v2-fade 0.2s var(--ease);
 }
-.v2 .pg-moderation .bx-m {
+.v2 :is(.pg-moderation, .pg-automod) .bx-m {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -664,28 +664,28 @@
     transform: translateY(14px) scale(0.98);
   }
 }
-.v2 .pg-moderation .bx-h {
+.v2 :is(.pg-moderation, .pg-automod) .bx-h {
   display: flex;
   align-items: flex-start;
   gap: 16px;
   padding: 20px 24px 14px;
 }
-.v2 .pg-moderation .bx-h > div {
+.v2 :is(.pg-moderation, .pg-automod) .bx-h > div {
   flex: 1;
   min-width: 0;
 }
-.v2 .pg-moderation .bx-h h2 {
+.v2 :is(.pg-moderation, .pg-automod) .bx-h h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.v2 .pg-moderation .bx-h p {
+.v2 :is(.pg-moderation, .pg-automod) .bx-h p {
   margin: 4px 0 0;
   font-size: 13.5px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .bx-x {
+.v2 :is(.pg-moderation, .pg-automod) .bx-x {
   display: grid;
   place-items: center;
   width: 34px;
@@ -693,11 +693,11 @@
   border-radius: 9px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .bx-x:hover {
+.v2 :is(.pg-moderation, .pg-automod) .bx-x:hover {
   background: var(--hover);
   color: var(--ink);
 }
-.v2 .pg-moderation .bx-b {
+.v2 :is(.pg-moderation, .pg-automod) .bx-b {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -706,7 +706,7 @@
   overflow: auto;
   padding: 4px 24px 20px;
 }
-.v2 .pg-moderation .bx-f {
+.v2 :is(.pg-moderation, .pg-automod) .bx-f {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -715,12 +715,12 @@
   padding: 14px 24px;
   border-top: 1px solid var(--line);
 }
-.v2 .pg-moderation .bx-f .bx-st {
+.v2 :is(.pg-moderation, .pg-automod) .bx-f .bx-st {
   margin-right: auto;
   font-size: 13px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .bx-in {
+.v2 :is(.pg-moderation, .pg-automod) .bx-in {
   width: 100%;
   height: 44px;
   padding: 0 14px;
@@ -732,46 +732,46 @@
   font-size: 15px;
   outline: 0;
 }
-.v2 .pg-moderation .bx-in:focus {
+.v2 :is(.pg-moderation, .pg-automod) .bx-in:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 @media (max-width: 700px) {
-  .v2 .pg-moderation .bx {
+  .v2 :is(.pg-moderation, .pg-automod) .bx {
     padding: 0;
   }
-  .v2 .pg-moderation .bx-m {
+  .v2 :is(.pg-moderation, .pg-automod) .bx-m {
     width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
   }
 }
-.v2 .pg-moderation .wadd {
+.v2 :is(.pg-moderation, .pg-automod) .wadd {
   display: flex;
   gap: 10px;
 }
-.v2 .pg-moderation .wadd .bx-btn {
+.v2 :is(.pg-moderation, .pg-automod) .wadd .bx-btn {
   height: 44px;
 }
-.v2 .pg-moderation .wnote {
+.v2 :is(.pg-moderation, .pg-automod) .wnote {
   margin: 6px 0 0;
   min-height: 18px;
   font-size: 13px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .wlist {
+.v2 :is(.pg-moderation, .pg-automod) .wlist {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 6px;
   min-height: 80px;
 }
-.v2 .pg-moderation .wlist .wc {
+.v2 :is(.pg-moderation, .pg-automod) .wlist .wc {
   padding-right: 3px;
   animation: mod-chip 0.25s var(--ease);
 }
-.v2 .pg-moderation .wlist .wc.new {
+.v2 :is(.pg-moderation, .pg-automod) .wlist .wc.new {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
@@ -781,7 +781,7 @@
     transform: scale(0.9);
   }
 }
-.v2 .pg-moderation .wc button {
+.v2 :is(.pg-moderation, .pg-automod) .wc button {
   display: grid;
   place-items: center;
   width: 24px;
@@ -789,46 +789,46 @@
   border-radius: 6px;
   color: var(--ink-3);
 }
-.v2 .pg-moderation .wc button:hover {
+.v2 :is(.pg-moderation, .pg-automod) .wc button:hover {
   background: var(--bad-bg);
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .wc button .ic {
+.v2 :is(.pg-moderation, .pg-automod) .wc button .ic {
   width: 12px;
   height: 12px;
   stroke-width: 2.2;
 }
-.v2 .pg-moderation .wtest {
+.v2 :is(.pg-moderation, .pg-automod) .wtest {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-.v2 .pg-moderation .wtest label {
+.v2 :is(.pg-moderation, .pg-automod) .wtest label {
   font-size: 13.5px;
   font-weight: 600;
 }
-.v2 .pg-moderation .wres {
+.v2 :is(.pg-moderation, .pg-automod) .wres {
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 14px;
 }
-.v2 .pg-moderation .wres.ok {
+.v2 :is(.pg-moderation, .pg-automod) .wres.ok {
   background: var(--surface-2);
 }
-.v2 .pg-moderation .wres.bad {
+.v2 :is(.pg-moderation, .pg-automod) .wres.bad {
   background: var(--bad-bg);
 }
-.v2 .pg-moderation .wres.bad b {
+.v2 :is(.pg-moderation, .pg-automod) .wres.bad b {
   color: var(--bad-fg);
 }
-.v2 .pg-moderation .wres p {
+.v2 :is(.pg-moderation, .pg-automod) .wres p {
   margin: 4px 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.v2 .pg-moderation .wres .hit {
+.v2 :is(.pg-moderation, .pg-automod) .wres .hit {
   background: var(--bad-fg);
   color: var(--surface);
   border-radius: 4px;

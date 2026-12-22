@@ -102,3 +102,4 @@ export {
   antiNukeSnapshotOverwrite,
   antiNukeStaff,
 } from "./anti-nuke.ts";
+export { automodDaily, automodFilter, automodOffence } from "./automod.ts";

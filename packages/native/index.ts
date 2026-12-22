@@ -33,10 +33,17 @@ export type SceneInput = Readonly<{
   layers: readonly SceneLayer[];
 }>;
 
+/** A compiled filter pattern (Rust `regex`: linear time, no backreference nor look-around). */
+export interface NativePattern {
+  test(text: string): boolean;
+}
+
 /** Fonctions exposées par `src/lib.rs`. */
 export interface NativeAddon {
   /** Draws a generic scene off the main thread: a PNG, or an animated GIF when a layer has kind `gif`. */
   renderScene(input: SceneInput): Promise<Uint8Array>;
+  /** Case-insensitive; `compile` throws when the pattern is invalid or too large. */
+  Pattern: Readonly<{ compile(pattern: string): NativePattern }>;
 }
 
 export type NativeLoadResult =

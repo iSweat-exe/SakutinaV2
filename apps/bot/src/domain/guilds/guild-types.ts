@@ -1,6 +1,8 @@
 import { DEFAULT_ANTI_RAID, type AntiRaidSettings } from "@/domain/anti-raid/anti-raid-rules.ts";
 import { defaultCasinoSettings, type CasinoSettings } from "@/domain/casino/casino-rules.ts";
 import { IDLE_TAX_DEFAULT_PERMILLE, SALARY_BUDGET_DEFAULT_PERMILLE, WEALTH_TAX_DEFAULT_PERMILLE } from "@/domain/economy/economy-rules.ts";
+import { DEFAULT_WINDOW_HOURS, type LadderStep } from "@/domain/moderation/automod-ladder.ts";
+import { DEFAULT_RULES, type AutomodRules } from "@/domain/moderation/automod-rules.ts";
 
 /** Un serveur où le bot est présent, tel que le panneau l'affiche. */
 export type BotGuild = Readonly<{
@@ -73,23 +75,29 @@ export type GuildSettings = Readonly<{
 export type AutomodSettings = Readonly<{
   /** Messages répétés ou en rafale. */
   spam: boolean;
-  /** Invitations et liens des membres arrivés depuis moins de 7 jours. */
+  /** Tout lien posté. */
   links: boolean;
   /** Messages contenant un mot de `bannedWords`. */
   words: boolean;
-  /** Plus de 5 personnes mentionnées d'un coup. */
+  /** Trop de personnes mentionnées d'un coup. */
   mentions: boolean;
-  /** Messages de plus de 10 lettres écrits à plus de 70 % en majuscules. */
+  /** Messages de plus de 10 lettres écrits surtout en majuscules. */
   caps: boolean;
-  /** Invitations vers d'autres serveurs Discord, quel que soit l'âge du membre. */
+  /** Invitations vers d'autres serveurs Discord. */
   invites: boolean;
   bannedWords: readonly string[];
   /** Rôles que l'auto-modération laisse tranquilles (en plus des modérateurs et administrateurs). */
   exemptRoleIds: readonly string[];
   /** Salon où chaque intervention est signalée ; `null` = aucun. */
   logChannelId: string | null;
-  /** Durée du mute infligé par l'auto-modération, en minutes. */
+  /** Durée du mute de l'échelle par défaut, en minutes. */
   muteMinutes: number;
+  /** Action, seuil et exemptions de chaque règle. */
+  rules: AutomodRules;
+  /** `null` : l'échelle par défaut (voir `defaultLadder`). */
+  ladder: readonly LadderStep[] | null;
+  /** Fenêtre sur laquelle les infractions d'un membre s'additionnent. */
+  windowHours: number;
 }>;
 
 export const DEFAULT_AUTOMOD: AutomodSettings = {
@@ -103,6 +111,9 @@ export const DEFAULT_AUTOMOD: AutomodSettings = {
   exemptRoleIds: [],
   logChannelId: null,
   muteMinutes: 60,
+  rules: DEFAULT_RULES,
+  ladder: null,
+  windowHours: DEFAULT_WINDOW_HOURS,
 };
 
 export const DEFAULT_CURRENCY = "pièces";
