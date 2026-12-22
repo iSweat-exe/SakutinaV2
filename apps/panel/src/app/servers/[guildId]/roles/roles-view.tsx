@@ -13,7 +13,7 @@ import {
   type RolePanelItem,
   type RolePanels,
 } from "@/lib/panel-db/tools/tools-schema";
-import { Button, ConfirmDialog, Dropdown, Icon, Input, KpiStrip, Modal, Textarea, useToast, type IconName } from "@/v2";
+import { Button, Dropdown, Icon, Input, KpiStrip, Modal, Textarea, useToast, type IconName } from "@/v2";
 import "./roles.css";
 
 const MAX_MENUS = 10;
@@ -544,21 +544,6 @@ function EditMenu({
 }: Readonly<{ menu: RolePanel; onClose: () => void; onSave: (title: string, description: string) => void; onDelete: () => void }>) {
   const [title, setTitle] = useState(menu.title);
   const [description, setDescription] = useState(menu.description);
-  const [confirm, setConfirm] = useState(false);
-
-  if (confirm) {
-    return (
-      <ConfirmDialog
-        open
-        title="Delete this menu?"
-        description="The bot deletes its message in the channel. Members keep the roles they already took."
-        confirmLabel="Delete"
-        danger
-        onConfirm={onDelete}
-        onClose={() => setConfirm(false)}
-      />
-    );
-  }
 
   return (
     <Modal open title="Edit menu" onClose={onClose}>
@@ -571,8 +556,9 @@ function EditMenu({
           <span className="fl2">Description (optional)</span>
           <Textarea aria-label="Description" maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
+        <p>Deleting removes the bot&apos;s message in the channel. Members keep the roles they already took.</p>
         <div className="rlx-acts">
-          <Button variant="danger" icon="trash" onClick={() => setConfirm(true)}>
+          <Button variant="danger" icon="trash" hold="Hold to delete" onClick={onDelete}>
             Delete menu
           </Button>
           <Button icon="check" disabled={title.trim() === ""} onClick={() => onSave(title.trim(), description.trim())}>

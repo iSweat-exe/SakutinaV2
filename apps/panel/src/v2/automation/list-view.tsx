@@ -7,7 +7,6 @@ import { BLOCK_LABELS, TRIGGER_LABELS, type BlockType, type Graph } from "@/lib/
 import type { AutomationItem, Automations } from "@/lib/panel-db/automations/automations-schema";
 import type { IconName } from "@/v2/icon";
 import { Icon } from "@/v2/icon";
-import { ConfirmDialog } from "@/v2/modal";
 import { Button, EmptyState, KpiStrip, PageHeader, Section, Switch } from "@/v2/primitives";
 import { useToast } from "@/v2/toast";
 import { BLOCK_VIEW, TRIGGER_ICON } from "./meta";
@@ -49,7 +48,6 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
   const router = useRouter();
   const toast = useToast();
   const [items, setItems] = useState<readonly AutomationItem[]>(data.items);
-  const [removing, setRemoving] = useState<AutomationItem | null>(null);
   const [busy, setBusy] = useState(false);
   const base = `/servers/${guildId}/automation`;
   const full = items.length >= data.limits.maxAutomations;
@@ -71,17 +69,14 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
     }
   };
 
-  const remove = async () => {
-    if (!removing) return;
-
+  const remove = async (item: AutomationItem) => {
     setBusy(true);
-    const result = await removeAutomation(guildId, removing.id);
+    const result = await removeAutomation(guildId, item.id);
     setBusy(false);
 
     if (result.ok) {
-      setItems((current) => current.filter((entry) => entry.id !== removing.id));
-      toast.ok(`${removing.name} deleted`, { key: "automation-delete" });
-      setRemoving(null);
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      toast.ok(`${item.name} deleted`, { key: "automation-delete" });
       router.refresh();
     } else {
       toast.bad(result.message, { key: "automation-delete" });
@@ -147,7 +142,14 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
                       <b>{n(item.runCount)}</b>
                       <span>{item.runCount === 1 ? "run" : "runs"}</span>
                     </span>
-                    <button type="button" className="cfg" aria-label={`Delete ${item.name}`} onClick={() => setRemoving(item)}>
+                    <button
+                      type="button"
+                      className="cfg"
+                      aria-label={`Delete ${item.name}`}
+                      data-hold="Hold to delete"
+                      disabled={busy}
+                      onClick={() => void remove(item)}
+                    >
                       Delete
                     </button>
                     <Switch checked={item.enabled} label={item.name} onChange={(enabled) => void toggle(item, enabled)} />
@@ -192,17 +194,6 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
           </div>
         </Section>
       ) : null}
-
-      <ConfirmDialog
-        open={removing !== null}
-        title="Delete this automation?"
-        description={removing ? `“${removing.name}” stops running and the runs waiting on a delay are dropped.` : undefined}
-        confirmLabel="Delete"
-        danger
-        busy={busy}
-        onClose={() => setRemoving(null)}
-        onConfirm={() => void remove()}
-      />
     </div>
   );
 }

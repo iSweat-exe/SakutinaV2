@@ -9,7 +9,7 @@ import { geist } from "@/components/dev/embeds/embed-font";
 import { newDesign, renameAssets } from "@/lib/embeds/model";
 import type { EmbedMode } from "@/lib/embeds/mode";
 import { designBlob, download, storeFor, type DesignInfo, type EmbedStore } from "@/lib/embeds/store";
-import { Button, ConfirmDialog, Field, Icon, Input, Modal, PageHeader, Segmented, Skeleton, useToast } from "@/v2";
+import { Button, Field, Icon, Input, Modal, PageHeader, Segmented, Skeleton, useToast } from "@/v2";
 
 const SIZES = [
   { value: "card", label: "Card", width: 700, height: 260 },
@@ -31,7 +31,7 @@ const when = (iso: string | null) => {
   return days <= 0 ? "Edited today" : days === 1 ? "Edited yesterday" : `Edited ${days} days ago`;
 };
 
-type Dialog = { kind: "create" } | { kind: "rename"; name: string } | { kind: "delete"; name: string } | null;
+type Dialog = { kind: "create" } | { kind: "rename"; name: string } | null;
 
 /** The designs the bot can draw: create, open, duplicate, rename, delete, import and export. */
 export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
@@ -174,7 +174,6 @@ export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
     if (result.ok) toast.ok(`Deleted ${name}.`);
     else toast.bad(result.errors.join(" "));
 
-    setDialog(null);
     refresh();
   }
 
@@ -272,7 +271,8 @@ export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
                     type="button"
                     className="icb del"
                     aria-label={`Delete ${design.name}`}
-                    onClick={() => setDialog({ kind: "delete", name: design.name })}
+                    data-hold="Hold to delete"
+                    onClick={() => void remove(design.name)}
                   >
                     <Icon name="trash" />
                   </button>
@@ -297,15 +297,6 @@ export function EmbedsList({ mode }: Readonly<{ mode: EmbedMode }>) {
         names={names}
         onClose={() => setDialog(null)}
         onSubmit={submit}
-      />
-      <ConfirmDialog
-        open={dialog?.kind === "delete"}
-        title={`Delete ${dialog?.kind === "delete" ? dialog.name : ""}?`}
-        description={`${mode === "local" ? "The file is removed from apps/bot/assets/embeds/. Git can bring it back until you commit." : "The draft is removed from this browser."} Code that renders this design will fail until it is updated.`}
-        confirmLabel="Delete"
-        danger
-        onConfirm={() => dialog?.kind === "delete" && void remove(dialog.name)}
-        onClose={() => setDialog(null)}
       />
     </div>
   );

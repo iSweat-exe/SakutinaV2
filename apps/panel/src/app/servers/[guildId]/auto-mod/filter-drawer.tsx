@@ -5,7 +5,6 @@ import { ACTION_OPTIONS, patternError } from "@/lib/panel-db/automod/automod-for
 import { FILTER_LIMITS, type FilterInput, type ScopeMode } from "@/lib/panel-db/automod/automod-schema";
 import { Dropdown, Icon } from "@/v2";
 import { Choice } from "../moderation/choice";
-import { HoldButton } from "../moderation/hold-button";
 import { useDialog } from "../moderation/use-dialog";
 import { Chips, type Named } from "./chips";
 import { usePatternTest, type PatternTest } from "./use-pattern-test";
@@ -147,9 +146,9 @@ export function FilterDrawer({
         </div>
         <footer>
           {editing && (
-            <HoldButton className="btn ghost" hint="Hold to delete" onConfirm={onDelete}>
+            <button type="button" className="btn ghost" data-hold="Hold to delete" onClick={onDelete}>
               Delete
-            </HoldButton>
+            </button>
           )}
           <span className="why" role="status">
             {why}

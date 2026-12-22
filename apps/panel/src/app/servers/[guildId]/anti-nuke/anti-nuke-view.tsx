@@ -16,7 +16,6 @@ import {
   type ResponseMode,
 } from "@/lib/panel-db/anti-nuke/anti-nuke-schema";
 import { AutoRefresh, Banner, Button, Dropdown, EmptyState, Icon, KpiStrip, Switch, useAutoSave, useToast } from "@/v2";
-import { HoldButton } from "./hold-button";
 import { incidentSub, incidentTitle, logText, logTime, STATE_LABELS } from "./incident-text";
 import "./anti-nuke.css";
 
@@ -305,15 +304,16 @@ export function AntiNukeView({ guildId, serverName, antiNuke }: Readonly<{ guild
               <Icon name="plus" />
               Take snapshot
             </Button>
-            <HoldButton
+            <button
+              type="button"
               className="btn sm ghost"
-              hint="Hold to restore"
+              data-hold="Hold to restore"
               disabled={!owner || busy || !snapshot}
-              onHeld={() => request("restore")}
+              onClick={() => request("restore")}
             >
               <Icon name="rot" />
               Restore snapshot
-            </HoldButton>
+            </button>
           </div>
         </section>
       </div>

@@ -299,61 +299,6 @@
   pointer-events: none;
 }
 
-/* Hold to confirm: the fill lasts as long as the hold. */
-.v2 :is(.pg-moderation, .pg-automod) [data-hold] {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: none;
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bad-fg) 24%, transparent) calc(100% - 2px),
-    var(--bad-fg) calc(100% - 2px)
-  ) !important;
-  background-repeat: no-repeat !important;
-  background-position: 0 0 !important;
-  background-size: 0% 100% !important;
-  transition:
-    background-size 0.35s var(--ease),
-    background-color 0.15s,
-    color 0.15s,
-    transform 0.15s,
-    opacity 0.15s !important;
-}
-.v2 :is(.pg-moderation, .pg-automod) .rev[data-hold]:hover:not(:disabled) {
-  color: var(--bad-fg);
-}
-.v2 :is(.pg-moderation, .pg-automod) .btn.dng[data-hold]:hover {
-  color: var(--surface);
-}
-.v2 :is(.pg-moderation, .pg-automod) [data-hold][data-holding] {
-  background-size: 100% 100% !important;
-  color: var(--bad-fg);
-  transform: scale(0.97);
-  transition:
-    background-size 0.9s linear,
-    background-color 0.15s,
-    color 0.15s,
-    transform 0.15s !important;
-}
-.v2 :is(.pg-moderation, .pg-automod) .btn.dng[data-hold][data-holding] {
-  background-color: var(--surface);
-}
-.v2 :is(.pg-moderation, .pg-automod) .holdtip {
-  position: fixed;
-  z-index: 200;
-  transform: translate(-50%, -100%);
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--tip-fg);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 /* Auto-moderation column */
 .v2 :is(.pg-moderation, .pg-automod) .mdfld {
   display: flex;

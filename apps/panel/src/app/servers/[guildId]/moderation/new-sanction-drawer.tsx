@@ -6,7 +6,6 @@ import { SANCTION_LIMITS, type NewSanction } from "@/lib/panel-db/moderation/mod
 import type { MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 import { Dropdown, Icon } from "@/v2";
 import { Choice } from "./choice";
-import { HoldButton } from "./hold-button";
 import { MemberPicker } from "./member-picker";
 import { useDialog } from "./use-dialog";
 
@@ -166,15 +165,15 @@ export function NewSanctionDrawer({
           <button type="button" className="btn quiet" onClick={onClose}>
             Cancel
           </button>
-          {hold ? (
-            <HoldButton className={className} hint="Hold to ban" onConfirm={apply}>
-              {action}
-            </HoldButton>
-          ) : (
-            <button type="button" className={className} aria-disabled={why ? true : undefined} onClick={apply}>
-              {action}
-            </button>
-          )}
+          <button
+            type="button"
+            className={className}
+            aria-disabled={why ? true : undefined}
+            data-hold={hold ? "Hold to ban" : undefined}
+            onClick={apply}
+          >
+            {action}
+          </button>
         </footer>
       </div>
     </div>

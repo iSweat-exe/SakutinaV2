@@ -210,47 +210,6 @@
   padding: 0 12px;
   font-size: 14px;
 }
-.v2 .pg-antinuke .btn.hold:not(:disabled) {
-  user-select: none;
-  touch-action: none;
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bad-fg) 24%, transparent) calc(100% - 2px),
-    var(--bad-fg) calc(100% - 2px)
-  );
-  background-repeat: no-repeat;
-  background-position: 0 0;
-  background-size: 0% 100%;
-  transition:
-    background-size 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
-    background-color 0.15s,
-    color 0.15s,
-    transform 0.15s,
-    opacity 0.15s;
-}
-.v2 .pg-antinuke .btn.hold[data-holding] {
-  background-size: 100% 100%;
-  color: var(--bad-fg);
-  transform: scale(0.97);
-  transition:
-    background-size 0.9s linear,
-    transform 0.15s;
-}
-.v2 .pg-antinuke .holdtip {
-  position: fixed;
-  z-index: 200;
-  transform: translate(-50%, -100%);
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--tip-fg);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .v2 .pg-antinuke .nxib .tag:not(.ac, .warn, .bad) {
   box-shadow: inset 0 0 0 1px var(--line);
 }

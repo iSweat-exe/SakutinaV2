@@ -183,9 +183,10 @@
     var(--bad-fg) calc(100% - 2px)
   ) !important;
   background-repeat: no-repeat !important;
+  background-position: 0 0 !important;
   background-size: 0% 100% !important;
   transition:
-    background-size 0.15s,
+    background-size 0.35s var(--ease),
     background-color 0.15s,
     color 0.15s,
     transform 0.15s !important;
@@ -202,6 +203,14 @@
     background-color 0.15s,
     color 0.15s,
     transform 0.15s !important;
+}
+/* A filled danger button keeps its label readable, and shows the fill on a plain surface while held. */
+.v2 .btn.dng[data-hold]:not([data-hold=""]):hover {
+  color: var(--surface);
+}
+.v2 .btn.dng[data-hold]:not([data-hold=""])[data-holding] {
+  background-color: var(--surface);
+  color: var(--bad-fg);
 }
 .v2 .holdtip {
   position: fixed;

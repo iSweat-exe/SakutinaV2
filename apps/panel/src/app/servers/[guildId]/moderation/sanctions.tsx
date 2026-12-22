@@ -6,7 +6,6 @@ import { activeWhat, activeWhen, scheduledWhat, scheduledWhen } from "@/lib/pane
 import type { ActiveSanction, SanctionKind, ScheduledSanction } from "@/lib/panel-db/moderation/moderation-schema";
 import { Icon, type IconName } from "@/v2";
 import { Choice } from "./choice";
-import { HoldButton } from "./hold-button";
 
 type Filter = "all" | SanctionKind;
 
@@ -142,9 +141,9 @@ function Row({
         <small>{what}</small>
       </span>
       <span className="when">{activeWhen(sanction, now)}</span>
-      <HoldButton className="rev" hint="Hold to revoke" disabled={waiting} onConfirm={onRevoke}>
+      <button type="button" className="rev" data-hold="Hold to revoke" disabled={waiting} onClick={onRevoke}>
         {waiting ? "Waiting…" : "Revoke"}
-      </HoldButton>
+      </button>
     </div>
   );
 }
