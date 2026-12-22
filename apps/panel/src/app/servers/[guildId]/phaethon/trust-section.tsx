@@ -4,7 +4,7 @@ import { useState } from "react";
 import { number } from "@/lib/format";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
 import type { PhaethonTrust, ProfileMix } from "@/lib/panel-db/phaethon-trust/phaethon-trust-schema";
-import { EmptyState, Tag } from "@/v2";
+import { EmptyState, Icon, Tag } from "@/v2";
 import { FACTOR_LABEL, MemberDetail, PROFILE_HINT, PROFILE_LABEL } from "./trust-detail";
 
 /** Members whose reliability score is under the threshold, least reliable first, with what weighs on each score. */
@@ -57,6 +57,7 @@ export function TrustSection({ guildId, trust }: Readonly<{ guildId: string; tru
                   </span>
                   <Tag tone="ac">{PROFILE_LABEL[member.profile]}</Tag>
                   <Tag tone="bad">{member.score}/100</Tag>
+                  <Icon name="down" />
                 </button>
               );
             })}
@@ -91,54 +92,60 @@ export function ProfileMixSection({ guildId, mix }: Readonly<{ guildId: string; 
       {total === 0 ? (
         <EmptyState icon="check" title="No profile yet" hint="Profiles appear after the bot's first scoring pass (every 30 minutes)." />
       ) : (
-        <div className="feed">
-          {mix.counts.map((row) => (
-            <button
-              type="button"
-              className="row phrow"
-              key={row.profile}
-              aria-expanded={profile === row.profile}
-              onClick={() => setProfile(profile === row.profile ? null : row.profile)}
-            >
-              <span className="grow">
-                <b>{PROFILE_LABEL[row.profile]}</b>
-                <small>{PROFILE_HINT[row.profile]}</small>
-              </span>
-              <span className="phscore">
-                <span className="phbar">
-                  <i style={{ width: `${Math.round((row.count / total) * 100)}%` }} />
-                </span>
-                <b>{number(row.count)}</b>
-                <small>{Math.round((row.count / total) * 100)}%</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {shown.length > 0 && (
-        <div className="feed phmembers">
-          {shown.map((member) => {
-            const avatarUrl = memberAvatarUrl(member.memberId, member.avatar);
-            const name = member.name ?? member.memberId;
-
+        <div className="prl">
+          {mix.counts.map((row) => {
+            const expanded = profile === row.profile;
+            const share = Math.round((row.count / total) * 100);
             return (
-              <button type="button" className="row phrow" key={member.memberId} onClick={() => setOpenId(member.memberId)}>
-                <span className="pfp">
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- Discord CDN avatar, size fixed by the tile
-                    <img src={avatarUrl} alt="" />
-                  ) : (
-                    name.slice(0, 2).toUpperCase()
-                  )}
-                </span>
-                <span className="grow">
-                  <b>{name}</b>
-                  <small>
-                    {member.secondary ? `Secondary: ${PROFILE_LABEL[member.secondary]} · ` : ""}Confidence {member.confidence}%
-                  </small>
-                </span>
-                <Tag tone="ac">{member.score}/100</Tag>
-              </button>
+              <div className={expanded ? "prg open" : "prg"} key={row.profile}>
+                <button
+                  type="button"
+                  className="row phrow"
+                  aria-expanded={expanded}
+                  onClick={() => setProfile(expanded ? null : row.profile)}
+                >
+                  <span className="grow">
+                    <b>{PROFILE_LABEL[row.profile]}</b>
+                    <small>{PROFILE_HINT[row.profile]}</small>
+                  </span>
+                  <span className="phscore">
+                    <span className="phbar">
+                      <i style={{ width: `${share}%` }} />
+                    </span>
+                    <b>{number(row.count)}</b>
+                    <small>{share}%</small>
+                  </span>
+                  <Icon name="down" />
+                </button>
+                {expanded && (
+                  <div className="feed phmembers">
+                    {shown.map((member) => {
+                      const avatarUrl = memberAvatarUrl(member.memberId, member.avatar);
+                      const name = member.name ?? member.memberId;
+
+                      return (
+                        <button type="button" className="row phrow" key={member.memberId} onClick={() => setOpenId(member.memberId)}>
+                          <span className="pfp">
+                            {avatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- Discord CDN avatar, size fixed by the tile
+                              <img src={avatarUrl} alt="" />
+                            ) : (
+                              name.slice(0, 2).toUpperCase()
+                            )}
+                          </span>
+                          <span className="grow">
+                            <b>{name}</b>
+                            <small>
+                              {member.secondary ? `Secondary: ${PROFILE_LABEL[member.secondary]} · ` : ""}Confidence {member.confidence}%
+                            </small>
+                          </span>
+                          <Tag tone="ac">{member.score}/100</Tag>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

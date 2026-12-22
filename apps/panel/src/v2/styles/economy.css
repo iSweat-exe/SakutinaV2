@@ -599,3 +599,30 @@
     border-top: 0;
   }
 }
+
+/* Phaethon */
+.v2 .pg-phaethon .phrow > svg:last-child {
+  flex: none;
+  color: var(--ink-3);
+  transform: rotate(-90deg);
+  transition: transform 0.3s var(--ease);
+}
+.v2 .pg-phaethon .prg > .phrow > svg:last-child {
+  transform: none;
+}
+.v2 .pg-phaethon .prg.open > .phrow > svg:last-child {
+  transform: rotate(180deg);
+}
+.v2 .pg-phaethon .prg + .prg {
+  border-top: 1px solid var(--line);
+}
+.v2 .pg-phaethon .prg .phmembers {
+  margin: 0;
+  padding: 0 0 12px;
+}
+.v2 .pg-phaethon .prg > .phrow {
+  padding-block: 14px;
+}
+.v2 .pg-phaethon .phf + .feed {
+  border-top: 1px solid var(--line);
+}
