@@ -16,30 +16,13 @@ import {
   type TodoStatus,
   type Todos,
 } from "@/lib/panel-db/developer/todos-schema";
-import {
-  Button,
-  ConfirmDialog,
-  DatePicker,
-  Dropdown,
-  EmptyState,
-  Field,
-  Icon,
-  Input,
-  KpiStrip,
-  Segmented,
-  Status,
-  Tag,
-  Textarea,
-  useToast,
-} from "@/v2";
-import { utc } from "@/v2/dev-format";
+import { Button, DatePicker, Dropdown, Field, Icon, Input, KpiStrip, PageHeader, SaveStatus, Segmented, Textarea, useToast } from "@/v2";
 import { Markdown } from "@/v2/markdown";
 
 const STATUS_LABEL: Readonly<Record<TodoStatus, string>> = { todo: "To do", doing: "In progress", done: "Done" };
 const PRIORITY_LABEL: Readonly<Record<TodoPriority, string>> = { urgent: "Urgent", high: "High", normal: "Normal", low: "Low" };
 const SIZE_LABEL: Readonly<Record<TodoSize, string>> = { small: "Small", medium: "Medium", xl: "XL", xxl: "XXL" };
 const STATUSES = (["todo", "doing", "done"] as const).map((value) => ({ value, label: STATUS_LABEL[value] }));
-const DEADLINE_TONE = { overdue: "bad", soon: "warn", near: "warn", later: undefined } as const;
 const NOBODY = "nobody";
 /** Cards shown per column before "Show more": a few hundred tasks with a menu each are heavy for a phone. */
 const PAGE = 50;
@@ -50,6 +33,7 @@ const ERRORS = {
   unavailable: "The change could not be saved. Try again in a moment.",
 } as const;
 
+const dueDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const developerName = (developer: TodoDeveloper) => developer.name ?? developer.discordId;
 
 interface Draft {
@@ -92,7 +76,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [removing, setRemoving] = useState<Todo | null>(null);
+  const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState<Record<TodoStatus, number>>({ todo: PAGE, doing: PAGE, done: PAGE });
   const [now] = useState(() => Date.parse(initial.generatedAt));
 
@@ -103,6 +87,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
     setBusy(true);
     const result = await action();
     setBusy(false);
+    setFailed(!result.ok);
     if (!result.ok) {
       toast.bad(ERRORS[result.error]);
       return false;
@@ -188,8 +173,16 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
     ...developers.map((developer) => ({ value: developer.discordId, label: developerName(developer) })),
   ];
 
+  const total = columns.reduce((sum, column) => sum + column.items.length, 0);
+
   return (
     <>
+      <PageHeader title="To-Do" description="Bugs to fix, ideas, and things to check before a release">
+        <SaveStatus state={busy ? "saving" : failed ? "error" : "saved"} />
+        <Button icon={draft ? "x" : "plus"} onClick={() => setDraft(draft ? null : EMPTY)}>
+          {draft ? "Close" : "New task"}
+        </Button>
+      </PageHeader>
       <KpiStrip
         items={[
           { label: "To do", value: number(todos.todo), context: "Waiting to be picked up" },
@@ -207,9 +200,9 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
             { value: "urgent", label: "Urgent only" },
           ]}
         />
-        <Button icon={draft ? "x" : "plus"} variant={draft ? "quiet" : "primary"} onClick={() => setDraft(draft ? null : EMPTY)}>
-          {draft ? "Close form" : "New task"}
-        </Button>
+        <span className="dv-shown">
+          {number(total)} of {number(todos.items.length)} tasks
+        </span>
       </div>
       {draft && (
         <form className="dv-form" aria-label="Task form" onSubmit={(event) => void submit(event)}>
@@ -317,7 +310,7 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
               <h2>{STATUS_LABEL[status]}</h2>
               <span className="n">{number(items.length)}</span>
             </div>
-            {items.length === 0 && <EmptyState icon="check" title="Nothing here" />}
+            {items.length === 0 && <p className="dv-empty">Nothing here.</p>}
             {items.slice(0, shown[status]).map((item) => {
               const assigned = item.assigneeDiscordId ? developers.find((d) => d.discordId === item.assigneeDiscordId) : undefined;
               const state = item.deadline ? describeDeadline(item.deadline, now) : null;
@@ -327,13 +320,11 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
                 <article className={`dv-task${item.status === "done" ? " done" : ""}`} key={item.id}>
                   <div className="dv-task-title">
                     <h3>{item.title}</h3>
-                    <Tag tone={item.priority === "urgent" ? "bad" : item.priority === "high" ? "warn" : undefined}>
-                      {PRIORITY_LABEL[item.priority]}
-                    </Tag>
+                    <span className={`dv-pr ${item.priority}`}>{PRIORITY_LABEL[item.priority]}</span>
                   </div>
                   {item.description && <Markdown>{item.description}</Markdown>}
                   <div className="dv-task-meta">
-                    <span>{SIZE_LABEL[item.size]}</span>
+                    <span className="dv-size">{SIZE_LABEL[item.size]}</span>
                     {assigned || item.assigneeDiscordId ? (
                       <span className="dv-who">
                         <span className="av">
@@ -347,10 +338,10 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
                         {assigned ? developerName(assigned) : item.assigneeDiscordId}
                       </span>
                     ) : null}
-                    {state && (
-                      <Status tone={item.status === "done" ? "idle" : (DEADLINE_TONE[state.level] ?? "idle")}>
-                        {item.status === "done" ? utc(item.deadline) : state.label}
-                      </Status>
+                    {item.deadline && state && (
+                      <span className={item.status !== "done" && state.level === "overdue" ? "late" : undefined}>
+                        Due {dueDay(item.deadline)}
+                      </span>
                     )}
                   </div>
                   {blockers.length > 0 && (
@@ -371,7 +362,14 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
                     <button type="button" className="dv-icb" aria-label={`Edit ${item.title}`} onClick={() => edit(item)}>
                       <Icon name="pen" />
                     </button>
-                    <button type="button" className="dv-icb del" aria-label={`Delete ${item.title}`} onClick={() => setRemoving(item)}>
+                    <button
+                      type="button"
+                      className="dv-icb del"
+                      aria-label={`Delete ${item.title}`}
+                      data-hold="Hold to delete"
+                      disabled={busy}
+                      onClick={() => void run(() => removeTodo(item.id), "Task deleted")}
+                    >
                       <Icon name="trash" />
                     </button>
                   </div>
@@ -386,19 +384,6 @@ export function TodoView({ initial }: Readonly<{ initial: Todos }>) {
           </div>
         ))}
       </section>
-      <ConfirmDialog
-        open={removing !== null}
-        danger
-        busy={busy}
-        title="Delete this task?"
-        description={removing ? `“${removing.title}” will be removed for every developer.` : undefined}
-        confirmLabel="Delete task"
-        onClose={() => setRemoving(null)}
-        onConfirm={() => {
-          const item = removing;
-          if (item) void run(() => removeTodo(item.id), "Task deleted").then(() => setRemoving(null));
-        }}
-      />
     </>
   );
 }
