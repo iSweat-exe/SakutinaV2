@@ -14,6 +14,7 @@ import "./styles/automation.css";
 import "./styles/embeds.css";
 import "./styles/workflow.css";
 import "./styles/pages.css";
+import "./styles/client.css";
 import "./styles/polish.css";
 import "./styles/settings.css";
 

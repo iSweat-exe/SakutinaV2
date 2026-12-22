@@ -7,7 +7,7 @@ import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
 import { timeAgo } from "@/lib/format";
 import type { ModuleId } from "@/lib/panel-db/modules/modules-schema";
 import { TREND_PERIODS, type TrendPeriod } from "@/lib/panel-db/activity-trend/activity-trend-schema";
-import { BarChart, EmptyState, Icon, KpiStrip, Section, Segmented, Switch, Tile, useToast, type ChartDatum, type IconName } from "@/v2";
+import { BarChart, EmptyState, Icon, KpiStrip, Segmented, Switch, Tile, useToast, type ChartDatum, type IconName } from "@/v2";
 
 export interface KpiData {
   label: string;
@@ -42,6 +42,27 @@ const MODULES: ReadonlyArray<{ id: ModuleId; name: string; icon: IconName; desc:
 const PERIOD_LABEL: Record<TrendPeriod, string> = { 1: "24 h", 7: "7 days", 30: "30 days" };
 const BADGE: Record<string, IconName> = { Warn: "alert", Mute: "mute", Kick: "logout", Ban: "gavel", Auto: "bolt", Purge: "trash" };
 
+/** The period drives the figures and the chart, so it sits in the page header. */
+export function PeriodPicker({ days }: Readonly<{ days: TrendPeriod }>) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [picked, setPicked] = useState<TrendPeriod | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <Segmented
+      className="dbperiod"
+      label="Period"
+      value={String(pending && picked ? picked : days) as "1" | "7" | "30"}
+      onChange={(value) => {
+        setPicked(Number(value) as TrendPeriod);
+        startTransition(() => router.replace(`${pathname}?range=${value}`, { scroll: false }));
+      }}
+      options={TREND_PERIODS.map((p) => ({ value: String(p) as "1" | "7" | "30", label: PERIOD_LABEL[p] }))}
+    />
+  );
+}
+
 const utc = (at: string, options: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString("en-GB", { ...options, timeZone: "UTC" });
 
 function Change({ value }: Readonly<{ value: number }>) {
@@ -50,7 +71,7 @@ function Change({ value }: Readonly<{ value: number }>) {
   return (
     <span className={`chip${up ? " up" : ""}`}>
       {!flat && <Icon name={up ? "up" : "arrdown"} />}
-      {flat ? "±" : up ? "+" : "−"}
+      {flat ? "±" : ""}
       {Math.abs(value)}%<span className="sr-only">{flat ? " unchanged" : up ? " up" : " down"}</span>
     </span>
   );
@@ -74,9 +95,7 @@ export function DashboardView({
   modules: ModuleState;
 }>) {
   const router = useRouter();
-  const pathname = usePathname();
   const toast = useToast();
-  const [pending, startTransition] = useTransition();
   const [metric, setMetric] = useState<"messages" | "voiceMinutes">("messages");
   const [modules, setModules] = useState(initialModules);
   const [seen, setSeen] = useState(initialModules);
@@ -100,7 +119,7 @@ export function DashboardView({
           days === 1
             ? utc(b.at, { hour: "2-digit", hour12: false })
             : days === 7
-              ? utc(b.at, { day: "numeric", month: "short" })
+              ? new Date(b.at).toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" })
               : utc(b.at, { day: "2-digit" }),
         value,
         tip: `${value.toLocaleString("en-GB")} ${unit} · ${when}`,
@@ -132,54 +151,46 @@ export function DashboardView({
 
   return (
     <>
-      <KpiStrip
-        items={kpis.map((k) => ({
-          label: k.label,
-          value: k.value,
-          context: (
-            <>
-              {k.change !== null && <Change value={k.change} />}
-              {k.note}
-            </>
-          ),
-        }))}
-      />
+      <div className="rise" style={{ ["--d" as string]: "130ms" }}>
+        <KpiStrip
+          items={kpis.map((k) => ({
+            label: k.label,
+            value: k.value,
+            context: (
+              <>
+                {k.change !== null && <Change value={k.change} />}
+                {k.note}
+              </>
+            ),
+          }))}
+        />
+      </div>
 
-      <div className="cols2">
-        <section className="col colA" aria-label="Activity">
+      <div className="cols2 rise" style={{ ["--d" as string]: "190ms" }}>
+        <section className="col colA dbchart" aria-label="Activity">
           <div className="sh">
             <div>
               <h2 className="t">Activity</h2>
               <p>
                 {metric === "messages" ? "Messages" : "Voice minutes"} per {days === 1 ? "hour" : "day"},{" "}
-                {days === 1 ? "last 24 hours" : `last ${days} days`} (UTC).
+                {days === 1 ? "last 24 hours" : `last ${days} days`}
               </p>
             </div>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Segmented
-                label="Metric"
-                value={metric}
-                onChange={setMetric}
-                options={[
-                  { value: "messages", label: "Messages" },
-                  { value: "voiceMinutes", label: "Voice" },
-                ]}
-              />
-              <Segmented
-                label="Period"
-                value={String(days) as "1" | "7" | "30"}
-                onChange={(value) => startTransition(() => router.replace(`${pathname}?range=${value}`, { scroll: false }))}
-                options={TREND_PERIODS.map((p) => ({ value: String(p) as "1" | "7" | "30", label: PERIOD_LABEL[p] }))}
-              />
-            </div>
-          </div>
-          <div style={{ opacity: pending ? 0.6 : 1, transition: "opacity .2s" }}>
-            <BarChart
-              title="Activity"
-              caption={`${metric === "messages" ? "Messages" : "Voice minutes"} per ${days === 1 ? "hour" : "day"}, UTC`}
-              data={data}
+            <Segmented
+              label="Metric"
+              value={metric}
+              onChange={setMetric}
+              options={[
+                { value: "messages", label: "Messages" },
+                { value: "voiceMinutes", label: "Voice" },
+              ]}
             />
           </div>
+          <BarChart
+            title="Activity"
+            caption={`${metric === "messages" ? "Messages" : "Voice minutes"} per ${days === 1 ? "hour" : "day"}, UTC`}
+            data={data}
+          />
         </section>
 
         <section className="col colB" aria-label="Recent moderation">
@@ -222,15 +233,16 @@ export function DashboardView({
         </section>
       </div>
 
-      <Section
-        title="Modules"
-        caption="Changes apply within seconds."
-        aside={
-          <span className="when" style={{ paddingTop: 6 }}>
+      <section className="dbmods rise" style={{ ["--d" as string]: "250ms" }} aria-label="Modules">
+        <div className="sh">
+          <div>
+            <h2 className="t">Modules</h2>
+            <p>Changes apply within seconds.</p>
+          </div>
+          <span className="when">
             {onCount} of {MODULES.length} on
           </span>
-        }
-      >
+        </div>
         <div className="mods">
           {MODULES.map((m) => (
             <div className="mod" key={m.id}>
@@ -246,7 +258,7 @@ export function DashboardView({
             </div>
           ))}
         </div>
-      </Section>
+      </section>
     </>
   );
 }

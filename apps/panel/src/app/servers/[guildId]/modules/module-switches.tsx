@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toggleModule } from "@/app/servers/[guildId]/modules/actions";
 import { MODULE_IDS, type ModuleId, type Modules } from "@/lib/panel-db/modules/modules-schema";
-import { Icon, PageHeader, Switch, Tag, Tile, useToast, type IconName } from "@/v2";
+import { Icon, PageHeader, SaveStatus, Switch, Tag, Tile, useToast, type IconName, type SaveState } from "@/v2";
 
 const MODULES: ReadonlyArray<{ id: ModuleId; name: string; icon: IconName; desc: string; off: string; page: string | null }> = [
   {
@@ -34,12 +34,18 @@ export function ModuleSwitches({ guildId, serverName, initial }: Readonly<{ guil
   const router = useRouter();
   const toast = useToast();
   const [modules, setModules] = useState(initial);
+  const [saving, setSaving] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const state: SaveState = saving > 0 ? "saving" : failed ? "error" : "saved";
   const onCount = MODULE_IDS.filter((id) => modules[id]).length;
 
   const flip = (id: ModuleId, name: string, enabled: boolean) => {
     const before = modules;
     setModules({ ...modules, [id]: enabled });
+    setSaving((n) => n + 1);
     void toggleModule(guildId, id, enabled).then((result) => {
+      setSaving((n) => n - 1);
+      setFailed(!result.ok);
       if (!result.ok) {
         setModules(before);
         toast.bad(result.error === "forbidden" ? "You no longer manage this server" : `Could not turn ${name} ${enabled ? "on" : "off"}`, {
@@ -56,7 +62,9 @@ export function ModuleSwitches({ guildId, serverName, initial }: Readonly<{ guil
 
   return (
     <>
-      <PageHeader title="Modules" description={`${serverName} · ${onCount} of ${MODULE_IDS.length} on · Changes apply in seconds`} />
+      <PageHeader title="Modules" description={`${serverName} · ${onCount} of ${MODULE_IDS.length} on · Changes apply in seconds`}>
+        <SaveStatus state={state} />
+      </PageHeader>
       <section className="mdl" aria-label="Modules">
         {MODULES.map((m) => (
           <div className={`mdr${modules[m.id] ? "" : " off"}`} key={m.id}>
