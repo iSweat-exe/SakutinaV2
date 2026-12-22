@@ -1,7 +1,7 @@
 import { KpiStrip, Status } from "@/v2";
 import { GuildPage } from "@/v2/guild-page";
 import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { timeAgo } from "@/lib/format";
+import { short, timeAgo } from "@/lib/format";
 import { getMarket } from "@/lib/panel-db/market/market";
 import { PERIODS, fillCandles, type Candle, type Period } from "@/lib/panel-db/market/market-schema";
 import { getNasdaq, getNasdaqCandles } from "@/lib/panel-db/nasdaq/nasdaq";
@@ -9,7 +9,6 @@ import { NASDAQ_TRADE_MAX_AGE_MS, nasdaqChange } from "@/lib/panel-db/nasdaq/nas
 import { MarketView, type NasdaqFigures } from "./market-view";
 
 const n = (value: number) => value.toLocaleString("en-GB");
-const compact = (value: number) => new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 
 async function loadMarket(guildId: string) {
   const [markets, nasdaq, nasdaqHistory] = await Promise.all([
@@ -76,7 +75,7 @@ export function MarketData({ params }: Readonly<{ params: Promise<{ guildId: str
                 { label: "Share price", value: (market.priceCents / 100).toLocaleString("en-GB"), context: "per share" },
                 {
                   label: "Casino account",
-                  value: compact(market.fund),
+                  value: short(market.fund),
                   context: `${market.weekNet >= 0 ? "+" : "−"}${n(Math.abs(market.weekNet))} since last Sunday`,
                 },
                 { label: "Jackpot", value: n(market.jackpot), context: "three 7s at slots" },
