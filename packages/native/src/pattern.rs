@@ -4,8 +4,8 @@ use regex::{Regex, RegexBuilder};
 
 /// Longest accepted pattern, in characters.
 pub const MAX_PATTERN_CHARS: usize = 500;
-const SIZE_LIMIT: usize = 1 << 20;
-const DFA_SIZE_LIMIT: usize = 1 << 20;
+const SIZE_LIMIT: usize = 1 << 18;
+const DFA_SIZE_LIMIT: usize = 1 << 18;
 const NEST_LIMIT: u32 = 50;
 
 /// Compiles a case-insensitive pattern within the size limits.
