@@ -97,3 +97,12 @@ test("des modifications ne sont pas comptées comme du spam", async () => {
 
   expect(deleted).toBe(0);
 });
+
+test("épingler un vieux message modifié, absent du cache, ne le repunit pas", async () => {
+  const { context } = setup({ words: true, bannedWords: ["arnaque"] });
+  const old = message("une arnaque", { editedTimestamp: Date.now() - 3_600_000 });
+
+  await messageUpdate.execute(context, { partial: true } as never, old.fake);
+
+  expect(old.calls.deleted).toBe(0);
+});
