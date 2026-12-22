@@ -305,6 +305,8 @@ test("un bannissement temporaire échu reste listé et peut être levé à la ma
 test("programmer une sanction : validée, listée, journalisée, annulable ; les valeurs hors limites sont refusées", async () => {
   await actAs(client, ADMIN);
   await client.exec(`INSERT INTO member_profile (guild_id, member_id, first_seen_at, display_name) VALUES ('g', '555555', now(), 'Nox')`);
+  await client.exec(`INSERT INTO member_profile (guild_id, member_id, first_seen_at) VALUES ('g', '777777', now())`);
+  await client.exec(`INSERT INTO guild_manager (guild_id, member_id) VALUES ('g', '777777')`);
   const schedule = (args: string) => q<{ id: number }>(`SELECT panel_schedule_sanction('g', ${args}) AS result`);
   type Scheduled = { id: number; kind: string; name: string; status: string; starts_at: string; ends_at: string | null };
   const scheduled = async () => ((await moderation()) as unknown as { scheduled: Scheduled[] }).scheduled;
@@ -330,6 +332,7 @@ test("programmer une sanction : validée, listée, journalisée, annulable ; les
     "'555555', 'ban', 3600, now() + interval '40 days', 'x'",
     "'555555', 'ban', 3600, NULL, '   '",
     "'999999', 'ban', 3600, NULL, 'inconnu'",
+    "'777777', 'ban', 3600, NULL, 'gestionnaire'",
   ]) {
     await expect(client.query(`SELECT panel_schedule_sanction('g', ${args})`)).rejects.toThrow(/invalid/);
   }

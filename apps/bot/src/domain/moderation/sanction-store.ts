@@ -30,6 +30,8 @@ export type ExpiredBan = Readonly<{
   guildId: string;
   memberId: string;
   endsAt: Date;
+  /** The reason the ban was recorded with: Discord's reason must still carry it for the ban to be ours. */
+  reason: string;
   /** Failed attempts so far. */
   attempts: number;
 }>;
@@ -73,6 +75,14 @@ export type SanctionCommand =
   | (CommandBase & Readonly<{ action: "revoke"; sanctionId: number }>)
   | (CommandBase & Readonly<{ action: "ban"; memberId: string; reason: string }>);
 
+/** What the database knows of someone's right to sanction from the panel; Discord permissions are read live. */
+export type PanelGrant = Readonly<{
+  /** Added by hand to the panel's administrators. */
+  manual: boolean;
+  /** Restricted away from managing moderation. */
+  blocked: boolean;
+}>;
+
 /** Persistance des sanctions actives et de la file de demandes du panneau. */
 export interface SanctionStore {
   /** Ajoute une sanction ; une sanction active du même type sur ce membre est d'abord close. */
@@ -108,6 +118,14 @@ export interface SanctionStore {
   /** Notes a failed attempt to lift an expired ban, and when to try again. */
   postponeLift(id: number, attempts: number, after: Date): Promise<void>;
 
+  /** An expired ban that someone else has since re-issued on Discord: it becomes theirs, and permanent. */
+  adoptReissued(id: number, reason: string): Promise<void>;
+
+  panelGrant(guildId: string, discordId: string): Promise<PanelGrant>;
+
+  /** Cancels everything a person has waiting on a server, including what is being applied; returns how many. */
+  cancelScheduledBy(guildId: string, requestedBy: string, at: Date): Promise<number>;
+
   schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction>;
 
   /** The sanctions still waiting to be applied on a server, soonest first. */
@@ -124,6 +142,7 @@ export interface SanctionStore {
 
   finishScheduled(id: number, status: "done" | "failed" | "skipped", at: Date, error?: string): Promise<void>;
 
+  /** Puts a reserved sanction back to waiting; one cancelled in the meantime stays cancelled. */
   retryScheduled(id: number, after: Date, error: string): Promise<void>;
 
   /** Erases the processed scheduled sanctions of a member; the ones still waiting are kept, like active sanctions. */

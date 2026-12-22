@@ -190,12 +190,15 @@ export function parseRevoke(value: unknown): "done" | "pending" | null {
 export function parseModeration(value: unknown): Moderation | null {
   const v = value as Record<string, unknown> | null;
 
-  if (!v || typeof v !== "object" || !Array.isArray(v.sanctions) || !Array.isArray(v.scheduled)) {
+  // Absent while the database is still on the previous version (the panel deploys before the bot migrates).
+  const waiting = v && typeof v === "object" ? (v.scheduled ?? []) : null;
+
+  if (!v || !Array.isArray(v.sanctions) || !Array.isArray(waiting)) {
     return null;
   }
 
   const sanctions = v.sanctions.map(parseSanction);
-  const scheduled = v.scheduled.map(parseScheduled);
+  const scheduled = waiting.map(parseScheduled);
   const automod = parseAutomod(v.automod);
 
   if (
