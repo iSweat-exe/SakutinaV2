@@ -187,6 +187,8 @@ BEGIN
      OR p_member_id = v_caller
      OR NOT EXISTS (SELECT 1 FROM member_profile WHERE guild_id = p_guild_id AND member_id = p_member_id)
      OR EXISTS (SELECT 1 FROM bot_guild WHERE guild_id = p_guild_id AND owner_id = p_member_id)
+     OR EXISTS (SELECT 1 FROM panel_admin WHERE guild_id = p_guild_id AND discord_id = p_member_id)
+     OR EXISTS (SELECT 1 FROM guild_manager WHERE guild_id = p_guild_id AND member_id = p_member_id)
      OR v_starts < now() - interval '2 minutes' OR v_starts > now() + interval '31 days' THEN
     RAISE EXCEPTION 'invalid sanction' USING ERRCODE = '22023';
   END IF;

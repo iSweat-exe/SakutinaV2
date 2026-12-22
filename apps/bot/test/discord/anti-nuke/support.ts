@@ -224,7 +224,7 @@ export function fakeGuild() {
       fetch: async (memberId?: string) => {
         if (memberId === undefined) return memberCache;
         const found = memberCache.get(memberId);
-        if (!found) throw new Error("Unknown Member");
+        if (!found) throw Object.assign(new Error("Unknown Member"), { code: 10_007 });
         return found;
       },
       ban: async (memberId: string) => {

@@ -1,4 +1,4 @@
-import type { Client, Guild, GuildMember } from "discord.js";
+import { PermissionFlagsBits, type Client, type Guild, type GuildMember } from "discord.js";
 
 import { notifyMember, partyOf } from "@/discord/commands/moderation/shared.ts";
 import { discordTime } from "@/discord/formatting.ts";
@@ -21,6 +21,7 @@ const MAX_LIFT_WAIT_MS = 6 * 60 * MINUTE_MS;
 /** A ban left on a server the bot is no longer on is forgotten after this long. */
 const ABANDONED_AFTER_MS = 30 * 24 * 60 * MINUTE_MS;
 const DAY_SECONDS = 86_400;
+const APPLY_PER_PASS = 10;
 /** Unknown member or user. */
 const UNKNOWN_PERSON = new Set([10_007, 10_013]);
 /** Refusals that trying again cannot change: missing permissions, unknown person, too many bans of people who left. */
@@ -117,9 +118,17 @@ export function createScheduledSanctionRunner({
     const required = item.kind === "ban" ? "admin" : "moderator";
     let role = actor ? roleOfMember(actor, settings) : "member";
 
-    // The panel already checked the requester: an administrator of the panel need not hold a Discord role, or even be there.
-    if (item.source === "panel" && !hasRole(role, "admin")) {
-      role = "admin";
+    // A panel administrator need not hold a Discord role, or even be there: their access is checked again, as it is now.
+    if (item.source === "panel") {
+      const grant = await sanctionService.panelGrant(guild.id, item.requestedBy);
+      const manages =
+        guild.ownerId === item.requestedBy ||
+        grant.manual ||
+        actor?.permissions.has(PermissionFlagsBits.Administrator) ||
+        actor?.permissions.has(PermissionFlagsBits.ManageGuild);
+
+      if (grant.blocked || !manages) role = "member";
+      else if (!hasRole(role, "admin")) role = "admin";
     }
 
     if (!hasRole(role, required)) {
@@ -164,7 +173,10 @@ export function createScheduledSanctionRunner({
       if (target && item.attempts <= 1) await notify(messages.moderation.ban.dmTitle);
       await guild.members.ban(item.memberId, { reason: discordReason, deleteMessageSeconds: item.deleteDays * DAY_SECONDS });
       await sanctionService.recordBan(guild.id, item.memberId, item.requestedBy, item.reason, item.endsAt);
-      await onRemoval?.(guild, item.requestedBy, item.memberId);
+      // The ban is done: failing to count it must not make it be applied a second time.
+      await Promise.resolve(onRemoval?.(guild, item.requestedBy, item.memberId)).catch((error: unknown) =>
+        logger.error("Could not count a scheduled ban", { id: item.id, error: errorText(error) }),
+      );
     }
 
     await sanctionService.finishScheduled(item.id, "done");
@@ -175,7 +187,12 @@ export function createScheduledSanctionRunner({
   }
 
   async function applyDue(): Promise<void> {
-    for (const item of await sanctionService.claimDue()) {
+    // One at a time: what is cancelled while this pass runs (anti-nuke stopping its requester) is not taken.
+    for (let taken = 0; taken < APPLY_PER_PASS; taken += 1) {
+      const [item] = await sanctionService.claimDue(1);
+
+      if (!item) return;
+
       try {
         await apply(item);
       } catch (error) {
@@ -211,7 +228,22 @@ export function createScheduledSanctionRunner({
       return;
     }
 
+    // The list was read a moment ago: a newer ban may have replaced this one since.
+    const sanction = await sanctionService.find(ban.id);
+
+    if (!sanction || sanction.revokedAt !== null || sanction.endsAt === null) return;
+
     try {
+      const current = await guild.bans.fetch({ user: ban.memberId, force: true });
+
+      // Every ban the bot issues ends with its recorded reason. Anything else was re-issued by someone else (an unban
+      // and a new ban the bot did not see): it is not ours to lift.
+      if (!current.reason?.trimEnd().endsWith(`: ${ban.reason.trimEnd()}`)) {
+        await sanctionService.adoptReissued(ban.id, current.reason?.trim() || "—");
+        await audit("moderation.unban", ban.guildId, null, ban.memberId, { reason: "reissued", result: "skipped" });
+        return;
+      }
+
       await guild.bans.remove(ban.memberId, "Fin du bannissement temporaire");
     } catch (error) {
       if (!ALREADY_GONE.has(Number(codeOf(error)))) {

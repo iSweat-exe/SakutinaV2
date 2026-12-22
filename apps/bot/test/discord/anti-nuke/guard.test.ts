@@ -1,3 +1,9 @@
+import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
+import { createAntiNukeGuard } from "@/discord/anti-nuke/guard.ts";
+import { createScheduledSanctionRunner } from "@/discord/moderation/scheduled-sanctions.ts";
+import { SanctionService } from "@/domain/moderation/sanction-service.ts";
+import { VerificationService } from "@/domain/verification/verification-service.ts";
+import type { Client } from "discord.js";
 import { expect, test } from "bun:test";
 import { AuditLogEvent, ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 
@@ -331,4 +337,52 @@ test("sans la liste complète des membres, aucune photo n'est gardée", async ()
   await world.tick();
 
   expect(await world.store.latestSnapshot(GUILD_ID)).toBeNull();
+});
+
+test("des bannissements programmés ne contournent pas la limite : leur auteur est arrêté et le reste est annulé", async () => {
+  const world = await protectedServer({ limits: { channels: 3, roles: 3, members: 2, webhooks: 3, bots: 1 } });
+  const sanctions = new MemorySanctionStore();
+  const sanctionService = new SanctionService(sanctions, world.clock);
+  const guild = Object.assign(world.discord as unknown as Record<string, unknown>, { available: true });
+  const guard = createAntiNukeGuard({
+    client: { ...world.client, guilds: { cache: new Map([[GUILD_ID, guild]]) } } as unknown as Client,
+    service: world.service,
+    sanctionService,
+    verificationService: new VerificationService(world.verification, "salt", world.clock),
+    auditLog: world.auditLog,
+    post: async () => true,
+    clock: world.clock,
+  });
+  const run = createScheduledSanctionRunner({
+    client: { user: { id: BOT_ID }, guilds: { cache: new Map([[GUILD_ID, guild]]) }, users: { fetch: async () => null } } as never,
+    sanctionService,
+    guildService: { settings: async () => ({ adminRoleIds: [], moderatorRoleIds: [] }) } as never,
+    auditLog: world.auditLog,
+    onRemoval: (target, requester, id) => guard.onDelegatedRemoval(target, requester, id, "member_ban"),
+    clock: world.clock,
+  });
+
+  Object.assign(world.guild.members.cache.get(ROGUE_ID)!, { guild });
+  // A panel administrator added by hand keeps the right to ask once their roles are gone: only the cancellation stops them.
+  sanctions.panelAdmins.add(`${GUILD_ID}:${ROGUE_ID}`);
+
+  for (let i = 1; i <= 8; i += 1) {
+    await sanctionService.schedule({
+      guildId: GUILD_ID,
+      memberId: `70000${i}`,
+      kind: "ban",
+      reason: "queue",
+      requestedBy: ROGUE_ID,
+      source: "panel",
+      deleteDays: 0,
+      requestedAt: world.clock(),
+      startsAt: world.clock(),
+      endsAt: null,
+    });
+  }
+
+  await run();
+  await run();
+
+  expect(sanctions.scheduled.map((item) => item.status)).toEqual(["done", "done", "done", ...Array(5).fill("cancelled")]);
 });

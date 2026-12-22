@@ -4,6 +4,7 @@ import type {
   ExpiredBan,
   NewSanction,
   NewScheduledSanction,
+  PanelGrant,
   Sanction,
   SanctionCommand,
   SanctionKind,
@@ -12,7 +13,7 @@ import type {
   ScheduledStatus,
 } from "@/domain/moderation/sanction-store.ts";
 import type { Database } from "../connection.ts";
-import { moderationCommand, moderationSanction, moderationScheduled } from "../schema/index.ts";
+import { moderationCommand, moderationSanction, moderationScheduled, panelAdmin, panelAdminPermission } from "../schema/index.ts";
 
 type Row = typeof moderationSanction.$inferSelect;
 
@@ -191,13 +192,46 @@ export class PostgresSanctionStore implements SanctionStore {
       .orderBy(asc(moderationSanction.endsAt))
       .limit(limit);
 
-    return rows.flatMap(({ id, guildId, memberId, endsAt, liftAttempts }) =>
-      endsAt ? [{ id, guildId, memberId, endsAt, attempts: liftAttempts }] : [],
+    return rows.flatMap(({ id, guildId, memberId, endsAt, reason, liftAttempts }) =>
+      endsAt ? [{ id, guildId, memberId, endsAt, reason, attempts: liftAttempts }] : [],
     );
   }
 
   async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
     await this.db.update(moderationSanction).set({ liftAttempts: attempts, liftAfter: after }).where(eq(moderationSanction.id, id));
+  }
+
+  async adoptReissued(id: number, reason: string): Promise<void> {
+    await this.db.update(moderationSanction).set({ endsAt: null, moderatorId: null, reason }).where(eq(moderationSanction.id, id));
+  }
+
+  async panelGrant(guildId: string, discordId: string): Promise<PanelGrant> {
+    const [admin] = await this.db
+      .select({ id: panelAdmin.discordId })
+      .from(panelAdmin)
+      .where(and(eq(panelAdmin.guildId, guildId), eq(panelAdmin.discordId, discordId)));
+    const [restriction] = await this.db
+      .select({ permissions: panelAdminPermission.permissions })
+      .from(panelAdminPermission)
+      .where(and(eq(panelAdminPermission.guildId, guildId), eq(panelAdminPermission.discordId, discordId)));
+
+    return { manual: admin !== undefined, blocked: restriction !== undefined && !restriction.permissions.includes("moderation.manage") };
+  }
+
+  async cancelScheduledBy(guildId: string, requestedBy: string, at: Date): Promise<number> {
+    const cancelled = await this.db
+      .update(moderationScheduled)
+      .set({ status: "cancelled", processedAt: at })
+      .where(
+        and(
+          eq(moderationScheduled.guildId, guildId),
+          eq(moderationScheduled.requestedBy, requestedBy),
+          inArray(moderationScheduled.status, OPEN_STATUSES),
+        ),
+      )
+      .returning({ id: moderationScheduled.id });
+
+    return cancelled.length;
   }
 
   async schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction> {
@@ -276,7 +310,7 @@ export class PostgresSanctionStore implements SanctionStore {
     await this.db
       .update(moderationScheduled)
       .set({ status: "pending", nextAttemptAt: after, error: error.slice(0, 300) })
-      .where(eq(moderationScheduled.id, id));
+      .where(and(eq(moderationScheduled.id, id), eq(moderationScheduled.status, "running")));
   }
 
   async forgetProcessed(guildId: string, memberId: string): Promise<void> {

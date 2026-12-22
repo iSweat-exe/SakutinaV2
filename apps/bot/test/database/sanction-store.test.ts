@@ -131,6 +131,30 @@ for (const [label, create] of stores) {
       expect(await s.recordUnknownIfAbsent("ban", g, "x", "—", null, at(1_000))).toBe(true);
     });
 
+    test("annulation de tout ce qu'une personne a en attente, et droits du panneau", async () => {
+      const store = create();
+      const g = guild();
+      const add = (requestedBy: string) =>
+        store.schedule({
+          guildId: g,
+          memberId: "m",
+          kind: "mute",
+          reason: "raid",
+          requestedBy,
+          source: "panel",
+          deleteDays: 0,
+          requestedAt: at(0),
+          startsAt: at(0),
+          endsAt: at(MINUTE),
+        });
+      await add("rogue");
+      await add("other");
+
+      expect(await store.cancelScheduledBy(g, "rogue", at(0))).toBe(1);
+      expect((await store.scheduledOf(g, 10)).map((item) => item.requestedBy)).toEqual(["other"]);
+      expect(await store.panelGrant(g, "rogue")).toEqual({ manual: false, blocked: false });
+    });
+
     test("sanctions programmées : réservées à l'heure dite, reprises après un échec ou un arrêt, annulables avant", async () => {
       const store = create();
       const g = guild();
@@ -219,3 +243,14 @@ for (const [label, create] of stores) {
     });
   });
 }
+
+test("PostgreSQL : un administrateur ajouté à la main, puis restreint hors modération", async () => {
+  const store = new PostgresSanctionStore(database);
+  await pglite.exec(`INSERT INTO panel_admin (guild_id, discord_id) VALUES ('grant', '1')`);
+  expect(await store.panelGrant("grant", "1")).toEqual({ manual: true, blocked: false });
+
+  await pglite.exec(
+    `INSERT INTO panel_admin_permission (guild_id, discord_id, permissions, updated_by) VALUES ('grant', '1', '{moderation}', 'x')`,
+  );
+  expect(await store.panelGrant("grant", "1")).toEqual({ manual: true, blocked: true });
+});

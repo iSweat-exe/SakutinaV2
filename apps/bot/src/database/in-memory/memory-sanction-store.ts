@@ -2,6 +2,7 @@ import type {
   ExpiredBan,
   NewSanction,
   NewScheduledSanction,
+  PanelGrant,
   Sanction,
   SanctionCommand,
   SanctionKind,
@@ -20,6 +21,9 @@ export class MemorySanctionStore implements SanctionStore {
   readonly scheduled: StoredScheduled[] = [];
   private readonly lifts = new Map<number, { attempts: number; after: Date }>();
   private next = 1;
+  /** `guildId:discordId` of the panel administrators added by hand, and of those kept out of moderation. */
+  readonly panelAdmins = new Set<string>();
+  readonly blockedAdmins = new Set<string>();
 
   async add(sanction: NewSanction): Promise<Sanction> {
     await this.close(sanction.guildId, sanction.memberId, sanction.kind, sanction.createdAt, null);
@@ -106,11 +110,11 @@ export class MemorySanctionStore implements SanctionStore {
 
   async expiredBans(now: Date, limit: number): Promise<readonly ExpiredBan[]> {
     return this.sanctions
-      .flatMap(({ id, guildId, memberId, kind, endsAt, revokedAt }): ExpiredBan[] => {
+      .flatMap(({ id, guildId, memberId, kind, reason, endsAt, revokedAt }): ExpiredBan[] => {
         const lift = this.lifts.get(id);
         const due = kind === "ban" && revokedAt === null && endsAt !== null && endsAt <= now && !(lift && lift.after > now);
 
-        return due && endsAt ? [{ id, guildId, memberId, endsAt, attempts: lift?.attempts ?? 0 }] : [];
+        return due && endsAt ? [{ id, guildId, memberId, endsAt, reason, attempts: lift?.attempts ?? 0 }] : [];
       })
       .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime())
       .slice(0, limit);
@@ -118,6 +122,29 @@ export class MemorySanctionStore implements SanctionStore {
 
   async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
     this.lifts.set(id, { attempts, after });
+  }
+
+  async adoptReissued(id: number, reason: string): Promise<void> {
+    const index = this.sanctions.findIndex((item) => item.id === id);
+    const current = this.sanctions[index];
+
+    if (current) this.sanctions[index] = { ...current, endsAt: null, moderatorId: null, reason };
+  }
+
+  async panelGrant(guildId: string, discordId: string): Promise<PanelGrant> {
+    const key = `${guildId}:${discordId}`;
+
+    return { manual: this.panelAdmins.has(key), blocked: this.blockedAdmins.has(key) };
+  }
+
+  async cancelScheduledBy(guildId: string, requestedBy: string, at: Date): Promise<number> {
+    const open = this.scheduled.filter(
+      (item) => item.guildId === guildId && item.requestedBy === requestedBy && (item.status === "pending" || item.status === "running"),
+    );
+
+    for (const item of open) this.patch(item.id, { status: "cancelled", processedAt: at });
+
+    return open.length;
   }
 
   async schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction> {
@@ -163,6 +190,8 @@ export class MemorySanctionStore implements SanctionStore {
   }
 
   async retryScheduled(id: number, after: Date, error: string): Promise<void> {
+    if (this.scheduled.find((item) => item.id === id)?.status !== "running") return;
+
     this.patch(id, { status: "pending", nextAttemptAt: after, error: error.slice(0, 300) });
   }
 

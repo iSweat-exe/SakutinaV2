@@ -253,6 +253,8 @@ export function createAntiNukeGuard({
     }
 
     await store.addItems(incident.id, guild.id, trip.actions);
+    // What they had queued for later must not go on without them.
+    await sanctionService.cancelScheduledBy(guild.id, actorId).catch(report("Anti-nuke could not cancel scheduled sanctions", guild.id));
     const stopped = await stopActor(guild, actorId, settings.response, messages.antiNuke.reasons.stop);
     const known = incident.actors.some((actor) => actor.actorId === actorId);
     const now = clock();

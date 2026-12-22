@@ -14,7 +14,16 @@ const HOUR = 3_600_000;
 
 type Failures = { timeout?: number | "unavailable"; ban?: number; unban?: number };
 
-function scene(options: { fail?: Failures; targetPosition?: number; actorIsAdmin?: boolean; noTarget?: boolean; noGuild?: boolean } = {}) {
+function scene(
+  options: {
+    fail?: Failures;
+    targetPosition?: number;
+    actorIsAdmin?: boolean;
+    noTarget?: boolean;
+    noGuild?: boolean;
+    banReason?: string | null;
+  } = {},
+) {
   let now = START;
   const calls = { timeouts: [] as number[], bans: [] as string[], unbans: [] as string[], dms: 0 };
   const failure = (code: number | "unavailable" | undefined) => {
@@ -65,6 +74,7 @@ function scene(options: { fail?: Failures; targetPosition?: number; actorIsAdmin
       },
     },
     bans: {
+      fetch: async () => ({ reason: options.banReason === undefined ? "admin : raid" : options.banReason }),
       remove: async (id: string) => {
         failure(options.fail?.unban);
         calls.unbans.push(id);
@@ -205,4 +215,48 @@ test("un débannissement qui échoue est repoussé et réessayé ; un bannisseme
   await already.sanctionService.recordBan(GUILD, "target", "admin", "raid", new Date(START - 1));
   await already.run();
   expect(already.store.sanctions[0]?.revokedAt).not.toBeNull();
+});
+
+test("un bannissement reposé par quelqu'un d'autre n'est jamais levé : il devient permanent", async () => {
+  for (const banReason of ["Vraiment banni", null]) {
+    const { run, store, sanctionService, audits, calls } = scene({ banReason });
+    await sanctionService.recordBan(GUILD, "target", "admin", "raid", new Date(START - 1));
+
+    await run();
+
+    expect(calls.unbans).toEqual([]);
+    expect(store.sanctions[0]).toMatchObject({ endsAt: null, moderatorId: null, revokedAt: null, reason: banReason ?? "—" });
+    expect(await audits()).toEqual([["moderation.unban", null, "skipped"]]);
+  }
+});
+
+test("une demande du panneau revérifie que son auteur gère toujours le serveur", async () => {
+  const revoked = scene({ actorIsAdmin: false });
+  await revoked.schedule({ kind: "ban", source: "panel" });
+  await revoked.run();
+  expect(revoked.calls.bans).toEqual([]);
+  expect(revoked.store.scheduled[0]).toMatchObject({ status: "failed", error: "requester" });
+
+  const restricted = scene();
+  restricted.store.blockedAdmins.add(`${GUILD}:admin`);
+  await restricted.schedule({ kind: "ban", source: "panel" });
+  await restricted.run();
+  expect(restricted.calls.bans).toEqual([]);
+
+  const manual = scene();
+  manual.store.panelAdmins.add(`${GUILD}:elsewhere`);
+  await manual.schedule({ kind: "ban", source: "panel", requestedBy: "elsewhere" });
+  await manual.run();
+  expect(manual.calls.bans).toEqual(["target"]);
+});
+
+test("une sanction annulée pendant qu'elle s'applique n'est pas reprise", async () => {
+  const { run, store, sanctionService, schedule } = scene({ fail: { timeout: "unavailable" } });
+  await schedule();
+  const [claimed] = await sanctionService.claimDue(1);
+  await sanctionService.cancelScheduledBy(GUILD, "admin");
+  await sanctionService.retryScheduled(claimed!.id, new Date(START), "x");
+  await run();
+
+  expect(store.scheduled[0]?.status).toBe("cancelled");
 });

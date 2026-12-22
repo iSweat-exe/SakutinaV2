@@ -2,6 +2,7 @@ import {
   AUTOMOD_ACTOR,
   type ExpiredBan,
   type NewScheduledSanction,
+  type PanelGrant,
   type Sanction,
   type SanctionCommand,
   type SanctionKind,
@@ -108,6 +109,18 @@ export class SanctionService {
 
   postponeLift(id: number, attempts: number, after: Date): Promise<void> {
     return this.store.postponeLift(id, attempts, after);
+  }
+
+  adoptReissued(id: number, reason: string): Promise<void> {
+    return this.store.adoptReissued(id, reason.slice(0, 300));
+  }
+
+  panelGrant(guildId: string, discordId: string): Promise<PanelGrant> {
+    return this.store.panelGrant(guildId, discordId);
+  }
+
+  cancelScheduledBy(guildId: string, requestedBy: string): Promise<number> {
+    return this.store.cancelScheduledBy(guildId, requestedBy, this.clock());
   }
 
   schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction> {
