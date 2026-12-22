@@ -65,7 +65,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { postToChannel, ...core } = composeCore(config, storage, client);
   const activity = composeActivity(storage);
   const phaethon = composePhaethon(storage, activity);
-  const { antiRaidService, runModerationCommands, ...moderation } = composeModeration(storage, client, {
+  const { antiRaidService, runModerationCommands, runScheduledSanctions, ...moderation } = composeModeration(storage, client, {
     guildService: core.guildService,
     postToChannel,
     config,
@@ -154,7 +154,11 @@ export async function startApplication(config: AppConfig): Promise<void> {
       // Toutes les 5 s : demandes du panneau (modération, anti-raid, anti-nuke), fin des raids calmes depuis 2 minutes,
       // restaurations et photos de l'anti-nuke.
       runPanelCommands: async () => {
+        // Before Discord is ready no server is known yet: a request taken now would be marked failed for nothing.
+        if (!client.isReady()) return;
+
         await runModerationCommands();
+        await runScheduledSanctions();
         await raidGuard.runPanelCommands();
         await raidGuard.sweep();
         // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.

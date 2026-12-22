@@ -95,6 +95,108 @@ for (const [label, create] of stores) {
       expect(await store.hasActive(g, "recent", "mute", at(-1 * day + 30 * MINUTE))).toBe(true);
     });
 
+    test("un bannissement temporaire reste actif et dû jusqu'à sa levée ; un échec le repousse", async () => {
+      const store = create();
+      const g = guild();
+      const s = service(store);
+      const dueIn = async (now: number) => (await store.expiredBans(at(now), 1_000)).filter((ban) => ban.guildId === g);
+
+      const ban = await s.recordBan(g, "b", "admin", "raid", at(60 * MINUTE));
+
+      expect(await dueIn(59 * MINUTE)).toEqual([]);
+      expect(await dueIn(61 * MINUTE)).toMatchObject([{ id: ban.id, memberId: "b", attempts: 0 }]);
+      // Échu mais pas encore levé sur Discord : toujours actif, et jamais purgé.
+      expect(await store.hasActive(g, "b", "ban", at(61 * MINUTE))).toBe(true);
+      await service(store, at(90 * 24 * 60 * MINUTE)).purgeExpired();
+      expect(await store.find(ban.id)).not.toBeNull();
+
+      await store.postponeLift(ban.id, 1, at(70 * MINUTE));
+      expect(await dueIn(61 * MINUTE)).toEqual([]);
+      expect(await dueIn(71 * MINUTE)).toMatchObject([{ attempts: 1 }]);
+
+      expect(await service(store, at(72 * MINUTE)).clear("ban", g, "b", "sakutina")).toBe(1);
+      expect(await dueIn(80 * MINUTE)).toEqual([]);
+    });
+
+    test("une levée pendant le délai d'observation n'est pas réenregistrée comme sanction active", async () => {
+      const store = create();
+      const g = guild();
+      const s = service(store);
+
+      await s.clear("ban", g, "x", null);
+
+      expect(await s.recordUnknownIfAbsent("ban", g, "x", "—", null, at(-1_000))).toBe(false);
+      expect(await store.hasActive(g, "x", "ban", at(0))).toBe(false);
+      // Un bannissement vu après la levée est bien noté.
+      expect(await s.recordUnknownIfAbsent("ban", g, "x", "—", null, at(1_000))).toBe(true);
+    });
+
+    test("sanctions programmées : réservées à l'heure dite, reprises après un échec ou un arrêt, annulables avant", async () => {
+      const store = create();
+      const g = guild();
+      const add = (memberId: string, startsAt: number) =>
+        store.schedule({
+          guildId: g,
+          memberId,
+          kind: "mute",
+          reason: "raid",
+          requestedBy: "admin",
+          source: "command",
+          deleteDays: 0,
+          requestedAt: at(0),
+          startsAt: at(startsAt),
+          endsAt: at(startsAt + 60 * MINUTE),
+        });
+      const claim = async (now: number) =>
+        (await store.claimDue(at(now), at(now + 5 * MINUTE), 1_000)).filter((item) => item.guildId === g);
+
+      const later = await add("later", 30 * MINUTE);
+      const soon = await add("soon", 10 * MINUTE);
+
+      expect((await store.scheduledOf(g, 10)).map((item) => item.memberId)).toEqual(["soon", "later"]);
+      expect(await claim(0)).toEqual([]);
+      expect(await claim(11 * MINUTE)).toMatchObject([{ id: soon.id, attempts: 1, status: "running" }]);
+      // Réservée : personne d'autre ne la prend, et elle ne s'annule plus.
+      expect(await claim(12 * MINUTE)).toEqual([]);
+      expect(await store.cancelScheduled(g, soon.id, at(12 * MINUTE))).toBeNull();
+      // Le processus est mort avant d'écrire le résultat : la réservation expire.
+      expect(await claim(17 * MINUTE)).toMatchObject([{ id: soon.id, attempts: 2 }]);
+
+      await store.retryScheduled(soon.id, at(20 * MINUTE), "Service Unavailable");
+      expect(await claim(19 * MINUTE)).toEqual([]);
+      expect(await claim(21 * MINUTE)).toMatchObject([{ id: soon.id, attempts: 3, error: "Service Unavailable" }]);
+      await store.finishScheduled(soon.id, "done", at(21 * MINUTE));
+
+      expect(await store.cancelScheduled("autre", later.id, at(22 * MINUTE))).toBeNull();
+      expect(await store.cancelScheduled(g, later.id, at(22 * MINUTE))).toMatchObject({ memberId: "later", status: "cancelled" });
+      expect(await store.scheduledOf(g, 10)).toEqual([]);
+      expect(await claim(120 * MINUTE)).toEqual([]);
+    });
+
+    test("/me forget efface les sanctions programmées traitées, pas celles qui attendent", async () => {
+      const store = create();
+      const g = guild();
+      const base = {
+        guildId: g,
+        memberId: "m",
+        kind: "ban" as const,
+        reason: "x",
+        requestedBy: "admin",
+        source: "panel" as const,
+        deleteDays: 0,
+        requestedAt: at(0),
+        startsAt: at(60 * MINUTE),
+        endsAt: null,
+      };
+      const cancelled = await store.schedule(base);
+      const waiting = await store.schedule(base);
+      await store.cancelScheduled(g, cancelled.id, at(0));
+
+      await store.forgetProcessed(g, "m");
+
+      expect((await store.scheduledOf(g, 10)).map((item) => item.id)).toEqual([waiting.id]);
+    });
+
     test("la file : les demandes en attente sortent dans l'ordre et disparaissent une fois traitées", async () => {
       const store = create();
       const g = guild();

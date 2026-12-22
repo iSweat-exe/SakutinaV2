@@ -343,6 +343,7 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     [1, "mute", "sakutina", "Trop de personnes mentionnées d'un coup", -6, 54],
     [2, "ban", DEV_USERS.owner.discordId, "Contournement de bannissement", -60 * 30, null],
     [3, "ban", null, "Participation à un raid", -60 * 50, null],
+    [4, "ban", DEV_USERS.admin.discordId, "Liens frauduleux", -60 * 24, 60 * 24 * 6],
   ];
 
   for (const [index, kind, moderator, reason, startMinutes, endMinutes] of sanctions) {
@@ -360,11 +361,28 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
     );
   }
 
+  // Une sanction programmée pour demain 20 h (UTC) et un bannissement temporaire dans trois jours.
+  const tonight = new Date(now);
+  tonight.setUTCHours(20, 0, 0, 0);
+  const scheduled: Array<[number, "mute" | "ban", string, number, number]> = [
+    [5, "mute", "Flood", 24 * hour, 24 * hour],
+    [6, "ban", "Comptes multiples", 72 * hour, 7 * 24 * hour],
+  ];
+
+  for (const [index, kind, reason, delay, duration] of scheduled) {
+    const startsAt = new Date(tonight.getTime() + delay);
+
+    await client.query(
+      "INSERT INTO moderation_scheduled (guild_id, member_id, kind, reason, requested_by, source, starts_at, ends_at, next_attempt_at) VALUES ($1, $2, $3, $4, $5, 'panel', $6, $7, $6)",
+      [guildId, memberId(30 + index), kind, reason, DEV_USERS.owner.discordId, startsAt, new Date(startsAt.getTime() + duration)],
+    );
+  }
+
   await seedPhaethon(client, guildId, now);
 
-  // Auto-modération : le filtre de spam et la limite de mentions sont allumés, avec deux mots interdits.
+  // Auto-modération : le filtre de spam et la limite de mentions et les mots interdits sont allumés, avec deux mots.
   await client.query(
-    "INSERT INTO guild_settings (guild_id, automod_spam, automod_mentions, banned_words) VALUES ($1, true, true, ARRAY['arnaque', 'gratuit'])",
+    "INSERT INTO guild_settings (guild_id, automod_spam, automod_mentions, automod_words, banned_words) VALUES ($1, true, true, true, ARRAY['arnaque', 'gratuit'])",
     [guildId],
   );
   await seedShop(client, guildId);

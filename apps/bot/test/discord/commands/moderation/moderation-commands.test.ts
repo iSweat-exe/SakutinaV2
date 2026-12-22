@@ -4,6 +4,9 @@ import { expect, test } from "bun:test";
 import { banCommand } from "@/discord/commands/moderation/ban.ts";
 import { kickCommand } from "@/discord/commands/moderation/kick.ts";
 import { purgeCommand } from "@/discord/commands/moderation/purge.ts";
+import { scheduledCommand } from "@/discord/commands/moderation/scheduled.ts";
+import { tempbanCommand } from "@/discord/commands/moderation/tempban.ts";
+import { tempmuteCommand } from "@/discord/commands/moderation/tempmute.ts";
 import { timeoutCommand } from "@/discord/commands/moderation/timeout.ts";
 import { unbanCommand } from "@/discord/commands/moderation/unban.ts";
 import { untimeoutCommand } from "@/discord/commands/moderation/untimeout.ts";
@@ -409,4 +412,76 @@ test("/mod purge le dit quand il n'y a rien à supprimer ou que le salon ne le p
   const dm = commandInteraction({ integers: { count: 5 }, channel: { isDMBased: () => true } });
   await purgeCommand.execute(dm.fake, context, moderator);
   expect(textOf(dm.replies[0])).toContain(text.purge.unavailableTitle);
+});
+
+test("/mod tempban bannit tout de suite et note la fin ; /mod tempmute applique un timeout", async () => {
+  const { context, auditLog, sanctionStore } = createContext();
+  const victim = member(OTHER, { position: 1 });
+  const { guild, guildCalls } = setup({ [ME]: member(ME, { position: 10, admin: true }), [OTHER]: victim });
+  const before = Date.now();
+  const ban = commandInteraction({ users: { member: user(OTHER, "Autre") }, strings: { duration: "7d", reason: "raid" }, guild });
+
+  await tempbanCommand.execute(ban.fake, context, admin);
+
+  expect(guildCalls).toHaveLength(1);
+  expect(textOf(ban.replies[0])).toContain(text.tempban.title);
+  const [sanction] = sanctionStore.sanctions;
+  expect(sanction).toMatchObject({ kind: "ban", memberId: OTHER, moderatorId: ME });
+  expect(sanction!.endsAt!.getTime()).toBeGreaterThanOrEqual(before + 7 * 86_400_000);
+  expect((await auditLog.listForGuild(GUILD, 1))[0]).toMatchObject({
+    action: "moderation.ban",
+    metadata: { result: "ok", durationMinutes: 10_080 },
+  });
+
+  const mute = commandInteraction({ users: { member: user(OTHER, "Autre") }, strings: { duration: "10m", reason: "calme" }, guild });
+  await tempmuteCommand.execute(mute.fake, context, moderator);
+  expect(victim.calls).toEqual(["timeout:600000|moi : calme"]);
+});
+
+test("avec start_in la sanction est programmée, listée puis annulable ; un modérateur n'annule pas un bannissement", async () => {
+  const { context, sanctionStore } = createContext();
+  const { guild, guildCalls } = setup({ [ME]: member(ME, { position: 10, admin: true }), [OTHER]: member(OTHER, { position: 1 }) });
+  const ban = commandInteraction({
+    users: { member: user(OTHER, "Autre") },
+    strings: { duration: "30d", reason: "raid", start_in: "2h" },
+    guild,
+  });
+
+  await tempbanCommand.execute(ban.fake, context, admin);
+
+  expect(guildCalls).toEqual([]);
+  expect(sanctionStore.sanctions).toEqual([]);
+  expect(textOf(ban.replies[0])).toContain(text.scheduled.addedTitle);
+  const [item] = sanctionStore.scheduled;
+  expect(item).toMatchObject({ kind: "ban", memberId: OTHER, requestedBy: ME, source: "command", status: "pending" });
+  expect(item!.endsAt!.getTime() - item!.startsAt.getTime()).toBe(30 * 86_400_000);
+
+  const list = commandInteraction({ guild });
+  await scheduledCommand.execute(list.fake, context, moderator);
+  expect(textOf(list.replies[0])).toContain(`n°${item!.id}`);
+
+  const refused = commandInteraction({ integers: { cancel: item!.id }, guild });
+  await scheduledCommand.execute(refused.fake, context, moderator);
+  expect(textOf(refused.replies[0])).toContain(text.scheduled.adminOnly);
+
+  const cancelled = commandInteraction({ integers: { cancel: item!.id }, guild });
+  await scheduledCommand.execute(cancelled.fake, context, admin);
+  expect(textOf(cancelled.replies[0])).toContain(text.scheduled.cancelledTitle);
+  expect(sanctionStore.scheduled[0]?.status).toBe("cancelled");
+});
+
+test("une durée ou un début hors limites est refusé, et la hiérarchie vaut aussi pour une sanction programmée", async () => {
+  const { context, sanctionStore } = createContext();
+  const { guild } = setup({ [ME]: member(ME, { position: 10, moderate: true }), [OTHER]: member(OTHER, { position: 50 }) });
+  const run = async (strings: Record<string, string>) => {
+    const command = commandInteraction({ users: { member: user(OTHER, "Autre") }, strings: { reason: "x", ...strings }, guild });
+    await tempmuteCommand.execute(command.fake, context, moderator);
+
+    return textOf(command.replies[0]);
+  };
+
+  expect(await run({ duration: "29d" })).toContain(text.timeout.invalid);
+  expect(await run({ duration: "1h", start_in: "40d" })).toContain(text.scheduled.invalidStart);
+  expect(await run({ duration: "1h", start_in: "1h" })).toContain(text.refusals.position);
+  expect(sanctionStore.scheduled).toEqual([]);
 });

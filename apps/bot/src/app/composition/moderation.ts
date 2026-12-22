@@ -5,6 +5,7 @@ import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import type { ModerationContext } from "@/discord/handler-context.ts";
 import { createPanelCommandRunner } from "@/discord/moderation/panel-commands.ts";
 import { AntiNukeService } from "@/domain/anti-nuke/anti-nuke-service.ts";
+import { createScheduledSanctionRunner } from "@/discord/moderation/scheduled-sanctions.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { VerificationService } from "@/domain/verification/verification-service.ts";
 import { SpamWindow } from "@/domain/moderation/automod.ts";
@@ -18,6 +19,8 @@ export type ModerationParts = ModerationContext &
   Readonly<{
     antiRaidService: AntiRaidService;
     runModerationCommands: ReturnType<typeof createPanelCommandRunner>;
+    /** Applies the scheduled sanctions that are due and lifts the expired temporary bans. */
+    runScheduledSanctions: ReturnType<typeof createScheduledSanctionRunner>;
   }>;
 
 /** Modération, sanctions, filtre de spam, anti-raid et anti-nuke. */
@@ -57,6 +60,13 @@ export function composeModeration(
     runModerationCommands: createPanelCommandRunner({
       client,
       sanctionService,
+      auditLog: storage.auditLog,
+      onRemoval: (guild, moderatorId, targetId) => antiNuke.onDelegatedRemoval(guild, moderatorId, targetId, "member_ban"),
+    }),
+    runScheduledSanctions: createScheduledSanctionRunner({
+      client,
+      sanctionService,
+      guildService,
       auditLog: storage.auditLog,
       onRemoval: (guild, moderatorId, targetId) => antiNuke.onDelegatedRemoval(guild, moderatorId, targetId, "member_ban"),
     }),

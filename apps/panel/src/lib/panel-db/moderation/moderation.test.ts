@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { timeUntil } from "../../format";
-import { parseAutomod, parseModeration, parseRevoke } from "./moderation-schema";
+import { parseAutomod, parseModeration, parseRevoke, parseScheduledId } from "./moderation-schema";
 
 const automod = { spam: true, links: false, words: true, mentions: true, banned_words: ["arnaque"], mute_minutes: 60 };
 const sanction = {
@@ -22,6 +22,7 @@ const row = {
   warnings_7d: 3,
   warned_members_2plus: 1,
   sanctions: [sanction],
+  scheduled: [],
   automod,
 };
 
@@ -41,10 +42,12 @@ test("parseModeration accepte la forme de la fonction SQL", () => {
         avatar: "abc",
         reason: "spam",
         by: "Mika",
+        createdAt: "2026-11-05T10:00:00Z",
         endsAt: "2026-11-05T11:00:00Z",
         revokeStatus: null,
       },
     ],
+    scheduled: [],
     automod: { spam: true, links: false, words: true, mentions: true, bannedWords: ["arnaque"], muteMinutes: 60 },
   });
 });
@@ -70,6 +73,37 @@ test("parseModeration refuse ce qui n'a pas la forme attendue, une seule entrée
   expect(parseModeration({ ...row, sanctions: [sanction, { ...sanction, id: "kick:1" }] })).toBeNull();
   expect(parseModeration({ ...row, sanctions: [{ ...sanction, member_id: "../x" }] })).toBeNull();
   expect(parseModeration({ ...row, automod: { ...automod, mute_minutes: 0 } })).toBeNull();
+});
+
+test("les sanctions programmées : lues avec leur état, une entrée invalide invalidant tout", () => {
+  const scheduled = {
+    id: 4,
+    kind: "ban",
+    member_id: "100000000000000001",
+    name: null,
+    reason: "raid",
+    starts_at: "2026-11-06T20:00:00Z",
+    ends_at: null,
+    status: "failed",
+    error: "position",
+  };
+
+  expect(parseModeration({ ...row, scheduled: [scheduled] })?.scheduled).toEqual([
+    {
+      id: 4,
+      kind: "ban",
+      memberId: "100000000000000001",
+      name: null,
+      reason: "raid",
+      startsAt: "2026-11-06T20:00:00Z",
+      endsAt: null,
+      status: "failed",
+      error: "position",
+    },
+  ]);
+  expect(parseModeration({ ...row, scheduled: [{ ...scheduled, status: "done" }] })).toBeNull();
+  expect(parseScheduledId({ id: 7 })).toBe(7);
+  expect(parseScheduledId({})).toBeNull();
 });
 
 test("parseAutomod et parseRevoke", () => {

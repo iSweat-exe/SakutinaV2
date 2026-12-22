@@ -41,6 +41,9 @@ import { viewCommand } from "@/discord/commands/market/view.ts";
 import { banCommand } from "@/discord/commands/moderation/ban.ts";
 import { kickCommand } from "@/discord/commands/moderation/kick.ts";
 import { purgeCommand } from "@/discord/commands/moderation/purge.ts";
+import { scheduledCommand } from "@/discord/commands/moderation/scheduled.ts";
+import { tempbanCommand } from "@/discord/commands/moderation/tempban.ts";
+import { tempmuteCommand } from "@/discord/commands/moderation/tempmute.ts";
 import { timeoutCommand } from "@/discord/commands/moderation/timeout.ts";
 import { unbanCommand } from "@/discord/commands/moderation/unban.ts";
 import { untimeoutCommand } from "@/discord/commands/moderation/untimeout.ts";
@@ -239,6 +242,9 @@ export const groups: readonly CommandGroup[] = [
       banCommand,
       unbanCommand,
       purgeCommand,
+      tempmuteCommand,
+      tempbanCommand,
+      scheduledCommand,
     ],
   },
   {

@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (141)
+## Commandes Discord (144)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -110,6 +110,9 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/mod ban` | admin | member*: membre, reason*: texte, delete_days: entier | `apps/bot/src/discord/commands/moderation/ban.ts` |
 | `/mod unban` | admin | user_id*: texte, reason: texte | `apps/bot/src/discord/commands/moderation/unban.ts` |
 | `/mod purge` | moderator | count*: entier, member: membre | `apps/bot/src/discord/commands/moderation/purge.ts` |
+| `/mod tempmute` | moderator | member*: membre, duration*: texte, reason*: texte, start_in: texte | `apps/bot/src/discord/commands/moderation/tempmute.ts` |
+| `/mod tempban` | admin | member*: membre, duration*: texte, reason*: texte, start_in: texte, delete_days: entier | `apps/bot/src/discord/commands/moderation/tempban.ts` |
+| `/mod scheduled` | moderator | cancel: entier | `apps/bot/src/discord/commands/moderation/scheduled.ts` |
 | `/role all` | admin | role*: rôle, bots: booléen, duration: texte | `apps/bot/src/discord/commands/role/all.ts` |
 | `/role members` | admin | source*: rôle, role*: rôle, bots: booléen, duration: texte | `apps/bot/src/discord/commands/role/members.ts` |
 | `/role give` | admin | member*: membre, role*: rôle, duration: texte | `apps/bot/src/discord/commands/role/give.ts` |
@@ -187,7 +190,7 @@ Ajouter : `bun run new event`.
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 | `guildAuditLogEntryCreate` | non | `apps/bot/src/discord/events/guild-audit-log-entry-create.ts` |
 
-## Migrations (83)
+## Migrations (84)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -276,8 +279,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0081_temporary_and_mass_roles.sql` | Rôles temporaires et attributions de masse. |
 | `0082_self_role_menus.sql` | Self-role menus: reactions, buttons or a dropdown, an assignment mode, a limit per member and a duration per role. A new |
 | `0083_anti_nuke.sql` | Anti-nuke : protection contre un administrateur ou un bot qui détruit le serveur, avec restauration. |
+| `0085_temporary_moderation.sql` | Modération temporaire : mutes et bannissements programmés, et levée automatique des bannissements temporaires. |
 
-## Tables (134)
+## Tables (135)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -1097,6 +1101,27 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - ends_at : timestamp with time zone, nullable
 - revoked_at : timestamp with time zone, nullable
 - revoked_by : text, nullable
+- lift_attempts : integer
+- lift_after : timestamp with time zone, nullable
+
+### `moderation_scheduled`
+
+- **id** : integer
+- guild_id : text
+- member_id : text
+- kind : text
+- reason : text
+- requested_by : text
+- source : text
+- delete_days : integer
+- requested_at : timestamp with time zone
+- starts_at : timestamp with time zone
+- ends_at : timestamp with time zone, nullable
+- status : text
+- attempts : integer
+- next_attempt_at : timestamp with time zone
+- processed_at : timestamp with time zone, nullable
+- error : text, nullable
 
 ### `moderation_warning`
 
@@ -1680,7 +1705,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (124)
+## Fonctions du panneau (126)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1700,6 +1725,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_automod` | `p_guild_id text` | oui |
 | `panel_automod_json` | `p_guild_id text` | oui |
 | `panel_caller_discord_id` | `` | oui |
+| `panel_cancel_scheduled_sanction` | `p_guild_id text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_casino` | `p_guild_id text` | oui |
 | `panel_changelog` | `p_guild_id text, p_page integer DEFAULT 1` | oui |
 | `panel_community` | `p_guild_id text` | oui |
@@ -1765,6 +1791,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_revoke_sanction` | `p_guild_id text, p_kind text DEFAULT NULL::text, p_id integer DEFAULT NULL::integer` | oui |
 | `panel_role` | `p_guild_id text` | oui |
 | `panel_role_panels` | `p_guild_id text` | oui |
+| `panel_schedule_sanction` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_kind text DEFAULT NULL::text, p_duration_seconds integer DEFAULT NULL::integer, p_starts_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_reason text DEFAULT NULL::text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_anti_nuke` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |

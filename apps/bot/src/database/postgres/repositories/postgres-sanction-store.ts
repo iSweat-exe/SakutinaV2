@@ -1,15 +1,42 @@
-import { and, asc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
-import type { NewSanction, Sanction, SanctionCommand, SanctionKind, SanctionStore } from "@/domain/moderation/sanction-store.ts";
+import type {
+  ExpiredBan,
+  NewSanction,
+  NewScheduledSanction,
+  Sanction,
+  SanctionCommand,
+  SanctionKind,
+  SanctionStore,
+  ScheduledSanction,
+  ScheduledStatus,
+} from "@/domain/moderation/sanction-store.ts";
 import type { Database } from "../connection.ts";
-import { moderationCommand, moderationSanction } from "../schema/index.ts";
+import { moderationCommand, moderationSanction, moderationScheduled } from "../schema/index.ts";
 
 type Row = typeof moderationSanction.$inferSelect;
 
-const toSanction = (row: Row): Sanction => ({ ...row, kind: row.kind as SanctionKind });
+const toSanction = ({ liftAttempts: _attempts, liftAfter: _after, ...row }: Row): Sanction => ({ ...row, kind: row.kind as SanctionKind });
+
+const toScheduled = ({
+  nextAttemptAt: _next,
+  processedAt: _processed,
+  ...row
+}: typeof moderationScheduled.$inferSelect): ScheduledSanction => ({
+  ...row,
+  kind: row.kind as SanctionKind,
+  source: row.source as ScheduledSanction["source"],
+  status: row.status as ScheduledStatus,
+});
+
+/** Waiting, including a reservation that is being applied. */
+const OPEN_STATUSES = ["pending", "running"];
 
 const activeAt = (now: Date) =>
-  and(isNull(moderationSanction.revokedAt), or(isNull(moderationSanction.endsAt), gt(moderationSanction.endsAt, now)));
+  and(
+    isNull(moderationSanction.revokedAt),
+    or(eq(moderationSanction.kind, "ban"), isNull(moderationSanction.endsAt), gt(moderationSanction.endsAt, now)),
+  );
 
 export class PostgresSanctionStore implements SanctionStore {
   constructor(private readonly db: Database) {}
@@ -97,8 +124,16 @@ export class PostgresSanctionStore implements SanctionStore {
   async purgeClosedBefore(before: Date): Promise<number> {
     const removed = await this.db
       .delete(moderationSanction)
-      .where(sql`coalesce(${moderationSanction.revokedAt}, ${moderationSanction.endsAt}) < ${before.toISOString()}::timestamptz`)
+      .where(
+        and(
+          sql`coalesce(${moderationSanction.revokedAt}, ${moderationSanction.endsAt}) < ${before.toISOString()}::timestamptz`,
+          // A temporary ban is only over once it has been lifted.
+          or(sql`${moderationSanction.kind} <> 'ban'`, isNotNull(moderationSanction.revokedAt)),
+        ),
+      )
       .returning({ id: moderationSanction.id });
+
+    await this.db.delete(moderationScheduled).where(lt(moderationScheduled.processedAt, before));
 
     // Les demandes traitées depuis longtemps n'ont plus d'intérêt non plus.
     await this.db
@@ -138,5 +173,121 @@ export class PostgresSanctionStore implements SanctionStore {
       .update(moderationCommand)
       .set({ status, processedAt: at, error: error?.slice(0, 300) ?? null })
       .where(eq(moderationCommand.id, id));
+  }
+
+  async expiredBans(now: Date, limit: number): Promise<readonly ExpiredBan[]> {
+    const rows = await this.db
+      .select()
+      .from(moderationSanction)
+      .where(
+        and(
+          eq(moderationSanction.kind, "ban"),
+          isNull(moderationSanction.revokedAt),
+          isNotNull(moderationSanction.endsAt),
+          lte(moderationSanction.endsAt, now),
+          or(isNull(moderationSanction.liftAfter), lte(moderationSanction.liftAfter, now)),
+        ),
+      )
+      .orderBy(asc(moderationSanction.endsAt))
+      .limit(limit);
+
+    return rows.flatMap(({ id, guildId, memberId, endsAt, liftAttempts }) =>
+      endsAt ? [{ id, guildId, memberId, endsAt, attempts: liftAttempts }] : [],
+    );
+  }
+
+  async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
+    await this.db.update(moderationSanction).set({ liftAttempts: attempts, liftAfter: after }).where(eq(moderationSanction.id, id));
+  }
+
+  async schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction> {
+    const [row] = await this.db
+      .insert(moderationScheduled)
+      .values({ ...sanction, nextAttemptAt: sanction.startsAt })
+      .returning();
+
+    if (!row) {
+      throw new Error("Scheduled sanction insert returned no row");
+    }
+
+    return toScheduled(row);
+  }
+
+  async scheduledOf(guildId: string, limit: number): Promise<readonly ScheduledSanction[]> {
+    const rows = await this.db
+      .select()
+      .from(moderationScheduled)
+      .where(and(eq(moderationScheduled.guildId, guildId), inArray(moderationScheduled.status, OPEN_STATUSES)))
+      .orderBy(asc(moderationScheduled.startsAt), asc(moderationScheduled.id))
+      .limit(limit);
+
+    return rows.map(toScheduled);
+  }
+
+  async cancelScheduled(guildId: string, id: number, at: Date): Promise<ScheduledSanction | null> {
+    const [row] = await this.db
+      .update(moderationScheduled)
+      .set({ status: "cancelled", processedAt: at })
+      .where(and(eq(moderationScheduled.id, id), eq(moderationScheduled.guildId, guildId), eq(moderationScheduled.status, "pending")))
+      .returning();
+
+    return row ? toScheduled(row) : null;
+  }
+
+  async claimDue(now: Date, until: Date, limit: number): Promise<readonly ScheduledSanction[]> {
+    const due = and(inArray(moderationScheduled.status, OPEN_STATUSES), lte(moderationScheduled.nextAttemptAt, now));
+    const ids = await this.db
+      .select({ id: moderationScheduled.id })
+      .from(moderationScheduled)
+      .where(due)
+      .orderBy(asc(moderationScheduled.nextAttemptAt))
+      .limit(limit);
+
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const rows = await this.db
+      .update(moderationScheduled)
+      .set({ status: "running", attempts: sql`${moderationScheduled.attempts} + 1`, nextAttemptAt: until })
+      // Checked again: a sanction cancelled since the select must stay cancelled.
+      .where(
+        and(
+          inArray(
+            moderationScheduled.id,
+            ids.map((row) => row.id),
+          ),
+          due,
+        ),
+      )
+      .returning();
+
+    return rows.map(toScheduled);
+  }
+
+  async finishScheduled(id: number, status: "done" | "failed" | "skipped", at: Date, error?: string): Promise<void> {
+    await this.db
+      .update(moderationScheduled)
+      .set({ status, processedAt: at, error: error?.slice(0, 300) ?? null })
+      .where(eq(moderationScheduled.id, id));
+  }
+
+  async retryScheduled(id: number, after: Date, error: string): Promise<void> {
+    await this.db
+      .update(moderationScheduled)
+      .set({ status: "pending", nextAttemptAt: after, error: error.slice(0, 300) })
+      .where(eq(moderationScheduled.id, id));
+  }
+
+  async forgetProcessed(guildId: string, memberId: string): Promise<void> {
+    await this.db
+      .delete(moderationScheduled)
+      .where(
+        and(
+          eq(moderationScheduled.guildId, guildId),
+          eq(moderationScheduled.memberId, memberId),
+          sql`${moderationScheduled.status} NOT IN ('pending', 'running')`,
+        ),
+      );
   }
 }

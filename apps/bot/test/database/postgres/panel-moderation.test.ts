@@ -287,3 +287,67 @@ test("journal du tableau de bord : nom et photo du membre visé, nom de l'acteur
   expect(unknown.find((row) => row.target_name === null)).toBeDefined();
   expect(unknown.some((row) => row.target_name === "Intrus")).toBe(false);
 });
+
+test("un bannissement temporaire échu reste listé et peut être levé à la main", async () => {
+  await actAs(client, ADMIN);
+  await client.exec(`
+    INSERT INTO moderation_sanction (guild_id, member_id, kind, moderator_id, reason, created_at, ends_at)
+    VALUES ('g', 'victim-7', 'ban', 'mod-1', 'temporaire', now() - interval '2 days', now() - interval '1 minute');
+  `);
+  const expired = (await moderation()).sanctions.find((s) => s.member_id === "victim-7")!;
+
+  expect(expired.ends_at).not.toBeNull();
+  expect(await q<{ status: string }>(`SELECT panel_revoke_sanction('g', 'ban', ${Number(expired.id.split(":")[1])}) AS result`)).toEqual({
+    status: "pending",
+  });
+});
+
+test("programmer une sanction : validée, listée, journalisée, annulable ; les valeurs hors limites sont refusées", async () => {
+  await actAs(client, ADMIN);
+  await client.exec(`INSERT INTO member_profile (guild_id, member_id, first_seen_at, display_name) VALUES ('g', '555555', now(), 'Nox')`);
+  const schedule = (args: string) => q<{ id: number }>(`SELECT panel_schedule_sanction('g', ${args}) AS result`);
+  type Scheduled = { id: number; kind: string; name: string; status: string; starts_at: string; ends_at: string | null };
+  const scheduled = async () => ((await moderation()) as unknown as { scheduled: Scheduled[] }).scheduled;
+
+  const later = await schedule("'555555', 'ban', 604800, now() + interval '1 day', 'Raid'");
+  const now = await schedule("'555555', 'mute', 3600, NULL, 'Flood'");
+  const permanent = await schedule("'555555', 'ban', 0, now() + interval '2 days', 'Spam'");
+
+  expect((await scheduled()).map((item) => [item.id, item.kind, item.name, item.status])).toEqual([
+    [now.id, "mute", "Nox", "pending"],
+    [later.id, "ban", "Nox", "pending"],
+    [permanent.id, "ban", "Nox", "pending"],
+  ]);
+  expect((await scheduled())[2]!.ends_at).toBeNull();
+
+  for (const args of [
+    "'555555', 'mute', 0, NULL, 'x'",
+    "'555555', 'mute', 30, NULL, 'x'",
+    "'555555', 'mute', 2419201, NULL, 'x'",
+    "'555555', 'ban', 31536001, NULL, 'x'",
+    "'555555', 'kick', 60, NULL, 'x'",
+    "'555555', 'ban', 3600, now() - interval '1 hour', 'x'",
+    "'555555', 'ban', 3600, now() + interval '40 days', 'x'",
+    "'555555', 'ban', 3600, NULL, '   '",
+    "'999999', 'ban', 3600, NULL, 'inconnu'",
+  ]) {
+    await expect(client.query(`SELECT panel_schedule_sanction('g', ${args})`)).rejects.toThrow(/invalid/);
+  }
+
+  await expect(client.query(`SELECT panel_cancel_scheduled_sanction('other', ${later.id})`)).rejects.toThrow(/invalid/);
+  await q(`SELECT panel_cancel_scheduled_sanction('g', ${later.id}) AS result`);
+  await expect(client.query(`SELECT panel_cancel_scheduled_sanction('g', ${later.id})`)).rejects.toThrow(/invalid/);
+  expect((await scheduled()).map((item) => item.id)).toEqual([now.id, permanent.id]);
+
+  // Un échec reste visible un jour, avec sa raison, et peut être retiré de la liste.
+  await client.exec(`UPDATE moderation_scheduled SET status = 'failed', error = 'position', processed_at = now() WHERE id = ${now.id}`);
+  expect((await scheduled()).find((item) => item.id === now.id)).toMatchObject({ status: "failed" });
+  await q(`SELECT panel_cancel_scheduled_sanction('g', ${now.id}) AS result`);
+  expect((await scheduled()).map((item) => item.id)).toEqual([permanent.id]);
+
+  const audit = await client.query<{ action: string; actor_id: string }>(
+    "SELECT action, actor_id FROM audit_event WHERE action LIKE 'sanction.%' AND guild_id = 'g' ORDER BY occurred_at, action",
+  );
+  expect(audit.rows.filter((row) => row.action === "sanction.scheduled")).toHaveLength(3);
+  expect(audit.rows.filter((row) => row.action === "sanction.cancelled")).toHaveLength(1);
+});

@@ -11,6 +11,7 @@ import { errorPanel, successPanel, warningPanel, type Panel } from "@/discord/ui
 import { post, respondPrivately } from "@/discord/ui/replies.ts";
 import type { AuditAction } from "@/domain/audit/audit-event.ts";
 import { MAX_REASON_LENGTH, evaluateSanction, type Party } from "@/domain/moderation/moderation-rules.ts";
+import type { Refusal } from "@/domain/moderation/moderation-types.ts";
 import { logger } from "@/shared/logger.ts";
 
 const text = messages.moderation;
@@ -59,7 +60,56 @@ export type SanctionSpec = Readonly<{
   /** Titre du message privé envoyé à la cible (absent : pas de message). */
   notify?: Readonly<{ title: string; extra?: string; beforeAction?: boolean }>;
   metadata?: Readonly<Record<string, string | number | boolean | null>>;
+  /** End of a temporary ban; absent for a permanent one. */
+  endsAt?: Date;
 }>;
+
+export type TargetRefusal = Refusal | "not-member";
+
+export const refusalText = (refusal: TargetRefusal) => (refusal === "not-member" ? text.refusals.notMember : text.refusals[refusal]);
+
+/** The target of a sanction on this server, and why the invoker or the bot may not act on them (null when they may). */
+export async function inspectTarget(
+  interaction: ChatInputCommandInteraction,
+  context: HandlerContext,
+  invoker: Invoker,
+  spec: Pick<SanctionSpec, "user" | "requireMember" | "botCan">,
+): Promise<Readonly<{ member: GuildMember | null; refusal: TargetRefusal | null }>> {
+  const { guild } = interaction;
+
+  if (!guild) {
+    return { member: null, refusal: "not-member" };
+  }
+
+  const roles = await context.guildService.settings(guild.id);
+  const [actorMember, member] = await Promise.all([
+    guild.members.fetch(interaction.user.id).catch(() => null),
+    guild.members.fetch(spec.user.id).catch(() => null),
+  ]);
+
+  if (spec.requireMember && !member) {
+    return { member, refusal: "not-member" };
+  }
+
+  const refusal = evaluateSanction({
+    actor: actorMember
+      ? partyOf(actorMember, invoker.role)
+      : { id: interaction.user.id, role: invoker.role, isGuildOwner: guild.ownerId === interaction.user.id, position: 0 },
+    targetId: spec.user.id,
+    target: member ? partyOf(member, roleOfMember(member, roles)) : null,
+    botId: interaction.client.user.id,
+    botCanAct: member ? spec.botCan(member) : true,
+  });
+
+  return { member, refusal };
+}
+
+export const partyOf = (member: GuildMember, role: Party["role"]): Party => ({
+  id: member.id,
+  role,
+  isGuildOwner: member.guild.ownerId === member.id,
+  position: member.roles.highest.position,
+});
 
 /**
  * Le déroulé commun de toute sanction : garde-fous de hiérarchie, action, journal d'audit
@@ -84,37 +134,11 @@ export async function sanction(
     return;
   }
 
-  const roles = await context.guildService.settings(guild.id);
-  const [actorMember, member] = await Promise.all([
-    guild.members.fetch(interaction.user.id).catch(() => null),
-    guild.members.fetch(spec.user.id).catch(() => null),
-  ]);
-
-  if (spec.requireMember && !member) {
-    await audit("refused:not-member");
-    await respondPrivately(interaction, refusalPanel(text.refusals.notMember));
-    return;
-  }
-
-  const party = (candidate: GuildMember, role: Party["role"]): Party => ({
-    id: candidate.id,
-    role,
-    isGuildOwner: guild.ownerId === candidate.id,
-    position: candidate.roles.highest.position,
-  });
-  const refusal = evaluateSanction({
-    actor: actorMember
-      ? party(actorMember, invoker.role)
-      : { id: interaction.user.id, role: invoker.role, isGuildOwner: guild.ownerId === interaction.user.id, position: 0 },
-    targetId: spec.user.id,
-    target: member ? party(member, roleOfMember(member, roles)) : null,
-    botId: interaction.client.user.id,
-    botCanAct: member ? spec.botCan(member) : true,
-  });
+  const { member, refusal } = await inspectTarget(interaction, context, invoker, spec);
 
   if (refusal) {
     await audit(`refused:${refusal}`);
-    await respondPrivately(interaction, refusalPanel(text.refusals[refusal]));
+    await respondPrivately(interaction, refusalPanel(refusalText(refusal)));
     return;
   }
 
@@ -174,7 +198,7 @@ async function trackSanction(context: HandlerContext, guildId: string, moderator
         );
         break;
       case "moderation.ban":
-        await sanctionService.recordBan(guildId, spec.user.id, moderatorId, spec.reason);
+        await sanctionService.recordBan(guildId, spec.user.id, moderatorId, spec.reason, spec.endsAt ?? null);
         break;
       case "moderation.untimeout":
         await sanctionService.clear("mute", guildId, spec.user.id, moderatorId);
