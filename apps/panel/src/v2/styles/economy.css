@@ -1,0 +1,141 @@
+/* Balance, Market, Shop, Activity and Casino bodies. */
+.v2 .pg-balance .kpi::after,
+.v2 .pg-market .kpi:not(:has(.f))::after {
+  content: "";
+  min-height: 24px;
+}
+.v2 .bch {
+  position: relative;
+  height: 240px;
+  margin: 20px 0 0 44px;
+  touch-action: pan-y;
+}
+.v2 .bch .gl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 0;
+  border-top: 1px dashed var(--line);
+  animation: none;
+  display: block;
+}
+.v2 .bch .gl span {
+  position: absolute;
+  left: -44px;
+  top: -8px;
+  width: 36px;
+  text-align: right;
+  font: 11px var(--v2-mono);
+  color: var(--ink-3);
+}
+.v2 .bch svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.v2 .bch .bar {
+  fill: var(--accent-soft);
+}
+.v2 .bch .bln {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.v2 .bdot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 -5px -5px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+.v2 .scl,
+.v2 .scd,
+.v2 .sct {
+  position: absolute;
+  pointer-events: none;
+}
+.v2 .scl {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--line-strong);
+}
+.v2 .scd {
+  width: 12px;
+  height: 12px;
+  margin: 0 0 -6px -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.v2 .sct {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  white-space: nowrap;
+  z-index: 3;
+}
+.v2 .sct b {
+  font: 600 12px var(--v2-mono);
+}
+.v2 .sct small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.v2 .bxl {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 0 0 44px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.v2 .bch .gl span {
+  white-space: nowrap;
+}
+/* Full-width segments with an icon beside each label. */
+.v2 .ecseg {
+  max-width: 440px;
+}
+.v2 .ecseg .seg.n,
+.v2 .mvseg .seg.n {
+  width: 100%;
+  align-self: stretch;
+  justify-self: stretch;
+}
+.v2 .ecseg .seg.n > button,
+.v2 .mvseg .seg.n > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.v2 .mvseg {
+  min-width: 240px;
+}
+.v2 .pg-balance .ecseg {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .v2 .bch,
+  .v2 .bxl {
+    margin-left: 0;
+  }
+  .v2 .bch .gl span {
+    left: 0;
+    top: -20px;
+    text-align: left;
+  }
+}
