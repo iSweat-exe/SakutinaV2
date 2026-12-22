@@ -1,3 +1,6 @@
+import type { RoleGrantStore, RoleJobStore } from "@/domain/roles/role-store.ts";
+import { MemoryRoleGrantStore, MemoryRoleJobStore } from "@/database/in-memory/memory-role-store.ts";
+import { PostgresRoleGrantStore, PostgresRoleJobStore } from "@/database/postgres/repositories/postgres-role-store.ts";
 import type { ProfessionStore } from "@/domain/professions/profession-store.ts";
 import { MemoryProfessionStore } from "@/database/in-memory/memory-profession-store.ts";
 import { PostgresProfessionStore } from "@/database/postgres/repositories/postgres-profession-store.ts";
@@ -95,6 +98,9 @@ import { logger } from "@/shared/logger.ts";
 export type Storage = Readonly<{
   activityStore: ActivityStore;
   auditLog: AuditLog;
+  /** Rôles temporaires et attributions de masse. */
+  roleGrantStore: RoleGrantStore;
+  roleJobStore: RoleJobStore;
   communityStore: CommunityStore;
   /** Dernier cours lu de l'action Nasdaq. */
   quoteStore: QuoteStore;
@@ -146,6 +152,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     return {
       activityStore: new MemoryActivityStore(),
       auditLog: new MemoryAuditLog(),
+      roleGrantStore: new MemoryRoleGrantStore(),
+      roleJobStore: new MemoryRoleJobStore(),
       communityStore: new MemoryCommunityStore(),
       quoteStore: new MemoryQuoteStore(),
       economyStore,
@@ -185,6 +193,8 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
   return {
     activityStore: new PostgresActivityStore(postgres.db),
     auditLog: new PostgresAuditLog(postgres.db),
+    roleGrantStore: new PostgresRoleGrantStore(postgres.db),
+    roleJobStore: new PostgresRoleJobStore(postgres.db),
     communityStore: new PostgresCommunityStore(postgres.db),
     quoteStore: new PostgresQuoteStore(postgres.db),
     economyStore: new PostgresEconomyStore(postgres.db),

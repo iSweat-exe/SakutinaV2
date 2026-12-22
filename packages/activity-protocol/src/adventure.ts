@@ -378,6 +378,7 @@ export type AdventureErrorCode =
   | "nothing_to_reset"
   | "role_unavailable"
   | "role_failed"
+  | "role_owned"
   | "invalid_item";
 
 export type AdventureErrorDetails = Readonly<{

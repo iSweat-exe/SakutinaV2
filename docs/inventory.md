@@ -3,7 +3,7 @@
 > Généré par `bun run inventory` — **ne pas modifier à la main**. `bun run verify` (et la CI) échouent si ce fichier est périmé.
 > Il répond à « qu'est-ce qui existe déjà ? » sans lire tout le code. Les règles et le « pourquoi » sont dans [architecture.md](./architecture.md).
 
-## Commandes Discord (136)
+## Commandes Discord (141)
 
 Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run new command`.
 
@@ -110,6 +110,11 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/mod ban` | admin | member*: membre, reason*: texte, delete_days: entier | `apps/bot/src/discord/commands/moderation/ban.ts` |
 | `/mod unban` | admin | user_id*: texte, reason: texte | `apps/bot/src/discord/commands/moderation/unban.ts` |
 | `/mod purge` | moderator | count*: entier, member: membre | `apps/bot/src/discord/commands/moderation/purge.ts` |
+| `/role all` | admin | role*: rôle, bots: booléen, duration: texte | `apps/bot/src/discord/commands/role/all.ts` |
+| `/role members` | admin | source*: rôle, role*: rôle, bots: booléen, duration: texte | `apps/bot/src/discord/commands/role/members.ts` |
+| `/role give` | admin | member*: membre, role*: rôle, duration: texte | `apps/bot/src/discord/commands/role/give.ts` |
+| `/role cancel` | admin | — | `apps/bot/src/discord/commands/role/cancel.ts` |
+| `/role list` | admin | — | `apps/bot/src/discord/commands/role/list.ts` |
 | `/ticket panel` | admin | — | `apps/bot/src/discord/commands/ticket/panel.ts` |
 | `/ticket close` | member | — | `apps/bot/src/discord/commands/ticket/close.ts` |
 | `/ticket add` | member | member*: membre | `apps/bot/src/discord/commands/ticket/members.ts` |
@@ -181,7 +186,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (80)
+## Migrations (81)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -267,8 +272,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0078_panel_verification.sql` | Panneau : vérification anti-bot. Le personnel voit ses portails et les vérifications récentes (membre, date, score de |
 | `0079_verification_from_panel.sql` | Vérification anti-bot : créer un portail depuis le panneau. Le panneau n'a aucun accès à Discord : il écrit un portail |
 | `0080_bot_instance_lease.sql` | Which bot process may connect to Discord. During a deployment the old and the new instance run side by side: the new one |
+| `0081_temporary_and_mass_roles.sql` | Rôles temporaires et attributions de masse. |
 
-## Tables (119)
+## Tables (121)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -1200,6 +1206,40 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - occurred_at : timestamp with time zone
 - revoked_at : timestamp with time zone, nullable
 - revoked_by : text, nullable
+
+### `role_grant`
+
+- **guild_id** : text
+- **member_id** : text
+- **role_id** : text
+- source : text
+- expires_at : timestamp with time zone
+- next_attempt_at : timestamp with time zone
+- attempts : integer
+- created_at : timestamp with time zone
+
+### `role_job`
+
+- **id** : uuid
+- guild_id : text
+- role_id : text
+- source_role_id : text, nullable
+- include_bots : boolean
+- duration_seconds : integer, nullable
+- requested_by : text
+- channel_id : text
+- message_id : text, nullable
+- status : text
+- failure : text, nullable
+- cursor_member_id : text, nullable
+- total : integer
+- processed : integer
+- added : integer
+- skipped : integer
+- failed : integer
+- created_at : timestamp with time zone
+- updated_at : timestamp with time zone
+- finished_at : timestamp with time zone, nullable
 
 ### `role_panel`
 

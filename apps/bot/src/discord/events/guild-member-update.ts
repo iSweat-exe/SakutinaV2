@@ -48,6 +48,20 @@ export const guildMemberUpdate = defineEvent({
       void logMemberRoles(context, oldMember, newMember);
     }
 
+    // A role taken away by hand also cancels its planned end (bots included: they can be given temporary roles).
+    if (!oldMember.partial) {
+      const removedIds = [...oldMember.roles.cache.keys()].filter((id) => !newMember.roles.cache.has(id));
+
+      if (removedIds.length > 0) {
+        void context.roleGrantService.rolesRemoved(newMember.guild.id, newMember.id, removedIds).catch((error: unknown) => {
+          logger.warn("Failed to drop the temporary roles", {
+            guildId: newMember.guild.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+    }
+
     // Une ancienne fiche partielle ne dit rien de l'état d'avant : on ne devine pas.
     if (newMember.user.bot || oldMember.partial) {
       return;

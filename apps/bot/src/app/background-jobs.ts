@@ -23,8 +23,10 @@ const PANEL_COMMAND_INTERVAL_MS = 5_000;
 const INTEREST_INTERVAL_MS = 30 * 60_000;
 /** Délai entre deux passages des anniversaires de mariage (souhaités une seule fois par an et par mariage). */
 const ANNIVERSARY_INTERVAL_MS = 60 * 60_000;
-/** Délai entre deux retraits des rôles temporaires de la boutique arrivés à échéance. */
-const SHOP_INTERVAL_MS = 60_000;
+/** Délai entre deux retraits des rôles temporaires arrivés à échéance. */
+const ROLE_EXPIRY_INTERVAL_MS = 30_000;
+/** Délai entre deux tranches des attributions de rôles de masse. */
+const MASS_ROLE_INTERVAL_MS = 5_000;
 /** Délai entre deux passages des événements aléatoires (clôture des événements expirés, lancement de ceux qui sont dus). */
 const EVENT_INTERVAL_MS = 30_000;
 /** Délai entre deux passages de la progression (XP du vocal). */
@@ -66,8 +68,12 @@ type Dependencies = Readonly<{
   purgeCandles: () => Promise<number>;
   /** Souhaite les anniversaires de mariage du jour (message privé aux deux époux). */
   celebrateAnniversaries: () => Promise<number>;
-  /** Retire les rôles temporaires de la boutique arrivés à échéance. */
-  expireShopRoles: () => Promise<number>;
+  /** Retire les rôles temporaires arrivés à échéance. */
+  expireRoles: () => Promise<number>;
+  /** Fait avancer les attributions de rôles de masse (une tranche bornée par tick). */
+  runMassRoles: () => Promise<void>;
+  /** Attributions de masse terminées depuis plus de 7 jours. */
+  purgeRoleJobs: () => Promise<number>;
   /** Relit le cours de l'action Nasdaq sur les sources gratuites. */
   refreshQuote: () => Promise<void>;
   /** Événements aléatoires : clôt ceux dont le délai est passé et lance ceux qui sont dus. */
@@ -143,7 +149,9 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     runTodoReminders,
     runEngagement,
     purgeEngagement,
-    expireShopRoles,
+    expireRoles,
+    runMassRoles,
+    purgeRoleJobs,
     celebrateAnniversaries,
     purgeShop,
     runRandomEvents,
@@ -218,6 +226,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     await step("progress", purgeProgress);
     await step("professions", purgeProfessions);
     await step("giveaways", purgeEngagement);
+    await step("roleJobs", purgeRoleJobs);
     logger.info("Retention purge done", removed);
 
     // Recorded as a failed run on the /dev page.
@@ -249,21 +258,27 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
   const interest = timed("bank interest", INTEREST_INTERVAL_MS, payInterest);
   const weekly = timed("weekly run", INTEREST_INTERVAL_MS, runWeekly);
   const economyRun = () => interest().then(weekly, weekly).catch(swallow);
-  let shopBusy = false;
-  const shopTimer = setInterval(() => {
-    if (shopBusy) {
+  let expiryBusy = false;
+  const expiryTimer = setInterval(() => {
+    if (expiryBusy) {
       return;
     }
 
-    shopBusy = true;
-    timed("shop roles", SHOP_INTERVAL_MS, expireShopRoles)()
+    expiryBusy = true;
+    timed("temporary roles", ROLE_EXPIRY_INTERVAL_MS, expireRoles)()
       .catch((error: unknown) => {
-        logger.error("Shop role expiry failed", { error: error instanceof Error ? error.message : String(error) });
+        logger.error("Temporary role expiry failed", { error: error instanceof Error ? error.message : String(error) });
       })
       .finally(() => {
-        shopBusy = false;
+        expiryBusy = false;
       });
-  }, SHOP_INTERVAL_MS);
+  }, ROLE_EXPIRY_INTERVAL_MS);
+  // No busy flag: the runner itself never starts a server's slice twice, so a slow server does not delay the others.
+  const massRoleTimer = setInterval(() => {
+    timed("mass roles", MASS_ROLE_INTERVAL_MS, runMassRoles)().catch((error: unknown) => {
+      logger.error("Mass role run failed", { error: error instanceof Error ? error.message : String(error) });
+    });
+  }, MASS_ROLE_INTERVAL_MS);
   let eventBusy = false;
   const eventTimer = setInterval(() => {
     if (eventBusy) {
@@ -395,7 +410,8 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
       clearInterval(alertTimer);
       clearInterval(panelTimer);
       clearInterval(interestTimer);
-      clearInterval(shopTimer);
+      clearInterval(expiryTimer);
+      clearInterval(massRoleTimer);
       clearInterval(eventTimer);
       clearInterval(progressTimer);
       clearInterval(automationTimer);

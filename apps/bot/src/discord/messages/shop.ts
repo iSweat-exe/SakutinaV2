@@ -92,6 +92,8 @@ export const shopMessages = {
     selfGift: "Vous ne pouvez pas vous offrir un objet.",
     roleUnavailableTitle: "Rôle indisponible",
     roleUnavailable: "Le bot ne peut pas donner ce rôle (supprimé, ou placé au-dessus du sien). Rien n'a été débité.",
+    roleOwnedTitle: "Rôle déjà acquis",
+    roleOwned: "Vous avez déjà ce rôle pour de bon : l'opération est annulée et vous êtes remboursé.",
     roleFailedTitle: "Rôle refusé par Discord",
     roleFailed: "Discord a refusé de donner le rôle : l'opération est annulée et vous êtes remboursé.",
     invalidItemTitle: "Article invalide",

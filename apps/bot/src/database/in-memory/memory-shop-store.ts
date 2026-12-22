@@ -4,9 +4,8 @@ import type { RunOptions, ShopSales, ShopStore } from "@/domain/shop/shop-store.
 import {
   DEFAULT_SHOP_SETTINGS,
   type MemberEffect,
-  type MemberInventory,
+  type StoredInventory,
   type PurchaseRecord,
-  type RoleGrant,
   type ShopCategory,
   type ShopItem,
   type ShopPlan,
@@ -28,7 +27,6 @@ export class MemoryShopStore implements ShopStore {
   private readonly purchases: PurchaseRecord[] = [];
   /** `guild:member:kind` → effet. */
   private readonly effectRows = new Map<string, MemberEffect>();
-  private readonly grants: RoleGrant[] = [];
 
   constructor(private readonly economy: MemoryEconomyStore) {}
 
@@ -103,7 +101,7 @@ export class MemoryShopStore implements ShopStore {
     return item;
   }
 
-  async inventory(guildId: string, memberId: string, at: Date): Promise<MemberInventory> {
+  async inventory(guildId: string, memberId: string, at: Date): Promise<StoredInventory> {
     const stacks = [...this.inventoryRows]
       .filter(([key]) => key.startsWith(`${guildId}:${memberId}:`))
       .flatMap(([key, quantity]) => {
@@ -116,7 +114,6 @@ export class MemoryShopStore implements ShopStore {
     return {
       stacks,
       effects: this.effectsOf(guildId, memberId).filter((effect) => effect.expiresAt > at),
-      roleGrants: this.grants.filter((grant) => grant.guildId === guildId && grant.memberId === memberId),
     };
   }
 
@@ -155,42 +152,6 @@ export class MemoryShopStore implements ShopStore {
     this.change(guildId, toId, itemId, quantity, at);
   }
 
-  async saveRoleGrant(grant: RoleGrant): Promise<RoleGrant> {
-    const index = this.grants.findIndex(
-      (entry) => entry.guildId === grant.guildId && entry.memberId === grant.memberId && entry.roleId === grant.roleId,
-    );
-
-    if (index >= 0) {
-      const merged = { ...this.grants[index]!, expiresAt: grant.expiresAt };
-      this.grants[index] = merged;
-
-      return merged;
-    }
-
-    this.grants.push(grant);
-
-    return grant;
-  }
-
-  async roleGrantOf(guildId: string, memberId: string, roleId: string): Promise<RoleGrant | null> {
-    return this.grants.find((grant) => grant.guildId === guildId && grant.memberId === memberId && grant.roleId === roleId) ?? null;
-  }
-
-  async dueRoleGrants(at: Date, limit: number): Promise<readonly RoleGrant[]> {
-    return this.grants
-      .filter((grant) => grant.expiresAt <= at)
-      .sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime())
-      .slice(0, limit);
-  }
-
-  async removeRoleGrant(id: string): Promise<void> {
-    const index = this.grants.findIndex((grant) => grant.id === id);
-
-    if (index >= 0) {
-      this.grants.splice(index, 1);
-    }
-  }
-
   async purchase(guildId: string, purchaseId: string): Promise<PurchaseRecord | null> {
     return this.purchases.find((purchase) => purchase.guildId === guildId && purchase.id === purchaseId) ?? null;
   }
@@ -214,13 +175,7 @@ export class MemoryShopStore implements ShopStore {
     };
   }
 
-  async forget(guildId: string, memberId: string): Promise<readonly RoleGrant[]> {
-    const removed = this.grants.filter((grant) => grant.guildId === guildId && grant.memberId === memberId);
-
-    for (const grant of removed) {
-      this.grants.splice(this.grants.indexOf(grant), 1);
-    }
-
+  async forget(guildId: string, memberId: string): Promise<void> {
     for (const key of [...this.inventoryRows.keys()]) {
       if (key.startsWith(`${guildId}:${memberId}:`)) {
         this.inventoryRows.delete(key);
@@ -236,8 +191,6 @@ export class MemoryShopStore implements ShopStore {
     for (const effect of this.effectsOf(guildId, memberId)) {
       this.effectRows.delete(`${guildId}:${memberId}:${effect.kind}`);
     }
-
-    return removed;
   }
 
   async purgeExpired(before: Date): Promise<number> {

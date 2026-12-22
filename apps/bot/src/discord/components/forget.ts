@@ -38,6 +38,7 @@ export const forgetComponents: ComponentHandler = {
       memberFootprint,
       phaethonService,
       shopService,
+      roleGrantService,
       socialService,
       toolsService,
       automationService,
@@ -64,7 +65,9 @@ export const forgetComponents: ComponentHandler = {
         await memberService.forget(guildId, interaction.user.id);
         // L'argent ne disparaît pas : le solde retourne à la réserve du serveur, les actions au serveur.
         await economyService.forget(guildId, interaction.user.id);
-        // Inventaire, achats, boosts et rôles temporaires de la boutique : effacés, sans remboursement.
+        // Rôles temporaires choisis par le membre (boutique, menus) : retirés ; ceux du staff expirent à leur heure.
+        await roleGrantService.forget(guildId, interaction.user.id);
+        // Inventaire, achats et boosts de la boutique : effacés, sans remboursement.
         await shopService.forget(guildId, interaction.user.id);
         // Cosmétiques de l'Activity achetés.
         await cosmeticService.forget(guildId, interaction.user.id);

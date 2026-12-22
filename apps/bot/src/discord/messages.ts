@@ -4,6 +4,7 @@
  */
 
 import { bugMessages } from "./messages/bug.ts";
+import { rolesMessages } from "./messages/roles.ts";
 import { invitesMessages } from "./messages/invites.ts";
 import { jobMessages } from "./messages/job.ts";
 import { statusMessages } from "./messages/status.ts";
@@ -84,5 +85,6 @@ export const messages = {
   invites: invitesMessages,
   config: configMessages,
   job: jobMessages,
+  roles: rolesMessages,
   bug: bugMessages,
 } as const;

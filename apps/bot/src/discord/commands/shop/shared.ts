@@ -119,6 +119,8 @@ export function shopRefusal(error: ShopError) {
       return errorPanel({ category: "economy", title: text.selfGiftTitle, description: text.selfGift });
     case "role_unavailable":
       return errorPanel({ category: "economy", title: text.roleUnavailableTitle, description: text.roleUnavailable });
+    case "role_owned":
+      return warningPanel({ category: "economy", title: text.roleOwnedTitle, description: text.roleOwned });
     case "role_failed":
       return errorPanel({ category: "economy", title: text.roleFailedTitle, description: text.roleFailed });
     case "invalid_item":

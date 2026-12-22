@@ -2,7 +2,9 @@ import type { Client } from "discord.js";
 
 import { ItemDraftStore } from "@/discord/shop-admin/item-draft.ts";
 import type { CoreContext, EconomyContext } from "@/discord/handler-context.ts";
-import { createRoleGateway } from "@/discord/shop/role-gateway.ts";
+import { createShopRoleCheck } from "@/discord/roles/role-gateway.ts";
+import { createShopRoles } from "@/domain/shop/shop-roles.ts";
+import type { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
 import { closeAllGames, secureRandom } from "@/domain/casino/casino-rules.ts";
 import { CosmeticService } from "@/domain/casino/cosmetic-service.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
@@ -18,9 +20,14 @@ import { randomNekosGif } from "@/shared/nekos-best.ts";
 import type { Storage } from "../storage.ts";
 
 /** Argent : économie, boutique, mariage (bonus du daily), bourse et casino. */
-export function composeEconomy(storage: Storage, client: Client, { guildService }: Pick<CoreContext, "guildService">): EconomyContext {
+export function composeEconomy(
+  storage: Storage,
+  client: Client,
+  { guildService }: Pick<CoreContext, "guildService">,
+  roleGrants: RoleGrantService,
+): EconomyContext {
   // La boutique accorde boosts et protections que l'économie respecte : elle lui est donnée comme source d'effets.
-  const shopService = new ShopService(storage.shopStore, createRoleGateway(client));
+  const shopService = new ShopService(storage.shopStore, createShopRoles(createShopRoleCheck(client), roleGrants));
   // Interactions, mariage et GIF. Le mariage accorde en plus un bonus à la récompense quotidienne : source d'effets de l'économie.
   const socialService = new SocialService(storage.socialStore, { random: (action) => randomNekosGif(action) });
   // Le stockage est observé : la progression compte travaux, paiements et parties sans que l'économie la connaisse.

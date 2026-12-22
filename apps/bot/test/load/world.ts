@@ -10,6 +10,7 @@ import { composeEconomy } from "@/app/composition/economy.ts";
 import { composeModeration } from "@/app/composition/moderation.ts";
 import { composePhaethon } from "@/app/composition/phaethon.ts";
 import { composeProfessions } from "@/app/composition/professions.ts";
+import { composeRoles } from "@/app/composition/roles.ts";
 import { composeProgress } from "@/app/composition/progress.ts";
 import { createStorage } from "@/app/storage.ts";
 import type { HandlerContext } from "@/discord/handler-context.ts";
@@ -71,7 +72,8 @@ export async function createWorld(rttMs: number): Promise<World> {
     postToChannel,
     config: appConfig,
   });
-  const economy = composeEconomy(storage, client, core);
+  const roles = composeRoles(storage, client);
+  const economy = composeEconomy(storage, client, core, roles.roleGrantService);
   const community = composeCommunity(storage, economy.economyService);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
@@ -81,6 +83,7 @@ export async function createWorld(rttMs: number): Promise<World> {
     ...activity,
     ...phaethon,
     ...moderation,
+    ...roles,
     ...economy,
     ...community,
     ...progress,

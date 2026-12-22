@@ -50,6 +50,7 @@ const MESSAGES: Readonly<Record<AdventureErrorCode, string>> = {
   nothing_to_reset: "Rien à réinitialiser pour l'instant.",
   role_unavailable: "Le rôle de cet article n'est pas disponible.",
   role_failed: "Le rôle n'a pas pu être donné : l'achat est annulé.",
+  role_owned: "Vous avez déjà ce rôle pour de bon : l'achat est annulé.",
   invalid_item: "Article invalide.",
 };
 

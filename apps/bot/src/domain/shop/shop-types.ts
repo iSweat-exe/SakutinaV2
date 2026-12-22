@@ -82,14 +82,17 @@ export type MemberEffect = Readonly<{
   expiresAt: Date;
 }>;
 
-export type RoleGrant = Readonly<{ id: string; guildId: string; memberId: string; roleId: string; expiresAt: Date }>;
+export type TemporaryRole = Readonly<{ roleId: string; expiresAt: Date }>;
 
 export type InventoryStack = Readonly<{ item: ShopItem; quantity: number }>;
+
+/** What the shop itself keeps for a member. */
+export type StoredInventory = Omit<MemberInventory, "roleGrants">;
 
 export type MemberInventory = Readonly<{
   stacks: readonly InventoryStack[];
   effects: readonly MemberEffect[];
-  roleGrants: readonly RoleGrant[];
+  roleGrants: readonly TemporaryRole[];
 }>;
 
 export type PurchaseRecord = Readonly<{

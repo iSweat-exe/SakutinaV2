@@ -16,6 +16,14 @@ export const guildMemberRemove = defineEvent({
     // Un gestionnaire qui part perd l'accès au panneau.
     guildSync.schedule(member.guild);
 
+    // Discord drops the roles of whoever leaves: their planned ends go with them (bots included).
+    void context.roleGrantService.memberLeft(member.guild.id, member.id).catch((error: unknown) => {
+      logger.warn("Failed to drop the temporary roles", {
+        guildId: member.guild.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    });
+
     // Une fiche partielle n'a pas toujours son utilisateur : on ne peut alors pas exclure les bots.
     if (member.user?.bot) {
       return;

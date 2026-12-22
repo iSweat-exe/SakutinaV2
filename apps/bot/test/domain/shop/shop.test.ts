@@ -12,7 +12,11 @@ import { EconomyError } from "@/domain/economy/economy-error.ts";
 import { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { EconomyStore } from "@/domain/economy/economy-store.ts";
 import { ShopError } from "@/domain/shop/shop-error.ts";
-import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
+import { ShopService } from "@/domain/shop/shop-service.ts";
+import { createShopRoles } from "@/domain/shop/shop-roles.ts";
+import { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
+import { MemoryRoleGrantStore } from "@/database/in-memory/memory-role-store.ts";
+import type { MemberRolePort, RoleChange } from "@/domain/roles/role-types.ts";
 import type { ShopStore } from "@/domain/shop/shop-store.ts";
 import type { ItemDraft } from "@/domain/shop/shop-catalog.ts";
 import type { MemberContext } from "@/domain/shop/shop-types.ts";
@@ -41,32 +45,40 @@ type Harness = Readonly<{
   store: ShopStore;
   economyStore: EconomyStore;
   gateway: FakeRoles;
+  grants: RoleGrantService;
   guild: string;
 }>;
 
-class FakeRoles implements RoleGateway {
+class FakeRoles implements MemberRolePort {
   /** Ce que `check` répond. */
   state: "ok" | "missing" | "too_high" = "ok";
   addWorks = true;
-  removal: "ok" | "gone" | "failed" = "ok";
+  removal: RoleChange = "ok";
   readonly added: string[] = [];
   readonly removed: string[] = [];
+  readonly held = new Set<string>();
 
   async check(): Promise<"ok" | "missing" | "too_high"> {
     return this.state;
   }
 
-  async add(_guild: string, member: string, role: string): Promise<boolean> {
-    if (this.addWorks) {
-      this.added.push(`${member}:${role}`);
-    }
-
-    return this.addWorks;
+  async holds(_guild: string, member: string, role: string): Promise<boolean> {
+    return this.held.has(`${member}:${role}`);
   }
 
-  async remove(_guild: string, member: string, role: string): Promise<"ok" | "gone" | "failed"> {
+  async add(_guild: string, member: string, role: string): Promise<RoleChange> {
+    if (!this.addWorks) return "failed";
+
+    this.added.push(`${member}:${role}`);
+    this.held.add(`${member}:${role}`);
+
+    return "ok";
+  }
+
+  async remove(_guild: string, member: string, role: string): Promise<RoleChange> {
     if (this.removal !== "failed") {
       this.removed.push(`${member}:${role}`);
+      this.held.delete(`${member}:${role}`);
     }
 
     return this.removal;
@@ -90,11 +102,18 @@ let counter = 0;
 function harness(make: () => { economyStore: EconomyStore; store: ShopStore }): Harness {
   const { economyStore, store } = make();
   const gateway = new FakeRoles();
-  const shop = new ShopService(store, gateway, clock, () => 0);
+  // Grants are keyed by guild, and each test has its own: one memory store per harness is enough.
+  const grants = new RoleGrantService(new MemoryRoleGrantStore(), gateway, clock);
+  const shop = new ShopService(
+    store,
+    createShopRoles(() => gateway.check(), grants),
+    clock,
+    () => 0,
+  );
   const economy = new EconomyService(economyStore, clock, () => 0.5, shop);
   counter += 1;
 
-  return { economy, shop, store, economyStore, gateway, guild: `guild-${counter}-${crypto.randomUUID().slice(0, 8)}` };
+  return { economy, shop, store, economyStore, gateway, grants, guild: `guild-${counter}-${crypto.randomUUID().slice(0, 8)}` };
 }
 
 const object = (patch: Partial<ItemDraft> = {}): ItemDraft => ({ name: "Épée", kind: "object", price: 100, ...patch });
@@ -357,9 +376,9 @@ for (const [label, make] of variants) {
       expect(h.gateway.added).toEqual([`aiko:${ROLE}`]);
       expect((await h.shop.inventory(h.guild, "aiko")).roleGrants.map((grant) => grant.roleId)).toEqual([ROLE]);
 
-      expect(await h.shop.expireRoles()).toBe(0);
+      expect(await h.grants.expire()).toBe(0);
       advance(8 * DAY);
-      expect(await h.shop.expireRoles()).toBe(1);
+      expect(await h.grants.expire()).toBe(1);
       expect(h.gateway.removed).toEqual([`aiko:${ROLE}`]);
       expect((await h.shop.inventory(h.guild, "aiko")).roleGrants).toEqual([]);
     });
@@ -377,9 +396,12 @@ for (const [label, make] of variants) {
       advance(2 * 3600 * 1000);
 
       h.gateway.removal = "failed";
-      expect(await h.shop.expireRoles()).toBe(0);
+      expect(await h.grants.expire()).toBe(0);
       h.gateway.removal = "gone";
-      expect(await h.shop.expireRoles()).toBe(1);
+      // Not before the backoff has passed.
+      expect(await h.grants.expire()).toBe(0);
+      advance(2 * 60 * 1000);
+      expect(await h.grants.expire()).toBe(1);
     });
 
     test("un consommable qui donne un rôle : l'exemplaire est rendu si Discord échoue", async () => {
@@ -460,6 +482,7 @@ for (const [label, make] of variants) {
         await h.shop.buy(h.guild, "aiko", bought.id, 1, OUTSIDER, nextKey());
       }
 
+      await h.grants.forget(h.guild, "aiko");
       await h.shop.forget(h.guild, "aiko");
 
       const inventory = await h.shop.inventory(h.guild, "aiko");

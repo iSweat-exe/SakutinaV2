@@ -4,21 +4,12 @@ import { planPurchase, planRefund, planSell, type PurchaseOutcome, type SellOutc
 import { planUse, type UseOutcome } from "@/domain/shop/shop-use.ts";
 import { normalizeItem, type ItemDraft } from "@/domain/shop/shop-catalog.ts";
 import { ShopError } from "@/domain/shop/shop-error.ts";
+import type { ShopRoles } from "@/domain/shop/shop-roles.ts";
 import type { ShopSales, ShopStore } from "@/domain/shop/shop-store.ts";
-import type { MemberContext, MemberInventory, RoleGrant, ShopCategory, ShopItem, ShopSettings } from "@/domain/shop/shop-types.ts";
+import type { MemberContext, MemberInventory, ShopCategory, ShopItem, ShopSettings } from "@/domain/shop/shop-types.ts";
 
 type Clock = () => Date;
 type Random = () => number;
-
-/** Ce que la boutique demande à Discord : un rôle utilisable, le donner, le retirer. L'adaptateur vit dans `discord/`. */
-export interface RoleGateway {
-  /** `ok` si le rôle existe et se trouve sous le plus haut rôle du bot. */
-  check(guildId: string, roleId: string): Promise<"ok" | "missing" | "too_high">;
-  /** `true` si le membre a le rôle à la fin. */
-  add(guildId: string, memberId: string, roleId: string, reason: string): Promise<boolean>;
-  /** `gone` : le membre ou le rôle n'existe plus (rien à retirer) ; `failed` : à réessayer. */
-  remove(guildId: string, memberId: string, roleId: string, reason: string): Promise<"ok" | "gone" | "failed">;
-}
 
 export type Catalog = Readonly<{ settings: ShopSettings; categories: readonly ShopCategory[]; items: readonly ShopItem[] }>;
 
@@ -29,14 +20,14 @@ export type UseResult = Readonly<{ replayed: true }> | (UseOutcome & Readonly<{ 
 export type SellResult = Readonly<{ replayed: true }> | (SellOutcome & Readonly<{ replayed: false }>);
 
 /**
- * La boutique d'un serveur. Aucune dépendance à Discord (le rôle passe par `RoleGateway`) : une dépense de la boutique ne
+ * La boutique d'un serveur. Aucune dépendance à Discord (le rôle passe par `ShopRoles`) : une dépense de la boutique ne
  * déclenche jamais de sanction. L'argent dépensé va à la réserve du serveur ; revente, coffre et remboursement la
  * débitent, jamais au-delà de son solde (circuit fermé).
  */
 export class ShopService implements EconomyEffects {
   constructor(
     private readonly store: ShopStore,
-    private readonly roles: RoleGateway,
+    private readonly roles: ShopRoles,
     private readonly clock: Clock = () => new Date(),
     private readonly random: Random = Math.random,
   ) {}
@@ -61,8 +52,13 @@ export class ShopService implements EconomyEffects {
     return this.store.settings(guildId);
   }
 
-  inventory(guildId: string, memberId: string): Promise<MemberInventory> {
-    return this.store.inventory(guildId, memberId, this.clock());
+  async inventory(guildId: string, memberId: string): Promise<MemberInventory> {
+    const [stored, roleGrants] = await Promise.all([
+      this.store.inventory(guildId, memberId, this.clock()),
+      this.roles.temporaryOf(guildId, memberId),
+    ]);
+
+    return { ...stored, roleGrants };
   }
 
   sales(guildId: string, since: Date): Promise<ShopSales> {
@@ -97,7 +93,7 @@ export class ShopService implements EconomyEffects {
     }
 
     const outcome = run.result;
-    const roleExpiresAt = await this.giveRole(guildId, memberId, outcome.role, `Boutique : ${item.name}`, now, async () => {
+    const roleExpiresAt = await this.giveRole(guildId, memberId, outcome.role, `Boutique : ${item.name}`, async () => {
       await this.refund(guildId, memberId, itemId, outcome.purchase.id);
     });
 
@@ -143,7 +139,7 @@ export class ShopService implements EconomyEffects {
     }
 
     const outcome = run.result;
-    const roleExpiresAt = await this.giveRole(guildId, memberId, outcome.role, `Boutique : ${item.name}`, now, async () => {
+    const roleExpiresAt = await this.giveRole(guildId, memberId, outcome.role, `Boutique : ${item.name}`, async () => {
       await this.store.adjust(guildId, memberId, itemId, 1, now);
     });
 
@@ -175,35 +171,12 @@ export class ShopService implements EconomyEffects {
     return item;
   }
 
-  /** `/me forget` : tout ce que la boutique garde du membre ; ses rôles temporaires lui sont retirés. */
-  async forget(guildId: string, memberId: string): Promise<void> {
-    const grants = await this.store.forget(guildId, memberId);
-
-    for (const grant of grants) {
-      await this.roles.remove(guildId, memberId, grant.roleId, "Effacement des données").catch(() => "failed");
-    }
+  /** `/me forget` : tout ce que la boutique garde du membre. */
+  forget(guildId: string, memberId: string): Promise<void> {
+    return this.store.forget(guildId, memberId);
   }
 
   /* ---- Tâches de fond ---- */
-
-  /** Retire les rôles temporaires arrivés à échéance ; ceux que Discord a refusé de retirer sont réessayés. */
-  async expireRoles(limit = 50): Promise<number> {
-    const due = await this.store.dueRoleGrants(this.clock(), limit);
-    let removed = 0;
-
-    for (const grant of due) {
-      const outcome = await this.roles
-        .remove(grant.guildId, grant.memberId, grant.roleId, "Boutique : rôle expiré")
-        .catch(() => "failed" as const);
-
-      if (outcome !== "failed") {
-        await this.store.removeRoleGrant(grant.id);
-        removed += 1;
-      }
-    }
-
-    return removed;
-  }
 
   /** Efface les boosts expirés depuis plus d'un jour. */
   purgeExpired(): Promise<number> {
@@ -330,48 +303,29 @@ export class ShopService implements EconomyEffects {
 
   /**
    * Donne un rôle sur Discord après le paiement. Un échec appelle `undo` (remboursement ou exemplaire rendu), puis lève
-   * `role_failed`. Un rôle temporaire est enregistré (ou prolongé) pour être retiré à l'échéance ; un rôle permanent
-   * annule une échéance en cours.
+   * `role_failed`, ou `role_owned` quand un rôle temporaire doublerait un rôle déjà acquis pour de bon.
    */
   private async giveRole(
     guildId: string,
     memberId: string,
     role: Readonly<{ roleId: string; durationSeconds: number | null }> | null,
     reason: string,
-    now: Date,
     undo: () => Promise<void>,
   ): Promise<Date | null> {
     if (!role) {
       return null;
     }
 
-    const given = await this.roles.add(guildId, memberId, role.roleId, reason).catch(() => false);
+    const gift = await this.roles
+      .give(guildId, memberId, role.roleId, role.durationSeconds, reason)
+      .catch(() => ({ status: "failed" }) as const);
 
-    if (!given) {
+    if (gift.status !== "given") {
       await undo();
-      throw new ShopError("role_failed");
+      throw new ShopError(gift.status === "owned" ? "role_owned" : "role_failed");
     }
 
-    const existing = await this.store.roleGrantOf(guildId, memberId, role.roleId);
-
-    if (role.durationSeconds === null) {
-      if (existing) {
-        await this.store.removeRoleGrant(existing.id);
-      }
-
-      return null;
-    }
-
-    const base = existing && existing.expiresAt > now ? existing.expiresAt.getTime() : now.getTime();
-    const grant: RoleGrant = {
-      id: existing?.id ?? crypto.randomUUID(),
-      guildId,
-      memberId,
-      roleId: role.roleId,
-      expiresAt: new Date(base + role.durationSeconds * 1000),
-    };
-
-    return (await this.store.saveRoleGrant(grant)).expiresAt;
+    return gift.expiresAt;
   }
 
   private async refund(guildId: string, memberId: string, itemId: string, purchaseId: string): Promise<void> {

@@ -17,6 +17,8 @@ export type ShopErrorCode =
   | "role_unavailable"
   /** Le bot n'a pas pu donner le rôle : l'achat est annulé. */
   | "role_failed"
+  /** Le membre a déjà ce rôle de façon permanente : l'achat est annulé. */
+  | "role_owned"
   | "invalid_item";
 
 /** Refus métier attendu (pas un bug) : rien n'est écrit quand elle est levée. */
