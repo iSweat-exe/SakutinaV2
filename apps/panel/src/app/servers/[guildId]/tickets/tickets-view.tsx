@@ -77,7 +77,7 @@ export function TicketsView({ guildId, serverName, tickets }: Readonly<{ guildId
         <section className="col colA" aria-label="Tickets">
           <div className="sh">
             <div>
-              <h2 className="t">Recent tickets</h2>
+              <h2 className="t">Tickets</h2>
               <p>The 20 latest. The bot opens and closes them.</p>
             </div>
           </div>
@@ -116,6 +116,18 @@ export function TicketsView({ guildId, serverName, tickets }: Readonly<{ guildId
           </div>
           <div className="fx">
             <div className="fld2">
+              <span className="lb">Category</span>
+              <Dropdown
+                label="Category"
+                value={form.categoryId ?? TOP}
+                options={[
+                  { value: TOP, label: "Top of the channel list" },
+                  ...tickets.categories.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+                onChange={(next) => patch({ categoryId: next === TOP ? null : next })}
+              />
+            </div>
+            <div className="fld2">
               <span className="lb">Support roles</span>
               <span className={noRole ? "hn bad" : "hn"}>
                 {noRole ? "Pick at least one: they see and answer every ticket." : "They see and answer every ticket."}
@@ -126,18 +138,6 @@ export function TicketsView({ guildId, serverName, tickets }: Readonly<{ guildId
                 value={form.supportRoleIds}
                 max={10}
                 onChange={(supportRoleIds) => patch({ supportRoleIds })}
-              />
-            </div>
-            <div className="fld2">
-              <span className="lb">Category</span>
-              <Dropdown
-                label="Category"
-                value={form.categoryId ?? TOP}
-                options={[
-                  { value: TOP, label: "Top of the channel list" },
-                  ...tickets.categories.map((c) => ({ value: c.id, label: c.name })),
-                ]}
-                onChange={(next) => patch({ categoryId: next === TOP ? null : next })}
               />
             </div>
             <div className="fld2">
@@ -184,7 +184,7 @@ export function TicketsView({ guildId, serverName, tickets }: Readonly<{ guildId
               />
             </div>
             <div className="fld2">
-              <span className="lb">Preview</span>
+              <span className="lb">Panel message</span>
               <div className="msgp">
                 <span className="pfp bot">SA</span>
                 <span>

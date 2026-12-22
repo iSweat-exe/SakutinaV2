@@ -55,7 +55,7 @@
 .v2 .pg-profiling .mbars i {
   flex: 1;
   border-radius: 4px 4px 0 0;
-  background: var(--accent);
+  background: var(--bar);
   opacity: 0.85;
   min-height: 3px;
   transition:

@@ -1,0 +1,352 @@
+/* Community and progression pages, on top of pages.css. */
+
+/* A long member list scrolls in place, so the page stays the height of the mockup. */
+.v2 .mlist {
+  max-height: 640px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 12px;
+  margin: 0 -12px;
+}
+.v2 .mlist button.row.sel-row {
+  margin: 0;
+  width: 100%;
+  flex: none;
+}
+.v2 .mlist button.row.sel-row + button.row.sel-row {
+  margin-top: 2px;
+}
+
+/* Social: every row sits in its own wrapper (the GIF drawer), so the hairline is restated here. */
+.v2 .pg-social .feed > div:not(.shead) > .row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+
+.v2 .pg-events {
+  gap: 40px;
+}
+.v2 .pg-events section[aria-label="Kinds"] {
+  margin-top: 44px;
+}
+
+/* Messages: growing textarea and large editor */
+.v2 textarea.inp.auto {
+  field-sizing: content;
+  min-height: 82px;
+  resize: none;
+}
+.v2 .bx-open {
+  align-self: flex-start;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.v2 .bx-open:hover {
+  text-decoration: underline;
+}
+.v2 .bx {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.v2 .bx-bd {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  cursor: default;
+  animation: v2-fade 0.2s var(--ease);
+}
+.v2 .bx-m {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: calc(100dvh - 40px);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 1px var(--line);
+  animation: v2-bxin 0.36s var(--ease);
+}
+@keyframes v2-bxin {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.v2 .bx-h {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px 14px;
+}
+.v2 .bx-h > div {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .bx-h h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.v2 .bx-h p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .bx-x {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--ink-3);
+}
+.v2 .bx-x:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .bx-b {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.v2 .bx-f {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.v2 .bx-f .st {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .bx-f .st::before {
+  display: none;
+}
+.v2 .bx-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition:
+    background 0.16s,
+    opacity 0.16s;
+}
+.v2 .bx-btn:hover {
+  background: var(--hover);
+}
+.v2 .bx-btn.go {
+  background: var(--accent);
+  color: var(--surface);
+  box-shadow: none;
+}
+.v2 .bx-btn.go:hover {
+  opacity: 0.9;
+}
+.v2 .bx-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.v2 .bx-ta {
+  width: 100%;
+  min-height: 200px;
+  flex: none;
+  overflow: hidden;
+  resize: none;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15.5px;
+  line-height: 1.6;
+  outline: 0;
+}
+.v2 .bx-ta:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.v2 .bx-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v2 .bx-var {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--v2-mono);
+  font-size: 12px;
+}
+.v2 .bx-var:hover {
+  background: var(--hover);
+}
+.v2 .bx-prev {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.v2 .bx-pl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.v2 .bx-prev p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.55;
+}
+@media (max-width: 700px) {
+  .v2 .bx {
+    padding: 0;
+  }
+  .v2 .bx-m {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+/* XP: the stepper of the mockup, whose figure can still be typed */
+.v2 .xpstp .v {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 84px;
+  padding: 0 4px;
+  font-family: var(--v2-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.v2 .xpstp input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.v2 .xpstp input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+.v2 .xpstp small {
+  display: inline;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.v2 .xpstp.err {
+  box-shadow: inset 0 0 0 1px var(--bad-fg);
+}
+
+/* Achievements */
+.v2 .tbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: -8px;
+}
+.v2 .tbar .seg {
+  width: min(100%, 480px);
+}
+.v2 .bdg .tag.ep {
+  background: #ede6f7;
+  color: #4a2f78;
+  box-shadow: none;
+}
+.dark .v2 .bdg .tag.ep {
+  background: rgba(190, 160, 240, 0.14);
+  color: #cdb6f5;
+}
+
+/* A badge name can stand in for a figure: keep it on one line. */
+.v2 .pg-achk .kpi .v {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v2 .ta .m {
+  font-family: var(--v2-sans);
+  white-space: nowrap;
+}
+
+.v2 section[aria-label="Invite leaderboard"] .lbar i {
+  background: var(--bar);
+}
+
+.v2 .wk small {
+  font-family: var(--v2-sans);
+}
+
+.v2 .pg-social .muses {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .v2 .pg-social .shead {
+    display: none;
+  }
+  .v2 .pg-social .muses {
+    display: block;
+  }
+  .v2 .pg-profiling.cols2 .colB {
+    order: -1;
+  }
+  .v2 .mlist {
+    max-height: 340px;
+  }
+  .v2 .tbar .seg button,
+  .v2 .tbar .segov > span {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .v2 .ta .m {
+    display: block;
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .v2 .ta .grow b {
+    white-space: normal;
+  }
+  .v2 .pg-achk .kpi .v {
+    white-space: normal;
+  }
+}
+
+/* Five filters in the narrow column. */
+.v2 .pg-history .seg button,
+.v2 .pg-history .segov > span,
+.v2 .tbar .seg button,
+.v2 .tbar .segov > span {
+  padding: 0 2px;
+  white-space: nowrap;
+  font-size: 13px;
+}

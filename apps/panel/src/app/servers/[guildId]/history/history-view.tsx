@@ -16,11 +16,13 @@ import {
 import type { MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 import { Button, EmptyState, Icon, KpiStrip, PageHeader, Segmented } from "@/v2";
 
-const LABEL: Record<TimelineCategory, string> = { economy: "Money", xp: "XP", progress: "Progress", moderation: "Moderation" };
+const LABEL: Record<TimelineCategory, string> = { economy: "Money", xp: "XP", progress: "Progress", moderation: "Sanctions" };
 const COLOR: Record<TimelineCategory, string> = { economy: "#C9922E", xp: "#6B77D9", progress: "#3BA56F", moderation: "#D6584B" };
 type Filter = "all" | TimelineCategory;
 
 const when = (iso: string) => `${new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`;
+/** "Dec 11"; the full date is in the tooltip. */
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
 /** Signed amount: "+120", "−40". */
 const signed = (value: number) => (value > 0 ? `+${number(value)}` : `−${number(-value)}`);
 
@@ -45,7 +47,7 @@ function Avatar({ member }: Readonly<{ member: MemberHit }>) {
   );
 }
 
-/** Search a member on the left, read what happened to them on the right, newest first. Reading a history is logged under the administrator's name. */
+/** Pick a member on the left, read what happened to them on the right, newest first. Reading a history is logged under the administrator's name. */
 export function HistoryView({
   guildId,
   serverName,
@@ -112,12 +114,58 @@ export function HistoryView({
             { label: "Entries", value: number(entries.length), context: hasMore ? "loaded so far" : "everything recorded" },
             { label: "Coins", value: coins === 0 ? "0" : signed(coins), context: "net over these entries" },
             { label: "XP", value: xp === 0 ? "0" : signed(xp), context: "net over these entries" },
-            { label: "Moderation", value: count("moderation"), context: "sanctions and warnings" },
+            { label: "Sanctions", value: count("moderation"), context: "moderation entries" },
           ]}
         />
       )}
       <div className="cols2">
-        <section className="col colA" aria-label="History">
+        <section className="col colA" aria-label="Members">
+          <div className="sh">
+            <div>
+              <h2 className="t">Members</h2>
+              <p>{text.length >= 2 ? "Search results." : "Search, then open a history."}</p>
+            </div>
+          </div>
+          <label className="sin">
+            <Icon name="search" />
+            <input
+              type="search"
+              autoComplete="off"
+              maxLength={40}
+              placeholder="Find a member"
+              aria-label="Find a member"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="feed mlist">
+            {list.map((member) => (
+              <button
+                key={member.memberId}
+                type="button"
+                className="row sel-row mrow"
+                aria-pressed={member.memberId === memberId}
+                onClick={() => choose(member.memberId)}
+              >
+                <Avatar member={member} />
+                <span className="grow">
+                  <b>{member.name}</b>
+                  <small>Open history</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          {list.length === 0 && (
+            <p className="empty">
+              {text.length >= 2
+                ? hits === null
+                  ? "Searching…"
+                  : "No member of this server matches."
+                : "The bot has not seen any member of this server yet."}
+            </p>
+          )}
+        </section>
+        <section className="col colB" aria-label="History">
           {timeline ? (
             <>
               <div className="mh-h">
@@ -156,7 +204,9 @@ export function HistoryView({
                         </span>
                         <b>
                           {describeEntry(entry)}
-                          <span className="when mono">{when(entry.at)}</span>
+                          <span className="when mono" title={when(entry.at)}>
+                            {day(entry.at)}
+                          </span>
                         </b>
                         <small>
                           {[entry.coins ? `${signed(entry.coins)} coins` : "", entry.xp ? `${signed(entry.xp)} XP` : "", extra]
@@ -181,52 +231,6 @@ export function HistoryView({
             </>
           ) : (
             <EmptyState icon="user" title="Pick a member to read their history" hint="Reading a history is logged under your name." />
-          )}
-        </section>
-        <section className="col colB" aria-label="Members">
-          <div className="sh">
-            <div>
-              <h2 className="t">Members</h2>
-              <p>{text.length >= 2 ? "Search results." : "Most active first. Search for anyone else."}</p>
-            </div>
-          </div>
-          <label className="sin">
-            <Icon name="search" />
-            <input
-              type="search"
-              autoComplete="off"
-              maxLength={40}
-              placeholder="Find a member"
-              aria-label="Find a member"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <div className="feed">
-            {list.map((member) => (
-              <button
-                key={member.memberId}
-                type="button"
-                className="row sel-row mrow"
-                aria-pressed={member.memberId === memberId}
-                onClick={() => choose(member.memberId)}
-              >
-                <Avatar member={member} />
-                <span className="grow">
-                  <b>{member.name}</b>
-                  <small>Open history</small>
-                </span>
-              </button>
-            ))}
-          </div>
-          {list.length === 0 && (
-            <p className="empty">
-              {text.length >= 2
-                ? hits === null
-                  ? "Searching…"
-                  : "No member of this server matches."
-                : "The bot has not seen any member of this server yet."}
-            </p>
           )}
         </section>
       </div>

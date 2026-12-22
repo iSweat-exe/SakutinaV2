@@ -241,7 +241,7 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
         <div className="sh">
           <div>
             <h2 className="t">Members</h2>
-            <p>{q ? `${number(list.length)} found` : `${number(profiling.membersPresent)} · most active first`}</p>
+            <p>{q ? `${number(list.length)} found` : "Pick one to see their stats."}</p>
           </div>
         </div>
         <label className="sin">
@@ -249,7 +249,7 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
           <input
             type="search"
             aria-label="Search members"
-            placeholder="Search name or ID"
+            placeholder="Find a member"
             maxLength={PROFILING_QUERY_MAX}
             autoComplete="off"
             value={query}
@@ -262,7 +262,7 @@ export function ProfilingView({ guildId, profiling }: Readonly<{ guildId: string
         <p aria-live="polite" className={error ? "sin-note bad" : waiting ? "sin-note" : "sr-only"}>
           {error ?? (waiting ? "Searching every member…" : `${number(list.length)} members shown`)}
         </p>
-        <div className="feed" aria-label="Members">
+        <div className="feed mlist" aria-label="Members">
           {list.map((member) => {
             const on = member.memberId === current?.memberId;
             return (
