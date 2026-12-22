@@ -15,6 +15,17 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.41.1",
+    date: "2026-12-22",
+    title: "Panel Polish Update",
+    items: [
+      "Panneau : les actions destructrices (supprimer, révoquer, bannir, réinitialiser, restaurer…) demandent de maintenir le bouton, à la souris comme au clavier.",
+      "Panneau, page Phaethon : la fiche d'un membre peu fiable est réorganisée en trois onglets (profil, score, historique).",
+      "Panneau, page « Verification » : les dernières vérifications affichent la photo de profil des membres.",
+      "Panneau : la fenêtre « Settings » a un onglet « Language ». Le panneau reste pour l'instant en anglais.",
+    ],
+  },
+  {
     version: "0.41.0",
     date: "2026-12-22",
     title: "Anti-Nuke, Roles & Auto-Mod Update",
