@@ -209,3 +209,8 @@
   justify-content: center;
   overflow: visible;
 }
+
+/* The embed editor's dotted backdrop: without a tile size the gradient paints a single dot. */
+.v2 .wfe .cv {
+  background-size: 24px 24px;
+}
