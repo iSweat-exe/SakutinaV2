@@ -151,7 +151,7 @@ Rôle minimal par sous-commande ; `*` = option obligatoire. Ajouter : `bun run n
 | `/phaethon activity` | admin | member: membre | `apps/bot/src/discord/commands/administration/activity.ts` |
 | `/phaethon watchlist` | admin | — | `apps/bot/src/discord/commands/phaethon/watchlist.ts` |
 
-## Événements Discord (28)
+## Événements Discord (29)
 
 Ajouter : `bun run new event`.
 
@@ -185,8 +185,9 @@ Ajouter : `bun run new event`.
 | `emojiUpdate` | non | `apps/bot/src/discord/events/emoji-update.ts` |
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
+| `guildAuditLogEntryCreate` | non | `apps/bot/src/discord/events/guild-audit-log-entry-create.ts` |
 
-## Migrations (82)
+## Migrations (83)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -274,8 +275,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0080_bot_instance_lease.sql` | Which bot process may connect to Discord. During a deployment the old and the new instance run side by side: the new one |
 | `0081_temporary_and_mass_roles.sql` | Rôles temporaires et attributions de masse. |
 | `0082_self_role_menus.sql` | Self-role menus: reactions, buttons or a dropdown, an assignment mode, a limit per member and a duration per role. A new |
+| `0083_anti_nuke.sql` | Anti-nuke : protection contre un administrateur ou un bot qui détruit le serveur, avec restauration. |
 
-## Tables (122)
+## Tables (134)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -356,6 +358,141 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - spectators : integer
 - opened_at : timestamp with time zone
 - updated_at : timestamp with time zone
+
+### `anti_nuke_command`
+
+- **id** : uuid
+- guild_id : text
+- action : text
+- requested_by : text
+- requested_at : timestamp with time zone
+- status : text
+- processed_at : timestamp with time zone, nullable
+- error : text, nullable
+
+### `anti_nuke_id_map`
+
+- **guild_id** : text
+- **old_id** : text
+- new_id : text
+- created_at : timestamp with time zone
+
+### `anti_nuke_incident`
+
+- **id** : uuid
+- guild_id : text
+- trigger_kind : text
+- opened_at : timestamp with time zone
+- stopped_at : timestamp with time zone
+- last_event_at : timestamp with time zone
+- closed_at : timestamp with time zone, nullable
+- resolved_at : timestamp with time zone, nullable
+- snapshot_id : uuid, nullable
+
+### `anti_nuke_incident_actor`
+
+- **id** : bigint
+- incident_id : uuid
+- guild_id : text
+- actor_id : text, nullable
+- name : text, nullable
+- bot : boolean
+- outcome : text
+
+### `anti_nuke_incident_item`
+
+- **id** : bigint
+- incident_id : uuid
+- guild_id : text
+- kind : text
+- target_id : text
+- member_id : text, nullable
+- name : text, nullable
+
+### `anti_nuke_incident_log`
+
+- **id** : bigint
+- incident_id : uuid
+- guild_id : text
+- at : timestamp with time zone
+- code : text
+- data : jsonb
+
+### `anti_nuke_restore`
+
+- **id** : uuid
+- guild_id : text
+- incident_id : uuid, nullable
+- snapshot_id : uuid
+- requested_by : text, nullable
+- full_restore : boolean
+- restore_channels : boolean
+- restore_roles : boolean
+- restore_bans : boolean
+- restore_server : boolean
+- status : text
+- cursor : text, nullable
+- restored_channels : integer
+- restored_roles : integer
+- unbanned : integer
+- failed : integer
+- not_before : timestamp with time zone
+- created_at : timestamp with time zone
+- finished_at : timestamp with time zone, nullable
+
+### `anti_nuke_settings`
+
+- **guild_id** : text
+- enabled : boolean
+- response : text
+- auto_restore : boolean
+- restore_channels : boolean
+- restore_roles : boolean
+- restore_bans : boolean
+- restore_server : boolean
+- limit_channels : integer
+- limit_roles : integer
+- limit_members : integer
+- limit_webhooks : integer
+- limit_bots : integer
+- trusted_ids : ARRAY
+- missing_permissions : ARRAY
+- attempted_at : timestamp with time zone, nullable
+- updated_at : timestamp with time zone
+
+### `anti_nuke_snapshot`
+
+- **id** : uuid
+- guild_id : text
+- created_at : timestamp with time zone
+- taken_at : timestamp with time zone
+- hash : text
+- channel_count : integer
+- role_count : integer
+- data : jsonb
+
+### `anti_nuke_snapshot_holder`
+
+- **snapshot_id** : uuid
+- guild_id : text
+- **role_id** : text
+- **member_id** : text
+
+### `anti_nuke_snapshot_overwrite`
+
+- **snapshot_id** : uuid
+- guild_id : text
+- **channel_id** : text
+- **member_id** : text
+- allow : text
+- deny : text
+
+### `anti_nuke_staff`
+
+- **guild_id** : text
+- **member_id** : text
+- name : text
+- bot : boolean
 
 ### `audit_event`
 
@@ -1543,7 +1680,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (121)
+## Fonctions du panneau (124)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1552,6 +1689,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_achievements` | `p_guild_id text` | oui |
 | `panel_activity_rooms` | `p_guild_id text` | oui |
 | `panel_activity_trend` | `p_guild_id text, p_days integer DEFAULT 7` | oui |
+| `panel_anti_nuke` | `p_guild_id text` | oui |
 | `panel_antiraid` | `p_guild_id text` | oui |
 | `panel_assert_admin` | `p_guild_id text` | oui |
 | `panel_assert_developer` | `` | oui |
@@ -1619,6 +1757,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_quests` | `p_guild_id text` | oui |
 | `panel_random_events` | `p_guild_id text` | oui |
 | `panel_recent_audit` | `p_guild_id text, p_limit integer DEFAULT 6` | oui |
+| `panel_request_anti_nuke` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
 | `panel_request_ban` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text` | oui |
 | `panel_request_raid` | `p_guild_id text, p_action text DEFAULT NULL::text` | oui |
 | `panel_reset_invites` | `p_guild_id text, p_member_id text DEFAULT NULL::text` | oui |
@@ -1627,6 +1766,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_role` | `p_guild_id text` | oui |
 | `panel_role_panels` | `p_guild_id text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
+| `panel_set_anti_nuke` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
 | `panel_set_auto_roles` | `p_guild_id text, p_roles jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automation` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
@@ -1671,7 +1811,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 | `panel_verification` | `p_guild_id text` | oui |
 
-## Pages du panneau (67)
+## Pages du panneau (68)
 
 Routes de `apps/panel/src/app`.
 
@@ -1710,6 +1850,7 @@ Routes de `apps/panel/src/app`.
 | `/` | `apps/panel/src/app/page.tsx` |
 | `/servers/[guildId]/achievements` | `apps/panel/src/app/servers/[guildId]/achievements/page.tsx` |
 | `/servers/[guildId]/activity` | `apps/panel/src/app/servers/[guildId]/activity/page.tsx` |
+| `/servers/[guildId]/anti-nuke` | `apps/panel/src/app/servers/[guildId]/anti-nuke/page.tsx` |
 | `/servers/[guildId]/anti-raid` | `apps/panel/src/app/servers/[guildId]/anti-raid/page.tsx` |
 | `/servers/[guildId]/auto-mod` | `apps/panel/src/app/servers/[guildId]/auto-mod/page.tsx` |
 | `/servers/[guildId]/automation/[automationId]` | `apps/panel/src/app/servers/[guildId]/automation/[automationId]/page.tsx` |

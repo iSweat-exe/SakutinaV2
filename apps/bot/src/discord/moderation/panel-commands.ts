@@ -1,4 +1,4 @@
-import type { Client } from "discord.js";
+import type { Client, Guild } from "discord.js";
 
 import type { AuditAction, AuditLog } from "@/domain/audit/audit-event.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
@@ -8,7 +8,13 @@ import { logger } from "@/shared/logger.ts";
 /** Discord : « Unknown Ban » (10026) et « Unknown Member » (10007) veulent dire que la sanction n'existe déjà plus. */
 const ALREADY_GONE = new Set([10_026, 10_007]);
 
-type Dependencies = Readonly<{ client: Client; sanctionService: SanctionService; auditLog: AuditLog }>;
+type Dependencies = Readonly<{
+  client: Client;
+  sanctionService: SanctionService;
+  auditLog: AuditLog;
+  /** Un membre retiré à la demande d'un administrateur : l'anti-nuke le compte contre lui. */
+  onRemoval?: (guild: Guild, moderatorId: string, targetId: string) => Promise<void>;
+}>;
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -18,7 +24,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * demandée, puis clôt la demande. Un échec (permission manquante…) est consigné sur la demande, et la sanction
  * reste active : le panneau l'affiche.
  */
-export function createPanelCommandRunner({ client, sanctionService, auditLog }: Dependencies): () => Promise<void> {
+export function createPanelCommandRunner({ client, sanctionService, auditLog, onRemoval }: Dependencies): () => Promise<void> {
   const audit = (action: AuditAction, guildId: string, actorId: string, targetId: string, result: string, reason = "panel") =>
     auditLog
       .append({
@@ -93,6 +99,7 @@ export function createPanelCommandRunner({ client, sanctionService, auditLog }: 
       return;
     }
 
+    await onRemoval?.(guild, command.requestedBy, command.memberId);
     await sanctionService.recordBan(guild.id, command.memberId, command.requestedBy, command.reason);
     await audit("moderation.ban", guild.id, command.requestedBy, command.memberId, "ok", command.reason);
     await sanctionService.finishCommand(command.id, "done");

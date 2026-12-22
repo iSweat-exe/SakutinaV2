@@ -136,11 +136,26 @@ export async function sanction(
   }
 
   await audit("ok");
+  const removal = removalOf(spec.action);
+
+  // Asked of the bot, done by the bot: the anti-nuke still counts it against the moderator who asked.
+  if (removal) {
+    void context.antiNuke.onDelegatedRemoval(guild, interaction.user.id, spec.user.id, removal);
+  }
+
   await trackSanction(context, guildIdOf(interaction), interaction.user.id, spec);
 
   if (!spec.notify?.beforeAction) await notify();
 
   await respondPrivately(interaction, await spec.success());
+}
+
+function removalOf(action: string): "member_ban" | "member_kick" | null {
+  if (/\.(ban|tempban)$/.test(action)) {
+    return "member_ban";
+  }
+
+  return /\.(kick|softban)$/.test(action) ? "member_kick" : null;
 }
 
 /** Tient à jour les sanctions actives (ce que le panneau affiche) après une sanction réussie. */

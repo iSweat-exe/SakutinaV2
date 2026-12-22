@@ -27,8 +27,10 @@ export const gettingStarted: DocPage = {
             head={["Permission", "What it is used for"]}
             rows={[
               ["Manage Server", "Reading invites to count who invited whom."],
-              ["Manage Roles", "Welcome roles, role panels and shop roles."],
-              ["Manage Channels", "Tickets and temporary voice channels."],
+              ["Manage Roles", "Welcome roles, role panels, shop roles and the anti-nuke."],
+              ["Manage Channels", "Tickets, temporary voice channels and rebuilding channels after a nuke."],
+              ["View Audit Log", "The anti-nuke: knowing who deleted or banned."],
+              ["Manage Webhooks", "Deleting the webhooks an attacker creates."],
               ["Moderate Members, Kick, Ban", "Moderation commands, the auto-moderator and the anti-raid."],
               ["Manage Messages", "Deleting messages caught by the auto-moderator and /mod purge."],
               ["Send Messages, Embed Links, Use Application Commands", "Everything the bot says."],

@@ -110,8 +110,11 @@ export const guildMemberUpdate = defineEvent({
     const added = newMember.roles.cache.filter((role) => !oldMember.roles.cache.has(role.id));
     const removed = oldMember.roles.cache.filter((role) => !newMember.roles.cache.has(role.id));
 
+    // Roles given back by the anti-nuke are not a new assignment: no automation, no history entry.
+    const restoring = context.antiNuke.restoring(newMember.guild.id);
+
     // Automatisations du serveur (déclencheur « un rôle est donné »).
-    if (added.size > 0) {
+    if (added.size > 0 && !restoring) {
       void fireRolesAdded(context, newMember, [...added.keys()]).catch((error: unknown) => {
         logger.warn("Automations failed on role added", {
           guildId: newMember.guild.id,
@@ -120,7 +123,7 @@ export const guildMemberUpdate = defineEvent({
       });
     }
 
-    if (added.size > 0 || removed.size > 0) {
+    if (!restoring && (added.size > 0 || removed.size > 0)) {
       emit("roles", null, [...added.map((role) => `+${role.id}`), ...removed.map((role) => `-${role.id}`)].join(","));
     }
 

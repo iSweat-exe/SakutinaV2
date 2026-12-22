@@ -108,6 +108,8 @@ type Dependencies = Readonly<{
   purgeEngagement: () => Promise<number>;
   /** Raids clos depuis plus d'un an, demandes du panneau traitées depuis plus de 30 jours. */
   purgeRaids: () => Promise<number>;
+  /** Incidents, restaurations et photos anti-nuke trop vieux. */
+  purgeAntiNuke: () => Promise<number>;
   /** Preuves de vérification, faits de risque et liens de plus d'un an. */
   purgeVerification: () => Promise<number>;
   auditLog: AuditLog;
@@ -143,6 +145,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     runWeekly,
     purgeCandles,
     purgeRaids,
+    purgeAntiNuke,
     purgeVerification,
     purgeSuggestions,
     purgeTickets,
@@ -221,6 +224,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
 
     await step("marketCandles", purgeCandles);
     await step("raids", purgeRaids);
+    await step("anti-nuke", purgeAntiNuke);
     await step("verifications", purgeVerification);
     await step("suggestions", purgeSuggestions);
     await step("tickets", purgeTickets);

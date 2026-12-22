@@ -25,6 +25,7 @@ import { forgetDialogMessages } from "./messages/forget-dialog.ts";
 import { adminMessages } from "./messages/admin.ts";
 import { generalMessages } from "./messages/general.ts";
 import { antiRaidMessages } from "./messages/anti-raid.ts";
+import { antiNukeMessages } from "./messages/anti-nuke.ts";
 import { economyMessages } from "./messages/economy.ts";
 import { cardMessages } from "./messages/card.ts";
 import { trackingMessages } from "./messages/tracking.ts";
@@ -65,6 +66,7 @@ export const messages = {
   admin: adminMessages,
   general: generalMessages,
   antiRaid: antiRaidMessages,
+  antiNuke: antiNukeMessages,
   economy: economyMessages,
   card: cardMessages,
   tracking: trackingMessages,

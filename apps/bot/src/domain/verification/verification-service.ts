@@ -212,6 +212,11 @@ export class VerificationService {
     return this.store.addSignal(guildId, userId, kind, this.clock());
   }
 
+  /** Retire un fait noté depuis `since` sur ce serveur (bannissement fait par une attaque, annulé ensuite). */
+  retract(guildId: string, userId: string, kind: RiskKind, since: Date): Promise<void> {
+    return this.store.removeSignal(guildId, userId, kind, since);
+  }
+
   /** Révision par un propriétaire du bot : annule les faits d'un compte. */
   revoke(userId: string, by: string): Promise<number> {
     return this.store.revokeSignals(userId, by, this.clock());

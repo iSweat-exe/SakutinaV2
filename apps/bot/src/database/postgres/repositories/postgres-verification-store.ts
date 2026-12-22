@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNull, lt, ne, sql } from "drizzle-orm";
 
 import {
   RISK_KINDS,
@@ -234,6 +234,14 @@ export class PostgresVerificationStore implements VerificationStore {
       .onConflictDoNothing()
       .returning({ id: riskSignal.id });
     return rows.length > 0;
+  }
+
+  async removeSignal(guildId: string, userId: string, kind: RiskKind, since: Date): Promise<void> {
+    await this.db
+      .delete(riskSignal)
+      .where(
+        and(eq(riskSignal.guildId, guildId), eq(riskSignal.userId, userId), eq(riskSignal.kind, kind), gte(riskSignal.occurredAt, since)),
+      );
   }
 
   async revokeSignals(userId: string, by: string, at: Date): Promise<number> {

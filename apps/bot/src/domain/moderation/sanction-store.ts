@@ -48,6 +48,9 @@ export interface SanctionStore {
 
   hasActive(guildId: string, memberId: string, kind: SanctionKind, now: Date): Promise<boolean>;
 
+  /** Efface les sanctions de ce type posées sur ce membre depuis `since` (victime d'une attaque annulée). */
+  discard(guildId: string, memberId: string, kind: SanctionKind, since: Date): Promise<number>;
+
   /** Supprime les sanctions closées ou échues avant `before` ; renvoie leur nombre. */
   purgeClosedBefore(before: Date): Promise<number>;
 

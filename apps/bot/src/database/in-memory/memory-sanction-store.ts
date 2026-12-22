@@ -41,6 +41,17 @@ export class MemorySanctionStore implements SanctionStore {
     );
   }
 
+  async discard(guildId: string, memberId: string, kind: SanctionKind, since: Date): Promise<number> {
+    const kept = this.sanctions.filter(
+      (sanction) =>
+        !(sanction.guildId === guildId && sanction.memberId === memberId && sanction.kind === kind && sanction.createdAt >= since),
+    );
+    const removed = this.sanctions.length - kept.length;
+    this.sanctions.splice(0, this.sanctions.length, ...kept);
+
+    return removed;
+  }
+
   async purgeClosedBefore(before: Date): Promise<number> {
     const kept = this.sanctions.filter((sanction) => {
       const ended = sanction.revokedAt ?? sanction.endsAt;

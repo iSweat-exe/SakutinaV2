@@ -92,7 +92,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
   const { guildService, guildSync, alerts, healthService, developers } = core;
   const { activityService, memberService, voiceSessionTracker } = activity;
   const { phaethonService, presenceSessions, voiceCoPresence } = phaethon;
-  const { moderationService, sanctionService, spamWindow, raidGuard } = moderation;
+  const { moderationService, sanctionService, spamWindow, raidGuard, antiNuke } = moderation;
   const { economyService, shopService, socialService, quoteService } = economy;
   const { communityService, messageCache, eventBoard, engagementService } = community;
   const { progressService } = progress;
@@ -151,13 +151,15 @@ export async function startApplication(config: AppConfig): Promise<void> {
       sanctionService,
       spamWindow,
       messageCache,
-      // Toutes les 5 s : demandes du panneau (modération, anti-raid) et fin des raids calmes depuis 2 minutes.
+      // Toutes les 5 s : demandes du panneau (modération, anti-raid, anti-nuke), fin des raids calmes depuis 2 minutes,
+      // restaurations et photos de l'anti-nuke.
       runPanelCommands: async () => {
         await runModerationCommands();
         await raidGuard.runPanelCommands();
         await raidGuard.sweep();
         // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
         if (client.isReady()) {
+          await antiNuke.tick();
           await syncRolePanels(client, storage.toolsStore, (guildId) => core.toolsService.invalidateRoleMenus(guildId));
           await syncVerificationGates(client, moderation.verificationService);
         }
@@ -171,6 +173,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
       },
       purgeEngagement: () => engagementService.purgeExpired(new Date()),
       purgeRaids: () => antiRaidService.purgeExpired(),
+      purgeAntiNuke: () => antiNuke.purge(),
       purgeVerification: () => moderation.verificationService.purge(),
       purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
       purgeTickets: () => core.toolsService.purgeTickets(new Date()),

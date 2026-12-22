@@ -49,8 +49,24 @@ async function guarded(what: string, run: () => Promise<void>): Promise<void> {
   }
 }
 
+/** Ce qu'une restauration anti-nuke provoque n'est pas annoncé ligne par ligne : elle a son compte rendu. */
+const RESTORE_EVENTS: ReadonlySet<LogEvent> = new Set([
+  "member_role_add",
+  "member_role_remove",
+  "role_create",
+  "role_update",
+  "role_delete",
+  "channel_create",
+  "channel_update",
+  "channel_delete",
+]);
+
 /** Publie une entrée si le journal de ce serveur est ouvert avec cette catégorie. */
 async function write(context: HandlerContext, guild: Guild, event: LogEvent, entry: Entry): Promise<void> {
+  if (RESTORE_EVENTS.has(event) && context.antiNuke.restoring(guild.id)) {
+    return;
+  }
+
   const settings = await openEvent(context, guild.id, event);
 
   if (!settings) {
