@@ -361,7 +361,7 @@
 .v2 .pg-antiraid .arb .btn.ghost {
   background: var(--bad-fg);
   border-color: var(--bad-fg);
-  color: #fff;
+  color: var(--surface);
 }
 
 /* Verification */
