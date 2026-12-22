@@ -1,42 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Icon, V2Root } from "@/v2";
-import { Button } from "@/v2/primitives";
-import { GoBack } from "./go-back";
+import { NotFoundContent } from "./not-found-content";
 
 export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
     <V2Root>
-      <div className="solo">
-        <main>
-          <span className="brandrow">
+      <div className="nfp">
+        <header>
+          <Link href="/servers" className="svbrand">
             <span className="mark">
               <Icon name="sparkle" />
             </span>
             Sakutina
-          </span>
-          <div className="nf">
-            <span className="big">404</span>
-            <h1>This page does not exist</h1>
-            <p>The link may be broken, or the page may have moved. Pick up where you left off from one of these.</p>
-            <div className="acts">
-              <Button href="/servers">Back to your servers</Button>
-              <GoBack />
+          </Link>
+        </header>
+        <main>
+          <div className="nfbox">
+            <div className="nfnum" role="img" aria-label="Error 404">
+              <span>4</span>
+              <span>0</span>
+              <span>4</span>
             </div>
-          </div>
-          <div className="feed">
-            <Link href="/login" className="row pick">
-              <span className="tile">
-                <Icon name="user" />
-              </span>
-              <span className="grow">
-                <b>Sign in again</b>
-                <small>If the page asked you to sign in, start over from here.</small>
-              </span>
-              <Icon name="right" className="go" />
-            </Link>
+            <Suspense fallback={<div className="nfwait" aria-hidden="true" />}>
+              <NotFoundContent />
+            </Suspense>
           </div>
         </main>
       </div>
