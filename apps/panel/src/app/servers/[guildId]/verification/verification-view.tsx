@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { createGate, setGateEnabled } from "@/app/servers/[guildId]/verification/actions";
+import { memberAvatarUrl } from "@/lib/discord-guilds";
 import { number } from "@/lib/format";
 import type { Gate, GateStatus, RiskReason, Verification, Verified } from "@/lib/panel-db/verification/verification-schema";
 import {
@@ -49,6 +50,21 @@ function countryName(code: string): string {
   } catch {
     return code;
   }
+}
+
+function MemberPicture({ row }: Readonly<{ row: Verified }>) {
+  const url = memberAvatarUrl(row.memberId, row.avatar);
+
+  return (
+    <span className="pfp">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Discord CDN avatar, size fixed by the tile
+        <img src={url} alt="" />
+      ) : (
+        (row.name ?? row.memberId).slice(0, 2).toUpperCase()
+      )}
+    </span>
+  );
 }
 
 function RiskCell({ row }: Readonly<{ row: Verified }>) {
@@ -245,7 +261,7 @@ export function VerificationView({
             {data.recent.map((row) => (
               <div className="vxvr" role="row" key={`${row.memberId}-${row.verifiedAt}`}>
                 <span className="vxvm" role="cell">
-                  <span className="pfp">{(row.name ?? row.memberId).slice(0, 2).toUpperCase()}</span>
+                  <MemberPicture row={row} />
                   <span className="vxid">
                     <b>{row.name ?? "Unknown member"}</b>
                     <small title="Discord user ID">{row.memberId}</small>
