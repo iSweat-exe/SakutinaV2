@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { LANGUAGE_IDS, type Language } from "./languages";
 import { PREFS_KEY, THEME_KEY } from "./prefs-script";
 
 export const THEMES = ["light", "dark", "system"] as const;
@@ -16,9 +17,11 @@ export interface Prefs {
   size: TextSize;
   /** "Reduce motion": no animation and no transition, on top of what the system setting already asks. */
   calm: boolean;
+  /** The language picked in the Settings window. The panel is not translated yet: only the choice is kept. */
+  lang: Language;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: "light", tint: "green", size: "m", calm: false };
+export const DEFAULT_PREFS: Prefs = { theme: "light", tint: "green", size: "m", calm: false, lang: "en" };
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T => list.find((item) => item === value) ?? fallback;
 
@@ -36,6 +39,7 @@ export function parsePrefs(theme: string | null, raw: string | null): Prefs {
     tint: oneOf(TINTS, stored.tint, DEFAULT_PREFS.tint),
     size: oneOf(TEXT_SIZES, stored.size, DEFAULT_PREFS.size),
     calm: stored.calm === true,
+    lang: oneOf(LANGUAGE_IDS, stored.lang, DEFAULT_PREFS.lang),
   };
 }
 
@@ -79,7 +83,7 @@ export function writePrefs(patch: Partial<Prefs>) {
   const next = { ...readPrefs(), ...patch };
   try {
     localStorage.setItem(THEME_KEY, next.theme);
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ tint: next.tint, size: next.size, calm: next.calm }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ tint: next.tint, size: next.size, calm: next.calm, lang: next.lang }));
     fallback = null;
   } catch {
     fallback = next;
