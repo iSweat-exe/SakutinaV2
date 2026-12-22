@@ -781,7 +781,7 @@ function InspectPanel({
       </div>
       {block ? (
         <div className="df">
-          <button type="button" className="btn ghost" onClick={() => onRemove(node.id)}>
+          <button type="button" className="btn ghost" data-hold="Hold to delete" onClick={() => onRemove(node.id)}>
             <Icon name="trash" />
             Delete step
           </button>

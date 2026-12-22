@@ -224,6 +224,7 @@ export function MediaModal({
                           type="button"
                           className="icb del"
                           aria-label={`Delete ${item.file}`}
+                          data-hold="Hold to delete"
                           onClick={async () => {
                             const result = await store.deleteMedia(item.file);
 

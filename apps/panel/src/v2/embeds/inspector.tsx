@@ -117,7 +117,7 @@ function Foot({
           Group
         </Button>
       )}
-      <Button variant="danger" icon="trash" onClick={onDelete}>
+      <Button variant="danger" icon="trash" hold="Hold to delete" onClick={onDelete}>
         Delete
       </Button>
     </div>

@@ -242,7 +242,7 @@ function Dossier({ guildId, entity, onClose }: Readonly<{ guildId: string; entit
               onChange={(event) => setReason(event.target.value)}
             />
             <div className="phact">
-              <Button variant="danger" busy={pending} disabled={reason.trim().length === 0} onClick={confirmBan}>
+              <Button variant="danger" hold="Hold to ban" busy={pending} disabled={reason.trim().length === 0} onClick={confirmBan}>
                 Confirm ban
               </Button>
               <Button variant="quiet" onClick={() => setConfirming(false)}>

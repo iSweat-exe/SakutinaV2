@@ -154,7 +154,13 @@ export function Link({ id, sourceX, sourceY, targetX, targetY }: EdgeProps<Canva
           <button type="button" aria-label="Insert a step here" onClick={() => insertOn(id)}>
             <Icon name="plus" />
           </button>
-          <button type="button" className="del" aria-label="Remove this connection" onClick={() => removeLink(id)}>
+          <button
+            type="button"
+            className="del"
+            aria-label="Remove this connection"
+            data-hold="Hold to remove"
+            onClick={() => removeLink(id)}
+          >
             <Icon name="trash" />
           </button>
         </div>
