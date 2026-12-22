@@ -58,29 +58,40 @@ export type Automod = Directory &
 
 export type AutomodSettings = Omit<Automod, keyof Directory | "actions7d">;
 
-export type RolePanelItem = Readonly<{ roleId: string; label: string }>;
+export type RoleMenuKind = "reaction" | "button" | "select";
+export type RoleMenuMode = "toggle" | "add" | "remove" | "single";
 
-export type RolePanel = Readonly<{
-  id: string;
-  title: string;
-  description: string;
-  channelId: string;
-  mode: "toggle" | "single";
-  status: "pending" | "posted" | "failed";
-  items: readonly RolePanelItem[];
-}>;
+export const ROLE_MENU_MODES: readonly RoleMenuMode[] = ["toggle", "add", "remove", "single"];
+export const ROLE_MENU_KINDS: readonly RoleMenuKind[] = ["reaction", "button", "select"];
+/** Seconds a role lasts; `null` in an item: permanent. The database accepts only these. */
+export const ROLE_MENU_DURATIONS: readonly number[] = [3600, 86_400, 604_800, 2_592_000];
+/** The reaction emojis the database accepts, one per role of a menu at most. */
+export const ROLE_MENU_EMOJIS: readonly string[] = [..."✅🎮🎨🎵🔔📅⭐🔥💜💙💚💛🎲📚🎬⚽🍕🐱🌙🚀"];
 
-export type RolePanels = Directory & Readonly<{ panels: readonly RolePanel[] }>;
+export type RolePanelItem = Readonly<{ roleId: string; label: string; durationSeconds: number | null; emoji: string }>;
 
-/** A panel to create (no id) or replace. */
+/** A role menu to create (no id) or replace. */
 export type RolePanelInput = Readonly<{
   id: string | null;
   title: string;
   description: string;
   channelId: string;
-  mode: "toggle" | "single";
+  mode: RoleMenuMode;
+  kind: RoleMenuKind;
+  /** 0: no limit. */
+  maxRoles: number;
   items: readonly RolePanelItem[];
 }>;
+
+export type RolePanel = Omit<RolePanelInput, "id"> &
+  Readonly<{
+    id: string;
+    status: "draft" | "pending" | "posted" | "failed";
+    /** A message of this menu is on Discord. */
+    posted: boolean;
+  }>;
+
+export type RolePanels = Directory & Readonly<{ panels: readonly RolePanel[]; picks7d: number; autoRoleIds: readonly string[] }>;
 
 export type CustomMessage = Readonly<{
   id: string;
@@ -263,27 +274,40 @@ export function parseAutomod(value: unknown): Automod | null {
   };
 }
 
+const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T => values.includes(value as T);
+
+function parseRolePanelItem(value: unknown): RolePanelItem | null {
+  if (!isObject(value) || typeof value.role_id !== "string" || typeof value.label !== "string" || typeof value.emoji !== "string") {
+    return null;
+  }
+
+  const duration = value.duration_seconds;
+
+  return duration === null || isCount(duration)
+    ? { roleId: value.role_id, label: value.label, durationSeconds: duration, emoji: value.emoji }
+    : null;
+}
+
 export function parseRolePanels(value: unknown): RolePanels | null {
   if (!isObject(value)) return null;
 
   const directory = parseDirectory(value);
-  const panels = list(value.panels, (item) => {
+  const panels = list(value.panels, (item): RolePanel | null => {
     if (
       !isObject(item) ||
       typeof item.id !== "string" ||
       typeof item.title !== "string" ||
       typeof item.description !== "string" ||
       typeof item.channel_id !== "string" ||
-      (item.mode !== "toggle" && item.mode !== "single") ||
-      (item.status !== "pending" && item.status !== "posted" && item.status !== "failed")
+      !isOneOf(ROLE_MENU_MODES, item.mode) ||
+      !isOneOf(ROLE_MENU_KINDS, item.kind) ||
+      !isCount(item.max_roles) ||
+      typeof item.posted !== "boolean" ||
+      !isOneOf(["draft", "pending", "posted", "failed"] as const, item.status)
     )
       return null;
 
-    const items = list(item.items, (entry) =>
-      isObject(entry) && typeof entry.role_id === "string" && typeof entry.label === "string"
-        ? { roleId: entry.role_id, label: entry.label }
-        : null,
-    );
+    const items = list(item.items, parseRolePanelItem);
 
     return items
       ? {
@@ -291,14 +315,20 @@ export function parseRolePanels(value: unknown): RolePanels | null {
           title: item.title,
           description: item.description,
           channelId: item.channel_id,
-          mode: item.mode as "toggle" | "single",
-          status: item.status as "pending" | "posted" | "failed",
+          mode: item.mode,
+          kind: item.kind,
+          maxRoles: item.max_roles,
+          status: item.status,
+          posted: item.posted,
           items,
         }
       : null;
   });
+  const autoRoleIds = value.auto_role_ids;
 
-  return directory && panels ? { ...directory, panels } : null;
+  return directory && panels && isCount(value.picks_7d) && isStrings(autoRoleIds)
+    ? { ...directory, panels, picks7d: value.picks_7d, autoRoleIds }
+    : null;
 }
 
 export function parseCustomMessages(value: unknown): CustomMessages | null {

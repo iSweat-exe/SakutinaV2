@@ -25,6 +25,7 @@ import type { SocialService } from "@/domain/social/social-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
 import type { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
+import type { RoleMenuService } from "@/domain/roles/role-menu-service.ts";
 import type { RoleJobService } from "@/domain/roles/role-job-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import type { DraftStore } from "@/discord/drafts.ts";
@@ -121,6 +122,8 @@ export type ModerationContext = Readonly<{
 export type RoleContext = Readonly<{
   roleGrantService: RoleGrantService;
   roleJobService: RoleJobService;
+  /** Members picking from self-role menus. */
+  roleMenuService: RoleMenuService;
 }>;
 
 /** Argent : économie, bourse, boutique, social (mariage), jeux d'argent. */

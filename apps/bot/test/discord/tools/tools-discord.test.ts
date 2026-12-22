@@ -182,7 +182,12 @@ test("message personnalisé : les variables ${...} prennent les valeurs du membr
 });
 
 test("panneau de rôles : un bouton par rôle, cinq par rangée, identifiants portant le panneau et le rôle", () => {
-  const items = Array.from({ length: 7 }, (_, index) => ({ roleId: `r${index}`, label: `Rôle ${index}` }));
+  const items = Array.from({ length: 7 }, (_, index) => ({
+    roleId: `r${index}`,
+    label: `Rôle ${index}`,
+    durationSeconds: null,
+    emoji: "",
+  }));
   const panel: RolePanel = {
     id: "p1",
     guildId: GUILD,
@@ -191,7 +196,12 @@ test("panneau de rôles : un bouton par rôle, cinq par rangée, identifiants po
     channelId: "c1",
     messageId: null,
     mode: "toggle",
+    kind: "button",
+    maxRoles: 0,
     status: "pending",
+    postedChannelId: null,
+    repost: false,
+    revision: 0,
     items,
   };
   const rendered = renderRolePanel(panel);

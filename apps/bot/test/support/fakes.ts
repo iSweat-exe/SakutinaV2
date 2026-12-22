@@ -41,6 +41,7 @@ import { EventBoard } from "@/domain/community/event-board.ts";
 import { ShopService } from "@/domain/shop/shop-service.ts";
 import { createShopRoles } from "@/domain/shop/shop-roles.ts";
 import { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
+import { RoleMenuService } from "@/domain/roles/role-menu-service.ts";
 import { RoleJobService } from "@/domain/roles/role-job-service.ts";
 import { MemoryRoleGrantStore, MemoryRoleJobStore } from "@/database/in-memory/memory-role-store.ts";
 import type { DirectoryMember, MemberRolePort, RoleDirectory } from "@/domain/roles/role-types.ts";
@@ -213,6 +214,7 @@ export function createContext() {
     shopService,
     roleGrantService,
     roleJobService,
+    roleMenuService: new RoleMenuService(roleGrantService, toolsStore),
     itemDrafts: new ItemDraftStore(),
     searchDrafts: new DraftStore(),
     socialService,

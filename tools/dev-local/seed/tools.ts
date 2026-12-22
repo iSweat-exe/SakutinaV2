@@ -43,21 +43,66 @@ export async function seedTools(client: PGlite, guildId: string): Promise<void> 
     [guildId],
   );
 
-  const panel = "00000000-0000-4000-8000-0000000000a1";
-  await client.query(
-    "INSERT INTO role_panel (id, guild_id, title, description, channel_id, message_id, mode, status) VALUES ($1, $2, 'Choisissez vos rôles', 'Prenez ceux qui vous parlent.', '1500000000000000001', '1900000000000000001', 'toggle', 'posted')",
-    [panel, guildId],
-  );
-  await client.query(
-    "INSERT INTO role_panel_item (panel_id, role_id, label, position) VALUES ($1, '1600000000000000002', 'Joueur', 0), ($1, '1600000000000000003', 'Streamer', 1)",
-    [panel],
-  );
+  await seedRoleMenus(client, guildId);
   await client.query(
     "INSERT INTO custom_message (id, guild_id, name, trigger, match_kind, response, cooldown_seconds) VALUES (gen_random_uuid(), $1, 'regles', '!règles', 'exact', 'Les règles sont dans #règlement.', 60)",
     [guildId],
   );
 
   await seedAutomations(client, guildId);
+}
+
+/** Three self-role menus, as posted, and a week of picks. */
+async function seedRoleMenus(client: PGlite, guildId: string): Promise<void> {
+  const roles = [
+    ["1600000000000000011", "Gamer", 0x6b77d9],
+    ["1600000000000000012", "Artist", 0xd6584b],
+    ["1600000000000000013", "Music", 0x3e8fa0],
+    ["1600000000000000014", "News ping", 0x3ba56f],
+    ["1600000000000000015", "Event ping", 0x8b6fc9],
+    ["1600000000000000016", "VIP", 0xc9922e],
+  ] as const;
+
+  for (const [index, [id, name, color]] of roles.entries()) {
+    await client.query("INSERT INTO guild_role (guild_id, role_id, name, color, position, assignable) VALUES ($1, $2, $3, $4, $5, true)", [
+      guildId,
+      id,
+      name,
+      color,
+      index,
+    ]);
+  }
+
+  const menus = [
+    ["a1", "Games", "1500000000000000001", "toggle", ["1600000000000000011", "1600000000000000012", "1600000000000000013"]],
+    ["a2", "Pings", "1500000000000000002", "toggle", ["1600000000000000014", "1600000000000000015"]],
+    ["a3", "Supporter perks", "1500000000000000001", "single", ["1600000000000000016"]],
+  ] as const;
+
+  for (const [index, [suffix, title, channel, mode, items]] of menus.entries()) {
+    const id = `00000000-0000-4000-8000-0000000000${suffix}`;
+    await client.query(
+      `INSERT INTO role_panel (id, guild_id, title, channel_id, posted_channel_id, message_id, mode, status, created_at)
+       VALUES ($1, $2, $3, $4, $4, $5, $6, 'posted', now() - make_interval(days => $7))`,
+      [id, guildId, title, channel, `19000000000000000${index + 1}`, mode, 10 - index],
+    );
+
+    for (const [position, roleId] of items.entries()) {
+      const label = roles.find(([role]) => role === roleId)![1];
+      await client.query("INSERT INTO role_panel_item (panel_id, role_id, label, position) VALUES ($1, $2, $3, $4)", [
+        id,
+        roleId,
+        label,
+        position,
+      ]);
+    }
+  }
+
+  await client.query(
+    `INSERT INTO role_pick_daily (guild_id, day, picks)
+     SELECT $1, (now() AT TIME ZONE 'UTC')::date - n, (ARRAY[12, 9, 11, 8, 10, 7, 7])[n + 1] FROM generate_series(0, 6) AS n`,
+    [guildId],
+  );
 }
 
 /** Two flows for the automation canvas: a welcome with a True/False branch that rejoins, and a keyword reply (turned off). Written through the real graph validation. */

@@ -1,37 +1,69 @@
 "use server";
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
-import { failureOf, isDiscordId, isText, type SaveResult } from "@/lib/panel-db/tools/save-result";
-import { deleteRolePanel, setRolePanel } from "@/lib/panel-db/tools/tools";
-import type { RolePanelInput } from "@/lib/panel-db/tools/tools-schema";
+import { failureOf, isDiscordId, isIdList, isText, type SaveResult } from "@/lib/panel-db/tools/save-result";
+import { deleteRolePanel, postRolePanel, setAutoRoles, setRolePanel } from "@/lib/panel-db/tools/tools";
+import {
+  ROLE_MENU_DURATIONS,
+  ROLE_MENU_EMOJIS,
+  ROLE_MENU_KINDS,
+  ROLE_MENU_MODES,
+  type RolePanelInput,
+} from "@/lib/panel-db/tools/tools-schema";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Creates or updates a role panel; the bot publishes or edits its message within seconds. */
-export async function saveRolePanel(guildId: string, panel: RolePanelInput): Promise<SaveResult> {
+const invalid = (message: string) => ({ ok: false, error: "invalid", message }) as const;
+
+const validMenu = (menu: RolePanelInput) =>
+  (menu?.id === null || (typeof menu?.id === "string" && UUID.test(menu.id))) &&
+  isText(menu.title, 1, 80) &&
+  typeof menu.description === "string" &&
+  menu.description.trim().length <= 300 &&
+  isDiscordId(menu.channelId) &&
+  ROLE_MENU_MODES.includes(menu.mode) &&
+  ROLE_MENU_KINDS.includes(menu.kind) &&
+  Number.isInteger(menu.maxRoles) &&
+  menu.maxRoles >= 0 &&
+  menu.maxRoles <= 20 &&
+  Array.isArray(menu.items) &&
+  menu.items.length <= 20 &&
+  menu.items.every(
+    (item) =>
+      isDiscordId(item?.roleId) &&
+      isText(item.label, 1, 40) &&
+      (item.durationSeconds === null || ROLE_MENU_DURATIONS.includes(item.durationSeconds)) &&
+      (item.emoji === "" || ROLE_MENU_EMOJIS.includes(item.emoji)),
+  ) &&
+  new Set(menu.items.map((item) => item.roleId)).size === menu.items.length;
+
+/** Creates or updates a role menu (a new one comes back with its id); the bot updates a posted message within seconds. */
+export async function saveRoleMenu(guildId: string, menu: RolePanelInput): Promise<SaveResult & Readonly<{ id?: string }>> {
   const id = guildIdOrNotFound(guildId);
 
-  if (
-    !(panel?.id === null || (typeof panel?.id === "string" && UUID.test(panel.id))) ||
-    !isText(panel.title, 1, 80) ||
-    typeof panel.description !== "string" ||
-    panel.description.trim().length > 300 ||
-    !isDiscordId(panel.channelId) ||
-    (panel.mode !== "toggle" && panel.mode !== "single") ||
-    !Array.isArray(panel.items) ||
-    panel.items.length < 1 ||
-    panel.items.length > 20 ||
-    !panel.items.every((item) => isDiscordId(item?.roleId) && isText(item.label, 1, 40))
-  ) {
-    return { ok: false, error: "invalid", message: "A panel needs a title, a channel and 1 to 20 roles with a label (40 characters)." };
-  }
-
-  if (new Set(panel.items.map((item) => item.roleId)).size !== panel.items.length) {
-    return { ok: false, error: "invalid", message: "Each role can appear only once in a panel." };
+  if (!validMenu(menu)) {
+    return invalid("A menu needs a title, a channel and at most 20 different roles.");
   }
 
   try {
-    await setRolePanel(id, { ...panel, title: panel.title.trim(), description: panel.description.trim() });
+    const saved = await setRolePanel(id, { ...menu, title: menu.title.trim(), description: menu.description.trim() });
+
+    // The list is ordered by creation: a new menu is its last entry.
+    return { ok: true, id: menu.id ?? saved.panels.at(-1)?.id };
+  } catch (error) {
+    return failureOf(error);
+  }
+}
+
+export async function postRoleMenu(guildId: string, menuId: string): Promise<SaveResult> {
+  const id = guildIdOrNotFound(guildId);
+
+  if (!UUID.test(menuId)) {
+    return invalid("That menu does not exist.");
+  }
+
+  try {
+    await postRolePanel(id, menuId);
 
     return { ok: true };
   } catch (error) {
@@ -39,15 +71,31 @@ export async function saveRolePanel(guildId: string, panel: RolePanelInput): Pro
   }
 }
 
-export async function removeRolePanel(guildId: string, panelId: string): Promise<SaveResult> {
+export async function removeRoleMenu(guildId: string, menuId: string): Promise<SaveResult> {
   const id = guildIdOrNotFound(guildId);
 
-  if (!UUID.test(panelId)) {
-    return { ok: false, error: "invalid", message: "That panel does not exist." };
+  if (!UUID.test(menuId)) {
+    return invalid("That menu does not exist.");
   }
 
   try {
-    await deleteRolePanel(id, panelId);
+    await deleteRolePanel(id, menuId);
+
+    return { ok: true };
+  } catch (error) {
+    return failureOf(error);
+  }
+}
+
+export async function saveArrivalRoles(guildId: string, roleIds: readonly string[]): Promise<SaveResult> {
+  const id = guildIdOrNotFound(guildId);
+
+  if (!isIdList(roleIds, 5)) {
+    return invalid("Five roles at most can be given on arrival.");
+  }
+
+  try {
+    await setAutoRoles(id, roleIds);
 
     return { ok: true };
   } catch (error) {

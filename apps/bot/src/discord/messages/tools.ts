@@ -41,13 +41,45 @@ export const onboardingMessages = {
   welcomeTitle: "Bienvenue",
 } as const;
 
+const PICK_HINTS = {
+  reaction: {
+    toggle: "Réagissez pour prendre un rôle, retirez votre réaction pour le rendre.",
+    add: "Réagissez pour prendre un rôle. Il ne se retire pas ici.",
+    remove: "Réagissez pour rendre un rôle.",
+    single: "Un seul rôle à la fois : réagir pour l'un retire l'autre.",
+  },
+  button: {
+    toggle: "Cliquez sur un bouton pour prendre ou rendre un rôle.",
+    add: "Cliquez sur un bouton pour prendre un rôle. Il ne se retire pas ici.",
+    remove: "Cliquez sur un bouton pour rendre un rôle.",
+    single: "Un seul rôle à la fois : en choisir un retire l'autre.",
+  },
+  select: {
+    toggle: "Choisissez dans la liste : un rôle que vous avez déjà est rendu.",
+    add: "Choisissez dans la liste les rôles à prendre. Ils ne se retirent pas ici.",
+    remove: "Choisissez dans la liste les rôles à rendre.",
+    single: "Un seul rôle à la fois : en choisir un retire l'autre.",
+  },
+} as const;
+
 export const rolePanelMessages = {
   okTitle: "Rôle mis à jour",
   errorTitle: "Impossible",
-  hint: "Cliquez sur un bouton pour prendre ou rendre un rôle.",
-  singleHint: "Un seul rôle à la fois : en choisir un retire l'autre.",
+  hint: (kind: keyof typeof PICK_HINTS, mode: keyof (typeof PICK_HINTS)["button"]) => PICK_HINTS[kind][mode],
+  limitHint: (max: number) => `${max} rôle${max > 1 ? "s" : ""} au plus.`,
+  empty: "Aucun rôle pour l'instant.",
+  placeholder: "Choisir un rôle",
+  lasts: (duration: string) => `pour ${duration}`,
   gained: (role: string) => `Vous avez maintenant le rôle ${role}.`,
+  gainedUntil: (role: string, end: string) => `Vous avez le rôle ${role} jusqu'au ${end}.`,
   lost: (role: string) => `Vous n'avez plus le rôle ${role}.`,
+  refused: {
+    limit: (role: string) => `${role} : vous avez atteint le nombre de rôles permis par ce menu.`,
+    already: (role: string) => `Vous avez déjà le rôle ${role}.`,
+    not_held: (role: string) => `Vous n'avez pas le rôle ${role}.`,
+    unsafe: (role: string) => `Le rôle ${role} n'est plus proposé.`,
+  },
+  failedRole: (role: string) => `Je n'ai pas pu changer le rôle ${role} : il est peut-être au-dessus du mien.`,
   unknownTitle: "Panneau introuvable",
   unknown: "Ce panneau n'existe plus.",
   failedTitle: "Rôle impossible",

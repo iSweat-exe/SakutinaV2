@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /** Outils de serveur (tickets, accueil, panneaux de rôles, messages personnalisés). Doit rester identique à `migrations/0048_server_tools.sql`. */
 export const guildRole = pgTable(
@@ -82,8 +82,13 @@ export const rolePanel = pgTable(
     description: text("description").notNull().default(""),
     channelId: text("channel_id").notNull(),
     messageId: text("message_id"),
-    mode: text("mode").$type<"toggle" | "single">().notNull().default("toggle"),
-    status: text("status").$type<"pending" | "posted" | "failed" | "removing">().notNull().default("pending"),
+    mode: text("mode").$type<"toggle" | "add" | "remove" | "single">().notNull().default("toggle"),
+    status: text("status").$type<"draft" | "pending" | "posted" | "failed" | "removing">().notNull().default("pending"),
+    kind: text("kind").$type<"reaction" | "button" | "select">().notNull().default("button"),
+    maxRoles: integer("max_roles").notNull().default(0),
+    postedChannelId: text("posted_channel_id"),
+    repost: boolean("repost").notNull().default(false),
+    revision: integer("revision").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -99,6 +104,8 @@ export const rolePanelItem = pgTable(
     roleId: text("role_id").notNull(),
     label: text("label").notNull(),
     position: integer("position").notNull().default(0),
+    durationSeconds: integer("duration_seconds"),
+    emoji: text("emoji").notNull().default(""),
   },
   (table) => [primaryKey({ columns: [table.panelId, table.roleId] })],
 );
@@ -117,4 +124,14 @@ export const customMessage = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("custom_message_name_idx").on(table.guildId, table.name)],
+);
+
+export const rolePickDaily = pgTable(
+  "role_pick_daily",
+  {
+    guildId: text("guild_id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    picks: integer("picks").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.guildId, table.day] }), index("role_pick_daily_day_idx").on(table.day)],
 );

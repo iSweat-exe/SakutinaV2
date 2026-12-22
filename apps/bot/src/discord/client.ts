@@ -25,7 +25,8 @@ export function createDiscordClient({ trackPresence, shardCount = null }: Client
       GatewayIntentBits.GuildModeration,
       ...(trackPresence ? [GatewayIntentBits.GuildPresences] : []),
     ],
-    // Les réactions sur des messages hors cache arrivent en version partielle.
-    partials: [Partials.Message, Partials.Channel, Partials.Reaction],
+    // Les réactions sur des messages hors cache arrivent en version partielle. `User` : sans lui, le retrait d'une
+    // réaction par un membre absent du cache n'arrive jamais (menus de rôles à réactions).
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
   });
 }

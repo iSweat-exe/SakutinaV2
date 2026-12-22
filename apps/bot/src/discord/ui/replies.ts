@@ -74,6 +74,20 @@ export async function acknowledge(interaction: MessageComponentInteraction): Pro
   await interaction.deferUpdate();
 }
 
+/** Acknowledges a button or a menu with a private answer to come, leaving its message as it is. */
+export async function acknowledgePrivately(interaction: MessageComponentInteraction): Promise<void> {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+}
+
+/** A private message after an interaction already acknowledged, without touching the message it came from. */
+export async function followUpPrivately(interaction: Repliable, panel: Panel): Promise<void> {
+  await interaction.followUp({
+    components: [...panel.components],
+    flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+    allowedMentions: { parse: [] },
+  });
+}
+
 /** Remplace le message qui porte le contrôle utilisé (boutons, menus) : c'est ainsi qu'on « navigue ». */
 export async function update(
   interaction: MessageComponentInteraction | ModalSubmitInteraction,

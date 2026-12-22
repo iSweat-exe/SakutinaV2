@@ -74,6 +74,8 @@ type Dependencies = Readonly<{
   runMassRoles: () => Promise<void>;
   /** Attributions de masse terminées depuis plus de 7 jours. */
   purgeRoleJobs: () => Promise<number>;
+  /** Daily counts of picked roles older than 30 days. */
+  purgeRolePicks: () => Promise<number>;
   /** Relit le cours de l'action Nasdaq sur les sources gratuites. */
   refreshQuote: () => Promise<void>;
   /** Événements aléatoires : clôt ceux dont le délai est passé et lance ceux qui sont dus. */
@@ -152,6 +154,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     expireRoles,
     runMassRoles,
     purgeRoleJobs,
+    purgeRolePicks,
     celebrateAnniversaries,
     purgeShop,
     runRandomEvents,
@@ -227,6 +230,7 @@ export function startBackgroundJobs(dependencies: Dependencies): Readonly<{ stop
     await step("professions", purgeProfessions);
     await step("giveaways", purgeEngagement);
     await step("roleJobs", purgeRoleJobs);
+    await step("rolePicks", purgeRolePicks);
     logger.info("Retention purge done", removed);
 
     // Recorded as a failed run on the /dev page.

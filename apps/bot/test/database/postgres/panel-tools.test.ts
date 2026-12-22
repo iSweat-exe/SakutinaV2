@@ -187,14 +187,20 @@ test("panneaux de rôles : création, mise à jour, publication par le bot, supp
   };
   const created = obj(list((await set("panel_set_role_panel", panel)).panels)[0]);
 
-  expect(created).toMatchObject({ title: "Rôles", mode: "single", status: "pending" });
+  // A new menu is a draft: nothing is posted until « Post menu ».
+  expect(created).toMatchObject({ title: "Rôles", mode: "single", kind: "button", status: "draft", posted: false });
+  expect(await tools.rolePanelsToSync()).toHaveLength(0);
+  await call("panel_post_role_panel", "g", String(created.id));
   expect(list(created.items)).toHaveLength(2);
 
   const pending = await tools.rolePanelsToSync();
   expect(pending).toHaveLength(1);
   expect(pending[0]!.items.map((item) => item.roleId)).toEqual(["r2", "r3"]);
 
-  await tools.markRolePanel(pending[0]!.id, "posted", "msg1");
+  await tools.recordRolePanelSync(pending[0]!.id, pending[0]!.revision, {
+    status: "posted",
+    message: { messageId: "msg1", channelId: "c1" },
+  });
   expect(await tools.rolePanelsToSync()).toHaveLength(0);
   expect(await tools.rolePanel(pending[0]!.id)).toMatchObject({ status: "posted", messageId: "msg1" });
 
@@ -204,9 +210,42 @@ test("panneaux de rôles : création, mise à jour, publication par le bot, supp
   );
   expect(edited).toMatchObject({ title: "Nouveau", status: "pending" });
   expect(list(edited.items)).toHaveLength(1);
+  const [changed] = await tools.rolePanelsToSync();
+  expect(changed).toMatchObject({ postedChannelId: "c1", repost: false });
+
+  // A change made while the bot was publishing: the menu stays to be published.
+  await set("panel_set_role_panel", { ...panel, id, title: "Encore" });
+  await tools.recordRolePanelSync(id, changed!.revision, { status: "posted", message: null });
   expect(await tools.rolePanelsToSync()).toHaveLength(1);
 
-  await refused("panel_set_role_panel", { ...panel, items: [] });
+  const reactions = { ...panel, id, kind: "reaction", max_roles: 2 };
+  const items = [{ role_id: "r2", label: "Joueur", emoji: "🎮", duration_seconds: 86_400 }];
+  const reacting = obj(list((await set("panel_set_role_panel", { ...reactions, items })).panels)[0]);
+  expect(reacting).toMatchObject({ kind: "reaction", max_roles: 2 });
+  expect(list(reacting.items)[0]).toMatchObject({ emoji: "🎮", duration_seconds: 86_400 });
+  expect(await tools.reactionMenus("g")).toHaveLength(1);
+
+  await tools.countRolePicks("g", new Date().toISOString().slice(0, 10), 2);
+  await tools.countRolePicks("g", new Date().toISOString().slice(0, 10), 1);
+  await tools.countRolePicks("g", "2020-01-01", 5);
+  expect((await call("panel_role_panels", "g")).picks_7d).toBe(3);
+  expect(await tools.purgeRolePicks("2021-01-01")).toBe(1);
+
+  expect((await call("panel_set_auto_roles", "g", JSON.stringify(["r2"]))).auto_role_ids).toEqual(["r2"]);
+  await expect(call("panel_set_auto_roles", "g", JSON.stringify(["r1"]))).rejects.toThrow();
+
+  // Reactions need one distinct emoji of the offered set per role.
+  await refused("panel_set_role_panel", { ...reactions, items: [{ role_id: "r2", label: "A" }] });
+  await refused("panel_set_role_panel", { ...reactions, items: [{ role_id: "r2", label: "A", emoji: "💣" }] });
+  await refused("panel_set_role_panel", {
+    ...reactions,
+    items: [
+      { role_id: "r2", label: "A", emoji: "✅" },
+      { role_id: "r3", label: "B", emoji: "✅" },
+    ],
+  });
+  await refused("panel_set_role_panel", { ...panel, items: [{ role_id: "r2", label: "A", duration_seconds: 7200 }] });
+  await refused("panel_set_role_panel", { ...panel, kind: "carrier-pigeon" });
   await refused("panel_set_role_panel", { ...panel, items: [{ role_id: "r1", label: "Support" }] });
   await refused("panel_set_role_panel", {
     ...panel,

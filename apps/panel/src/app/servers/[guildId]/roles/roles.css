@@ -1,0 +1,446 @@
+/* Roles page (self-role menus). Scoped to the page: only what the shared V2 styles do not already draw. */
+.v2 .rlx {
+  display: contents;
+}
+.v2 .rlx h1.tt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v2 .rlx h1.tt .ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+  stroke-width: 1.75;
+}
+.v2 .rlx .saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .rlx .saved .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+.v2 .rlx .saved.busy .ic {
+  opacity: 0.35;
+  transform: scale(0.7);
+}
+.v2 .rlx .sh.arrival {
+  margin-top: 12px;
+}
+.v2 .rlx .sel-row {
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.v2 .rlx .sel-row + .sel-row {
+  margin-top: 2px;
+}
+.v2 .rlx .sel-row:hover {
+  background: var(--hover);
+}
+.v2 .rlx .sel-row.sel {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .rlx .sel-row .bad,
+.v2 .rlx .nxrole b.bad,
+.v2 .rlx .nxnote.bad {
+  color: var(--bad-fg);
+}
+.v2 .rlx .chev-r {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+.v2 .rlx .sel-row:hover .chev-r {
+  transform: translateX(3px);
+}
+.v2 .rlx .dots {
+  display: flex;
+  gap: 3px;
+}
+.v2 .rlx .dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.v2 .rlx .rd {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c, var(--ink-3));
+}
+.v2 .rlx .chps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.v2 .rlx .chp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px 0 11px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.v2 .rlx .chp .rd {
+  width: 9px;
+  height: 9px;
+}
+.v2 .rlx .chp > button {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--ink-3);
+}
+.v2 .rlx .chp > button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .rlx .chp .ic {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.v2 .rlx .addrole {
+  display: block;
+  width: 148px;
+}
+.v2 .rlx .addrole .dd {
+  width: 148px;
+  height: 34px;
+  white-space: nowrap;
+}
+.v2 .rlx .rl-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.v2 .rlx .rl-h .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .rlx .rl-h b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.v2 .rlx .rl-h small {
+  color: var(--ink-3);
+  font-size: 13.5px;
+}
+.v2 .rlx .rl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.v2 .rlx .nxf {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v2 .rlx .nxf > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.v2 .rlx .nxnote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+/* "How members pick": the selected thumb is an accent copy of the labels, clipped to one option. */
+.v2 .rlx .pickseg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .rlx .pickseg button,
+.v2 .rlx .pickseg .pickov > span {
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.v2 .rlx .pickseg button:hover {
+  color: var(--ink);
+}
+.v2 .rlx .pickseg .pickov {
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  pointer-events: none;
+  background: var(--accent);
+  clip-path: inset(0 calc((var(--n) - var(--x) - 1) * 100% / var(--n)) 0 calc(var(--x) * 100% / var(--n)) round 999px);
+  transition: clip-path 0.46s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.v2 .rlx .pickseg .pickov > span {
+  color: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .rlx .pickseg .pickov {
+    transition: none;
+  }
+}
+
+.v2 .rlx .set {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.v2 .rlx .set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .rlx .set b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .rlx .set small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .rlx .stp {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0;
+  gap: 0;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.v2 .rlx .stp button {
+  width: 32px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--ink-2);
+}
+.v2 .rlx .stp button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .rlx .stp button:disabled {
+  color: var(--line-strong);
+  pointer-events: none;
+}
+.v2 .rlx .stp .sv {
+  min-width: 62px;
+  height: 100%;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-inline: 1px solid var(--line);
+  font-family: var(--font-mono, "Martian Mono", ui-monospace, monospace);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.v2 .rlx .nxrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.v2 .rlx .nxrow .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .rlx .nxrow b {
+  display: block;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.v2 .rlx .nxrole {
+  gap: 8px;
+}
+.v2 .rlx .nxdd {
+  width: 136px;
+  flex: none;
+}
+.v2 .rlx .nxrole .nxdd {
+  width: 128px;
+}
+.v2 .rlx .nxem {
+  width: 62px;
+  flex: none;
+}
+.v2 .rlx .nxem .dd {
+  padding-inline: 10px 6px;
+}
+.v2 .rlx .nxdd .dd,
+.v2 .rlx .nxem .dd {
+  width: 100%;
+  white-space: nowrap;
+}
+.v2 .rlx .nxx {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--ink-3);
+}
+.v2 .rlx .nxx:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .rlx .nxx .ic {
+  width: 16px;
+  height: 16px;
+}
+.v2 .rlx .f2 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.v2 .rlx .fl2 {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-3);
+}
+.v2 .rlx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.v2 .rlx-form .f2 {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v2 .rlx-form .fl2 {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-3);
+}
+.v2 .rlx-acts {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .v2 .rlx h1.tt {
+    gap: 10px;
+  }
+  .v2 .rlx h1.tt .ic {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .v2 .rlx .nxrole .grow {
+    flex-basis: calc(100% - 30px);
+  }
+  .v2 .rlx .nxrole .nxdd {
+    flex: 1;
+    width: auto;
+  }
+}
+
+.v2 .rlx button.row.sel-row[aria-pressed="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .rlx .btn.sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .v2 .rlx .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .v2 .rlx .kpi:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .v2 .rlx .kpi:nth-child(even) {
+    border-left: 1px solid var(--line);
+    border-top: 0;
+  }
+  .v2 .rlx .kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 640px) {
+  .v2 .rlx .set {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .v2 .rlx .set > .grow {
+    flex: 1 1 60%;
+  }
+}
+@media (max-width: 560px) {
+  .v2 .rlx .kpi {
+    padding: 18px 14px 16px;
+  }
+  .v2 .rlx .kpi:nth-child(odd) {
+    padding-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .v2 .rlx .kpis .kpi:nth-child(even) {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
