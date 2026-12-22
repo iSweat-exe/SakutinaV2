@@ -10,9 +10,8 @@ import {
   type ItemEffect,
   type ItemKind,
   type MemberEffect,
-  type MemberInventory,
+  type StoredInventory,
   type PurchaseRecord,
-  type RoleGrant,
   type ShopCategory,
   type ShopItem,
   type ShopPlan,
@@ -24,20 +23,11 @@ import {
 } from "@/domain/shop/shop-types.ts";
 import type { Database } from "@/database/postgres/connection.ts";
 import { transactIn, type Tx } from "@/database/postgres/repositories/postgres-economy-store.ts";
-import {
-  memberEffect,
-  shopCategory,
-  shopInventory,
-  shopItem,
-  shopPurchase,
-  shopRoleGrant,
-  shopSettings,
-} from "@/database/postgres/schema/index.ts";
+import { memberEffect, shopCategory, shopInventory, shopItem, shopPurchase, shopSettings } from "@/database/postgres/schema/index.ts";
 
 type ItemRow = typeof shopItem.$inferSelect;
 type PurchaseRow = typeof shopPurchase.$inferSelect;
 type EffectRow = typeof memberEffect.$inferSelect;
-type GrantRow = typeof shopRoleGrant.$inferSelect;
 
 /**
  * Boutique sur PostgreSQL. Ordre de verrouillage, partout le même : les opérations du membre (verrou consultatif),
@@ -138,7 +128,7 @@ export class PostgresShopStore implements ShopStore {
     return item;
   }
 
-  async inventory(guildId: string, memberId: string, at: Date): Promise<MemberInventory> {
+  async inventory(guildId: string, memberId: string, at: Date): Promise<StoredInventory> {
     const stacks = await this.db
       .select({ item: shopItem, quantity: shopInventory.quantity })
       .from(shopInventory)
@@ -149,15 +139,10 @@ export class PostgresShopStore implements ShopStore {
       .select()
       .from(memberEffect)
       .where(and(eq(memberEffect.guildId, guildId), eq(memberEffect.memberId, memberId), gt(memberEffect.expiresAt, at)));
-    const grants = await this.db
-      .select()
-      .from(shopRoleGrant)
-      .where(and(eq(shopRoleGrant.guildId, guildId), eq(shopRoleGrant.memberId, memberId)));
 
     return {
       stacks: stacks.map((row): InventoryStack => ({ item: toItem(row.item), quantity: row.quantity })),
       effects: effects.map(toEffect),
-      roleGrants: grants.map(toGrant),
     };
   }
 
@@ -278,43 +263,6 @@ export class PostgresShopStore implements ShopStore {
     });
   }
 
-  async saveRoleGrant(grant: RoleGrant): Promise<RoleGrant> {
-    const [row] = await this.db
-      .insert(shopRoleGrant)
-      .values(grant)
-      .onConflictDoUpdate({
-        target: [shopRoleGrant.guildId, shopRoleGrant.memberId, shopRoleGrant.roleId],
-        set: { expiresAt: grant.expiresAt },
-      })
-      .returning();
-
-    return toGrant(row!);
-  }
-
-  async roleGrantOf(guildId: string, memberId: string, roleId: string): Promise<RoleGrant | null> {
-    const [row] = await this.db
-      .select()
-      .from(shopRoleGrant)
-      .where(and(eq(shopRoleGrant.guildId, guildId), eq(shopRoleGrant.memberId, memberId), eq(shopRoleGrant.roleId, roleId)));
-
-    return row ? toGrant(row) : null;
-  }
-
-  async dueRoleGrants(at: Date, limit: number): Promise<readonly RoleGrant[]> {
-    const rows = await this.db
-      .select()
-      .from(shopRoleGrant)
-      .where(lte(shopRoleGrant.expiresAt, at))
-      .orderBy(asc(shopRoleGrant.expiresAt))
-      .limit(limit);
-
-    return rows.map(toGrant);
-  }
-
-  async removeRoleGrant(id: string): Promise<void> {
-    await this.db.delete(shopRoleGrant).where(eq(shopRoleGrant.id, id));
-  }
-
   async purchase(guildId: string, purchaseId: string): Promise<PurchaseRecord | null> {
     const [row] = await this.db
       .select()
@@ -355,20 +303,13 @@ export class PostgresShopStore implements ShopStore {
     };
   }
 
-  async forget(guildId: string, memberId: string): Promise<readonly RoleGrant[]> {
-    return this.db.transaction(async (tx) => {
+  async forget(guildId: string, memberId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
       await lockMember(tx, guildId, memberId);
-
-      const grants = await tx
-        .delete(shopRoleGrant)
-        .where(and(eq(shopRoleGrant.guildId, guildId), eq(shopRoleGrant.memberId, memberId)))
-        .returning();
 
       await tx.delete(shopInventory).where(and(eq(shopInventory.guildId, guildId), eq(shopInventory.memberId, memberId)));
       await tx.delete(shopPurchase).where(and(eq(shopPurchase.guildId, guildId), eq(shopPurchase.memberId, memberId)));
       await tx.delete(memberEffect).where(and(eq(memberEffect.guildId, guildId), eq(memberEffect.memberId, memberId)));
-
-      return grants.map(toGrant);
     });
   }
 
@@ -526,14 +467,6 @@ const toEffect = (row: EffectRow): MemberEffect => ({
   memberId: row.memberId,
   kind: row.kind as EffectKind,
   percent: row.percent,
-  expiresAt: row.expiresAt,
-});
-
-const toGrant = (row: GrantRow): RoleGrant => ({
-  id: row.id,
-  guildId: row.guildId,
-  memberId: row.memberId,
-  roleId: row.roleId,
   expiresAt: row.expiresAt,
 });
 

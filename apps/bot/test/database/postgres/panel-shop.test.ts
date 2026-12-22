@@ -248,7 +248,7 @@ test("l'inventaire d'un membre montre ses boosts actifs (pas les expirés) et se
     INSERT INTO member_effect (guild_id, member_id, kind, percent, expires_at) VALUES
       ('g', 'aiko', 'boost_work', 150, now() + interval '1 hour'),
       ('g', 'aiko', 'boost_daily', 150, now() - interval '1 hour');
-    INSERT INTO shop_role_grant (id, guild_id, member_id, role_id, expires_at) VALUES (gen_random_uuid(), 'g', 'aiko', '${ROLE}', now() + interval '1 day');
+    INSERT INTO role_grant (guild_id, member_id, role_id, source, expires_at, next_attempt_at) VALUES ('g', 'aiko', '${ROLE}', 'shop', now() + interval '1 day', now() + interval '1 day');
   `);
 
   const member = await call("panel_shop_member", "g", "aiko");

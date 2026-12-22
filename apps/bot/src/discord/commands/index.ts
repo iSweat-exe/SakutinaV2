@@ -110,6 +110,11 @@ import { verificationCreateCommand } from "@/discord/commands/verification/creat
 import { ticketCloseCommand } from "@/discord/commands/ticket/close.ts";
 import { ticketAddCommand, ticketRemoveCommand } from "@/discord/commands/ticket/members.ts";
 import { ticketPanelCommand } from "@/discord/commands/ticket/panel.ts";
+import { roleAllCommand } from "@/discord/commands/role/all.ts";
+import { roleCancelCommand } from "@/discord/commands/role/cancel.ts";
+import { roleGiveCommand } from "@/discord/commands/role/give.ts";
+import { roleListCommand } from "@/discord/commands/role/list.ts";
+import { roleMembersCommand } from "@/discord/commands/role/members.ts";
 import { sendSuggestionCommand } from "@/discord/commands/suggestion/send.ts";
 import { messages } from "@/discord/messages.ts";
 
@@ -235,6 +240,11 @@ export const groups: readonly CommandGroup[] = [
       unbanCommand,
       purgeCommand,
     ],
+  },
+  {
+    name: "role",
+    description: messages.groups.role,
+    commands: [roleAllCommand, roleMembersCommand, roleGiveCommand, roleCancelCommand, roleListCommand],
   },
   {
     name: "ticket",

@@ -1,13 +1,12 @@
 import type { EconomyEffects } from "@/domain/economy/economy-effects.ts";
 import type {
-  MemberInventory,
   PurchaseRecord,
-  RoleGrant,
   ShopCategory,
   ShopItem,
   ShopPlanner,
   ShopRun,
   ShopSettings,
+  StoredInventory,
 } from "@/domain/shop/shop-types.ts";
 
 /** Résumé des ventes d'un serveur (page Shop du panneau comme statistiques en commande). */
@@ -43,7 +42,7 @@ export interface ShopStore extends EconomyEffects {
   /** Crée ou remplace un article (stock compris). */
   saveItem(item: ShopItem): Promise<ShopItem>;
 
-  inventory(guildId: string, memberId: string, at: Date): Promise<MemberInventory>;
+  inventory(guildId: string, memberId: string, at: Date): Promise<StoredInventory>;
 
   /**
    * Opération atomique de boutique : verrouille les articles, lit l'état, appelle `plan`, puis écrit d'un seul tenant
@@ -59,18 +58,11 @@ export interface ShopStore extends EconomyEffects {
   /** Déplace des exemplaires d'un membre à un autre. Refuse si l'expéditeur n'en a pas assez. */
   move(guildId: string, fromId: string, toId: string, itemId: string, quantity: number, at: Date): Promise<void>;
 
-  /** Enregistre (ou prolonge) un rôle temporaire. */
-  saveRoleGrant(grant: RoleGrant): Promise<RoleGrant>;
-  roleGrantOf(guildId: string, memberId: string, roleId: string): Promise<RoleGrant | null>;
-  /** Rôles temporaires arrivés à échéance, les plus anciens d'abord. */
-  dueRoleGrants(at: Date, limit: number): Promise<readonly RoleGrant[]>;
-  removeRoleGrant(id: string): Promise<void>;
-
   purchase(guildId: string, purchaseId: string): Promise<PurchaseRecord | null>;
   sales(guildId: string, since: Date): Promise<ShopSales>;
 
-  /** `/me forget` : inventaire, achats, boosts et rôles temporaires du membre ; renvoie les rôles à retirer. */
-  forget(guildId: string, memberId: string): Promise<readonly RoleGrant[]>;
+  /** `/me forget` : inventaire, achats et boosts du membre (ses rôles temporaires sont effacés avec les autres). */
+  forget(guildId: string, memberId: string): Promise<void>;
 
   /** Efface les boosts expirés avant `before` ; renvoie leur nombre. */
   purgeExpired(before: Date): Promise<number>;

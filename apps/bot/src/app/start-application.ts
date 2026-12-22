@@ -2,6 +2,7 @@ import type { AppConfig } from "@sakutina/config";
 import { Events } from "discord.js";
 
 import { InstanceLease } from "@/domain/instance/instance-lease.ts";
+import { createMassRoleRunner } from "@/discord/roles/mass-role-runner.ts";
 import { createEventRunner } from "@/discord/community/random-events.ts";
 import { createChangelogFinder, createChangelogRemover, createChangelogSender } from "@/discord/changelog/post.ts";
 import { settleStale } from "@/discord/professions/fishing-flow.ts";
@@ -44,6 +45,7 @@ import { composeModeration } from "./composition/moderation.ts";
 import { composePhaethon } from "./composition/phaethon.ts";
 import { composeProfessions } from "./composition/professions.ts";
 import { composeProgress } from "./composition/progress.ts";
+import { composeRoles } from "./composition/roles.ts";
 import { startRoomSnapshots } from "@/tables/room-snapshots.ts";
 import { composeTables } from "./composition/tables.ts";
 import { createStorage } from "./storage.ts";
@@ -68,7 +70,8 @@ export async function startApplication(config: AppConfig): Promise<void> {
     postToChannel,
     config,
   });
-  const economy = composeEconomy(storage, client, core);
+  const roles = composeRoles(storage, client);
+  const economy = composeEconomy(storage, client, core, roles.roleGrantService);
   const community = composeCommunity(storage, economy.economyService);
   const progress = composeProgress(storage, economy);
   const professions = composeProfessions(storage);
@@ -79,6 +82,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
     ...activity,
     ...phaethon,
     ...moderation,
+    ...roles,
     ...economy,
     ...community,
     ...progress,
@@ -186,8 +190,11 @@ export async function startApplication(config: AppConfig): Promise<void> {
       payInterest: createInterestRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
       runWeekly: createWeeklyRunner({ guildIds: () => [...client.guilds.cache.keys()], guildService, economyService }),
       purgeCandles: () => economyService.purgeCandles(),
-      // Toutes les minutes : les rôles temporaires de la boutique arrivés à échéance sont retirés.
-      expireShopRoles: () => shopService.expireRoles(),
+      // Toutes les 30 s : les rôles temporaires arrivés à échéance sont retirés (seulement une fois le client prêt).
+      expireRoles: async () => (client.isReady() ? await roles.roleGrantService.expire() : 0),
+      // Toutes les 5 s : une tranche des attributions de rôles de masse en cours.
+      runMassRoles: createMassRoleRunner(client, roles.roleJobService),
+      purgeRoleJobs: () => roles.roleJobService.purge(new Date()),
       purgeShop: () => shopService.purgeExpired(),
       // Toutes les 30 s : événements aléatoires (pluies, défis, pendu) des serveurs qui les ont ouverts.
       // Toutes les 10 min : le cours de l'action Nasdaq est relu (au besoin, un échange le relit aussi).

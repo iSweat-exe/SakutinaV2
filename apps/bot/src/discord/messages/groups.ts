@@ -18,6 +18,7 @@ export const groupsMessages = {
   suggestion: "Suggestions : proposer une idée au serveur, anonymement",
   ticket: "Tickets : ouvrir un salon privé avec l'équipe de support, fermer, ajouter ou retirer un membre",
   verification: "Vérification anti-bot : publier un portail qui donne un rôle après un CAPTCHA (administrateurs)",
+  role: "Rôles : donner un rôle à tous, à un membre, pour un temps (administrateurs)",
   poll: "Sondages : poser une question, les membres votent",
   invites: "Invitations : combien de membres chacun a fait venir, classement",
   counting: "Compteur infini : choisir le salon où les membres comptent 1, 2, 3… (administrateurs)",

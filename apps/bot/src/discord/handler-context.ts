@@ -24,6 +24,8 @@ import type { ShopService } from "@/domain/shop/shop-service.ts";
 import type { SocialService } from "@/domain/social/social-service.ts";
 import type { EconomyService } from "@/domain/economy/economy-service.ts";
 import type { Account, LedgerEntry } from "@/domain/economy/economy-types.ts";
+import type { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
+import type { RoleJobService } from "@/domain/roles/role-job-service.ts";
 import type { ModerationService } from "@/domain/moderation/moderation-service.ts";
 import type { DraftStore } from "@/discord/drafts.ts";
 import type { SearchCriteria } from "@/domain/phaethon/phaethon-types.ts";
@@ -115,6 +117,12 @@ export type ModerationContext = Readonly<{
   verificationService: VerificationService;
 }>;
 
+/** Rôles temporaires (`/role`, menus, boutique) et attributions de masse. */
+export type RoleContext = Readonly<{
+  roleGrantService: RoleGrantService;
+  roleJobService: RoleJobService;
+}>;
+
 /** Argent : économie, bourse, boutique, social (mariage), jeux d'argent. */
 export type EconomyContext = Readonly<{
   economyService: EconomyService;
@@ -174,6 +182,7 @@ export type AutomationContext = Readonly<{
  */
 export type HandlerContext = CoreContext &
   ActivityContext &
+  RoleContext &
   PhaethonContext &
   ModerationContext &
   EconomyContext &

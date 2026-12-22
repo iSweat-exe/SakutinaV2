@@ -49,6 +49,21 @@ test("/config start : un message privé avec le lien du panneau et celui du guid
   expect(json).toContain("https://panel.sakutina.isweat.xyz/docs/getting-started");
 });
 
+/** A plain role below the bot's, as `roleRefusal` reads it. */
+function fakeRole(id: string, patch: { sensitive?: boolean; aboveBot?: boolean } = {}) {
+  return {
+    id,
+    managed: false,
+    permissions: { any: () => patch.sensitive === true },
+    guild: {
+      id: GUILD,
+      members: {
+        me: { permissions: { has: () => true }, roles: { highest: { comparePositionTo: () => (patch.aboveBot ? -1 : 1) } } },
+      },
+    },
+  };
+}
+
 function fakeMember(patch: { channel?: unknown; roles?: string[]; sent?: Sent[]; given?: string[][] } = {}) {
   const posted: Sent[] = [];
   const channel = patch.channel ?? { isSendable: () => true, send: async (payload: Sent) => void posted.push(payload) };
@@ -61,7 +76,7 @@ function fakeMember(patch: { channel?: unknown; roles?: string[]; sent?: Sent[];
       id: GUILD,
       name: "Uwu",
       memberCount: 12,
-      roles: { cache: new Map((patch.roles ?? ["r2"]).map((id) => [id, { id }])) },
+      roles: { cache: new Map((patch.roles ?? ["r2"]).map((id) => [id, fakeRole(id)])) },
       channels: { cache: new Map([["c1", channel]]) },
     },
     roles: { add: async (ids: string[]) => void patch.given?.push(ids) },

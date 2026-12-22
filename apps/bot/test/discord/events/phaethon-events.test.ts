@@ -34,6 +34,7 @@ function context(trackPresence = true) {
     context: {
       config: { legacyGuildId: null, trackPresence },
       guildSync: { schedule: () => undefined },
+      roleGrantService: { rolesRemoved: async () => undefined },
       memberService: { setIdentity: async () => undefined },
       communityService: { settings: async () => DEFAULT_COMMUNITY_SETTINGS },
       messageCache: new MessageCache(),

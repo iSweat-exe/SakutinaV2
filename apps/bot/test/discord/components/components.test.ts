@@ -73,6 +73,7 @@ test("chaque espace de noms a exactement un gestionnaire", () => {
     "lb",
     "mr",
     "ps",
+    "rl",
     "rp",
     "sh",
     "st",

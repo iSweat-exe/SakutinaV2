@@ -1,5 +1,6 @@
 import { ChannelType, PermissionFlagsBits, type Guild } from "discord.js";
 
+import { isSensitiveRole } from "@/discord/roles/role-safety.ts";
 import type { ToolsService } from "@/domain/tools/tools-service.ts";
 import type { GuildCategoryEntry, GuildRoleEntry } from "@/domain/tools/tools-types.ts";
 import type { GuildService } from "@/domain/guilds/guild-service.ts";
@@ -106,8 +107,6 @@ export function rolesOf(guild: Guild): GuildRoleEntry[] {
   const me = guild.members.me;
   const canManage = me?.permissions.has(PermissionFlagsBits.ManageRoles) ?? false;
   const top = me?.roles.highest.position ?? 0;
-  const risky =
-    PermissionFlagsBits.Administrator | PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageRoles | PermissionFlagsBits.BanMembers;
 
   return [...guild.roles.cache.values()]
     .filter((role) => role.id !== guild.id && !role.managed)
@@ -116,7 +115,7 @@ export function rolesOf(guild: Guild): GuildRoleEntry[] {
       name: role.name,
       color: role.color,
       position: role.position,
-      assignable: canManage && role.position < top && !role.permissions.has(risky),
+      assignable: canManage && role.position < top && !isSensitiveRole(role),
     }));
 }
 

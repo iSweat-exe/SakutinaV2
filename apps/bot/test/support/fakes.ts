@@ -38,7 +38,12 @@ import { MemoryQuoteStore } from "@/database/in-memory/memory-quote-store.ts";
 import { QuoteService } from "@/domain/market/quote-service.ts";
 import type { SourceQuote } from "@/domain/market/nasdaq.ts";
 import { EventBoard } from "@/domain/community/event-board.ts";
-import { ShopService, type RoleGateway } from "@/domain/shop/shop-service.ts";
+import { ShopService } from "@/domain/shop/shop-service.ts";
+import { createShopRoles } from "@/domain/shop/shop-roles.ts";
+import { RoleGrantService } from "@/domain/roles/role-grant-service.ts";
+import { RoleJobService } from "@/domain/roles/role-job-service.ts";
+import { MemoryRoleGrantStore, MemoryRoleJobStore } from "@/database/in-memory/memory-role-store.ts";
+import type { DirectoryMember, MemberRolePort, RoleDirectory } from "@/domain/roles/role-types.ts";
 import { combineEffects } from "@/domain/economy/economy-effects.ts";
 import { MarriageEffects } from "@/domain/social/marriage-effects.ts";
 import { SocialService } from "@/domain/social/social-service.ts";
@@ -91,22 +96,46 @@ export function createContext() {
   const tracker = new ActivityTracker();
   const members = new MemoryMemberStore();
   const economyStore = new MemoryEconomyStore();
-  /** Les rôles donnés et retirés par la boutique, et ce que Discord en dit. */
-  const roles = { state: "ok" as "ok" | "missing" | "too_high", addWorks: true, added: [] as string[], removed: [] as string[] };
-  const gateway: RoleGateway = {
-    check: async () => roles.state,
+  /** Les rôles donnés et retirés par la boutique et `/role`, et ce que Discord en dit. */
+  const roles = {
+    state: "ok" as "ok" | "missing" | "too_high",
+    addWorks: true,
+    added: [] as string[],
+    removed: [] as string[],
+    held: new Set<string>(),
+  };
+  const port: MemberRolePort = {
+    holds: async (_guild, member, role) => roles.held.has(`${member}:${role}`),
     add: async (_guild, member, role) => {
-      if (roles.addWorks) roles.added.push(`${member}:${role}`);
+      if (!roles.addWorks) return "failed";
 
-      return roles.addWorks;
+      roles.added.push(`${member}:${role}`);
+      roles.held.add(`${member}:${role}`);
+
+      return "ok";
     },
     remove: async (_guild, member, role) => {
       roles.removed.push(`${member}:${role}`);
+      roles.held.delete(`${member}:${role}`);
 
       return "ok";
     },
   };
-  const shopService = new ShopService(new MemoryShopStore(economyStore), gateway);
+  const roleGrantService = new RoleGrantService(new MemoryRoleGrantStore(), port);
+  /** What the mass operations see of the server: the tests fill `members`. */
+  const directory = { members: [] as DirectoryMember[], problem: null as "missing_role" | "unsafe_role" | null };
+  const roleDirectory: RoleDirectory = {
+    problem: async () => directory.problem,
+    roleExists: async () => true,
+    page: async (_guild, after, limit) =>
+      directory.members.filter((member) => after === null || BigInt(member.id) > BigInt(after)).slice(0, limit),
+    count: async () => directory.members.length,
+  };
+  const roleJobService = new RoleJobService(new MemoryRoleJobStore(), roleGrantService, roleDirectory);
+  const shopService = new ShopService(
+    new MemoryShopStore(economyStore),
+    createShopRoles(async () => roles.state, roleGrantService),
+  );
   const communityStore = new MemoryCommunityStore();
   const communityService = new CommunityService(communityStore);
   const socialStore = new MemorySocialStore();
@@ -182,6 +211,8 @@ export function createContext() {
     cosmeticService: new CosmeticService(new MemoryCosmeticStore(), economyService),
     quoteService,
     shopService,
+    roleGrantService,
+    roleJobService,
     itemDrafts: new ItemDraftStore(),
     searchDrafts: new DraftStore(),
     socialService,
@@ -220,6 +251,8 @@ export function createContext() {
     economyService,
     professionStore,
     bugStore,
+    roleGrantService,
+    roleJobService,
     shopService,
     socialService,
     socialStore,
@@ -237,6 +270,7 @@ export function createContext() {
     quoteService,
     gifs,
     roles,
+    directory,
     phaethonTracker,
     phaethonService,
     moderationService,
