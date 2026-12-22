@@ -50,10 +50,8 @@ export const gettingStarted: DocPage = {
             Server). Anyone else sees nothing.
           </P>
           <Callout title="Who can change settings?">
-            <P>
-              The database itself checks your Discord identity on every request, so a page cannot be opened by someone who does not manage
-              the server. Every change is written in the server’s audit log with its author.
-            </P>
+            The database itself checks your Discord identity on every request, so a page cannot be opened by someone who does not manage the
+            server. Every change is written in the server’s audit log with its author.
           </Callout>
         </>
       ),

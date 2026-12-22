@@ -725,3 +725,7 @@
     font-size: 11px;
   }
 }
+
+.v2 .pg-phaethon .phf + .feed > .row:first-child {
+  padding-top: 12px;
+}

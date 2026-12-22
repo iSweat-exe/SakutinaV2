@@ -834,3 +834,24 @@
   border-radius: 4px;
   padding: 0 3px;
 }
+
+/* Real reasons are longer than the mockup's: on a phone, time and action take their own line. */
+@media (max-width: 560px) {
+  .v2 .pg-moderation .sanc .row,
+  .v2 .pg-moderation .sanc .nxrow {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .v2 .pg-moderation .sanc .row .grow {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .v2 .pg-moderation .sanc .nxrow .grow {
+    flex: 1 1 100%;
+  }
+  .v2 .pg-moderation .sanc .row .when {
+    margin-left: auto;
+  }
+  .v2 .pg-moderation .sanc .nxrow .when {
+    margin-right: auto;
+  }
+}

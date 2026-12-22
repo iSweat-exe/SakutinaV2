@@ -377,6 +377,7 @@ function NameDialog({
         <Field label="Size">
           {() => (
             <Segmented
+              className="szseg"
               label="Size"
               value={size}
               onChange={setSize}

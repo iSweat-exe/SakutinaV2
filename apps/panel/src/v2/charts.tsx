@@ -25,7 +25,7 @@ interface ChartProps {
   limit?: { value: number; label: string };
 }
 
-const thinning = (n: number) => (n > 14 ? "t4" : n > 7 ? "t2" : "");
+const thinning = (n: number) => (n > 13 ? "t4" : n > 7 ? "t2" : "");
 
 function Frame({
   title,
