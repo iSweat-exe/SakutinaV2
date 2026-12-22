@@ -60,19 +60,21 @@ export function JobsView({
             {JOB_SWITCH_HOURS.min} to {JOB_SWITCH_HOURS.max} hours; the first pick is free.
           </small>
         </span>
-        <Input
-          type="number"
-          inputMode="numeric"
-          aria-label="Hours to wait between two job changes"
-          min={JOB_SWITCH_HOURS.min}
-          max={JOB_SWITCH_HOURS.max}
-          value={hours}
-          onChange={(event) => {
-            const next = Math.trunc(event.target.valueAsNumber);
-            setHours(Number.isFinite(next) ? Math.min(JOB_SWITCH_HOURS.max, Math.max(JOB_SWITCH_HOURS.min, next)) : 0);
-          }}
-        />
-        <span className="when">hours</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            aria-label="Hours to wait between two job changes"
+            min={JOB_SWITCH_HOURS.min}
+            max={JOB_SWITCH_HOURS.max}
+            value={hours}
+            onChange={(event) => {
+              const next = Math.trunc(event.target.valueAsNumber);
+              setHours(Number.isFinite(next) ? Math.min(JOB_SWITCH_HOURS.max, Math.max(JOB_SWITCH_HOURS.min, next)) : 0);
+            }}
+          />
+          <span className="when">hours</span>
+        </span>
       </div>
     </div>
   );

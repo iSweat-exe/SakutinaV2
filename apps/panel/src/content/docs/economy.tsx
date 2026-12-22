@@ -40,7 +40,7 @@ export const economy: DocPage = {
             reserve. This keeps the economy balanced whatever the size of the server.
           </P>
           <Callout title="Safety rule">
-            <P>An economic action never triggers a Discord sanction: a negative balance or a lost bet only affects the game.</P>
+            An economic action never triggers a Discord sanction: a negative balance or a lost bet only affects the game.
           </Callout>
         </>
       ),

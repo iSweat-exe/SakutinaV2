@@ -52,7 +52,8 @@ export function useDialog(onClose: () => void) {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    (el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>(FOCUSABLE) ?? el).focus();
+    // Without preventScroll, a first button at the end of a long body opens the dialog scrolled down.
+    (el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>(FOCUSABLE) ?? el).focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = previousOverflow;
       opener?.focus();

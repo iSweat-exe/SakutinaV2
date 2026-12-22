@@ -3433,3 +3433,11 @@
 .v2 .wfe .lib:empty {
   display: none;
 }
+
+/* Three "name width×height" choices must stay on one line each, down to a 390 px sheet. */
+.v2 .szseg button,
+.v2 .szseg .segov > span {
+  white-space: nowrap;
+  padding-inline: 2px;
+  font-size: 11.5px;
+}
