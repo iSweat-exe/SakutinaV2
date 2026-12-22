@@ -70,7 +70,16 @@ export class MemorySanctionStore implements SanctionStore {
   }
 
   async purgeClosedBefore(before: Date): Promise<number> {
+    const stillBanned = new Set(
+      this.sanctions
+        .filter((item) => item.kind === "ban" && item.revokedAt === null && item.endsAt !== null)
+        .map((item) => `${item.guildId}:${item.memberId}`),
+    );
     const kept = this.sanctions.filter((sanction) => {
+      if (sanction.kind === "ban" && sanction.endsAt !== null && stillBanned.has(`${sanction.guildId}:${sanction.memberId}`)) {
+        return true;
+      }
+
       const ended = sanction.revokedAt ?? sanction.endsAt;
 
       // A temporary ban is only over once it has been lifted.
@@ -122,6 +131,12 @@ export class MemorySanctionStore implements SanctionStore {
 
   async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
     this.lifts.set(id, { attempts, after });
+  }
+
+  async temporaryBanReasons(guildId: string, memberId: string): Promise<readonly string[]> {
+    return this.sanctions.flatMap((item) =>
+      item.guildId === guildId && item.memberId === memberId && item.kind === "ban" && item.endsAt !== null ? [item.reason] : [],
+    );
   }
 
   async adoptReissued(id: number, reason: string): Promise<void> {

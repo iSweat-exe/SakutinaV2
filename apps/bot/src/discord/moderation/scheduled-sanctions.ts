@@ -236,9 +236,12 @@ export function createScheduledSanctionRunner({
     try {
       const current = await guild.bans.fetch({ user: ban.memberId, force: true });
 
-      // Every ban the bot issues ends with its recorded reason. Anything else was re-issued by someone else (an unban
-      // and a new ban the bot did not see): it is not ours to lift.
-      if (!current.reason?.trimEnd().endsWith(`: ${ban.reason.trimEnd()}`)) {
+      // Every ban the bot issues ends with its recorded reason, and Discord keeps the first one when a temporary ban is
+      // replaced. Anything else was re-issued by someone else (an unban and a new ban the bot did not see): not ours to lift.
+      const reasons = await sanctionService.temporaryBanReasons(ban.guildId, ban.memberId);
+      const issued = current.reason?.trimEnd();
+
+      if (!reasons.some((reason) => issued?.endsWith(`: ${reason.trimEnd()}`))) {
         await sanctionService.adoptReissued(ban.id, current.reason?.trim() || "—");
         await audit("moderation.unban", ban.guildId, null, ban.memberId, { reason: "reissued", result: "skipped" });
         return;

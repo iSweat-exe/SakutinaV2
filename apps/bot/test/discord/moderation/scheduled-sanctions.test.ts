@@ -230,6 +230,19 @@ test("un bannissement reposé par quelqu'un d'autre n'est jamais levé : il devi
   }
 });
 
+test("un tempban relancé avec un autre motif est levé à sa nouvelle échéance, même si Discord garde l'ancien motif", async () => {
+  const { run, store, sanctionService, advance, calls } = scene({ banReason: "admin : raid" });
+  await sanctionService.recordBan(GUILD, "target", "admin", "raid", new Date(START + HOUR));
+  await sanctionService.recordBan(GUILD, "target", "admin", "récidive", new Date(START + 2 * HOUR));
+
+  // The replaced sanction is older than the retention period, but the member is still banned: its reason is kept.
+  await store.purgeClosedBefore(new Date(START + 1000 * HOUR));
+  advance(3 * HOUR);
+  await run();
+
+  expect(calls.unbans).toEqual(["target"]);
+});
+
 test("une demande du panneau revérifie que son auteur gère toujours le serveur", async () => {
   const revoked = scene({ actorIsAdmin: false });
   await revoked.schedule({ kind: "ban", source: "panel" });
