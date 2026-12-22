@@ -4,6 +4,7 @@ import { DEV_USERS, memberId } from "./seed/shared.ts";
 import { seedExtremes } from "./seed/extremes.ts";
 import { seedTools } from "./seed/tools.ts";
 import { seedVerification } from "./seed/verification.ts";
+import { seedCommunity } from "./seed/community.ts";
 import { seedActivityRooms } from "./seed/activity-room.ts";
 import { seedChangelog } from "./seed/changelog.ts";
 import { seedProgress } from "./seed/progress.ts";
@@ -373,6 +374,7 @@ export async function seed(client: PGlite, guildId: string): Promise<void> {
   await seedAntiRaid(client, guildId, now);
   await seedActivityRooms(client, guildId, now);
   await seedTools(client, guildId);
+  await seedCommunity(client, guildId);
   await seedVerification(client, guildId, now);
 
   if (process.env.DEV_LOCAL_EXTREMES === "1") {
