@@ -304,3 +304,62 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Anti-Raid */
+.v2 .pg-antiraid .ecseg {
+  margin: 0 0 24px;
+}
+.v2 .archart {
+  position: relative;
+  height: 210px;
+  margin: 18px 0 0 30px;
+}
+.v2 .archart .gl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 0;
+  display: block;
+  animation: none;
+  border-top: 1px dashed var(--line);
+}
+.v2 .archart .gl span {
+  position: absolute;
+  left: -30px;
+  top: -8px;
+  width: 20px;
+  text-align: right;
+  font: 11px var(--v2-mono);
+  color: var(--ink-3);
+}
+.v2 .arbars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v2 .arbars i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--accent) 58%, var(--surface));
+}
+.v2 .arx {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 0 30px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .v2 .arx span:nth-child(even) {
+    display: none;
+  }
+}
+.v2 .pg-antiraid .arb .btn.ghost {
+  background: var(--bad-fg);
+  border-color: var(--bad-fg);
+  color: #fff;
+}

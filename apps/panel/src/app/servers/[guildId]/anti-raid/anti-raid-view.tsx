@@ -13,12 +13,11 @@ import {
 } from "@/lib/panel-db/anti-raid/anti-raid-schema";
 import {
   AutoRefresh,
-  BarChart,
   Banner,
   Button,
   ChannelDropdown,
-  ConfirmDialog,
   EmptyState,
+  Icon,
   KpiStrip,
   PageHeader,
   Range,
@@ -53,7 +52,6 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("live");
   const [form, setForm] = useState<Form>({ settings: antiRaid.settings, channelId: antiRaid.alertChannelId });
-  const [confirming, setConfirming] = useState(false);
   const [requesting, startRequest] = useTransition();
   // Page loads run on the server's clock; the history is read against it so "ago" never goes negative.
   const [now] = useState(() => Date.parse(antiRaid.generatedAt));
@@ -78,7 +76,6 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
   );
 
   function request(action: "start" | "end") {
-    setConfirming(false);
     startRequest(async () => {
       const result = await askRaid(guildId, action);
       if (result.ok) {
@@ -108,10 +105,11 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
 
   const busy = requesting || pending !== null;
   const tone = active ? "lk" : settings.enabled ? "" : "off";
+  const last = antiRaid.joinsPerMinute.length - 1;
+  const peak = Math.max(4, Math.ceil(Math.max(0, ...antiRaid.joinsPerMinute) / 4) * 4);
   const minutes = antiRaid.joinsPerMinute.map((joins, index) => ({
-    label: index === antiRaid.joinsPerMinute.length - 1 ? "now" : `−${antiRaid.joinsPerMinute.length - 1 - index}`,
-    value: joins,
-    tip: `${index === antiRaid.joinsPerMinute.length - 1 ? "This minute" : `${antiRaid.joinsPerMinute.length - 1 - index} min ago`}: ${joins} joins`,
+    label: index === last ? "now" : `-${last - index} min`,
+    joins,
   }));
 
   return (
@@ -120,15 +118,15 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
       <PageHeader title="Anti-Raid" description={`${serverName} · Protection against bursts of new accounts`}>
         <SaveStatus state={state} />
       </PageHeader>
-      <div className="artabs">
+      <div className="ecseg artabs">
         <Segmented
           label="Anti-Raid view"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "live", label: "Live" },
-            { value: "settings", label: "Settings" },
-            { value: "history", label: "History" },
+            { value: "live", label: "Live", icon: "pulse" },
+            { value: "settings", label: "Settings", icon: "gear" },
+            { value: "history", label: "History", icon: "clock" },
           ]}
         />
       </div>
@@ -155,11 +153,13 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
             </span>
             {pending && <span className="tag warn">{pending.action === "start" ? "Lockdown requested" : "Ending requested"}</span>}
             {active ? (
-              <Button variant="soft" icon="check" busy={requesting} disabled={busy} onClick={() => request("end")}>
+              <Button variant="soft" busy={requesting} disabled={busy} onClick={() => request("end")}>
+                <Icon name="check" />
                 End raid
               </Button>
             ) : (
-              <Button variant="danger" icon="bolt" busy={requesting} disabled={busy} onClick={() => setConfirming(true)}>
+              <Button variant="danger" hold="Hold to lock down" busy={requesting} disabled={busy} onClick={() => request("start")}>
+                <Icon name="bolt" />
                 Lock down
               </Button>
             )}
@@ -185,7 +185,31 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
                   ]
             }
           />
-          <BarChart title="Joins per minute" caption="New members per minute, last 10 minutes" data={minutes} height={200} />
+          <section aria-label="Joins per minute">
+            <div className="sh">
+              <div>
+                <h2 className="t">Joins per minute</h2>
+                <p>Last 10 minutes.</p>
+              </div>
+            </div>
+            <div className="archart" role="img" aria-label={minutes.map((m) => `${m.label}: ${m.joins}`).join(", ")}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div className="gl" key={i} style={{ bottom: `${i * 25}%` }}>
+                  <span>{(peak * i) / 4}</span>
+                </div>
+              ))}
+              <div className="arbars">
+                {minutes.map((m) => (
+                  <i key={m.label} title={`${m.label}: ${m.joins} joins`} style={{ height: `${(m.joins / peak) * 100}%` }} />
+                ))}
+              </div>
+            </div>
+            <div className="arx" aria-hidden="true">
+              {minutes.map((m) => (
+                <span key={m.label}>{m.label}</span>
+              ))}
+            </div>
+          </section>
         </>
       )}
 
@@ -335,16 +359,6 @@ export function AntiRaidView({ guildId, serverName, antiRaid }: Readonly<{ guild
           )}
         </section>
       )}
-
-      <ConfirmDialog
-        open={confirming}
-        danger
-        title="Lock the server down?"
-        description={`The bot starts a raid response now: ${draft.action === "watch" ? "it only watches and reports" : `${ACTION_LABELS[draft.action].toLowerCase()} for new joins`}${draft.lockChannels ? ", locks the channels" : ""}${draft.raiseVerification ? " and raises verification" : ""}. You can end it at any time.`}
-        confirmLabel="Lock down"
-        onConfirm={() => request("start")}
-        onClose={() => setConfirming(false)}
-      />
     </div>
   );
 }
