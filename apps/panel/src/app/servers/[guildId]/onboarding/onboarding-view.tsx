@@ -3,15 +3,20 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { saveOnboarding } from "@/app/servers/[guildId]/onboarding/actions";
 import type { Onboarding, OnboardingSettings } from "@/lib/panel-db/tools/tools-schema";
-import { ChannelDropdown, Icon, PageHeader, RoleChips, SaveStatus, Switch, Textarea, useAutoSave, type IconName } from "@/v2";
+import { ChannelDropdown, Icon, PageHeader, SaveStatus, Switch, Textarea, useAutoSave, useToast, type IconName } from "@/v2";
+import { ArrivalRoles } from "./arrival-roles";
+import { LargeEditor } from "./large-editor";
 
 type Moment = "welcome" | "dm" | "farewell";
 
 const MOMENTS: Record<
   Moment,
   Readonly<{
+    tab: string;
     title: string;
     description: string;
+    hint: string;
+    placeholder: string;
     where: string;
     icon: IconName;
     max: number;
@@ -21,29 +26,38 @@ const MOMENTS: Record<
   }>
 > = {
   welcome: {
+    tab: "Arrival",
     title: "Welcome message",
     description: "Posted in a channel when someone joins.",
+    hint: "Where the welcome is posted",
+    placeholder: "Welcome {user} to {server}!",
     where: "Welcome channel",
-    icon: "hash",
+    icon: "message",
     max: 500,
     enabled: "welcomeEnabled",
     channel: "welcomeChannelId",
     message: "welcomeMessage",
   },
   dm: {
+    tab: "Private note",
     title: "Direct message",
-    description: "A private note to the newcomer: rules, links, what to do first.",
+    description: "A direct message sent to the newcomer.",
+    hint: "",
+    placeholder: "Rules, links, what to do first…",
     where: "Direct message",
-    icon: "message",
+    icon: "user",
     max: 1000,
     enabled: "dmEnabled",
     message: "dmMessage",
   },
   farewell: {
+    tab: "Farewell",
     title: "Farewell message",
     description: "Posted in a channel when someone leaves.",
+    hint: "Where the goodbye is posted",
+    placeholder: "{name} left {server}.",
     where: "Farewell channel",
-    icon: "hash",
+    icon: "message",
     max: 500,
     enabled: "farewellEnabled",
     channel: "farewellChannelId",
@@ -51,13 +65,11 @@ const MOMENTS: Record<
   },
 };
 
-const TAB_TITLE: Record<Moment, string> = { welcome: "Welcome", dm: "Direct message", farewell: "Farewell" };
-
 const VARIABLES = [
-  ["{user}", "mentions the member"],
-  ["{name}", "their name"],
-  ["{server}", "the server"],
-  ["{count}", "the member count"],
+  ["{user}", "Mentions the member"],
+  ["{name}", "Their name, without a mention"],
+  ["{server}", "The server name"],
+  ["{count}", "The member count"],
 ] as const;
 
 /** Splits a message on its variables so the sample member can be shown highlighted in the preview. */
@@ -95,6 +107,8 @@ export function OnboardingView({
     autoRoleIds: onboarding.autoRoleIds,
   });
   const patch = (change: Partial<OnboardingSettings>) => setSettings((value) => ({ ...value, ...change }));
+  const toast = useToast();
+  const [large, setLarge] = useState(false);
 
   const valid = useMemo(
     () =>
@@ -126,6 +140,15 @@ export function OnboardingView({
   const empty = text.trim() === "";
   const channelName = onboarding.channels.find((item) => item.id === channelId)?.name;
 
+  const turn = (enabled: boolean) => {
+    patch({ [def.enabled]: enabled });
+    const say = enabled ? toast.ok : toast.info;
+    say(`${def.title} turned ${enabled ? "on" : "off"}`, {
+      key: `on-${moment}`,
+      undo: () => patch({ [def.enabled]: !enabled }),
+    });
+  };
+
   return (
     <>
       <PageHeader title="Onboarding" description={`${serverName} · What members see when they arrive and leave`}>
@@ -154,7 +177,7 @@ export function OnboardingView({
               onClick={() => setMoment(key)}
             >
               <span className="no">{String(index + 1).padStart(2, "0")}</span>
-              <span className="tt">{TAB_TITLE[key]}</span>
+              <span className="tt">{item.tab}</span>
               <span className="stt">
                 <i className="dot" />
                 {warn ? "Needs a channel" : isOn ? "On" : "Off"}
@@ -171,14 +194,14 @@ export function OnboardingView({
               <h2>{def.title}</h2>
               <p>{def.description}</p>
             </div>
-            <Switch checked={on} label={def.title} onChange={(next) => patch({ [def.enabled]: next })} />
+            <Switch checked={on} label={def.title} onChange={turn} />
           </div>
           <div className={`fz${on ? "" : " off"}`}>
             {def.channel && (
               <div className="f3">
                 <div className="lr">
                   <span className="lb">Channel</span>
-                  <span className="hn">Where it is posted</span>
+                  <span className="hn">{def.hint}</span>
                 </div>
                 <ChannelDropdown
                   label={def.where}
@@ -198,16 +221,20 @@ export function OnboardingView({
               <div className="lr">
                 <span className="lb">Message</span>
                 <span className={`ct${text.length >= def.max ? " bad" : ""}`}>
-                  {text.length}/{def.max}
+                  {text.length} / {def.max}
                 </span>
               </div>
               <Textarea
                 aria-label={`${def.title} text`}
                 maxLength={def.max}
                 invalid={empty}
+                placeholder={def.placeholder}
                 value={text}
                 onChange={(event) => patch({ [def.message]: event.target.value })}
               />
+              <button type="button" className="bx-open" onClick={() => setLarge(true)}>
+                Open in large editor
+              </button>
               <div className="vars">
                 <span>Insert</span>
                 {VARIABLES.map(([variable, meaning]) => (
@@ -231,16 +258,13 @@ export function OnboardingView({
               <div className="f3">
                 <div className="lr">
                   <span className="lb">Roles given on arrival</span>
-                  <span className="ct">{settings.autoRoleIds.length}/5</span>
+                  <span className="ct">{settings.autoRoleIds.length} / 5</span>
                 </div>
                 <span className="hn">Only roles the bot can give are offered.</span>
-                <RoleChips
-                  label="Roles given on arrival"
+                <ArrivalRoles
                   roles={onboarding.roles}
                   value={settings.autoRoleIds}
-                  assignableOnly
-                  max={5}
-                  onChange={(autoRoleIds) => patch({ autoRoleIds })}
+                  onChange={(next) => setSettings((value) => ({ ...value, autoRoleIds: next(value.autoRoleIds.slice()) }))}
                 />
               </div>
             )}
@@ -262,7 +286,7 @@ export function OnboardingView({
           <div className={`chat${on ? "" : " off"}`}>
             <div className="chh">
               <Icon name={def.icon} />
-              {moment === "dm" ? "Direct message" : channelName ? `#${channelName}` : "No channel chosen"}
+              {moment === "dm" ? "Direct message · Sakutina" : channelName ? `#${channelName}` : "Choose a channel"}
             </div>
             <div className="chm">
               <span className="bot">
@@ -278,15 +302,39 @@ export function OnboardingView({
                 {moment === "welcome" && settings.autoRoleIds.length > 0 && (
                   <div className="sys">
                     <Icon name="check" />
-                    {settings.autoRoleIds.length === 1 ? "1 role given" : `${settings.autoRoleIds.length} roles given`}
+                    {settings.autoRoleIds.length === 1 ? "1 role" : `${settings.autoRoleIds.length} roles`} given:{" "}
+                    {settings.autoRoleIds.map((id) => onboarding.roles.find((role) => role.id === id)?.name ?? "role").join(", ")}
                   </div>
                 )}
               </div>
             </div>
-            {!on && <div className="offv">Turned off. Nobody sees this message.</div>}
+            {!on && <div className="offv">Turned off. Nothing is sent.</div>}
+          </div>
+          <div className="obleg">
+            {VARIABLES.map(([variable, meaning]) => (
+              <Fragment key={variable}>
+                <code>{variable}</code>
+                <span>{meaning}</span>
+              </Fragment>
+            ))}
           </div>
         </aside>
       </div>
+      {large && (
+        <LargeEditor
+          title={def.title}
+          initial={text}
+          max={def.max}
+          placeholder={def.placeholder}
+          variables={VARIABLES.map(([variable]) => variable)}
+          preview={(draft) => preview(draft, serverName)}
+          onSave={(draft) => {
+            patch({ [def.message]: draft });
+            setLarge(false);
+          }}
+          onClose={() => setLarge(false)}
+        />
+      )}
     </>
   );
 }
