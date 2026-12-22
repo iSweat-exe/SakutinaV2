@@ -11,9 +11,10 @@ import { memberLabel, toAuditLines } from "@/lib/panel-db/audit/audit-lines";
 import { getMyGuilds } from "@/lib/panel-db/guilds/guilds";
 import { getModules } from "@/lib/panel-db/modules/modules";
 import { getOverview } from "@/lib/panel-db/overview";
+import { getPhaethonTop } from "@/lib/panel-db/phaethon/phaethon";
 import { Banner, Button, PageHeader, SearchButton, Skeleton } from "@/v2";
 import { BotPill } from "@/v2/bot-pill";
-import { DashboardView, type FeedLine } from "./dashboard-view";
+import { DashboardView, PeriodPicker, type FeedLine } from "./dashboard-view";
 
 const VERSUS = { 1: "vs the previous 24 h", 7: "vs last week", 30: "vs the previous 30 days" } as const;
 
@@ -61,6 +62,13 @@ export async function DashboardData({
   }
 
   const { overview, modules, trend } = loaded;
+  // Optional: an administrator whose moderation area is locked simply gets no banner.
+  const flagged = modules.phaethon
+    ? await getPhaethonTop(guildId, 1).then(
+        (watchlist) => watchlist.count,
+        () => 0,
+      )
+    : 0;
   const serverName = loaded.guilds?.find((g) => g.id === guildId)?.name ?? `Server ${guildId}`;
   const messages = trend.buckets.reduce((sum, b) => sum + b.messages, 0);
   const voice = trend.buckets.reduce((sum, b) => sum + b.voiceMinutes, 0);
@@ -76,6 +84,7 @@ export async function DashboardData({
   return (
     <>
       <PageHeader title="Dashboard" description={`${serverName} · ${days === 1 ? "Last 24 hours" : `Last ${days} days`} · UTC`}>
+        <PeriodPicker days={days} />
         <SearchButton />
         <Suspense fallback={<Skeleton width={120} height={40} />}>
           <Bot />
@@ -93,6 +102,20 @@ export async function DashboardData({
           }
         >
           Anti-Raid is responding.
+        </Banner>
+      )}
+
+      {!modules.raidActive && flagged > 0 && (
+        <Banner
+          tone="warn"
+          title={`Phaethon flagged ${flagged} suspicious ${flagged === 1 ? "account" : "accounts"}`}
+          action={
+            <Button variant="soft" href={`/servers/${guildId}/phaethon`} icon="right">
+              Review now
+            </Button>
+          }
+        >
+          Open the watchlist to review them.
         </Banner>
       )}
 
