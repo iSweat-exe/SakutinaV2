@@ -673,3 +673,55 @@
   font-size: 13px;
   color: var(--ink-3);
 }
+
+/* Narrow screens */
+@media (max-width: 640px) {
+  .v2 .pg-shop .shr .grow {
+    flex: 1 1 calc(100% - 156px);
+  }
+  .v2 .pg-shop .ecseg .seg.n > button,
+  .v2 .pg-phaethon .phf .seg > button,
+  .v2 .pg-phaethon .phf .segov > span {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .v2 .pg-casino .kpi .v {
+    font-size: 28px;
+  }
+  .v2 .pg-casino .kpi .v .of {
+    font-size: 11px;
+    margin-left: 4px;
+  }
+  .v2 .pg-phaethon .phrow {
+    flex-wrap: wrap;
+  }
+  .v2 .pg-phaethon .phrow .grow {
+    flex: 1 1 calc(100% - 150px);
+  }
+  .v2 .pg-phaethon section[aria-label="Low reliability"] .phrow .grow {
+    flex-basis: calc(100% - 60px);
+  }
+  .v2 .pg-phaethon section[aria-label="Low reliability"] .phrow > svg:last-child {
+    display: none;
+  }
+  .v2 .pg-auto .au {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 12px;
+  }
+  .v2 .pg-auto .au .main {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 420px) {
+  .v2 .pg-shop .ecseg .ic {
+    display: none;
+  }
+  .v2 .pg-phaethon .phf .seg > button,
+  .v2 .pg-phaethon .phf .segov > span {
+    font-size: 11px;
+  }
+}
