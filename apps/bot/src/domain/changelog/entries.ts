@@ -15,6 +15,20 @@ export type ChangelogEntry = Readonly<{
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "0.41.0",
+    date: "2026-12-22",
+    title: "Anti-Nuke, Roles & Auto-Mod Update",
+    items: [
+      "Nouvelle protection anti-nuke : le bot arrête un administrateur ou un bot qui supprime en masse des salons ou des rôles, bannit, crée des webhooks ou ajoute des bots, puis remet le serveur en état à partir de sa dernière sauvegarde. Les messages supprimés ne peuvent pas revenir. Elle est désactivée par défaut, seul le propriétaire du serveur la règle, et le bot a besoin des permissions « Voir les logs d'audit » et « Gérer les webhooks ».",
+      "Nouvelles commandes `/role` (administrateurs) : donner un rôle à tout le serveur ou aux porteurs d'un autre rôle, donner un rôle temporaire, suivre et annuler l'opération. Les rôles aux permissions sensibles sont refusés.",
+      "Menus de rôles : par réactions, boutons ou liste déroulante, avec plusieurs modes (ajouter ou retirer, ajouter seulement, retirer seulement, un seul à la fois), une limite par membre et des rôles temporaires.",
+      "Nouvelles commandes `/mod tempmute`, `/mod tempban` et `/mod scheduled` : bannissements et mises en sourdine temporaires, à appliquer tout de suite ou plus tard, levés automatiquement.",
+      "Auto-modération : filtres personnalisés par expression régulière, réglages par salon et par rôle, et sanctions graduées selon le nombre d'infractions (avertissement, sourdine, puis bannissement si un administrateur ajoute ce palier).",
+      "Changements de comportement de l'auto-modération : le spam et les mentions de masse donnent d'abord un avertissement au lieu d'une sourdine immédiate ; la règle des liens vise désormais tous les membres non exemptés ; les invitations vers votre propre serveur sont autorisées.",
+      "Panneau : nouveau design de toutes les pages, fenêtre « Settings » (thème, teinte, taille du texte, animations), page Anti-Nuke, nouvelle page d'accueil et documentation revue. Le thème est clair par défaut.",
+    ],
+  },
+  {
     version: "0.40.1",
     date: "2026-12-21",
     title: "Moderation & Reliability Update",
