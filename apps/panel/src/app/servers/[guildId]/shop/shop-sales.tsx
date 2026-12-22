@@ -3,14 +3,20 @@
 import { useState } from "react";
 import { loadSales } from "@/app/servers/[guildId]/shop/actions";
 import { when } from "@/components/shop/shop-helpers";
-import { dayShort, number } from "@/lib/format";
-import type { ShopSales } from "@/lib/panel-db/shop/shop-schema";
-import { BarChart, EmptyState, Segmented, Tag, useToast } from "@/v2";
+import { dayShort, dayTitle, number } from "@/lib/format";
+import type { ShopItem, ShopSales } from "@/lib/panel-db/shop/shop-schema";
+import { EmptyState, Segmented, Tag, Tile, useToast } from "@/v2";
+import { KIND_ICON } from "./kind-icon";
 
 const PERIODS = ["7", "30", "90"] as const;
 
 /** Revenue per day, best sellers and the latest orders over a period of 7, 30 or 90 days. */
-export function ShopSalesView({ guildId, initial, unit }: Readonly<{ guildId: string; initial: ShopSales; unit: string }>) {
+export function ShopSalesView({
+  guildId,
+  initial,
+  unit,
+  items,
+}: Readonly<{ guildId: string; initial: ShopSales; unit: string; items: readonly ShopItem[] }>) {
   const toast = useToast();
   const [sales, setSales] = useState(initial);
   const [loading, setLoading] = useState(false);
@@ -23,11 +29,8 @@ export function ShopSalesView({ guildId, initial, unit }: Readonly<{ guildId: st
     else toast.bad(result.message, { key: "shop-sales" });
   }
 
-  const data = sales.daily.map((day) => ({
-    label: dayShort(day.day),
-    value: day.revenue,
-    tip: `${day.day}: ${number(day.revenue)} ${unit}, ${day.orders} orders`,
-  }));
+  const peak = Math.max(1, ...sales.daily.map((day) => day.revenue));
+  const first = sales.daily[0];
 
   return (
     <>
@@ -49,7 +52,20 @@ export function ShopSalesView({ guildId, initial, unit }: Readonly<{ guildId: st
           </div>
         </div>
         <div style={{ opacity: loading ? 0.6 : 1, transition: "opacity .2s" }}>
-          <BarChart title="Revenue per day" caption={`Revenue in ${unit}, last ${sales.days} days, UTC`} data={data} height={200} />
+          <div className="shb" role="img" aria-label={`Revenue in ${unit} per day, last ${sales.days} days, UTC`}>
+            {sales.daily.map((day) => (
+              <span
+                key={day.day}
+                className={day.revenue === 0 ? "z" : undefined}
+                style={{ height: `${(day.revenue / peak) * 100}%` }}
+                data-v={`${dayShort(day.day)} · ${number(day.revenue)}`}
+              />
+            ))}
+          </div>
+          <div className="shx">
+            <span>{first ? dayTitle(first.day) : ""}</span>
+            <span>Today</span>
+          </div>
         </div>
       </section>
       <div className="cols2 sub2">
@@ -71,6 +87,7 @@ export function ShopSalesView({ guildId, initial, unit }: Readonly<{ guildId: st
               </div>
               {sales.top.map((entry) => (
                 <div className="tbl" key={entry.itemId}>
+                  <Tile icon={KIND_ICON[items.find((item) => item.id === entry.itemId)?.kind ?? "object"]} />
                   <span className="grow">
                     <b>{entry.name}</b>
                   </span>
@@ -93,6 +110,7 @@ export function ShopSalesView({ guildId, initial, unit }: Readonly<{ guildId: st
           ) : (
             sales.recent.map((order) => (
               <div className="tbl" key={order.id}>
+                <span className="pfp">{(order.name ?? "Member").slice(0, 2).toUpperCase()}</span>
                 <span className="grow">
                   <b>{order.name ?? `Member …${order.memberId.slice(-4)}`}</b>
                   <small>{when(order.createdAt)}</small>
