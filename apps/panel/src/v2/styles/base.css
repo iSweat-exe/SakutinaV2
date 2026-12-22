@@ -409,6 +409,10 @@
   gap: 24px;
   flex-wrap: wrap;
 }
+/* globals.css gives headings the display font of the older pages; the design has one sans for everything. */
+.v2 :where(h1, h2, h3, h4) {
+  font-family: inherit;
+}
 .v2 h1 {
   margin: 0;
   font-size: 32px;
