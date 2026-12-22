@@ -193,3 +193,12 @@
 .v2 .vf-row .tag {
   border-radius: 999px;
 }
+
+/* Short developer tables carry their meaning without a header row. */
+.v2 section[aria-label="Most used"] .dt .tr.th,
+.v2 section[aria-label="Failing"] .dt .tr.th,
+.v2 section[aria-label="Inactive"] .dt .tr.th,
+.v2 section[aria-label="Largest"] .dt .tr.th,
+.v2 .dt[aria-label="Largest tables"] .tr.th {
+  display: none;
+}

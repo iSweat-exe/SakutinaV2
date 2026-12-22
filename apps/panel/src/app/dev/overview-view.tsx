@@ -114,15 +114,15 @@ export function OverviewView({
           {
             label: "Servers",
             value: number(overview.guilds),
-            context: overview.guildsJoined7d > 0 ? `+${number(overview.guildsJoined7d)} this week` : "Where the bot lives",
+            context: overview.guildsJoined7d > 0 ? `+${number(overview.guildsJoined7d)} this week` : "where the bot lives",
           },
-          { label: "Unique users", value: number(overview.uniqueUsers), context: "Across all servers" },
+          { label: "Unique users", value: number(overview.uniqueUsers), context: "across all servers" },
           {
             label: "Members",
             value: number(overview.members),
-            context: overview.humans > 0 ? `${number(overview.humans)} humans, counted per server` : "Counted per server",
+            context: overview.humans > 0 ? `${number(overview.humans)} humans, counted per server` : "counted per server",
           },
-          { label: "Developers", value: number(overview.developers), context: "With panel access" },
+          { label: "Developers", value: number(overview.developers), context: "with panel access" },
         ]}
       />
       <Section title="Health" caption="Four checks, one glance each.">
@@ -173,7 +173,7 @@ export function OverviewView({
                 <Row label="Memory">{health.memoryMb} MB</Row>
               </>
             )}
-            <Row label="Panel → bot">{pingMs === null ? "No answer" : `${pingMs} ms`}</Row>
+            <Row label="Panel to bot">{pingMs === null ? "No answer" : `${pingMs} ms`}</Row>
             <Row label="Team synced">{utc(overview.developersSyncedAt)}</Row>
           </dl>
         </section>

@@ -12,14 +12,13 @@ export function megabytes(bytes: number): string {
   return `${(bytes / 1_048_576).toLocaleString("en-US", { maximumFractionDigits: bytes < 10_485_760 ? 2 : 1 })} MB`;
 }
 
-/**
- * X-axis labels for a daily series: "12/20" up to two weeks, then only the day of the month ("20"), then one in four, so
- * they never touch. The tooltip of each column still names its day in full.
- */
+/** "Dec 7" under each bar, thinned to one in two or in four on long windows so the labels do not collide. */
 export function dayAxis(days: ReadonlyArray<string>): string[] {
-  return days.map((day, index) => {
-    if (days.length <= 14) return day.slice(5).replace("-", "/");
-    if (days.length <= 31) return String(Number(day.slice(8)));
-    return index % 4 === 0 ? String(Number(day.slice(8))) : "";
-  });
+  const step = days.length <= 14 ? 1 : days.length <= 31 ? 2 : 4;
+
+  return days.map((day, index) =>
+    (days.length - 1 - index) % step === 0
+      ? new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+      : "",
+  );
 }
