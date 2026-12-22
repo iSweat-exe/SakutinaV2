@@ -34,7 +34,8 @@ const optional = <Value>(channel: object, key: string, fallback: Value): Value =
 export async function captureGuild(guild: Guild, previous: Snapshot | null, fetchIcon: FetchIcon): Promise<Capture> {
   // The member cache may be partial: without it, roles would be photographed with missing holders.
   if (guild.members.cache.size < guild.memberCount) {
-    await guild.members.fetch().catch(() => undefined);
+    // No catch: a picture with missing holders would push the complete ones out of the history.
+    await guild.members.fetch();
   }
 
   const roles: SnapshotRole[] = [...guild.roles.cache.values()]

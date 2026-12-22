@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { AuditLogEvent, ChannelType, PermissionFlagsBits } from "discord.js";
+import { AuditLogEvent, ChannelType, OverwriteType, PermissionFlagsBits } from "discord.js";
 
 import { BOT_ID, GUILD_ID, OWNER_ID, ROGUE_ID, scene, type Scene } from "./support.ts";
 
@@ -258,4 +258,77 @@ test("un incident calme se ferme", async () => {
   await world.tick();
 
   expect(await world.store.openIncident(GUILD_ID)).toBeNull();
+});
+
+test("un dégât fait pendant la restauration est réparé par un second passage, photos gelées entre-temps", async () => {
+  const world = await protectedServer();
+  await deleteChannels(world, ROGUE_ID, world.channels);
+  const create = world.guild.channels.create;
+  let late = true;
+  world.guild.channels.create = (async (options: Parameters<typeof create>[0]) => {
+    if (late) {
+      late = false;
+      await world.category.delete();
+      await world.audit(ROGUE_ID, AuditLogEvent.ChannelDelete, world.category.id);
+    }
+
+    return create(options);
+  }) as typeof create;
+  await restoreNow(world);
+
+  expect(await world.store.unresolvedIncident(GUILD_ID)).not.toBeNull();
+  await restoreNow(world);
+
+  expect(names(world)).toEqual(["Text", "salon-1", "salon-2", "salon-3", "salon-4"]);
+  expect(await world.store.unresolvedIncident(GUILD_ID)).toBeNull();
+});
+
+test("un auteur qu'on n'a pas pu arrêter et qui recommence après la restauration est de nouveau réparé", async () => {
+  const world = await protectedServer();
+  world.admin.position = 60;
+  await deleteChannels(world, ROGUE_ID, world.channels);
+  await restoreNow(world);
+  const rebuilt = [...world.guild.channels.cache.values()].filter((channel) => channel.name !== "Text");
+  await deleteChannels(world, ROGUE_ID, rebuilt.slice(0, 1));
+  await restoreNow(world);
+
+  expect(names(world)).toEqual(["Text", "salon-1", "salon-2", "salon-3", "salon-4"]);
+});
+
+test("un salon reconstruit ne redonne pas à l'auteur ses permissions propres", async () => {
+  const world = await protectedServer();
+  const channel = world.addChannel("staff", {
+    overwrites: [
+      { id: ROGUE_ID, type: OverwriteType.Member, allow: 1n << 4n, deny: 0n },
+      { id: "500001", type: OverwriteType.Member, allow: 1n << 10n, deny: 0n },
+    ],
+  });
+  world.advance(31 * 60_000);
+  await world.tick();
+  world.advance(120_000);
+  await deleteChannels(world, ROGUE_ID, [channel, ...world.channels.slice(0, 3)]);
+  await restoreNow(world);
+
+  const rebuilt = [...world.guild.channels.cache.values()].find((entry) => entry.name === "staff")!;
+  expect([...rebuilt.permissionOverwrites.cache.keys()]).toEqual(["500001"]);
+});
+
+test("un bannissement bien postérieur à l'attaque n'est plus celui d'une victime", async () => {
+  const world = await protectedServer({ limits: { channels: 3, roles: 3, members: 1, webhooks: 3, bots: 1 } });
+  await world.audit(ROGUE_ID, AuditLogEvent.MemberBanAdd, "500001");
+  await world.audit(ROGUE_ID, AuditLogEvent.MemberBanAdd, "500002");
+  world.advance(60 * 60_000);
+
+  expect(await world.guard.isVictim(GUILD_ID, "500001")).toBe(false);
+});
+
+test("sans la liste complète des membres, aucune photo n'est gardée", async () => {
+  const world = await scene();
+  Object.defineProperty(world.guild, "memberCount", { get: () => 1_000 });
+  world.guild.members.fetch = async () => {
+    throw new Error("rate limited");
+  };
+  await world.tick();
+
+  expect(await world.store.latestSnapshot(GUILD_ID)).toBeNull();
 });

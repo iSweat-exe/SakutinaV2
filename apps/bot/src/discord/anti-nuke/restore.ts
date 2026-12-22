@@ -91,6 +91,13 @@ export async function runRestore(guild: Guild, job: RestoreJob, dependencies: De
     await store.remapReferences(guild.id, oldId, newId);
   };
 
+  // After a restart the cache is partial: members' channel permissions would be silently dropped.
+  if (guild.members.cache.size < guild.memberCount) {
+    await guild.members.fetch().catch((error: unknown) => {
+      logger.warn("Anti-nuke could not load the members", { guildId: guild.id, error: errorText(error) });
+    });
+  }
+
   await removeCreated(guild, job, items, reason, attempt);
 
   if (job.parts.roles) {
@@ -156,7 +163,7 @@ export async function runRestore(guild: Guild, job: RestoreJob, dependencies: De
       });
 
       for (const overwrite of await store.memberOverwrites(snapshot.id, saved.id)) {
-        if (guild.members.cache.has(overwrite.memberId)) {
+        if (guild.members.cache.has(overwrite.memberId) && !actors.has(overwrite.memberId)) {
           overwrites.push(overwriteOf(overwrite.memberId, OverwriteType.Member, overwrite.allow, overwrite.deny));
         }
       }

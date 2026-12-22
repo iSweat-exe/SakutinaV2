@@ -5,15 +5,7 @@ import { messages } from "@/discord/messages.ts";
 import type { Panel } from "@/discord/ui/panels.ts";
 import { post as sendPanel } from "@/discord/ui/replies.ts";
 import type { AntiNukeService, Observation } from "@/domain/anti-nuke/anti-nuke-service.ts";
-import {
-  DAMAGING,
-  FREEZE_MS,
-  QUIET_MS,
-  SETTLE_MS,
-  SNAPSHOT_BATCH,
-  SNAPSHOT_EVERY_MS,
-  SNAPSHOTS_KEPT,
-} from "@/domain/anti-nuke/anti-nuke-rules.ts";
+import { DAMAGING, QUIET_MS, SETTLE_MS, SNAPSHOT_BATCH, SNAPSHOT_EVERY_MS, SNAPSHOTS_KEPT } from "@/domain/anti-nuke/anti-nuke-rules.ts";
 import type { AntiNukeSettings, Incident, NukeAction, NukeItem, RestoreJob } from "@/domain/anti-nuke/anti-nuke-types.ts";
 import type { AuditAction, AuditLog } from "@/domain/audit/audit-event.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
@@ -30,6 +22,8 @@ import { stopActor } from "./stop.ts";
 const RESTORE_ECHO_MS = 15_000;
 const SNAPSHOT_PASS_MS = 60_000;
 const MAX_PARALLEL_RESTORES = 3;
+/** Only ban events still on their way belong to the attack: a later ban of the same member is a real one. */
+const VICTIM_MS = 10 * 60_000;
 
 /** Sans elles, l'anti-nuke ne voit rien ou ne peut pas agir ; le panneau affiche celles qui manquent. */
 const NEEDED = [
@@ -125,10 +119,15 @@ export function createAntiNukeGuard({
     }
   }
 
-  async function takeSnapshot(guild: Guild): Promise<void> {
+  /** `false` when an attack started while the server was being read: that picture must not be kept. */
+  async function takeSnapshot(guild: Guild): Promise<boolean> {
     const previous = await store.latestSnapshot(guild.id);
     const { data, holders, memberOverwrites, staff, hash } = await captureGuild(guild, previous, fetchIcon);
     const now = clock();
+
+    if (await service.attacking(guild.id)) {
+      return false;
+    }
 
     if (previous && previous.hash === hash) {
       await store.touchSnapshot(previous.id, now);
@@ -148,6 +147,8 @@ export function createAntiNukeGuard({
 
     await store.replaceStaff(guild.id, staff);
     await store.pruneSnapshots(guild.id, SNAPSHOTS_KEPT);
+
+    return true;
   }
 
   async function noteMissingPermissions(guild: Guild): Promise<void> {
@@ -209,11 +210,15 @@ export function createAntiNukeGuard({
   }
 
   async function planRestoreJob(guild: Guild, incident: Incident, settings: AntiNukeSettings): Promise<boolean> {
+    if (await store.hasUnfinishedRestore(guild.id)) {
+      return false;
+    }
+
     const items = await store.items(incident.id);
     const needed = items.some((item) => item.kind !== "webhook_create" && item.kind !== "bot_add" && item.kind !== "member_kick");
     const anyPart = settings.parts.channels || settings.parts.roles || settings.parts.bans || settings.parts.server;
 
-    if (!settings.autoRestore || !incident.snapshotId || !needed || !anyPart || (await store.hasUnfinishedRestore(guild.id))) {
+    if (!settings.autoRestore || !incident.snapshotId || !needed || !anyPart) {
       return false;
     }
 
@@ -267,6 +272,8 @@ export function createAntiNukeGuard({
     }
 
     if (known) {
+      // The actor could not be stopped and went on after the last restore.
+      await planRestoreJob(guild, incident, settings);
       return;
     }
 
@@ -304,6 +311,11 @@ export function createAntiNukeGuard({
         await stop(guild, actorId, observation);
       } else if (observation.kind === "ongoing") {
         await cutReach(guild, [action]);
+
+        // A late audit entry may arrive once the restore of this incident is already over.
+        if (DAMAGING.has(action.kind)) {
+          await planRestoreJob(guild, observation.incident, await service.settings(guild.id));
+        }
       }
     }
   }
@@ -324,7 +336,11 @@ export function createAntiNukeGuard({
             continue;
           }
 
-          await takeSnapshot(guild);
+          if (!(await takeSnapshot(guild))) {
+            await fail("attack");
+            continue;
+          }
+
           // The owner accepts the server as it is now.
           await store.resolveIncidents(guild.id, clock());
           await store.finishCommand(command.id, "done", clock());
@@ -373,14 +389,37 @@ export function createAntiNukeGuard({
         await store.appendLog(job.incidentId, { at: clock(), code: "restore_started" });
       }
 
+      const itemsNow = async () =>
+        (!job.full && job.incidentId ? await store.items(job.incidentId) : await store.unresolvedItems(guild.id)).length;
+      const planned = await itemsNow();
       const result = await runRestore(guild, job, { store, sanctionService, clock });
 
       if (job.incidentId) {
         await store.appendLog(job.incidentId, { at: clock(), code: "restored", data: { ...result } });
       }
 
-      if (result.failed === 0) {
-        await store.resolveIncidents(guild.id, clock());
+      if ((await itemsNow()) > planned) {
+        // Damage done while this restore was running: it gets its own pass, and the snapshots stay frozen.
+        const now = clock();
+        await store.addRestore({
+          ...job,
+          id: crypto.randomUUID(),
+          status: "pending",
+          cursor: null,
+          restoredChannels: 0,
+          restoredRoles: 0,
+          unbanned: 0,
+          failed: 0,
+          notBefore: new Date(now.getTime() + SETTLE_MS),
+          createdAt: now,
+        });
+      } else if (result.failed === 0) {
+        // An automatic restore only repaired its own incident: an older unrepaired one stays so.
+        if (!job.full && job.incidentId) {
+          await store.updateIncident(job.incidentId, { resolvedAt: clock() });
+        } else {
+          await store.resolveIncidents(guild.id, clock());
+        }
       }
 
       await audit("antinuke.restored", guild.id, null, { ...result, full: job.full });
@@ -449,7 +488,7 @@ export function createAntiNukeGuard({
       try {
         await noteMissingPermissions(guild);
 
-        if (!running.has(guildId) && !(await service.frozen(guildId))) {
+        if (!running.has(guildId) && !(await store.hasUnfinishedRestore(guildId)) && !(await service.frozen(guildId))) {
           await takeSnapshot(guild);
         }
       } catch (error) {
@@ -485,7 +524,7 @@ export function createAntiNukeGuard({
 
     restoring: (guildId) => running.has(guildId) || (echoes.get(guildId) ?? 0) > clock().getTime(),
 
-    isVictim: (guildId, userId) => store.isVictim(guildId, userId, new Date(clock().getTime() - FREEZE_MS)),
+    isVictim: (guildId, userId) => store.isVictim(guildId, userId, new Date(clock().getTime() - VICTIM_MS)),
 
     forget: (guildId, memberId) => service.forget(guildId, memberId),
 
