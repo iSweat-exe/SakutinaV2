@@ -1811,12 +1811,15 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 | `panel_verification` | `p_guild_id text` | oui |
 
-## Pages du panneau (68)
+## Pages du panneau (71)
 
 Routes de `apps/panel/src/app`.
 
 | Route | Fichier |
 | --- | --- |
+| `/legal-notice` | `apps/panel/src/app/(legal)/legal-notice/page.tsx` |
+| `/privacy` | `apps/panel/src/app/(legal)/privacy/page.tsx` |
+| `/terms` | `apps/panel/src/app/(legal)/terms/page.tsx` |
 | `/api/turnstile` | `apps/panel/src/app/api/turnstile/route.ts` |
 | `/api/verification/complete` | `apps/panel/src/app/api/verification/complete/route.ts` |
 | `/auth/callback` | `apps/panel/src/app/auth/callback/route.ts` |
