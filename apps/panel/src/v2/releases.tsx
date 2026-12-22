@@ -2,7 +2,7 @@ import { Button, EmptyState, Section, Tag } from "./primitives";
 import type { ChangelogPage } from "@/lib/panel-db/changelog/changelog-schema";
 
 const day = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Release notes, newest first, five versions a page; `base` is the page's own path and the page number goes in `?page=`. `showPosted` adds the announcement state (administrators only). */
 export function Releases({ data, base, showPosted = false }: Readonly<{ data: ChangelogPage; base: string; showPosted?: boolean }>) {
@@ -15,7 +15,7 @@ export function Releases({ data, base, showPosted = false }: Readonly<{ data: Ch
           {data.items.map((entry, index) => (
             <div className="clrel" key={entry.version}>
               <div className="clh">
-                <b>v{entry.version}</b>
+                <b>{entry.version}</b>
                 <span className="ttl">{entry.title}</span>
                 <span className="dt">{day(entry.date)}</span>
                 <span className="grow" />
