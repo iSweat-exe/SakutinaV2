@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button } from "@/v2/primitives";
+import { Icon } from "@/v2/icon";
 
 /** The browser's back button, for pages that have nowhere better to send the visitor. */
 export function GoBack() {
   const router = useRouter();
   return (
-    <Button variant="soft" onClick={() => router.back()}>
+    <button type="button" className="btn soft" onClick={() => router.back()}>
+      <Icon name="enter" />
       Go back
-    </Button>
+    </button>
   );
 }

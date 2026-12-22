@@ -2,10 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { MessageCircle } from "runeicons-react";
-import { Button } from "@/components/ui/button";
+import { Icon } from "@/v2/icon";
 import { createClient } from "@/lib/supabase/browser";
-import { SwapLabel } from "@/components/kit/swap-label";
 import { Turnstile } from "./turnstile";
 
 /** Starts the Discord OAuth flow through Supabase; /auth/callback finishes it. */
@@ -46,16 +44,13 @@ export function LoginButton() {
   const message = failed ? "Sign-in is unavailable right now. Try again." : callbackError ? "Discord sign-in did not complete." : null;
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className={`lgform${pending ? " busy" : ""}`}>
       <Turnstile key={widgetKey} onToken={setToken} />
-      <Button size="lg" className="w-full" disabled={pending || !token} onClick={signIn}>
-        <MessageCircle size={18} /> <SwapLabel active={pending} idle="Continue with Discord" busy="Redirecting to Discord…" />
-      </Button>
-      {message ? (
-        <p role="alert" className="text-sm text-danger">
-          {message}
-        </p>
-      ) : null}
+      <button type="button" className="go" disabled={pending || !token} aria-busy={pending} onClick={signIn}>
+        {pending ? <span className="spin" aria-hidden="true" /> : <Icon name="message" />}
+        <span role="status">{pending ? "Opening Discord…" : "Continue with Discord"}</span>
+      </button>
+      {message ? <p role="alert">{message}</p> : null}
     </div>
   );
 }
