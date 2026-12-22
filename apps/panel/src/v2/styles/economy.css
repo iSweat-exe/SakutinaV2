@@ -363,3 +363,239 @@
   border-color: var(--bad-fg);
   color: #fff;
 }
+
+/* Verification */
+.v2 .pg-verification .quota {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .pg-verification .qb {
+  width: 140px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.v2 .pg-verification .qb i {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--accent) 58%, var(--surface));
+}
+.v2 .gates {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.v2 .gate {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.v2 .gate:hover {
+  border-color: var(--line-strong);
+}
+.v2 .gi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v2 .gi .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .gi b {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v2 .gi small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.v2 .gfacts {
+  display: flex;
+  gap: 40px;
+  margin: 0;
+  align-self: end;
+}
+.v2 .gfacts dt {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.v2 .gfacts dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.v2 .rdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.v2 .vxvt {
+  margin-top: 12px;
+}
+.v2 .vxvr {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 1fr 1fr 1fr 100px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 10px;
+  margin: 0 -10px;
+  border-top: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.v2 .vxvr:not(.vxvh):hover {
+  background: var(--hover);
+}
+.v2 .vxvh {
+  min-height: 38px;
+  border-top: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.v2 .vxvh > :last-child,
+.v2 .vxvr time {
+  text-align: right;
+}
+.v2 .vxvr time {
+  font: 12px var(--v2-mono);
+  color: var(--ink-3);
+}
+.v2 .vxvm,
+.v2 .vxvc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.v2 .vxvm .pfp {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.v2 .vxid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.v2 .vxid small {
+  font: 11px var(--v2-mono);
+  color: var(--ink-3);
+  user-select: all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v2 .ov.vov {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+.v2 .vdr {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.v2 .vdr header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.v2 .vdr header .grow {
+  flex: 1;
+}
+.v2 .vdr h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.v2 .vdr header p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .vxvb {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px;
+}
+.v2 .vdr footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+}
+.v2 .vdr footer .why {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .v2 .pg-verification .quota {
+    align-items: flex-start;
+  }
+  .v2 .gate {
+    padding: 16px;
+  }
+  .v2 .gi .tag {
+    display: none;
+  }
+  .v2 .vxvh {
+    display: none;
+  }
+  .v2 .vxvr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+    padding: 14px 10px;
+  }
+  .v2 .vxvr time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .v2 .vxvm {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 640px) {
+  .v2 .pg-verification .kpis {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .v2 .pg-verification .kpis .kpi {
+    grid-column: auto;
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .v2 .pg-verification .kpis .kpi:first-child {
+    border-top: 0;
+  }
+}

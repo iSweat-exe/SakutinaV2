@@ -10,7 +10,6 @@ import {
   Banner,
   Button,
   ChannelDropdown,
-  DataTable,
   Dropdown,
   EmptyState,
   Flag,
@@ -18,13 +17,14 @@ import {
   Input,
   KpiStrip,
   PageHeader,
-  Section,
+  SaveStatus,
   Status,
   Switch,
   Tag,
   Tile,
   useToast,
 } from "@/v2";
+import { useDialog } from "@/v2/modal";
 
 const MAX_GATES = 10;
 const STATUS: Record<GateStatus, string> = { pending: "Publishing…", posted: "Live", failed: "Failed" };
@@ -65,15 +65,6 @@ function RiskCell({ row }: Readonly<{ row: Verified }>) {
   );
 }
 
-function RoleChip({ name, color }: Readonly<{ name: string | null; color: number }>) {
-  return (
-    <span className="vf-role">
-      <i style={{ background: hex(color) }} aria-hidden="true" />
-      {name ? name : <em>Deleted role</em>}
-    </span>
-  );
-}
-
 /** The server's gates (create, close or reopen one) and the latest verifications with their risk. */
 export function VerificationView({
   guildId,
@@ -83,6 +74,7 @@ export function VerificationView({
   const toast = useToast();
   const [data, setData] = useState(verification);
   const [pending, start] = useTransition();
+  const [creating, setCreating] = useState(false);
   const [now] = useState(() => Date.parse(verification.generatedAt));
   const { totals } = data;
   const open = data.gates.filter((gate) => gate.enabled).length;
@@ -92,8 +84,19 @@ export function VerificationView({
   const [label, setLabel] = useState("Verify");
   const [channelId, setChannelId] = useState<string | null>(data.channels[0]?.id ?? null);
   const [roleId, setRoleId] = useState<string | null>(null);
-  const role = assignable.find((candidate) => candidate.id === roleId);
-  const valid = title.trim() !== "" && label.trim() !== "" && channelId !== null && roleId !== null;
+  const why =
+    open >= MAX_GATES
+      ? `Close a gate first: ${MAX_GATES} are open`
+      : title.trim() === ""
+        ? "Give the gate a title"
+        : label.trim() === ""
+          ? "Give the button a label"
+          : channelId === null
+            ? "Choose a channel"
+            : roleId === null
+              ? "Choose a role to continue"
+              : "";
+  const valid = why === "";
 
   function toggle(gate: Gate, enabled: boolean) {
     start(async () => {
@@ -116,6 +119,7 @@ export function VerificationView({
 
       if (result.ok) {
         setData(result.verification);
+        setCreating(false);
         toast.ok("Gate created. The bot posts it within seconds", { key: "gate" });
       } else {
         toast.bad(
@@ -134,7 +138,13 @@ export function VerificationView({
       <PageHeader
         title="Verification"
         description={`${serverName} · Anti-bot gate with a CAPTCHA, and the risk of each member who passes it`}
-      />
+      >
+        <Button onClick={() => setCreating(true)}>
+          <Icon name="plus" />
+          New gate
+        </Button>
+        <SaveStatus state={pending ? "saving" : "saved"} />
+      </PageHeader>
 
       {totals.roleFailed > 0 && (
         <Banner
@@ -153,63 +163,136 @@ export function VerificationView({
         ]}
       />
 
-      <div className="cols2">
-        <section className="col colA" aria-label="Gates">
-          <div className="sh">
-            <div>
-              <h2 className="t">Gates</h2>
-              <p>A gate is a message with a button. Closing it stops the button at once.</p>
-            </div>
+      <section aria-label="Gates">
+        <div className="sh">
+          <div>
+            <h2 className="t">Gates</h2>
+            <p>A gate is a message with a button. Closing it stops the button at once.</p>
           </div>
-          {data.gates.length === 0 ? (
-            <EmptyState icon="shield" title="No gate yet" hint="Create one on the right and the bot posts it in the channel you choose." />
-          ) : (
-            <div className="feed">
-              {data.gates.map((gate) => (
-                <div className="row" key={gate.id}>
+          <div className="quota">
+            <span>
+              {open} of {MAX_GATES} open gates used
+            </span>
+            <span className="qb">
+              <i style={{ width: `${Math.min(100, (open / MAX_GATES) * 100)}%` }} />
+            </span>
+          </div>
+        </div>
+        {data.gates.length === 0 ? (
+          <EmptyState icon="shield" title="No gate yet" hint="Create one and the bot posts it in the channel you choose." />
+        ) : (
+          <div className="gates">
+            {data.gates.map((gate) => (
+              <article className="gate" key={gate.id}>
+                <div className="gi">
                   <Tile icon="shield" accent={gate.enabled && gate.status === "posted"} />
-                  <span className="grow">
+                  <div className="grow">
                     <b>{gate.title}</b>
-                    <small className="vf-meta">
-                      <span>{gate.channelName ? `#${gate.channelName}` : "Deleted channel"}</span>
-                      <RoleChip name={gate.roleName} color={gate.roleColor} />
-                      <span>{number(gate.verified)} verified</span>
-                    </small>
+                    <small>{gate.channelName ? `#${gate.channelName}` : "Deleted channel"}</small>
+                  </div>
+                  <span className={gate.status === "failed" ? "tag bad" : gate.enabled ? "tag ac" : "tag"}>
+                    {gate.status !== "posted" ? STATUS[gate.status] : gate.enabled ? "Open" : "Closed"}
                   </span>
-                  {gate.status !== "posted" ? <Tag tone={gate.status === "failed" ? "bad" : undefined}>{STATUS[gate.status]}</Tag> : null}
                   <Switch
                     checked={gate.enabled}
                     disabled={pending || gate.status !== "posted"}
-                    label={`${gate.title} is open`}
+                    label={`Gate open: ${gate.title}`}
                     onChange={(next) => toggle(gate, next)}
                   />
                 </div>
-              ))}
-            </div>
-          )}
-          {data.gates.some((gate) => gate.status === "failed") && (
-            <p className="vf-hint bad">
-              The bot cannot write in the channel of a failed gate. Create it again in another channel or fix its permissions.
-            </p>
-          )}
-        </section>
-
-        <section className="col colB" aria-label="New gate">
-          <div className="sh">
-            <div>
-              <h2 className="t">New gate</h2>
-              <p>
-                {open} of {MAX_GATES} open gates used.
-              </p>
-            </div>
+                <dl className="gfacts">
+                  <div>
+                    <dt>Role given</dt>
+                    <dd>
+                      <i className="rdot" style={{ background: hex(gate.roleColor) }} aria-hidden="true" />
+                      {gate.roleName ?? "Deleted role"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Verified</dt>
+                    <dd>{number(gate.verified)}</dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
           </div>
-          <div className="vf-form">
+        )}
+        {data.gates.some((gate) => gate.status === "failed") && (
+          <p className="vf-hint bad">
+            The bot cannot write in the channel of a failed gate. Create it again in another channel or fix its permissions.
+          </p>
+        )}
+      </section>
+
+      <section className="sub2" aria-label="Latest verifications">
+        <div className="sh">
+          <div>
+            <h2 className="t">Latest verifications</h2>
+            <p>Member, date and risk only. IP addresses, browsers and fingerprints are never shown to staff.</p>
+          </div>
+        </div>
+        {data.recent.length === 0 ? (
+          <EmptyState icon="shield" title="Nobody has passed a gate yet" hint="Members appear here as soon as they pass one." />
+        ) : (
+          <div className="vxvt" role="table">
+            <div className="vxvr vxvh" role="row">
+              <span role="columnheader">Member</span>
+              <span role="columnheader">Risk</span>
+              <span role="columnheader">Role</span>
+              <span role="columnheader">Country</span>
+              <span role="columnheader">When</span>
+            </div>
+            {data.recent.map((row) => (
+              <div className="vxvr" role="row" key={`${row.memberId}-${row.verifiedAt}`}>
+                <span className="vxvm" role="cell">
+                  <span className="pfp">{(row.name ?? row.memberId).slice(0, 2).toUpperCase()}</span>
+                  <span className="vxid">
+                    <b>{row.name ?? "Unknown member"}</b>
+                    <small title="Discord user ID">{row.memberId}</small>
+                  </span>
+                </span>
+                <span role="cell">
+                  <RiskCell row={row} />
+                </span>
+                <span role="cell">
+                  <span className={row.roleGiven ? "tag ac" : "tag bad"}>{row.roleGiven ? "Given" : "Not given"}</span>
+                </span>
+                <span className="vxvc" role="cell">
+                  {row.country ? (
+                    <>
+                      <Flag code={row.country} />
+                      {countryName(row.country)}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </span>
+                <time role="cell" dateTime={row.verifiedAt}>
+                  {ago(now, row.verifiedAt)}
+                </time>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <p className="vf-foot">
+        <Icon name="shield" />
+        <span>
+          Verification data is kept for one year and is never erased by /me forget. See the{" "}
+          <Link href="/docs/privacy-policy">Privacy Policy</Link> for who can read what.
+        </span>
+      </p>
+      {creating && (
+        <Drawer title="New gate" description={`${open} of ${MAX_GATES} open gates used.`} onClose={() => setCreating(false)}>
+          <div className="vxvb">
             <div className="vf-field">
               <div className="vf-lr">
                 <span className="vf-lb">Title</span>
                 <span className="vf-hn">{title.length}/80</span>
               </div>
               <Input
+                data-autofocus
                 aria-label="Title"
                 maxLength={80}
                 invalid={title.trim() === ""}
@@ -253,80 +336,53 @@ export function VerificationView({
                 </p>
               )}
             </div>
-            <div className="vf-preview" aria-label="Preview of the message">
-              <b>{title.trim() || "Verification"}</b>
-              <span>
-                Members press <em>{label.trim() || "Verify"}</em>, pass a CAPTCHA on a web page
-                {role ? (
-                  <>
-                    {" "}
-                    and get <RoleChip name={role.name} color={role.color} />
-                  </>
-                ) : null}
-                .
-              </span>
-            </div>
-            <Button icon="plus" disabled={!valid || pending || open >= MAX_GATES} onClick={create}>
+          </div>
+          <footer>
+            <span className="why" role="status">
+              {why}
+            </span>
+            <Button variant="quiet" onClick={() => setCreating(false)}>
+              Cancel
+            </Button>
+            <Button disabled={!valid || pending} onClick={create}>
+              <Icon name="plus" />
               Create gate
             </Button>
+          </footer>
+        </Drawer>
+      )}
+    </div>
+  );
+}
+
+function ago(now: number, iso: string): string {
+  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (minutes < 60) return `${minutes} min ago`;
+  return minutes < 1_440 ? `${Math.round(minutes / 60)} h ago` : `${Math.round(minutes / 1_440)} d ago`;
+}
+
+/** The side panel of the mockup: the gate form slides in from the right. */
+function Drawer({
+  title,
+  description,
+  onClose,
+  children,
+}: Readonly<{ title: string; description: string; onClose: () => void; children: React.ReactNode }>) {
+  const { dialog, onKeyDown } = useDialog(onClose);
+  return (
+    <div className="ov vov" onKeyDown={onKeyDown} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <div className="vdr" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={dialog}>
+        <header>
+          <div className="grow">
+            <h2>{title}</h2>
+            <p>{description}</p>
           </div>
-        </section>
+          <button type="button" className="icb" aria-label="Close" onClick={onClose}>
+            <Icon name="x" />
+          </button>
+        </header>
+        {children}
       </div>
-
-      <Section
-        title="Latest verifications"
-        caption="Member, date and risk only. IP addresses, browsers and fingerprints are never shown to staff."
-      >
-        <DataTable
-          label="Latest verifications"
-          rows={data.recent}
-          rowKey={(row) => `${row.memberId}-${row.verifiedAt}`}
-          empty={{ icon: "shield", title: "Nobody has passed a gate yet", hint: "Members appear here as soon as they pass one." }}
-          columns={[
-            { key: "member", label: "Member", role: "title", width: "1.4fr", cell: (row) => row.name ?? row.memberId },
-            { key: "risk", label: "Risk", role: "status", cell: (row) => <RiskCell row={row} /> },
-            {
-              key: "role",
-              label: "Role",
-              width: "110px",
-              cell: (row) => (row.roleGiven ? "Given" : <Status tone="bad">Not given</Status>),
-            },
-            {
-              key: "country",
-              label: "Country",
-              width: "1fr",
-              cell: (row) =>
-                row.country ? (
-                  <span className="vf-country">
-                    <Flag code={row.country} />
-                    {countryName(row.country)}
-                  </span>
-                ) : (
-                  "—"
-                ),
-            },
-            {
-              key: "when",
-              label: "When",
-              numeric: true,
-              width: "140px",
-              cell: (row) => {
-                const minutes = Math.max(0, Math.round((now - Date.parse(row.verifiedAt)) / 60_000));
-                return minutes < 60
-                  ? `${minutes} min ago`
-                  : minutes < 1_440
-                    ? `${Math.round(minutes / 60)} h ago`
-                    : `${Math.round(minutes / 1_440)} d ago`;
-              },
-            },
-          ]}
-        />
-      </Section>
-
-      <p className="vf-foot">
-        <Icon name="shield" /> Verification data is kept for one year and is never erased by /me forget. See the{" "}
-        <Link href="/docs/privacy-policy">Privacy Policy</Link> for who can read what.
-      </p>
     </div>
   );
 }
