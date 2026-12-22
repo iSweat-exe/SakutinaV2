@@ -26,10 +26,6 @@ export class MemoryRoleGrantStore implements RoleGrantStore {
     this.drop((grant) => grant.guildId === guildId && grant.memberId === memberId);
   }
 
-  async removeRole(guildId: string, roleId: string): Promise<void> {
-    this.drop((grant) => grant.guildId === guildId && grant.roleId === roleId);
-  }
-
   async due(at: Date, limit: number): Promise<readonly RoleGrant[]> {
     return [...this.grants.values()]
       .filter((grant) => grant.nextAttemptAt <= at)

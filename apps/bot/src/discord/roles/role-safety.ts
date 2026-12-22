@@ -28,6 +28,14 @@ export function isSensitiveRole(role: Role): boolean {
   return role.permissions.any(SENSITIVE_PERMISSIONS, false);
 }
 
+/**
+ * Last guard before the bot adds a role by any route: a role may have been given rights since it was put in a menu, a
+ * shop item, an automation or a running operation.
+ */
+export function neverHandedOut(role: Role): boolean {
+  return role.id === role.guild.id || role.managed || isSensitiveRole(role);
+}
+
 export type RoleRefusal = "everyone" | "managed" | "sensitive" | "bot_permission" | "bot_rank" | "caller_rank";
 
 /**

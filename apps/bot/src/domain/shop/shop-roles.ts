@@ -9,8 +9,8 @@ export type ShopRoleGift =
 
 /** What the shop asks about Discord roles. */
 export interface ShopRoles {
-  /** `ok` si le rôle existe et se trouve sous le plus haut rôle du bot. */
-  check(guildId: string, roleId: string): Promise<"ok" | "missing" | "too_high">;
+  /** `ok` si le rôle existe, se trouve sous le plus haut rôle du bot et ne porte aucune permission sensible. */
+  check(guildId: string, roleId: string): Promise<"ok" | "missing" | "too_high" | "sensitive">;
   give(guildId: string, memberId: string, roleId: string, durationSeconds: number | null, reason: string): Promise<ShopRoleGift>;
   /** The member's roles that will be taken back. */
   temporaryOf(guildId: string, memberId: string): Promise<readonly TemporaryRole[]>;

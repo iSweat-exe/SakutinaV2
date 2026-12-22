@@ -67,6 +67,23 @@ ON CONFLICT (guild_id, member_id, role_id) DO NOTHING;
 --> statement-breakpoint
 DELETE FROM shop_role_grant;
 --> statement-breakpoint
+-- The previous instance may still sell a temporary role while this one starts: what it writes is carried over too.
+CREATE OR REPLACE FUNCTION role_grant_from_shop() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  INSERT INTO role_grant (guild_id, member_id, role_id, source, expires_at, next_attempt_at, created_at)
+  VALUES (NEW.guild_id, NEW.member_id, NEW.role_id, 'shop', NEW.expires_at, NEW.expires_at, NEW.created_at)
+  ON CONFLICT (guild_id, member_id, role_id) DO UPDATE
+  SET expires_at = EXCLUDED.expires_at, next_attempt_at = EXCLUDED.expires_at;
+  RETURN NEW;
+END;
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION role_grant_from_shop() FROM PUBLIC;
+--> statement-breakpoint
+CREATE TRIGGER role_grant_from_shop AFTER INSERT OR UPDATE ON shop_role_grant
+FOR EACH ROW EXECUTE FUNCTION role_grant_from_shop();
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION panel_shop_member(p_guild_id text, p_member_id text DEFAULT NULL) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN

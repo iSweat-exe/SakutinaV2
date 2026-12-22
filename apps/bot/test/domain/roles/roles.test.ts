@@ -28,6 +28,14 @@ afterAll(async () => {
   await client.close();
 });
 
+test("un rôle temporaire vendu par l'instance précédente pendant le déploiement est repris", async () => {
+  await client.exec(
+    "INSERT INTO shop_role_grant (id, guild_id, member_id, role_id, expires_at) VALUES (gen_random_uuid(), 'old', 'm', 'r', now() + interval '1 day')",
+  );
+
+  expect(await new PostgresRoleGrantStore(database).get("old", "m", "r")).toMatchObject({ source: "shop" });
+});
+
 class FakeDiscord implements MemberRolePort, RoleDirectory {
   readonly held = new Set<string>();
   readonly gone = new Set<string>();
@@ -193,21 +201,40 @@ for (const [name, make] of variants) {
       expect(await h.stores.grants.get(h.guild, "a", "r")).toBeNull();
     });
 
-    test("départ du membre, rôle supprimé, rôle retiré à la main : l'échéance disparaît", async () => {
+    test("départ du membre, rôle retiré à la main : l'échéance disparaît", async () => {
       const h = harness(make);
       await h.give("a");
       await h.give("b");
-      await h.give("c", { roleId: "s" });
       await h.give("d");
 
       await h.grants.memberLeft(h.guild, "a");
-      await h.grants.roleDeleted(h.guild, "s");
       // Still held according to Discord (given back meanwhile): kept.
       await h.grants.rolesRemoved(h.guild, "d", ["r"]);
       h.discord.held.delete("b:r");
       await h.grants.rolesRemoved(h.guild, "b", ["r"]);
 
       expect((await h.grants.pending(h.guild, 10)).grants.map((grant) => grant.memberId)).toEqual(["d"]);
+    });
+
+    test("réponse de Discord perdue : si le rôle est bien là, son échéance est gardée", async () => {
+      const h = harness(make);
+      h.discord.add = async (_guild, member, role) => {
+        h.discord.held.add(`${member}:${role}`);
+        return "failed";
+      };
+
+      expect((await h.give("a")).status).toBe("granted");
+      expect(await h.stores.grants.get(h.guild, "a", "r")).not.toBeNull();
+    });
+
+    test("/me forget : un rôle que Discord refuse de retirer garde son échéance", async () => {
+      const h = harness(make);
+      await h.give("a", { source: "shop" });
+      h.discord.refused.add("a");
+
+      await h.grants.forget(h.guild, "a");
+
+      expect(await h.stores.grants.get(h.guild, "a", "r")).not.toBeNull();
     });
 
     test("/me forget : ce que le membre a choisi est retiré, ce que le staff a donné expire à son heure", async () => {

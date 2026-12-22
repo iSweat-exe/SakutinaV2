@@ -1,5 +1,6 @@
 import { PermissionFlagsBits, type Client } from "discord.js";
 
+import { neverHandedOut } from "@/discord/roles/role-safety.ts";
 import { messages } from "@/discord/messages.ts";
 import { createPanel } from "@/discord/ui/panels.ts";
 import { post } from "@/discord/ui/replies.ts";
@@ -56,7 +57,7 @@ export function createBirthdayRunner(client: Client, service: Services, now: () 
         const me = guild.members.me;
         const role = settings.birthdayRoleId ? guild.roles.cache.get(settings.birthdayRoleId) : undefined;
 
-        if (role && me?.permissions.has(PermissionFlagsBits.ManageRoles) && role.editable) {
+        if (role && me?.permissions.has(PermissionFlagsBits.ManageRoles) && role.editable && !neverHandedOut(role)) {
           roleGiven = await member.roles.add(role, "Anniversaire").then(
             () => true,
             () => false,

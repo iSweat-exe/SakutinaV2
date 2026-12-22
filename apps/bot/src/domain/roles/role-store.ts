@@ -8,8 +8,6 @@ export interface RoleGrantStore {
   remove(guildId: string, memberId: string, roleId: string): Promise<void>;
   /** Every grant of the member on the server (they left: Discord dropped the roles). */
   removeMember(guildId: string, memberId: string): Promise<void>;
-  /** Every grant of a deleted role. */
-  removeRole(guildId: string, roleId: string): Promise<void>;
   /** Grants whose next attempt is due, oldest first, all servers together. */
   due(at: Date, limit: number): Promise<readonly RoleGrant[]>;
   /** The server's temporary roles, the next to end first. */

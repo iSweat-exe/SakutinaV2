@@ -72,10 +72,6 @@ export class RoleGrantService {
     return this.store.removeMember(guildId, memberId);
   }
 
-  roleDeleted(guildId: string, roleId: string): Promise<void> {
-    return this.store.removeRole(guildId, roleId);
-  }
-
   /**
    * Roles taken from a member by someone else: their planned end goes with them, so a role given again later by hand is
    * not taken away by a forgotten timer. Discord is asked again, the role may already be back.
@@ -93,14 +89,13 @@ export class RoleGrantService {
   }
 
   /**
-   * `/me forget`: what the member chose (menus, shop) is taken back and erased. What the staff gave for a while stays
-   * until it ends, then disappears: erasing it now would turn a temporary role permanent, or lift a temporary restriction.
+   * `/me forget`: what the member chose (menus, shop) is taken back and erased. What the staff gave for a while, or what
+   * Discord refuses to take back now, stays until it ends: erasing it would turn a temporary role permanent.
    */
   async forget(guildId: string, memberId: string): Promise<void> {
     for (const grant of await this.store.ofMember(guildId, memberId)) {
       if (grant.source === "menu" || grant.source === "shop") {
         await this.revoke(guildId, memberId, grant.roleId, "Effacement des données");
-        await this.store.remove(guildId, memberId, grant.roleId);
       }
     }
   }
@@ -193,9 +188,18 @@ export class RoleGrantService {
       const change = await this.addRole(guildId, memberId, roleId, reason);
 
       if (change !== "ok") {
-        await (existing ? this.store.save(existing) : this.store.remove(guildId, memberId, roleId));
+        // A lost answer is not a refusal: the planned end stays unless the member is seen without the role.
+        const now = change === "gone" ? false : await this.port.holds(guildId, memberId, roleId, { fresh: true }).catch(() => undefined);
 
-        return change === "gone" ? { status: "gone" } : { status: "failed" };
+        if (now === undefined) {
+          return { status: "failed" };
+        }
+
+        if (!now) {
+          await (existing ? this.store.save(existing) : this.store.remove(guildId, memberId, roleId));
+
+          return change === "gone" ? { status: "gone" } : { status: "failed" };
+        }
       }
     }
 
