@@ -1,5 +1,6 @@
 import { DiscordAPIError, RESTJSONErrorCodes, type Client, type GuildMember } from "discord.js";
 
+import { isSensitiveRole, neverHandedOut } from "@/discord/roles/role-safety.ts";
 import type { MemberRolePort, RoleChange } from "@/domain/roles/role-types.ts";
 import type { ShopRoles } from "@/domain/shop/shop-roles.ts";
 
@@ -54,8 +55,15 @@ export function createMemberRolePort(client: Client): MemberRolePort {
       }
     },
 
-    add: (guildId, memberId, roleId, reason): Promise<RoleChange> =>
-      change(guildId, memberId, roleId, (member) => member.roles.add(roleId, reason)),
+    add: async (guildId, memberId, roleId, reason): Promise<RoleChange> => {
+      const role = client.guilds.cache.get(guildId)?.roles.cache.get(roleId);
+
+      if (role && neverHandedOut(role)) {
+        return "failed";
+      }
+
+      return change(guildId, memberId, roleId, (member) => member.roles.add(roleId, reason));
+    },
 
     remove: (guildId, memberId, roleId, reason): Promise<RoleChange> =>
       change(guildId, memberId, roleId, (member) => member.roles.remove(roleId, reason)),
@@ -71,6 +79,10 @@ export function createShopRoleCheck(client: Client): ShopRoles["check"] {
 
     if (!guild || !role || role.managed || role.id === guild.id) {
       return "missing";
+    }
+
+    if (isSensitiveRole(role)) {
+      return "sensitive";
     }
 
     // Le bot ne peut donner qu'un rôle placé sous son plus haut rôle, et seulement s'il peut gérer les rôles.

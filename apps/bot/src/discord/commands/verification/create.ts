@@ -1,5 +1,6 @@
 import { ChannelType, MessageFlags, PermissionFlagsBits, SlashCommandSubcommandBuilder } from "discord.js";
 
+import { neverHandedOut } from "@/discord/roles/role-safety.ts";
 import type { Command } from "@/discord/commands/command.ts";
 import { guildIdOf } from "@/discord/guild.ts";
 import { messages } from "@/discord/messages.ts";
@@ -51,7 +52,7 @@ export const verificationCreateCommand: Command = {
 
     const guildRole = guild.roles.cache.get(role.id);
 
-    if (!guildRole || guildRole.id === guild.id || guildRole.managed || guildRole.position >= me.roles.highest.position) {
+    if (!guildRole || neverHandedOut(guildRole) || guildRole.position >= me.roles.highest.position) {
       await fail(text.failedTitle, text.badRole);
       return;
     }

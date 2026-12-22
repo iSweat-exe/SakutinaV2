@@ -1,5 +1,6 @@
 import type { Client, Guild, GuildMember, Message, SendableChannels } from "discord.js";
 
+import { neverHandedOut } from "@/discord/roles/role-safety.ts";
 import { READABLE_DEFAULTS, resolveVariables, type VariableServices } from "@/discord/automation/variables.ts";
 import { createPanel, clamp } from "@/discord/ui/panels.ts";
 import { post, postViaWebhook } from "@/discord/ui/replies.ts";
@@ -147,7 +148,7 @@ export function createEffectRunner(client: Client, auditLog: AuditLog, origins: 
         const reason = `Automatisation : ${automation.name}`.slice(0, 200);
 
         if (effect.action === "add_role") {
-          if (!member.roles.cache.has(role.id)) {
+          if (!member.roles.cache.has(role.id) && !neverHandedOut(role)) {
             // Marked before the call: Discord reports the change back at once, and that event must not start a loop.
             origins.mark(guild.id, member.id, role.id, event.depth + 1, Date.now());
             await member.roles.add(role, reason);

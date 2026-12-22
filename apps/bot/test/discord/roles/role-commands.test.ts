@@ -183,3 +183,29 @@ test("/role give pour un temps, /role list le montre, /role cancel sans attribut
   await roleCancelCommand.execute(cancel.fake, context, { role: "admin" });
   expect(textOf(cancel.replies[0]!)).toContain(messages.roles.nothingToCancel);
 });
+
+test("un rôle devenu sensible n'est donné par aucune voie, mais reste retirable", async () => {
+  const { guild, role } = server();
+  const calls: string[] = [];
+  role("piege", 10, PermissionFlagsBits.Administrator);
+  const client = {
+    isReady: () => true,
+    guilds: {
+      cache: new Map([
+        [
+          GUILD,
+          Object.assign(guild, {
+            members: Object.assign(guild.members, {
+              fetch: async () => ({ roles: { add: async () => void calls.push("add"), remove: async () => void calls.push("remove") } }),
+            }),
+          }),
+        ],
+      ]),
+    },
+  } as unknown as Client;
+  const port = createMemberRolePort(client);
+
+  expect(await port.add(GUILD, ME, "piege", "x")).toBe("failed");
+  expect(await port.remove(GUILD, ME, "piege", "x")).toBe("ok");
+  expect(calls).toEqual(["remove"]);
+});

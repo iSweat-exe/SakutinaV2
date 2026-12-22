@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import type { Client, GuildMember, Message } from "discord.js";
+import { PermissionFlagsBits, PermissionsBitField, type Client, GuildMember, Message } from "discord.js";
 
 import { MemoryAutomationStore } from "@/database/in-memory/memory-automation-store.ts";
 import { createEffectRunner } from "@/discord/automation/effects.ts";
@@ -29,10 +29,18 @@ function world(services: unknown = {}) {
         void (roleCalls.push(`remove:${role.id}:${reason}`), memberRoles.delete(role.id)),
     },
   };
-  const roles = new Map<string, { id: string; managed: boolean; editable: boolean }>([
-    ["r1", { id: "r1", managed: false, editable: true }],
-    ["high", { id: "high", managed: false, editable: false }],
-    ["bot", { id: "bot", managed: true, editable: true }],
+  const role = (id: string, managed: boolean, editable: boolean, permissions = 0n) => ({
+    id,
+    managed,
+    editable,
+    permissions: new PermissionsBitField(permissions),
+    guild: { id: "g1" },
+  });
+  const roles = new Map([
+    ["r1", role("r1", false, true)],
+    ["high", role("high", false, false)],
+    ["bot", role("bot", true, true)],
+    ["admin", role("admin", false, true, PermissionFlagsBits.Administrator)],
   ]);
   const channel = { isSendable: () => true, send: async (payload: Sent) => void posted.push(payload) };
   const guild = {
@@ -274,4 +282,12 @@ test("fireRolesAdded : un bot ne déclenche rien", async () => {
   );
 
   expect(fired).toEqual([]);
+});
+
+test("add_role : un rôle devenu sensible depuis le réglage n'est pas donné", async () => {
+  const { roleCalls, run, found, event } = world();
+
+  await run(found, { action: "add_role", roleId: "admin" }, event);
+
+  expect(roleCalls).toEqual([]);
 });

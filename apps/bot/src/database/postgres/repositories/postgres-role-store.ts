@@ -51,10 +51,6 @@ export class PostgresRoleGrantStore implements RoleGrantStore {
     await this.db.delete(roleGrant).where(and(eq(roleGrant.guildId, guildId), eq(roleGrant.memberId, memberId)));
   }
 
-  async removeRole(guildId: string, roleId: string): Promise<void> {
-    await this.db.delete(roleGrant).where(and(eq(roleGrant.guildId, guildId), eq(roleGrant.roleId, roleId)));
-  }
-
   async due(at: Date, limit: number): Promise<readonly RoleGrant[]> {
     return this.db.select().from(roleGrant).where(lte(roleGrant.nextAttemptAt, at)).orderBy(asc(roleGrant.nextAttemptAt)).limit(limit);
   }

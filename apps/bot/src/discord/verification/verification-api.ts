@@ -1,5 +1,6 @@
 import type { Client } from "discord.js";
 
+import { neverHandedOut } from "@/discord/roles/role-safety.ts";
 import { messages } from "@/discord/messages.ts";
 import type { ChannelPoster } from "@/discord/alerts/alert-poster.ts";
 import { errorPanel, warningPanel } from "@/discord/ui/panels.ts";
@@ -102,7 +103,9 @@ export function createVerificationApi({ client, service, post, auditLog }: Depen
 
       let roleGiven = member.roles.cache.has(gate.roleId);
 
-      if (!roleGiven) {
+      const gateRole = guild.roles.cache.get(gate.roleId);
+
+      if (!roleGiven && !(gateRole && neverHandedOut(gateRole))) {
         try {
           await member.roles.add(gate.roleId, "Vérification anti-bot réussie");
           roleGiven = true;

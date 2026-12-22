@@ -1,4 +1,4 @@
-import { PermissionFlagsBits } from "discord.js";
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { expect, test } from "bun:test";
 
 import { birthdayRemoveCommand, birthdaySetCommand, birthdayViewCommand } from "@/discord/commands/birthday/birthday.ts";
@@ -145,7 +145,7 @@ test("le lanceur d'anniversaires annonce une fois par jour, donne le rôle puis 
   const guild = {
     ...room.guild,
     members: { me: { permissions: { has: (flag: bigint) => flag === PermissionFlagsBits.ManageRoles } }, fetch: async () => member },
-    roles: { cache: new Map([["role", { id: "role", editable: true }]]) },
+    roles: { cache: new Map([["role", { id: "role", editable: true, permissions: new PermissionsBitField(0n), guild: { id: GUILD } }]]) },
   };
   const run = createBirthdayRunner({ guilds: { cache: new Map([[GUILD, guild]]) } } as never, service, () => now);
 
