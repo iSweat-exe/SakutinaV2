@@ -1,8 +1,10 @@
 import type { Client } from "discord.js";
 
+import { createAntiNukeGuard } from "@/discord/anti-nuke/guard.ts";
 import { createRaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import type { ModerationContext } from "@/discord/handler-context.ts";
 import { createPanelCommandRunner } from "@/discord/moderation/panel-commands.ts";
+import { AntiNukeService } from "@/domain/anti-nuke/anti-nuke-service.ts";
 import { AntiRaidService } from "@/domain/anti-raid/anti-raid-service.ts";
 import { VerificationService } from "@/domain/verification/verification-service.ts";
 import { SpamWindow } from "@/domain/moderation/automod.ts";
@@ -18,7 +20,7 @@ export type ModerationParts = ModerationContext &
     runModerationCommands: ReturnType<typeof createPanelCommandRunner>;
   }>;
 
-/** Modération, sanctions, filtre de spam et anti-raid. */
+/** Modération, sanctions, filtre de spam, anti-raid et anti-nuke. */
 export function composeModeration(
   storage: Storage,
   client: Client,
@@ -28,7 +30,17 @@ export function composeModeration(
   const verificationService = new VerificationService(storage.verificationStore, config.verificationHashSalt);
   const antiRaidService = new AntiRaidService(storage.raidStore, async (guildId) => (await guildService.settings(guildId)).antiRaid);
 
+  const antiNuke = createAntiNukeGuard({
+    client,
+    service: new AntiNukeService(storage.antiNukeStore),
+    sanctionService,
+    verificationService,
+    auditLog: storage.auditLog,
+    post: postToChannel,
+  });
+
   return {
+    antiNuke,
     moderationService: new ModerationService(storage.warningStore),
     sanctionService,
     spamWindow: new SpamWindow(),
@@ -42,6 +54,11 @@ export function composeModeration(
       post: postToChannel,
       reportRisk: (guildId, userId, kind) => verificationService.report(guildId, userId, kind),
     }),
-    runModerationCommands: createPanelCommandRunner({ client, sanctionService, auditLog: storage.auditLog }),
+    runModerationCommands: createPanelCommandRunner({
+      client,
+      sanctionService,
+      auditLog: storage.auditLog,
+      onRemoval: (guild, moderatorId, targetId) => antiNuke.onDelegatedRemoval(guild, moderatorId, targetId, "member_ban"),
+    }),
   };
 }

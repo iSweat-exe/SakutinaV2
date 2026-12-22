@@ -1,0 +1,378 @@
+/* Anti-Nuke page, from the mockup. Scoped to the page root so that nothing leaks to the other pages. */
+.v2 .pg-antinuke {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.v2 .pg-antinuke h1.tt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v2 .pg-antinuke h1.tt .ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.v2 .pg-antinuke h1.tt .body {
+  fill: currentColor;
+}
+.v2 .pg-antinuke h1.tt .shackle {
+  stroke-width: 2.5;
+}
+.v2 .pg-antinuke h1.tt .hole {
+  stroke: var(--surface);
+  stroke-width: 2.2;
+}
+
+.v2 .pg-antinuke .saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.v2 .pg-antinuke .saved .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+.v2 .pg-antinuke .saved.ro .ic {
+  color: var(--ink-3);
+}
+.v2 .pg-antinuke .saved.busy .ic {
+  opacity: 0.35;
+  transform: scale(0.7);
+}
+
+.v2 .pg-antinuke .kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.v2 .pg-antinuke .nxgap2 {
+  margin-top: 28px;
+}
+.v2 .pg-antinuke .sw2,
+.v2 .pg-antinuke .switch {
+  flex: none;
+}
+
+.v2 .pg-antinuke .stp {
+  height: 34px;
+  flex: none;
+  box-shadow: none;
+}
+.v2 .pg-antinuke .stp button {
+  width: 32px;
+  font-size: 17px;
+  line-height: 1;
+}
+.v2 .pg-antinuke .stp button:active {
+  transform: scale(0.86);
+}
+.v2 .pg-antinuke .stp button:disabled {
+  opacity: 1;
+  color: var(--line-strong);
+}
+.v2 .pg-antinuke .stp .sv {
+  min-width: 62px;
+  height: 100%;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-inline: 1px solid var(--line);
+  font-family: var(--v2-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2 .pg-antinuke .nxf {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v2 .pg-antinuke .nxf > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.v2 .pg-antinuke .nxtrust {
+  margin-top: 16px;
+}
+.v2 .pg-antinuke .nxnote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.v2 .pg-antinuke .nxdim {
+  opacity: 0.55;
+}
+
+.v2 .pg-antinuke .segn {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .pg-antinuke .segn button,
+.v2 .pg-antinuke .segov > span {
+  height: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v2 .pg-antinuke .segn button {
+  color: var(--ink-3);
+}
+.v2 .pg-antinuke .segn button:hover:not(:disabled) {
+  color: var(--ink);
+}
+.v2 .pg-antinuke .segn button:disabled {
+  cursor: default;
+}
+.v2 .pg-antinuke .segov {
+  position: absolute;
+  inset: 3px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  pointer-events: none;
+  background: var(--accent);
+  color: var(--surface);
+  box-shadow: var(--shadow-xs);
+  clip-path: inset(0 calc((1 - var(--x)) * 50%) 0 calc(var(--x) * 50%) round 999px);
+  transition: clip-path 0.46s cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+.v2 .pg-antinuke .chp {
+  padding: 0 11px;
+}
+.v2 .pg-antinuke .chp:has(> button) {
+  padding-right: 6px;
+}
+.v2 .pg-antinuke .chp:hover {
+  background: var(--surface-2);
+}
+.v2 .pg-antinuke .chp > button {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.v2 .pg-antinuke .chp > button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.v2 .pg-antinuke .chp .ic {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+.v2 .pg-antinuke .nxdd {
+  width: 150px;
+  flex: none;
+}
+.v2 .pg-antinuke .nxdd .dd .v.ph {
+  color: var(--ink);
+}
+
+.v2 .pg-antinuke .nxacts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.v2 .pg-antinuke .btn.sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.v2 .pg-antinuke .btn.hold:not(:disabled) {
+  user-select: none;
+  touch-action: none;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bad-fg) 24%, transparent) calc(100% - 2px),
+    var(--bad-fg) calc(100% - 2px)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 0% 100%;
+  transition:
+    background-size 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s,
+    opacity 0.15s;
+}
+.v2 .pg-antinuke .btn.hold[data-holding] {
+  background-size: 100% 100%;
+  color: var(--bad-fg);
+  transform: scale(0.97);
+  transition:
+    background-size 0.9s linear,
+    transform 0.15s;
+}
+.v2 .pg-antinuke .holdtip {
+  position: fixed;
+  z-index: 200;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--tip-fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.v2 .pg-antinuke .nxib .tag:not(.ac, .warn, .bad) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.v2 .pg-antinuke .nxinc:first-of-type {
+  margin-top: 12px;
+}
+.v2 .pg-antinuke .nxib {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.v2 .pg-antinuke .nxib:hover {
+  background: var(--hover);
+}
+.v2 .pg-antinuke .nxib .grow {
+  flex: 1;
+  min-width: 0;
+}
+.v2 .pg-antinuke .nxib b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.v2 .pg-antinuke .nxib small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-3);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.v2 .pg-antinuke .nxchev {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.22s var(--ease);
+}
+.v2 .pg-antinuke .nxib[aria-expanded="true"] .nxchev {
+  transform: rotate(180deg);
+}
+.v2 .pg-antinuke .nxlog {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  animation: v2-rise 0.28s var(--ease);
+}
+.v2 .pg-antinuke .nxlog li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  color: var(--ink-2);
+}
+.v2 .pg-antinuke .nxmono {
+  font-family: var(--v2-mono);
+  font-size: 11.5px;
+}
+
+@media (max-width: 1100px) {
+  .v2 .pg-antinuke .kpi:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 900px) {
+  .v2 .pg-antinuke {
+    gap: 32px;
+  }
+  .v2 .pg-antinuke .kpi:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .v2 .pg-antinuke h1.tt .ic {
+    width: 24px;
+    height: 24px;
+  }
+  .v2 .pg-antinuke .switch::after {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+}
+@media (max-width: 640px) {
+  .v2 .pg-antinuke .set {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .v2 .pg-antinuke .set > .grow {
+    flex: 1 1 60%;
+  }
+}
+@media (max-width: 560px) {
+  .v2 .pg-antinuke .nxib .tile {
+    display: none;
+  }
+}
+/* The mockup keeps the first two figures side by side on a phone, the third one below. */
+@media (max-width: 560px) {
+  .v2 .pg-antinuke .kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .v2 .pg-antinuke .kpis .kpi:nth-child(n) {
+    padding: 18px 14px 16px;
+    border-top: 0;
+  }
+  .v2 .pg-antinuke .kpis .kpi:nth-child(2) {
+    border-left: 1px solid var(--line);
+  }
+  .v2 .pg-antinuke .kpis .kpi:nth-child(odd) {
+    padding-left: 0;
+  }
+  .v2 .pg-antinuke .kpis .kpi:nth-child(3) {
+    border-top: 1px solid var(--line);
+  }
+}

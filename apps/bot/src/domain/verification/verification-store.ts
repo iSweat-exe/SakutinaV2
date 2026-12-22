@@ -35,6 +35,8 @@ export interface VerificationStore {
   signalsFor(userId: string, ipHash: string, limit: number): Promise<readonly Readonly<{ signal: RiskSignal; viaIp: boolean }>[]>;
   /** Un fait par (serveur, compte, nature) ; `false` s'il existait déjà. */
   addSignal(guildId: string, userId: string, kind: RiskKind, at: Date): Promise<boolean>;
+  /** Efface un fait noté depuis `since` : la victime d'une attaque annulée n'a rien fait. */
+  removeSignal(guildId: string, userId: string, kind: RiskKind, since: Date): Promise<void>;
   /** Annule les faits d'un compte (révision par un propriétaire du bot) ; renvoie leur nombre. */
   revokeSignals(userId: string, by: string, at: Date): Promise<number>;
 

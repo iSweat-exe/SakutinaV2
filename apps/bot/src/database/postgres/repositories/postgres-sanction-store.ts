@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { NewSanction, Sanction, SanctionCommand, SanctionKind, SanctionStore } from "@/domain/moderation/sanction-store.ts";
 import type { Database } from "../connection.ts";
@@ -76,6 +76,22 @@ export class PostgresSanctionStore implements SanctionStore {
       .limit(1);
 
     return row !== undefined;
+  }
+
+  async discard(guildId: string, memberId: string, kind: SanctionKind, since: Date): Promise<number> {
+    const removed = await this.db
+      .delete(moderationSanction)
+      .where(
+        and(
+          eq(moderationSanction.guildId, guildId),
+          eq(moderationSanction.memberId, memberId),
+          eq(moderationSanction.kind, kind),
+          gte(moderationSanction.createdAt, since),
+        ),
+      )
+      .returning({ id: moderationSanction.id });
+
+    return removed.length;
   }
 
   async purgeClosedBefore(before: Date): Promise<number> {

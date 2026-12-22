@@ -56,6 +56,9 @@ import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
 import { MemoryProgressStore } from "@/database/in-memory/memory-progress-store.ts";
 import { MemoryRaidStore } from "@/database/in-memory/memory-raid-store.ts";
+import { MemoryAntiNukeStore } from "@/database/in-memory/memory-anti-nuke-store.ts";
+import { PostgresAntiNukeStore } from "@/database/postgres/repositories/postgres-anti-nuke-store.ts";
+import type { AntiNukeStore } from "@/domain/anti-nuke/anti-nuke-store.ts";
 import { connectPostgres } from "@/database/postgres/connection.ts";
 import { migrate } from "@/database/postgres/migrate.ts";
 import { PostgresActivityStore } from "@/database/postgres/repositories/postgres-activity-store.ts";
@@ -113,6 +116,7 @@ export type Storage = Readonly<{
   socialStore: SocialStore;
   sanctionStore: SanctionStore;
   raidStore: RaidStore;
+  antiNukeStore: AntiNukeStore;
   /** Portails de vérification anti-bot, preuves (IP et empreinte hachées) et faits de risque. */
   verificationStore: VerificationStore;
   progressStore: ProgressStore;
@@ -164,6 +168,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
       guildStore: new MemoryGuildStore(),
       sanctionStore: new MemorySanctionStore(),
       raidStore: new MemoryRaidStore(),
+      antiNukeStore: new MemoryAntiNukeStore(),
       verificationStore: new MemoryVerificationStore(),
       progressStore: new MemoryProgressStore(),
       changelogStore: new MemoryChangelogStore(),
@@ -205,6 +210,7 @@ export async function createStorage(config: AppConfig): Promise<Storage> {
     guildStore: new PostgresGuildStore(postgres.db),
     sanctionStore: new PostgresSanctionStore(postgres.db),
     raidStore: new PostgresRaidStore(postgres.db),
+    antiNukeStore: new PostgresAntiNukeStore(postgres.db),
     verificationStore: new PostgresVerificationStore(postgres.db),
     progressStore: new PostgresProgressStore(postgres.db),
     changelogStore: new PostgresChangelogStore(postgres.db),

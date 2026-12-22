@@ -88,3 +88,17 @@ export { engagementSettings, giveaway, giveawayEntry, memberBirthday, starboardP
 export { riskSignal, verificationGate, verificationLink, verificationRecord } from "./verification-gate.ts";
 export { botInstanceLease } from "./bot-instance-lease.ts";
 export { roleGrant, roleJob } from "./roles.ts";
+export {
+  antiNukeCommand,
+  antiNukeIdMap,
+  antiNukeIncident,
+  antiNukeIncidentActor,
+  antiNukeIncidentItem,
+  antiNukeIncidentLog,
+  antiNukeRestore,
+  antiNukeSettings,
+  antiNukeSnapshot,
+  antiNukeSnapshotHolder,
+  antiNukeSnapshotOverwrite,
+  antiNukeStaff,
+} from "./anti-nuke.ts";

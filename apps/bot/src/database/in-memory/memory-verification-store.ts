@@ -147,6 +147,14 @@ export class MemoryVerificationStore implements VerificationStore {
     return true;
   }
 
+  async removeSignal(guildId: string, userId: string, kind: RiskKind, since: Date): Promise<void> {
+    const index = this.signals.findIndex((s) => s.guildId === guildId && s.userId === userId && s.kind === kind && s.occurredAt >= since);
+
+    if (index >= 0) {
+      this.signals.splice(index, 1);
+    }
+  }
+
   async revokeSignals(userId: string): Promise<number> {
     let count = 0;
 

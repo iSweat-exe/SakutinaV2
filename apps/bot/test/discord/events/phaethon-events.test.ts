@@ -41,6 +41,7 @@ function context(trackPresence = true) {
       activityTracker,
       phaethonTracker,
       presenceSessions,
+      antiNuke: { restoring: () => false },
     } as unknown as HandlerContext,
   };
 }

@@ -34,6 +34,7 @@ async function purge(failing: readonly string[]) {
     memberService: { purgeDeparted: step("profiles") },
     purgeCandles: step("candles"),
     purgeRaids: step("raids"),
+    purgeAntiNuke: step("anti-nuke"),
     purgeVerification: step("verifications"),
     purgeSuggestions: step("suggestions"),
     purgeTickets: step("tickets"),

@@ -54,6 +54,11 @@ export class SanctionService {
     return this.store.close(guildId, memberId, kind, this.clock(), by);
   }
 
+  /** La sanction n'aurait jamais dû exister (posée par une attaque que l'anti-nuke a annulée). */
+  discard(guildId: string, memberId: string, kind: SanctionKind, since: Date): Promise<number> {
+    return this.store.discard(guildId, memberId, kind, since);
+  }
+
   find(id: number): Promise<Sanction | null> {
     return this.store.find(id);
   }

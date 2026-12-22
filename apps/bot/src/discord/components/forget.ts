@@ -47,6 +47,7 @@ export const forgetComponents: ComponentHandler = {
       engagementService,
       fishingBoard,
       bugService,
+      antiNuke,
     },
     id,
   ) {
@@ -88,6 +89,8 @@ export const forgetComponents: ComponentHandler = {
         await professionService.forget(guildId, interaction.user.id);
         // Son anniversaire et ses participations aux giveaways.
         await engagementService.forget(guildId, interaction.user.id);
+        // Anti-nuke : les photos (ses rôles, ses permissions de salon), les incidents et la liste de confiance.
+        await antiNuke.forget(guildId, interaction.user.id);
       }
       // Rapports de bug envoyés (tous serveurs).
       await bugService.forget(interaction.user.id);

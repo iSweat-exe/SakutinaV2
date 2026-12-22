@@ -161,6 +161,8 @@ beforeAll(async () => {
     INSERT INTO auth.identities VALUES
       ('${OWNER}', 'discord', 'd-owner'), ('${STRANGER}', 'discord', 'd-stranger'), ('${ELSEWHERE}', 'discord', 'd-elsewhere'), ('${MEMBER}', 'discord', 'd-member'), ('${DEVELOPER}', 'discord', 'd-dev'), ('${SUPREME}', 'discord', '1138590489176707093');
     INSERT INTO panel_admin (guild_id, discord_id, role) VALUES ('g', 'd-owner', 'owner'), ('autre', 'd-elsewhere', 'admin');
+    -- Some writes are reserved to the owner of the server: the administrator used here is that owner.
+    INSERT INTO bot_guild (guild_id, name, owner_id) VALUES ('g', 'Serveur', 'd-owner');
     INSERT INTO member_profile (guild_id, member_id, display_name, first_seen_at) VALUES ('g', 'd-member', 'Membre', now());
   `);
 });

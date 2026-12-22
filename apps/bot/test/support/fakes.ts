@@ -17,7 +17,7 @@ import { InviteService } from "@/domain/invites/invite-service.ts";
 import { ToolsService } from "@/domain/tools/tools-service.ts";
 import { MemoryAutomationStore } from "@/database/in-memory/memory-automation-store.ts";
 import { AutomationService } from "@/domain/automation/automation-service.ts";
-import type { ChatInputCommandInteraction, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
+import type { ChatInputCommandInteraction, Client, MessageComponentInteraction, ModalSubmitInteraction } from "discord.js";
 
 import { MemoryActivityStore } from "@/database/in-memory/memory-activity-store.ts";
 import { MemoryWarningStore } from "@/database/in-memory/memory-warning-store.ts";
@@ -54,6 +54,9 @@ import { MemoryGuildStore } from "@/database/in-memory/memory-guild-store.ts";
 import { CasinoService } from "@/domain/casino/casino-service.ts";
 import { GuildService } from "@/domain/guilds/guild-service.ts";
 import { MemorySanctionStore } from "@/database/in-memory/memory-sanction-store.ts";
+import { MemoryAntiNukeStore } from "@/database/in-memory/memory-anti-nuke-store.ts";
+import { AntiNukeService } from "@/domain/anti-nuke/anti-nuke-service.ts";
+import { createAntiNukeGuard } from "@/discord/anti-nuke/guard.ts";
 import { SpamWindow } from "@/domain/moderation/automod.ts";
 import { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import { MemoryVerificationStore } from "@/database/in-memory/memory-verification-store.ts";
@@ -183,6 +186,9 @@ export function createContext() {
     async (guildId) => (await guildService.settings(guildId)).casino,
   );
   const sanctionStore = new MemorySanctionStore();
+  const sanctionService = new SanctionService(sanctionStore);
+  const verificationService = new VerificationService(new MemoryVerificationStore(), "test-salt");
+  const antiNukeStore = new MemoryAntiNukeStore();
   /** La bourse : les tests fixent `quotes.next` (`null` = toutes les sources en panne) ; 441,90 $ par défaut. */
   const quotes = { next: { priceCents: 44_190, previousCloseCents: 43_750, source: "test" } as SourceQuote | null, reads: 0 };
   const quoteService = new QuoteService([{ name: "test", fetch: async () => (quotes.reads++, quotes.next) }], new MemoryQuoteStore());
@@ -201,8 +207,17 @@ export function createContext() {
 
       return nsfw.next;
     },
-    sanctionService: new SanctionService(sanctionStore),
-    verificationService: new VerificationService(new MemoryVerificationStore(), "test-salt"),
+    sanctionService,
+    verificationService,
+    antiNuke: createAntiNukeGuard({
+      client: {} as Client,
+      service: new AntiNukeService(antiNukeStore),
+      sanctionService,
+      verificationService,
+      auditLog,
+      post: async () => false,
+    }),
+    antiNukeStore,
     casinoService,
     spamWindow: new SpamWindow(),
     activityTracker: tracker,

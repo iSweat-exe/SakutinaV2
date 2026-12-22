@@ -51,6 +51,7 @@ import type { SpamWindow } from "@/domain/moderation/automod.ts";
 import type { CasinoService } from "@/domain/casino/casino-service.ts";
 import type { SanctionService } from "@/domain/moderation/sanction-service.ts";
 import type { NsfwImageProvider } from "@/shared/nsfw-images.ts";
+import type { AntiNukeGuard } from "@/discord/anti-nuke/guard.ts";
 import type { RaidGuard } from "@/discord/anti-raid/raid-guard.ts";
 import type { VerificationService } from "@/domain/verification/verification-service.ts";
 
@@ -105,7 +106,7 @@ export type PhaethonContext = Readonly<{
   voiceCoPresence: VoiceCoPresence;
 }>;
 
-/** Modération, filtre de spam et anti-raid. */
+/** Modération, filtre de spam, anti-raid et anti-nuke. */
 export type ModerationContext = Readonly<{
   moderationService: ModerationService;
   /** Mutes et bannissements actifs (ce que le panneau affiche et peut lever). */
@@ -114,6 +115,8 @@ export type ModerationContext = Readonly<{
   spamWindow: SpamWindow;
   /** Anti-raid : détection des rafales d'arrivées, verrouillage et restauration du serveur. */
   raidGuard: RaidGuard;
+  /** Anti-nuke : arrête un compte qui détruit le serveur, le photographie et le remet en état. */
+  antiNuke: AntiNukeGuard;
   /** Vérification anti-bot : portails, liens à usage unique, score de risque entre serveurs. */
   verificationService: VerificationService;
 }>;

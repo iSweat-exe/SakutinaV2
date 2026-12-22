@@ -25,6 +25,12 @@ export const guildBanAdd = defineEvent({
     await new Promise((resolve) => setTimeout(resolve, timing.settleMs));
 
     try {
+      // Banned by an attack the anti-nuke stopped: nothing to hold against this member.
+      if (await context.antiNuke.isVictim(ban.guild.id, ban.user.id)) {
+        await verificationService.retract(ban.guild.id, ban.user.id, "ban", new Date(Date.now() - 60_000));
+        return;
+      }
+
       await sanctionService.recordUnknownIfAbsent("ban", ban.guild.id, ban.user.id, ban.reason?.trim() || "—", null);
     } catch (error) {
       logger.warn("Failed to record a ban made in Discord", {
