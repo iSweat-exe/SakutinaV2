@@ -7,7 +7,6 @@ import { dayShort, dayTitle, number, short, signed, timeAgo } from "@/lib/format
 import { RULE_LIMITS, type Economy, type EconomyRules } from "@/lib/panel-db/economy/economy-schema";
 import { PAYOUT_LIMITS, describeMovement, type MemberHit, type Treasury } from "@/lib/panel-db/treasury/treasury-schema";
 import {
-  AreaChart,
   Button,
   EmptyState,
   Icon,
@@ -22,6 +21,7 @@ import {
   useAutoSave,
   useToast,
 } from "@/v2";
+import { BalanceChart } from "./balance-chart";
 
 type Tab = "overview" | "reserve" | "rules";
 type Flow = "all" | "in" | "out";
@@ -95,9 +95,9 @@ export function BalanceView({
           value={tab}
           onChange={setTab}
           options={[
-            { value: "overview", label: "Overview" },
-            { value: "reserve", label: "Reserve" },
-            { value: "rules", label: "Rules" },
+            { value: "overview", label: "Overview", icon: "chart" },
+            { value: "reserve", label: "Reserve", icon: "coins" },
+            { value: "rules", label: "Rules", icon: "doc" },
           ]}
         />
       </div>
@@ -143,7 +143,7 @@ function Overview({ economy, unit }: Readonly<{ economy: Economy; unit: string }
               </span>
             )}
           </div>
-          <AreaChart title={`${unit} in circulation`} caption="At the end of each UTC day" data={data} height={220} />
+          <BalanceChart title={`${unit} in circulation`} data={data} />
         </section>
         <section className="col colB" aria-label="Right now">
           <h2 className="t">Right now</h2>
@@ -328,7 +328,7 @@ function PayOut({ guildId, balance, unit, onClose }: Readonly<{ guildId: string;
           <Button variant="quiet" onClick={onClose}>
             Cancel
           </Button>
-          <Button busy={pending} disabled={!valid} onClick={submit}>
+          <Button busy={pending} disabled={!valid} hold="Hold to pay out" onClick={submit}>
             Pay out
           </Button>
         </>

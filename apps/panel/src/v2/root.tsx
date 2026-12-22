@@ -17,6 +17,7 @@ import "./styles/pages.css";
 import "./styles/client.css";
 import "./styles/community.css";
 import "./styles/polish.css";
+import "./styles/economy.css";
 import "./styles/settings.css";
 
 /** Runs before first paint: copies onto the V2 root what the root layout's script put on <html> (prefs-script.ts). */
