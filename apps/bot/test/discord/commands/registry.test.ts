@@ -17,7 +17,7 @@ import {
 
 const ApplicationCommandOptionSubcommand = 1;
 
-test("les commandes sont rangées par section : 30 commandes de premier niveau au lieu de 141", () => {
+test("les commandes sont rangées par section : 30 commandes de premier niveau au lieu de 144", () => {
   expect(groups.map((group) => [group.name, group.commands.map((command) => command.definition.name)])).toEqual([
     ["economy", ["balance", "work", "daily", "deposit", "withdraw", "history", "pay"]],
     ["casino", ["slots", "blackjack", "roulette", "coinflip", "dice", "wheel", "plinko", "des", "poker"]],
@@ -34,7 +34,7 @@ test("les commandes sont rangées par section : 30 commandes de premier niveau a
     ["me", ["stats", "xp", "achievements", "quests", "job", "card", "forget"]],
     ["info", ["user", "avatar", "ping"]],
     ["server", ["info", "leaderboard", "channels", "stats", "inactive", "health", "treasury", "lockdown", "unlock", "alerts"]],
-    ["mod", ["warn", "warnings", "unwarn", "timeout", "untimeout", "kick", "ban", "unban", "purge"]],
+    ["mod", ["warn", "warnings", "unwarn", "timeout", "untimeout", "kick", "ban", "unban", "purge", "tempmute", "tempban", "scheduled"]],
     ["role", ["all", "members", "give", "cancel", "list"]],
     ["ticket", ["panel", "close", "add", "remove"]],
     ["verification", ["create"]],
@@ -82,7 +82,7 @@ test("les commandes sont rangées par section : 30 commandes de premier niveau a
     "config",
     "phaethon",
   ]);
-  expect(commands).toHaveLength(141);
+  expect(commands).toHaveLength(144);
 });
 
 test("chaque commande publiée est un groupe de sous-commandes dans les limites de Discord", () => {
@@ -171,18 +171,18 @@ test("le rôle se règle par sous-commande : une même section mêle membres et 
 });
 
 test("la modération exige au moins modérateur, et les actions lourdes ou irréversibles administrateur", () => {
-  for (const name of ["warn", "warnings", "timeout", "untimeout", "kick", "purge"]) {
+  for (const name of ["warn", "warnings", "timeout", "untimeout", "kick", "purge", "tempmute", "scheduled"]) {
     expect(["moderator", "admin", "owner"]).toContain(role("mod", name));
     expect(role("mod", name)).not.toBe("member");
   }
 
-  for (const name of ["ban", "unban", "unwarn"]) {
+  for (const name of ["ban", "unban", "unwarn", "tempban"]) {
     expect(["admin", "owner"]).toContain(role("mod", name));
   }
 });
 
 test("chaque motif de sanction est obligatoire et borné", () => {
-  for (const name of ["warn", "timeout", "kick", "ban"]) {
+  for (const name of ["warn", "timeout", "kick", "ban", "tempmute", "tempban"]) {
     const reason = (findCommand("mod", name)!.definition.options ?? []).find((option) => option.name === "reason") as
       { required?: boolean; max_length?: number } | undefined;
 

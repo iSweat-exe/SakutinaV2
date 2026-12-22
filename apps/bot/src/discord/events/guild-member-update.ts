@@ -23,8 +23,9 @@ async function syncMute(
       return;
     }
 
+    const seenAt = new Date();
     await new Promise((resolve) => setTimeout(resolve, 2_500));
-    await sanctions.recordUnknownIfAbsent("mute", guildId, memberId, "—", new Date(until));
+    await sanctions.recordUnknownIfAbsent("mute", guildId, memberId, "—", new Date(until), seenAt);
   } catch (error) {
     logger.warn("Failed to sync a timeout", { guildId, error: error instanceof Error ? error.message : String(error) });
   }

@@ -25,7 +25,7 @@ export {
   presenceStatusDaily,
   socialEdgeDaily,
 } from "./phaethon.ts";
-export { moderationCommand, moderationSanction, moderationWarning } from "./moderation.ts";
+export { moderationCommand, moderationSanction, moderationScheduled, moderationWarning } from "./moderation.ts";
 export { panelAdmin } from "./panel.ts";
 export { botGuild, guildManager, guildSettings } from "./guild.ts";
 export { raidCommand, raidEvent, raidLockdownChannel } from "./anti-raid.ts";

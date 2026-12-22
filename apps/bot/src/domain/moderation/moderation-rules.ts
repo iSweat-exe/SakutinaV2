@@ -11,6 +11,12 @@ const MINUTE_MS = 60_000;
 /** Limites de Discord pour un timeout : de 1 minute à 28 jours. */
 export const MIN_TIMEOUT_MS = MINUTE_MS;
 export const MAX_TIMEOUT_MS = 28 * 24 * 60 * MINUTE_MS;
+/** A temporary ban lasts a year at most; beyond that it is a permanent ban. */
+export const MAX_TEMP_BAN_MS = 365 * 24 * 60 * MINUTE_MS;
+/** How far ahead a sanction can be scheduled. */
+export const MAX_SCHEDULE_AHEAD_MS = 31 * 24 * 60 * MINUTE_MS;
+/** Sanctions waiting to start on one server. */
+export const MAX_SCHEDULED_SANCTIONS = 100;
 
 const units: Readonly<Record<string, number>> = {
   m: MINUTE_MS,
@@ -22,9 +28,9 @@ const units: Readonly<Record<string, number>> = {
 
 /**
  * Durée saisie par un modérateur : « 30m », « 2h », « 7d » (ou « 7j »). Sans unité,
- * ce sont des minutes. Renvoie `null` si le texte est illisible ou hors des bornes de Discord.
+ * ce sont des minutes. Renvoie `null` si le texte est illisible ou hors des bornes (celles de Discord pour un mute, par défaut).
  */
-export function parseDuration(input: string): number | null {
+export function parseDuration(input: string, max = MAX_TIMEOUT_MS): number | null {
   const match = /^\s*(\d{1,6})\s*([a-zA-Z]*)\s*$/.exec(input);
 
   if (!match) {
@@ -40,7 +46,7 @@ export function parseDuration(input: string): number | null {
 
   const duration = Number(match[1]) * factor;
 
-  return duration >= MIN_TIMEOUT_MS && duration <= MAX_TIMEOUT_MS ? duration : null;
+  return duration >= MIN_TIMEOUT_MS && duration <= max ? duration : null;
 }
 
 export type Party = Readonly<{

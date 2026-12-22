@@ -7,6 +7,8 @@ export type AuditAction =
   | "moderation.untimeout"
   | "moderation.kick"
   | "moderation.ban"
+  | "sanction.scheduled"
+  | "sanction.cancelled"
   | "moderation.unban"
   | "moderation.purge"
   | "roles.given"

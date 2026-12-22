@@ -1,112 +1,257 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { revoke, saveAutomod } from "@/app/servers/[guildId]/moderation/actions";
-import { memberAvatarUrl } from "@/lib/discord-guilds";
-import { number, timeUntil } from "@/lib/format";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { cancelScheduled, revoke, saveAutomod, schedule } from "@/app/servers/[guildId]/moderation/actions";
+import { number } from "@/lib/format";
 import {
   AUTOMOD_LIMITS,
   type ActiveSanction,
   type Automod,
   type Moderation,
-  type SanctionKind,
+  type NewSanction,
+  type ScheduledSanction,
 } from "@/lib/panel-db/moderation/moderation-schema";
-import {
-  AutoRefresh,
-  EmptyState,
-  Icon,
-  Input,
-  KpiStrip,
-  PageHeader,
-  SaveStatus,
-  Segmented,
-  Switch,
-  Textarea,
-  Tile,
-  useAutoSave,
-  useToast,
-  type IconName,
-} from "@/v2";
+import { AutoRefresh, Icon, KpiStrip, useToast } from "@/v2";
+import { AutomodColumn, type RuleKey } from "./automod-column";
+import { NewSanctionDrawer } from "./new-sanction-drawer";
+import { memberName, Sanctions } from "./sanctions";
+import "./moderation.css";
 
-type Filter = "all" | SanctionKind;
+const RULE_LABELS: Record<RuleKey, string> = {
+  spam: "Spam filter",
+  links: "Link filter",
+  words: "Banned words filter",
+  mentions: "Mass mention filter",
+};
+/** The mute length is saved once the typing stops. */
+const TYPING_DELAY_MS = 700;
 
-const KIND_ICON: Record<SanctionKind, IconName> = { mute: "mute", ban: "gavel", warn: "alert" };
-const KIND_LABEL: Record<SanctionKind, string> = { mute: "Mute", ban: "Ban", warn: "Warn" };
+type Watched = Readonly<{ name: string; kind: "mute" | "ban" }>;
 
-const RULES = [
-  ["spam", "Spam", "Repeated messages", "message"],
-  ["links", "Links", "From members without permission", "link"],
-  ["words", "Banned words", "Delete matching messages", "hash"],
-  ["mentions", "Mass mentions", "Too many members tagged", "users"],
-] as const satisfies ReadonlyArray<readonly [keyof Automod, string, string, IconName]>;
-
-const parseWords = (text: string) => [
-  ...new Set(
-    text
-      .split(/[\n,]/)
-      .map((word) => word.trim().toLowerCase())
-      .filter(Boolean),
-  ),
-];
-
-function human(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
-  if (minutes < 1440) return `${+(minutes / 60).toFixed(1)} h`;
-  return `${+(minutes / 1440).toFixed(1)} d`;
-}
-
-/** Sanctions in force (lifting is explicit, never automatic) and the auto-moderation rules (autosaved). */
+/** Sanctions in force and to come, and the automatic rules (each change saved at once). */
 export function ModerationView({
   guildId,
   serverName,
   moderation,
 }: Readonly<{ guildId: string; serverName: string; moderation: Moderation }>) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const toast = useToast();
+  const router = useRouter();
   // The snapshot's own clock, so "ends in 52 min" agrees between server and browser.
-  const [now] = useState(() => Date.parse(moderation.generatedAt));
-  const waiting = moderation.sanctions.some((sanction) => sanction.revokeStatus === "pending");
-  const shown = moderation.sanctions.filter((sanction) => filter === "all" || sanction.kind === filter);
-  const countOf = (kind: SanctionKind) => moderation.sanctions.filter((sanction) => sanction.kind === kind).length;
+  const now = Date.parse(moderation.generatedAt);
+  const [automod, setAutomod] = useState<Automod>(moderation.automod);
+  const [minutes, setMinutes] = useState(String(moderation.automod.muteMinutes));
+  const [saving, setSaving] = useState(0);
+  const [drawer, setDrawer] = useState(false);
+  const [revoking, setRevoking] = useState<ReadonlyMap<string, string>>(new Map());
+  const minutesTimer = useRef<number | null>(null);
+  // Sanctions asked "right away" from this page: announced once the bot has applied them.
+  const watched = useRef(new Map<number, Watched>());
+  const revokingRef = useRef(revoking);
+  const announced = useRef(moderation.generatedAt);
+  const waiting =
+    revoking.size > 0 ||
+    moderation.sanctions.some((sanction) => sanction.revokeStatus === "pending") ||
+    moderation.scheduled.some((item) => item.status === "pending" && Date.parse(item.startsAt) <= now + 15_000);
 
-  const initial = moderation.automod;
-  const [flags, setFlags] = useState({ spam: initial.spam, links: initial.links, words: initial.words, mentions: initial.mentions });
-  const [minutes, setMinutes] = useState(String(initial.muteMinutes));
-  const [text, setText] = useState(initial.bannedWords.join("\n"));
+  useEffect(() => {
+    revokingRef.current = revoking;
+  }, [revoking]);
 
-  const muteMinutes = Number(minutes);
-  const minutesValid =
-    minutes.trim() !== "" &&
-    Number.isInteger(muteMinutes) &&
-    muteMinutes >= AUTOMOD_LIMITS.muteMinutes.min &&
-    muteMinutes <= AUTOMOD_LIMITS.muteMinutes.max;
-  const words = parseWords(text);
-  const wordsValid =
-    words.length <= AUTOMOD_LIMITS.bannedWords.count && words.every((word) => word.length <= AUTOMOD_LIMITS.bannedWords.length);
-  const valid = minutesValid && wordsValid;
-
-  const form = { ...flags, muteMinutes, bannedWords: words };
-  // While something is wrong the last complete version is kept, so nothing the database would refuse is ever sent.
-  const [sent, setSent] = useState(form);
-  const same = (Object.keys(form) as Array<keyof typeof form>).every((key) =>
-    key === "bannedWords" ? form.bannedWords.join("\n") === sent.bannedWords.join("\n") : form[key] === sent[key],
-  );
-  if (valid && !same) setSent(form);
-
-  const state = useAutoSave(
-    sent,
-    async (value) => {
-      const result = await saveAutomod(guildId, value);
-      if (!result.ok) throw new Error(result.error);
+  useEffect(
+    () => () => {
+      if (minutesTimer.current !== null) window.clearTimeout(minutesTimer.current);
     },
-    { label: "auto-moderation" },
+    [],
   );
+
+  // Each newer snapshot says what became of what this page asked the bot for.
+  useEffect(() => {
+    if (announced.current === moderation.generatedAt) return;
+    announced.current = moderation.generatedAt;
+
+    for (const [id, { name, kind }] of watched.current) {
+      const item = moderation.scheduled.find((candidate) => candidate.id === id);
+
+      if (item?.status === "pending") continue;
+
+      watched.current.delete(id);
+
+      if (item) toast.bad(`Could not ${kind} ${name}`, { key: `sd:${id}` });
+      else toast.ok(`${name} ${kind === "ban" ? "banned" : "muted"}`, { key: `sd:${id}` });
+    }
+
+    let changed = false;
+    const still = new Map(revokingRef.current);
+
+    for (const [id, name] of still) {
+      const sanction = moderation.sanctions.find((candidate) => candidate.id === id);
+
+      if (sanction && sanction.revokeStatus !== "failed") continue;
+
+      still.delete(id);
+      changed = true;
+
+      if (sanction) toast.bad(`The bot could not revoke the sanction for ${name}`, { key: `rev:${id}` });
+      else toast.ok(`Sanction revoked for ${name}`, { key: `rev:${id}` });
+    }
+
+    if (changed) setRevoking(still);
+  }, [moderation, toast]);
+
+  async function save(patch: Partial<Automod>, previous: Partial<Automod>) {
+    setSaving((count) => count + 1);
+    const result = await saveAutomod(guildId, patch);
+    setSaving((count) => count - 1);
+
+    if (!result.ok) {
+      setAutomod((current) => ({ ...current, ...previous }));
+      if (previous.muteMinutes !== undefined) setMinutes(String(previous.muteMinutes));
+      toast.bad(result.error === "forbidden" ? "You may not change auto-moderation" : "Could not save auto-moderation", {
+        key: "save:automod",
+      });
+    }
+
+    return result.ok;
+  }
+
+  function toggle(key: RuleKey, on: boolean) {
+    setAutomod((current) => ({ ...current, [key]: on }));
+    void save({ [key]: on }, { [key]: !on });
+    (on ? toast.ok : toast.info)(`${RULE_LABELS[key]} turned ${on ? "on" : "off"}`, {
+      key: `rule:${key}`,
+      undo: () => toggle(key, !on),
+    });
+  }
+
+  function changeMinutes(value: string) {
+    setMinutes(value);
+
+    if (minutesTimer.current !== null) window.clearTimeout(minutesTimer.current);
+
+    const next = Number(value);
+    const { min, max } = AUTOMOD_LIMITS.muteMinutes;
+
+    if (!/^\d+$/.test(value.trim()) || next < min || next > max || next === automod.muteMinutes) return;
+
+    const previous = automod.muteMinutes;
+    minutesTimer.current = window.setTimeout(() => {
+      setAutomod((current) => ({ ...current, muteMinutes: next }));
+      void save({ muteMinutes: next }, { muteMinutes: previous }).then((ok) => {
+        if (ok) toast.ok("Mute length saved", { key: "mute" });
+      });
+    }, TYPING_DELAY_MS);
+  }
+
+  function changeWords(words: string[]) {
+    const previous = automod.bannedWords;
+    setAutomod((current) => ({ ...current, bannedWords: words }));
+    void save({ bannedWords: words }, { bannedWords: previous }).then((ok) => {
+      if (ok) toast.ok("Banned words saved", { key: "words" });
+    });
+  }
+
+  async function lift(sanction: ActiveSanction) {
+    const name = memberName(sanction);
+    const key = `rev:${sanction.id}`;
+    const result = await revoke(guildId, sanction.kind, Number(sanction.id.split(":")[1]));
+
+    if (!result.ok) {
+      toast.bad("Could not revoke the sanction", { key });
+      return;
+    }
+
+    if (result.status === "pending") {
+      setRevoking((current) => new Map(current).set(sanction.id, name));
+      toast.info(`Revoking the sanction for ${name}…`, { key });
+    } else {
+      toast.ok(`Sanction revoked for ${name}`, { key });
+    }
+
+    router.refresh();
+  }
+
+  async function submit(sanction: NewSanction, name: string, undone = false) {
+    setDrawer(false);
+    const result = await schedule(guildId, sanction);
+
+    if (!result.ok) {
+      toast.bad(result.error === "forbidden" ? "You may not sanction members" : "Could not save the sanction", { key: "sd" });
+      return;
+    }
+
+    const key = `sd:${result.id}`;
+
+    if (sanction.startsAt === null) {
+      watched.current.set(result.id, { name, kind: sanction.kind });
+      toast.info(`Asked the bot to ${sanction.kind} ${name}…`, { key });
+    } else if (!undone) {
+      toast.ok(`${sanction.kind === "ban" ? "Ban" : "Mute"} scheduled for ${name}`, {
+        key,
+        undo: () => void cancelScheduled(guildId, result.id).then(() => router.refresh()),
+      });
+    }
+
+    router.refresh();
+  }
+
+  async function cancel(item: ScheduledSanction) {
+    const name = memberName(item);
+    const result = await cancelScheduled(guildId, item.id);
+
+    if (!result.ok) {
+      toast.bad("Could not cancel the sanction", { key: `plan:${item.id}` });
+      router.refresh();
+      return;
+    }
+
+    watched.current.delete(item.id);
+    router.refresh();
+
+    if (item.status !== "pending") return;
+
+    const start = Date.parse(item.startsAt);
+    const duration = item.endsAt === null ? null : Math.round((Date.parse(item.endsAt) - start) / 1_000);
+
+    toast.ok(`Scheduled ${item.kind} cancelled for ${name}`, {
+      key: `plan:${item.id}`,
+      undo: () =>
+        void submit(
+          {
+            memberId: item.memberId,
+            kind: item.kind,
+            durationSeconds: duration,
+            startsAt: start > Date.now() ? item.startsAt : null,
+            reason: item.reason,
+          },
+          name,
+          true,
+        ),
+    });
+  }
 
   return (
     <div className="pg-moderation">
       {waiting && <AutoRefresh ms={4000} />}
-      <PageHeader title="Moderation" description={`${serverName} · Sanctions and automatic rules`}>
-        <SaveStatus state={state} />
-      </PageHeader>
+      <header className="head">
+        <div>
+          <h1 className="tt">
+            <Icon name="gavel" />
+            <span>Moderation</span>
+          </h1>
+          <p className="sub">{serverName} · Sanctions and automatic rules</p>
+        </div>
+        <div className="tools">
+          <button type="button" className="btn" onClick={() => setDrawer(true)}>
+            <Icon name="plus" />
+            New sanction
+          </button>
+          <span className={saving > 0 ? "saved busy" : "saved"} role="status">
+            <Icon name="check" />
+            {saving > 0 ? "Saving…" : "All changes saved"}
+          </span>
+        </div>
+      </header>
       <KpiStrip
         items={[
           { label: "Actions, 24 h", value: number(moderation.actions24h), context: "logged" },
@@ -116,160 +261,19 @@ export function ModerationView({
         ]}
       />
       <div className="cols2">
-        <section className="col colA sanc" aria-label="Active sanctions">
-          <div className="sh">
-            <div>
-              <h2 className="t">Active sanctions</h2>
-              <p>Every action is logged.</p>
-            </div>
-            <div className="mdseg">
-              <Segmented
-                label="Type"
-                value={filter}
-                onChange={setFilter}
-                options={[
-                  { value: "all", label: `All ${moderation.sanctions.length}` },
-                  { value: "mute", label: `Mute ${countOf("mute")}` },
-                  { value: "ban", label: `Ban ${countOf("ban")}` },
-                  { value: "warn", label: `Warn ${countOf("warn")}` },
-                ]}
-              />
-            </div>
-          </div>
-          {shown.length === 0 ? (
-            <EmptyState
-              icon="check"
-              title={moderation.sanctions.length === 0 ? "All quiet" : "None of this type"}
-              hint={moderation.sanctions.length === 0 ? "Active sanctions show up here." : undefined}
-            />
-          ) : (
-            <div className="feed">
-              {shown.map((sanction) => (
-                <SanctionRow key={sanction.id} guildId={guildId} sanction={sanction} now={now} />
-              ))}
-            </div>
-          )}
-        </section>
-        <section className="col colB" aria-label="Auto-moderation">
-          <div className="sh">
-            <div>
-              <h2 className="t">Auto-moderation</h2>
-              <p>Moderators and administrators are never affected.</p>
-            </div>
-          </div>
-          {RULES.map(([key, name, description, icon]) => (
-            <div className="mod" key={key}>
-              <Tile icon={icon} accent={flags[key]} />
-              <span className="grow">
-                <b>{name}</b>
-                <small>{description}</small>
-              </span>
-              <Switch checked={flags[key]} label={name} onChange={(value) => setFlags((current) => ({ ...current, [key]: value }))} />
-            </div>
-          ))}
-          <div className="mdfld">
-            <span className="fl">
-              <b>Mute length</b>
-              <small>
-                {minutesValid
-                  ? human(muteMinutes)
-                  : `Minutes, ${AUTOMOD_LIMITS.muteMinutes.min} to ${number(AUTOMOD_LIMITS.muteMinutes.max)}`}
-              </small>
-            </span>
-            <span className="mdmin">
-              <Input
-                type="number"
-                inputMode="numeric"
-                aria-label="Mute length in minutes"
-                min={AUTOMOD_LIMITS.muteMinutes.min}
-                max={AUTOMOD_LIMITS.muteMinutes.max}
-                invalid={!minutesValid}
-                value={minutes}
-                onChange={(event) => setMinutes(event.target.value)}
-              />
-              <span>min</span>
-            </span>
-          </div>
-          {!minutesValid && (
-            <p className="ferr" role="alert">
-              Enter a whole number from {AUTOMOD_LIMITS.muteMinutes.min} to {number(AUTOMOD_LIMITS.muteMinutes.max)}.
-            </p>
-          )}
-          <div className="mdfld col">
-            <span className="fl">
-              <b>Banned words</b>
-              <small>{flags.words ? "Matching messages are deleted" : "Turn on Banned words to use the list"}</small>
-            </span>
-            <Textarea
-              aria-label="Banned words, one per line"
-              rows={5}
-              disabled={!flags.words}
-              invalid={!wordsValid}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-            <div className="tft">
-              <span>
-                {wordsValid
-                  ? "One per line"
-                  : `Up to ${AUTOMOD_LIMITS.bannedWords.count} words of ${AUTOMOD_LIMITS.bannedWords.length} characters`}
-              </span>
-              <span>
-                <b>{words.length}</b> / {AUTOMOD_LIMITS.bannedWords.count}
-              </span>
-            </div>
-          </div>
-        </section>
+        <Sanctions
+          sanctions={moderation.sanctions}
+          scheduled={moderation.scheduled}
+          now={now}
+          revoking={new Set(revoking.keys())}
+          onRevoke={(sanction) => void lift(sanction)}
+          onCancel={(item) => void cancel(item)}
+        />
+        <AutomodColumn automod={automod} minutes={minutes} onToggle={toggle} onMinutes={changeMinutes} onWords={changeWords} />
       </div>
-    </div>
-  );
-}
-
-function SanctionRow({ guildId, sanction, now }: Readonly<{ guildId: string; sanction: ActiveSanction; now: number }>) {
-  const toast = useToast();
-  const [pending, start] = useTransition();
-  const [asked, setAsked] = useState(false);
-  const waiting = asked || sanction.revokeStatus === "pending";
-  const name = sanction.name ?? `Member …${sanction.memberId.slice(-4)}`;
-  const url = memberAvatarUrl(sanction.memberId, sanction.avatar);
-  const when = sanction.kind === "ban" || sanction.endsAt === null ? "until lifted" : `ends in ${timeUntil(sanction.endsAt, now)}`;
-
-  function lift() {
-    start(async () => {
-      const result = await revoke(guildId, sanction.kind, Number(sanction.id.split(":")[1]));
-      if (result.ok) {
-        setAsked(result.status === "pending");
-        toast.ok(result.status === "pending" ? "Asked the bot to lift it" : "Sanction lifted", { key: `rev:${sanction.id}` });
-      } else {
-        toast.bad("Could not lift the sanction", { key: `rev:${sanction.id}` });
-      }
-    });
-  }
-
-  return (
-    <div className="row">
-      <span className={`pfp k-${sanction.kind}`} role="img" aria-label={`${KIND_LABEL[sanction.kind]} on ${name}`}>
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Discord CDN avatar, size fixed by the tile
-          <img src={url} alt="" />
-        ) : (
-          name.slice(0, 2).toUpperCase()
-        )}
-        <span className="sb">
-          <Icon name={KIND_ICON[sanction.kind]} />
-        </span>
-      </span>
-      <span className="grow">
-        <b>{name}</b>
-        <small>
-          {KIND_LABEL[sanction.kind]} · {sanction.reason} · by {sanction.by}
-          {sanction.revokeStatus === "failed" ? " · the bot could not lift it" : ""}
-        </small>
-      </span>
-      <span className="when">{when}</span>
-      <button type="button" className="rev" disabled={pending || waiting} onClick={lift}>
-        {waiting ? "Waiting for the bot…" : sanction.kind === "warn" ? "Remove" : "Revoke"}
-      </button>
+      {drawer && (
+        <NewSanctionDrawer guildId={guildId} onClose={() => setDrawer(false)} onSubmit={(sanction, name) => void submit(sanction, name)} />
+      )}
     </div>
   );
 }

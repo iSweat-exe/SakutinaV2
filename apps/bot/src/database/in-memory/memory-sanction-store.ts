@@ -1,11 +1,24 @@
-import type { NewSanction, Sanction, SanctionCommand, SanctionKind, SanctionStore } from "@/domain/moderation/sanction-store.ts";
+import type {
+  ExpiredBan,
+  NewSanction,
+  NewScheduledSanction,
+  Sanction,
+  SanctionCommand,
+  SanctionKind,
+  SanctionStore,
+  ScheduledSanction,
+  ScheduledStatus,
+} from "@/domain/moderation/sanction-store.ts";
 
 type StoredCommand = SanctionCommand & { status: "pending" | "done" | "failed" };
+type StoredScheduled = ScheduledSanction & { nextAttemptAt: Date; processedAt: Date | null };
 
 /** Stockage de développement et de test : perdu au redémarrage. */
 export class MemorySanctionStore implements SanctionStore {
   readonly sanctions: Sanction[] = [];
   private readonly commands: StoredCommand[] = [];
+  readonly scheduled: StoredScheduled[] = [];
+  private readonly lifts = new Map<number, { attempts: number; after: Date }>();
   private next = 1;
 
   async add(sanction: NewSanction): Promise<Sanction> {
@@ -56,10 +69,14 @@ export class MemorySanctionStore implements SanctionStore {
     const kept = this.sanctions.filter((sanction) => {
       const ended = sanction.revokedAt ?? sanction.endsAt;
 
+      // A temporary ban is only over once it has been lifted.
+      if (sanction.kind === "ban" && sanction.revokedAt === null) return true;
+
       return !(ended && ended.getTime() < before.getTime());
     });
     const removed = this.sanctions.length - kept.length;
     this.sanctions.splice(0, this.sanctions.length, ...kept);
+    this.keepScheduled((item) => !(item.processedAt && item.processedAt.getTime() < before.getTime()));
 
     return removed;
   }
@@ -86,8 +103,92 @@ export class MemorySanctionStore implements SanctionStore {
       command.status = status;
     }
   }
+
+  async expiredBans(now: Date, limit: number): Promise<readonly ExpiredBan[]> {
+    return this.sanctions
+      .flatMap(({ id, guildId, memberId, kind, endsAt, revokedAt }): ExpiredBan[] => {
+        const lift = this.lifts.get(id);
+        const due = kind === "ban" && revokedAt === null && endsAt !== null && endsAt <= now && !(lift && lift.after > now);
+
+        return due && endsAt ? [{ id, guildId, memberId, endsAt, attempts: lift?.attempts ?? 0 }] : [];
+      })
+      .sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime())
+      .slice(0, limit);
+  }
+
+  async postponeLift(id: number, attempts: number, after: Date): Promise<void> {
+    this.lifts.set(id, { attempts, after });
+  }
+
+  async schedule(sanction: NewScheduledSanction): Promise<ScheduledSanction> {
+    const created: StoredScheduled = {
+      ...sanction,
+      id: this.next,
+      status: "pending",
+      attempts: 0,
+      error: null,
+      nextAttemptAt: sanction.startsAt,
+      processedAt: null,
+    };
+    this.next += 1;
+    this.scheduled.push(created);
+
+    return created;
+  }
+
+  async scheduledOf(guildId: string, limit: number): Promise<readonly ScheduledSanction[]> {
+    return this.scheduled
+      .filter((item) => item.guildId === guildId && (item.status === "pending" || item.status === "running"))
+      .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.id - b.id)
+      .slice(0, limit);
+  }
+
+  async cancelScheduled(guildId: string, id: number, at: Date): Promise<ScheduledSanction | null> {
+    const found = this.scheduled.find((item) => item.id === id && item.guildId === guildId && item.status === "pending");
+
+    return found ? this.patch(id, { status: "cancelled", processedAt: at }) : null;
+  }
+
+  async claimDue(now: Date, until: Date, limit: number): Promise<readonly ScheduledSanction[]> {
+    return this.scheduled
+      .filter((item) => (item.status === "pending" || item.status === "running") && item.nextAttemptAt <= now)
+      .sort((a, b) => a.nextAttemptAt.getTime() - b.nextAttemptAt.getTime())
+      .slice(0, limit)
+      .map((item) => this.patch(item.id, { status: "running", attempts: item.attempts + 1, nextAttemptAt: until }))
+      .filter((item) => item !== null);
+  }
+
+  async finishScheduled(id: number, status: ScheduledStatus, at: Date, error?: string): Promise<void> {
+    this.patch(id, { status, processedAt: at, error: error?.slice(0, 300) ?? null });
+  }
+
+  async retryScheduled(id: number, after: Date, error: string): Promise<void> {
+    this.patch(id, { status: "pending", nextAttemptAt: after, error: error.slice(0, 300) });
+  }
+
+  async forgetProcessed(guildId: string, memberId: string): Promise<void> {
+    this.keepScheduled(
+      (item) => !(item.guildId === guildId && item.memberId === memberId && item.status !== "pending" && item.status !== "running"),
+    );
+  }
+
+  private patch(id: number, change: Partial<StoredScheduled>): StoredScheduled | null {
+    const index = this.scheduled.findIndex((item) => item.id === id);
+    const current = this.scheduled[index];
+
+    if (!current) return null;
+
+    const next = { ...current, ...change };
+    this.scheduled[index] = next;
+
+    return next;
+  }
+
+  private keepScheduled(keep: (item: StoredScheduled) => boolean): void {
+    this.scheduled.splice(0, this.scheduled.length, ...this.scheduled.filter(keep));
+  }
 }
 
 function isActive(sanction: Sanction, now: Date): boolean {
-  return sanction.revokedAt === null && (sanction.endsAt === null || sanction.endsAt.getTime() > now.getTime());
+  return sanction.revokedAt === null && (sanction.kind === "ban" || sanction.endsAt === null || sanction.endsAt.getTime() > now.getTime());
 }

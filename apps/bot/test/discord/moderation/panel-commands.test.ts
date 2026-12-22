@@ -7,7 +7,7 @@ import { SanctionService } from "@/domain/moderation/sanction-service.ts";
 
 const GUILD = "g";
 
-function scene(over: { bansFail?: number; banFails?: number; noMember?: boolean; noGuild?: boolean } = {}) {
+function scene(over: { bansFail?: number; banFails?: number; noMember?: boolean; fetchFails?: boolean; noGuild?: boolean } = {}) {
   const calls = { unbans: [] as string[], bans: [] as [string, string][], timeouts: [] as (number | null)[] };
   const member = { timeout: async (ms: number | null) => void calls.timeouts.push(ms) };
   const guild = {
@@ -19,7 +19,12 @@ function scene(over: { bansFail?: number; banFails?: number; noMember?: boolean;
       },
     },
     members: {
-      fetch: async () => (over.noMember ? Promise.reject(new Error("Unknown Member")) : member),
+      fetch: async () => {
+        if (over.noMember) throw Object.assign(new Error("Unknown Member"), { code: 10_007 });
+        if (over.fetchFails) throw new Error("Service Unavailable");
+
+        return member;
+      },
       ban: async (id: string, options: { reason: string }) => {
         if (over.banFails) throw Object.assign(new Error("Missing Permissions"), { code: over.banFails });
         calls.bans.push([id, options.reason]);
@@ -133,4 +138,17 @@ test("bannissement refusé par Discord (hiérarchie, permission) : rien n'est en
   await away.store.enqueueBan(GUILD, "cible", "Raid", "admin-1");
   await away.run();
   expect(away.store.sanctions).toEqual([]);
+});
+
+test("un membre impossible à lire n'est pas compté comme rendu à la parole : la demande échoue, le mute reste", async () => {
+  const { run, store, sanctionService, auditLog, calls } = scene({ fetchFails: true });
+  const mute = await sanctionService.recordMute(GUILD, "cible", "mod", "spam", 3_600_000);
+  await store.enqueueCommand(GUILD, mute.id, "admin-1");
+
+  await run();
+
+  expect(calls.timeouts).toEqual([]);
+  expect((await store.find(mute.id))?.revokedAt).toBeNull();
+  expect((await audits(auditLog))[0]).toEqual(["moderation.untimeout", "admin-1", "cible", "failed", "panel"]);
+  expect(await store.pendingCommands(10)).toEqual([]);
 });

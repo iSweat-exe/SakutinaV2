@@ -2,8 +2,16 @@
 
 import { guildIdOrNotFound } from "@/lib/guild-id";
 import { PanelDataError, PanelForbiddenError } from "@/lib/panel-db/errors";
-import { revokeSanction, setAutomod } from "@/lib/panel-db/moderation/moderation";
-import { AUTOMOD_LIMITS, type Automod, type SanctionKind } from "@/lib/panel-db/moderation/moderation-schema";
+import { cancelScheduledSanction, revokeSanction, scheduleSanction, setAutomod } from "@/lib/panel-db/moderation/moderation";
+import {
+  AUTOMOD_LIMITS,
+  SANCTION_LIMITS,
+  type Automod,
+  type NewSanction,
+  type SanctionKind,
+} from "@/lib/panel-db/moderation/moderation-schema";
+import { findMembers } from "@/lib/panel-db/treasury/treasury";
+import type { MemberHit } from "@/lib/panel-db/treasury/treasury-schema";
 
 export type ActionError = "forbidden" | "invalid" | "unavailable";
 export type SaveAutomodResult = Readonly<{ ok: true; automod: Automod }> | Readonly<{ ok: false; error: ActionError }>;
@@ -56,6 +64,62 @@ export async function revoke(guildId: string, kind: SanctionKind, sanctionId: nu
 
   try {
     return { ok: true, status: await revokeSanction(id, kind, sanctionId) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Members matching what was typed (two letters at least). No result is the same as a failed search. */
+export async function searchMembers(guildId: string, query: string): Promise<MemberHit[]> {
+  const id = guildIdOrNotFound(guildId);
+  const text = typeof query === "string" ? query.trim().slice(0, 40) : "";
+
+  return text.length < 2 ? [] : findMembers(id, text).catch(() => []);
+}
+
+export type ScheduleResult = Readonly<{ ok: true; id: number }> | Readonly<{ ok: false; error: ActionError }>;
+
+/** Asks the bot to mute or ban, now or later; the database checks the values and the bot checks the hierarchy. */
+export async function schedule(guildId: string, sanction: NewSanction): Promise<ScheduleResult> {
+  const id = guildIdOrNotFound(guildId);
+  const { kind, memberId, durationSeconds, startsAt, reason } = sanction;
+  const limits = kind === "mute" ? SANCTION_LIMITS.muteSeconds : SANCTION_LIMITS.banSeconds;
+  const durationOk =
+    durationSeconds === null
+      ? kind === "ban"
+      : Number.isInteger(durationSeconds) && durationSeconds >= limits.min && durationSeconds <= limits.max;
+
+  if (
+    (kind !== "mute" && kind !== "ban") ||
+    typeof memberId !== "string" ||
+    !/^\d{5,25}$/.test(memberId) ||
+    !durationOk ||
+    (startsAt !== null && (typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt)))) ||
+    typeof reason !== "string" ||
+    reason.trim().length === 0 ||
+    reason.trim().length > SANCTION_LIMITS.reason
+  ) {
+    return { ok: false, error: "invalid" };
+  }
+
+  try {
+    return { ok: true, id: await scheduleSanction(id, { kind, memberId, durationSeconds, startsAt, reason: reason.trim() }) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+/** Cancels a sanction that has not started, or clears a failed one from the list. */
+export async function cancelScheduled(guildId: string, sanctionId: number): Promise<Readonly<{ ok: boolean; error?: ActionError }>> {
+  const id = guildIdOrNotFound(guildId);
+
+  if (!Number.isInteger(sanctionId) || sanctionId < 1) {
+    return { ok: false, error: "invalid" };
+  }
+
+  try {
+    await cancelScheduledSanction(id, sanctionId);
+    return { ok: true };
   } catch (error) {
     return failure(error);
   }

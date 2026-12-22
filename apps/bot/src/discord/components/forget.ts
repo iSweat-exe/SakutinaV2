@@ -39,6 +39,7 @@ export const forgetComponents: ComponentHandler = {
       phaethonService,
       shopService,
       roleGrantService,
+      sanctionService,
       socialService,
       toolsService,
       automationService,
@@ -91,6 +92,8 @@ export const forgetComponents: ComponentHandler = {
         await engagementService.forget(guildId, interaction.user.id);
         // Anti-nuke : les photos (ses rôles, ses permissions de salon), les incidents et la liste de confiance.
         await antiNuke.forget(guildId, interaction.user.id);
+        // Sanctions programmées déjà traitées ; celles en attente restent, comme les sanctions en cours.
+        await sanctionService.forget(guildId, interaction.user.id);
       }
       // Rapports de bug envoyés (tous serveurs).
       await bugService.forget(interaction.user.id);

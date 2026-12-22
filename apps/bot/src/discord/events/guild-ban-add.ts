@@ -22,6 +22,7 @@ export const guildBanAdd = defineEvent({
       logger.warn("Could not record a ban fact", { guildId: ban.guild.id, error: error instanceof Error ? error.message : String(error) });
     });
 
+    const seenAt = new Date();
     await new Promise((resolve) => setTimeout(resolve, timing.settleMs));
 
     try {
@@ -31,7 +32,7 @@ export const guildBanAdd = defineEvent({
         return;
       }
 
-      await sanctionService.recordUnknownIfAbsent("ban", ban.guild.id, ban.user.id, ban.reason?.trim() || "—", null);
+      await sanctionService.recordUnknownIfAbsent("ban", ban.guild.id, ban.user.id, ban.reason?.trim() || "—", null, seenAt);
     } catch (error) {
       logger.warn("Failed to record a ban made in Discord", {
         guildId: ban.guild.id,

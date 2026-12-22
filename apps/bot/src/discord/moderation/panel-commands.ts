@@ -6,7 +6,7 @@ import type { SanctionCommand } from "@/domain/moderation/sanction-store.ts";
 import { logger } from "@/shared/logger.ts";
 
 /** Discord : « Unknown Ban » (10026) et « Unknown Member » (10007) veulent dire que la sanction n'existe déjà plus. */
-const ALREADY_GONE = new Set([10_026, 10_007]);
+export const ALREADY_GONE = new Set([10_026, 10_007]);
 
 type Dependencies = Readonly<{
   client: Client;
@@ -61,8 +61,9 @@ export function createPanelCommandRunner({ client, sanctionService, auditLog, on
       if (sanction.kind === "ban") {
         await guild.bans.remove(sanction.memberId, reason);
       } else {
-        const member = await guild.members.fetch(sanction.memberId).catch(() => null);
-        await member?.timeout(null, reason);
+        // A member who left (10007) is handled below; any other failure to read them must not count as an unmute.
+        const member = await guild.members.fetch(sanction.memberId);
+        await member.timeout(null, reason);
       }
     } catch (error) {
       const code = (error as { code?: number }).code;

@@ -1,5 +1,14 @@
 import "server-only";
-import { parseAutomod, parseModeration, parseRevoke, type Automod, type Moderation, type SanctionKind } from "./moderation-schema";
+import {
+  parseAutomod,
+  parseModeration,
+  parseRevoke,
+  parseScheduledId,
+  type Automod,
+  type Moderation,
+  type NewSanction,
+  type SanctionKind,
+} from "./moderation-schema";
 import { callGuildFunction } from "../rpc";
 
 /** One server's moderation, with the signed-in user's session. Throws PanelForbiddenError / PanelDataError. */
@@ -29,4 +38,25 @@ export function setAutomod(guildId: string, patch: Partial<Automod>): Promise<Au
 /** Lifts a sanction: a warning at once, a mute or ban by asking the bot. */
 export function revokeSanction(guildId: string, kind: SanctionKind, id: number): Promise<"done" | "pending"> {
   return callGuildFunction("panel_revoke_sanction", guildId, { p_kind: kind, p_id: id }, parseRevoke);
+}
+
+/** Asks the bot to mute or ban a member, now or later. Returns the id of the scheduled sanction. */
+export function scheduleSanction(guildId: string, sanction: NewSanction): Promise<number> {
+  return callGuildFunction(
+    "panel_schedule_sanction",
+    guildId,
+    {
+      p_member_id: sanction.memberId,
+      p_kind: sanction.kind,
+      p_duration_seconds: sanction.durationSeconds ?? 0,
+      p_reason: sanction.reason,
+      ...(sanction.startsAt !== null ? { p_starts_at: sanction.startsAt } : {}),
+    },
+    parseScheduledId,
+  );
+}
+
+/** Cancels a sanction that has not been applied, or dismisses one that failed. */
+export function cancelScheduledSanction(guildId: string, id: number): Promise<"done" | "pending"> {
+  return callGuildFunction("panel_cancel_scheduled_sanction", guildId, { p_id: id }, parseRevoke);
 }
