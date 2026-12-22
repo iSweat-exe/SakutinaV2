@@ -158,7 +158,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
         await raidGuard.sweep();
         // Panneaux de rôles demandés depuis le panneau web : publiés, mis à jour ou retirés.
         if (client.isReady()) {
-          await syncRolePanels(client, storage.toolsStore);
+          await syncRolePanels(client, storage.toolsStore, (guildId) => core.toolsService.invalidateRoleMenus(guildId));
           await syncVerificationGates(client, moderation.verificationService);
         }
       },
@@ -174,6 +174,7 @@ export async function startApplication(config: AppConfig): Promise<void> {
       purgeVerification: () => moderation.verificationService.purge(),
       purgeSuggestions: () => communityService.purgeSuggestions(new Date()),
       purgeTickets: () => core.toolsService.purgeTickets(new Date()),
+      purgeRolePicks: () => core.toolsService.purgeRolePicks(new Date()),
       // Toutes les 10 s : les délais échus et les automatisations planifiées. Toutes les 6 h : exécutions en attente abandonnées.
       runAutomations: async () => {
         if (client.isReady()) {

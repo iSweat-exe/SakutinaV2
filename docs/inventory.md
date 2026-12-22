@@ -186,7 +186,7 @@ Ajouter : `bun run new event`.
 | `emojiDelete` | non | `apps/bot/src/discord/events/emoji-delete.ts` |
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 
-## Migrations (81)
+## Migrations (82)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -273,8 +273,9 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0079_verification_from_panel.sql` | Vérification anti-bot : créer un portail depuis le panneau. Le panneau n'a aucun accès à Discord : il écrit un portail |
 | `0080_bot_instance_lease.sql` | Which bot process may connect to Discord. During a deployment the old and the new instance run side by side: the new one |
 | `0081_temporary_and_mass_roles.sql` | Rôles temporaires et attributions de masse. |
+| `0082_self_role_menus.sql` | Self-role menus: reactions, buttons or a dropdown, an assignment mode, a limit per member and a duration per role. A new |
 
-## Tables (121)
+## Tables (122)
 
 Après application de toutes les migrations. RLS activé sans politique : seules les fonctions `panel_*` et le bot y accèdent. Clé primaire en **gras**.
 
@@ -1253,6 +1254,11 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - status : text
 - created_at : timestamp with time zone
 - updated_at : timestamp with time zone
+- kind : text
+- max_roles : integer
+- posted_channel_id : text, nullable
+- repost : boolean
+- revision : integer
 
 ### `role_panel_item`
 
@@ -1260,6 +1266,14 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - **role_id** : text
 - label : text
 - position : integer
+- duration_seconds : integer, nullable
+- emoji : text
+
+### `role_pick_daily`
+
+- **guild_id** : text
+- **day** : date
+- picks : integer
 
 ### `shop_category`
 
@@ -1529,7 +1543,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (119)
+## Fonctions du panneau (121)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1597,6 +1611,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_phaethon_profiles` | `p_guild_id text` | oui |
 | `panel_phaethon_top` | `p_guild_id text, p_limit integer DEFAULT 3` | oui |
 | `panel_phaethon_trust` | `p_guild_id text, p_below integer DEFAULT 25, p_limit integer DEFAULT 50` | oui |
+| `panel_post_role_panel` | `p_guild_id text, p_id uuid DEFAULT NULL::uuid` | oui |
 | `panel_presence` | `p_guild_id text, p_days integer DEFAULT 14` | oui |
 | `panel_profiling` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_progress` | `p_guild_id text` | oui |
@@ -1613,6 +1628,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_role_panels` | `p_guild_id text` | oui |
 | `panel_set_alert_channel` | `p_guild_id text, p_channel_id text DEFAULT NULL::text` | oui |
 | `panel_set_antiraid` | `p_guild_id text, p_enabled boolean DEFAULT NULL::boolean, p_join_threshold integer DEFAULT NULL::integer, p_window_seconds integer DEFAULT NULL::integer, p_min_account_age_days integer DEFAULT NULL::integer, p_action text DEFAULT NULL::text, p_lock_channels boolean DEFAULT NULL::boolean, p_alert_admins boolean DEFAULT NULL::boolean, p_raise_verification boolean DEFAULT NULL::boolean` | oui |
+| `panel_set_auto_roles` | `p_guild_id text, p_roles jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automation` | `p_guild_id text, p_item jsonb DEFAULT NULL::jsonb` | oui |
 | `panel_set_automod` | `p_guild_id text, p_spam boolean DEFAULT NULL::boolean, p_links boolean DEFAULT NULL::boolean, p_words boolean DEFAULT NULL::boolean, p_mentions boolean DEFAULT NULL::boolean, p_banned_words text[] DEFAULT NULL::text[], p_mute_minutes integer DEFAULT NULL::integer` | oui |
 | `panel_set_automod_rules` | `p_guild_id text, p_settings jsonb DEFAULT NULL::jsonb` | oui |

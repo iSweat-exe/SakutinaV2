@@ -97,28 +97,28 @@ describe("auto-modération", () => {
 });
 
 describe("panneaux de rôles et messages personnalisés", () => {
-  test("un panneau et ses boutons", () => {
-    const value = {
-      ...directory,
-      panels: [
-        {
-          id: "p1",
-          title: "Rôles",
-          description: "",
-          channel_id: "c1",
-          mode: "single",
-          status: "posted",
-          items: [{ role_id: "r1", label: "Support" }],
-        },
-      ],
-    };
-
-    expect(parseRolePanels(value)?.panels[0]).toMatchObject({
+  test("les menus de rôles", () => {
+    const panel = {
+      id: "p1",
+      title: "Jeux",
+      description: "",
+      channel_id: "c1",
       mode: "single",
+      kind: "reaction",
+      max_roles: 0,
       status: "posted",
-      items: [{ roleId: "r1", label: "Support" }],
+      posted: true,
+      items: [{ role_id: "r1", label: "Support", duration_seconds: 3600, emoji: "🎮" }],
+    };
+    const value = { ...directory, panels: [panel], picks_7d: 4, auto_role_ids: ["r1"] };
+
+    expect(parseRolePanels(value)).toMatchObject({
+      picks7d: 4,
+      autoRoleIds: ["r1"],
+      panels: [{ mode: "single", kind: "reaction", items: [{ roleId: "r1", durationSeconds: 3600, emoji: "🎮" }] }],
     });
-    expect(parseRolePanels({ ...value, panels: [{ ...value.panels[0], mode: "x" }] })).toBeNull();
+    expect(parseRolePanels({ ...value, panels: [{ ...panel, mode: "x" }] })).toBeNull();
+    expect(parseRolePanels({ ...value, panels: [{ ...panel, items: [{ role_id: "r1", label: "A" }] }] })).toBeNull();
   });
 
   test("les réponses automatiques", () => {

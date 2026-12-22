@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, sql, isNotNull } from "drizzle-orm";
 
 import type { Database } from "@/database/postgres/connection.ts";
 import {
@@ -8,6 +8,7 @@ import {
   onboardingSettings,
   rolePanel,
   rolePanelItem,
+  rolePickDaily,
   ticket,
   ticketSettings,
 } from "@/database/postgres/schema/index.ts";
@@ -20,6 +21,7 @@ import {
   type GuildRoleEntry,
   type OnboardingSettings,
   type RolePanel,
+  type RolePanelSync,
   type Ticket,
   type TicketSettings,
 } from "@/domain/tools/tools-types.ts";
@@ -144,11 +146,13 @@ export class PostgresToolsStore implements ToolsStore {
     return row ? { ...defaultOnboardingSettings(guildId), ...row } : null;
   }
 
-  async rolePanelsToSync(): Promise<readonly RolePanel[]> {
+  async rolePanelsToSync(limit = 20): Promise<readonly RolePanel[]> {
     const rows = await this.db
       .select()
       .from(rolePanel)
-      .where(inArray(rolePanel.status, ["pending", "removing"]));
+      .where(inArray(rolePanel.status, ["pending", "removing"]))
+      .orderBy(asc(rolePanel.updatedAt))
+      .limit(limit);
 
     return this.withItems(rows);
   }
@@ -159,12 +163,41 @@ export class PostgresToolsStore implements ToolsStore {
     return (await this.withItems(rows))[0] ?? null;
   }
 
-  async markRolePanel(id: string, status: "posted" | "failed", messageId: string | null): Promise<void> {
+  async recordRolePanelSync(id: string, revision: number, { status, message }: RolePanelSync): Promise<void> {
+    if (message) {
+      await this.db.update(rolePanel).set({ messageId: message.messageId, postedChannelId: message.channelId }).where(eq(rolePanel.id, id));
+    }
+
     await this.db
       .update(rolePanel)
-      .set({ status, ...(messageId ? { messageId } : {}) })
-      // Une modification faite pendant la publication repasse le panneau en `pending` : on ne l'écrase pas.
-      .where(and(eq(rolePanel.id, id), eq(rolePanel.status, "pending")));
+      .set({ status, repost: false })
+      // A change made while publishing bumped the revision: the menu stays `pending`.
+      .where(and(eq(rolePanel.id, id), eq(rolePanel.revision, revision), eq(rolePanel.status, "pending")));
+  }
+
+  async reactionMenus(guildId: string): Promise<readonly RolePanel[]> {
+    const rows = await this.db
+      .select()
+      .from(rolePanel)
+      .where(and(eq(rolePanel.guildId, guildId), eq(rolePanel.kind, "reaction"), isNotNull(rolePanel.messageId)));
+
+    return this.withItems(rows);
+  }
+
+  async countRolePicks(guildId: string, day: string, picks: number): Promise<void> {
+    await this.db
+      .insert(rolePickDaily)
+      .values({ guildId, day, picks })
+      .onConflictDoUpdate({
+        target: [rolePickDaily.guildId, rolePickDaily.day],
+        set: { picks: sql`${rolePickDaily.picks} + ${picks}` },
+      });
+  }
+
+  async purgeRolePicks(before: string): Promise<number> {
+    const rows = await this.db.delete(rolePickDaily).where(lt(rolePickDaily.day, before)).returning({ day: rolePickDaily.day });
+
+    return rows.length;
   }
 
   async deleteRolePanel(id: string): Promise<void> {
@@ -205,8 +238,15 @@ export class PostgresToolsStore implements ToolsStore {
       channelId: row.channelId,
       messageId: row.messageId,
       mode: row.mode,
+      kind: row.kind,
+      maxRoles: row.maxRoles,
       status: row.status,
-      items: items.filter((item) => item.panelId === row.id).map((item) => ({ roleId: item.roleId, label: item.label })),
+      postedChannelId: row.postedChannelId,
+      repost: row.repost,
+      revision: row.revision,
+      items: items
+        .filter((item) => item.panelId === row.id)
+        .map(({ roleId, label, durationSeconds, emoji }) => ({ roleId, label, durationSeconds, emoji })),
     }));
   }
 }

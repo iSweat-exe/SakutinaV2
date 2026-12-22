@@ -103,7 +103,14 @@ export const setRolePanel = (guildId: string, panel: RolePanelInput): Promise<Ro
         description: panel.description,
         channel_id: panel.channelId,
         mode: panel.mode,
-        items: panel.items.map((item) => ({ role_id: item.roleId, label: item.label })),
+        kind: panel.kind,
+        max_roles: panel.maxRoles,
+        items: panel.items.map((item) => ({
+          role_id: item.roleId,
+          label: item.label,
+          duration_seconds: item.durationSeconds,
+          emoji: item.emoji,
+        })),
       },
     },
     parseRolePanels,
@@ -111,6 +118,14 @@ export const setRolePanel = (guildId: string, panel: RolePanelInput): Promise<Ro
 
 export const deleteRolePanel = (guildId: string, id: string): Promise<RolePanels> =>
   callGuildFunction("panel_delete_role_panel", guildId, { p_id: id }, parseRolePanels);
+
+/** Publishes a fresh message for the menu, in its channel. */
+export const postRolePanel = (guildId: string, id: string): Promise<RolePanels> =>
+  callGuildFunction("panel_post_role_panel", guildId, { p_id: id }, parseRolePanels);
+
+/** The roles given to everyone who joins (shared with the Welcome page). */
+export const setAutoRoles = (guildId: string, roleIds: readonly string[]): Promise<RolePanels> =>
+  callGuildFunction("panel_set_auto_roles", guildId, { p_roles: [...roleIds] }, parseRolePanels);
 
 export const getCustomMessages = (guildId: string): Promise<CustomMessages> =>
   callGuildFunction("panel_custom_messages", guildId, {}, parseCustomMessages);

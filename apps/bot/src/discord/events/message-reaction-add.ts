@@ -2,6 +2,7 @@ import { Events } from "discord.js";
 
 import { fireReaction } from "@/discord/automation/hooks.ts";
 import { handleEventReaction } from "@/discord/community/random-events.ts";
+import { handleRoleReaction } from "@/discord/tools/role-reactions.ts";
 import { handleFishingReaction } from "@/discord/professions/fishing-flow.ts";
 import { awardAutoXp } from "@/discord/progress/auto-xp.ts";
 import { syncStarboard } from "@/discord/engagement/starboard.ts";
@@ -18,6 +19,10 @@ export const messageReactionAdd = defineEvent({
     if (user.bot || !guildId) {
       return;
     }
+
+    await handleRoleReaction(context, reaction, user, "react").catch((error: unknown) =>
+      logger.warn("Role reaction failed", { guildId, error: error instanceof Error ? error.message : String(error) }),
+    );
 
     await handleEventReaction(context, reaction, user).catch((error: unknown) =>
       logger.warn("Random event reaction failed", { error: error instanceof Error ? error.message : String(error) }),

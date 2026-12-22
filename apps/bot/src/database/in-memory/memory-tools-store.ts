@@ -5,6 +5,7 @@ import type {
   GuildRoleEntry,
   OnboardingSettings,
   RolePanel,
+  RolePanelSync,
   Ticket,
   TicketSettings,
 } from "@/domain/tools/tools-types.ts";
@@ -17,6 +18,8 @@ export class MemoryToolsStore implements ToolsStore {
   readonly tickets: Ticket[] = [];
   readonly onboarding = new Map<string, OnboardingSettings>();
   readonly rolePanels = new Map<string, RolePanel>();
+  /** Keyed by `guild:day`. */
+  readonly rolePicks = new Map<string, number>();
   readonly messages: CustomMessage[] = [];
 
   async replaceRoles(guildId: string, roles: readonly GuildRoleEntry[]): Promise<void> {
@@ -91,20 +94,40 @@ export class MemoryToolsStore implements ToolsStore {
     return this.onboarding.get(guildId) ?? null;
   }
 
-  async rolePanelsToSync(): Promise<readonly RolePanel[]> {
-    return [...this.rolePanels.values()].filter((p) => p.status !== "posted" && p.status !== "failed");
+  async rolePanelsToSync(limit = 20): Promise<readonly RolePanel[]> {
+    return [...this.rolePanels.values()].filter((p) => p.status === "pending" || p.status === "removing").slice(0, limit);
   }
 
   async rolePanel(id: string): Promise<RolePanel | null> {
     return this.rolePanels.get(id) ?? null;
   }
 
-  async markRolePanel(id: string, status: "posted" | "failed", messageId: string | null): Promise<void> {
+  async recordRolePanelSync(id: string, revision: number, { status, message }: RolePanelSync): Promise<void> {
     const panel = this.rolePanels.get(id);
 
-    if (panel) {
-      this.rolePanels.set(id, { ...panel, status, messageId: messageId ?? panel.messageId });
+    if (!panel) {
+      return;
     }
+
+    const posted = message ? { ...panel, messageId: message.messageId, postedChannelId: message.channelId } : panel;
+    const current = panel.revision === revision && panel.status === "pending";
+    this.rolePanels.set(id, current ? { ...posted, status, repost: false } : posted);
+  }
+
+  async reactionMenus(guildId: string): Promise<readonly RolePanel[]> {
+    return [...this.rolePanels.values()].filter((p) => p.guildId === guildId && p.kind === "reaction" && p.messageId !== null);
+  }
+
+  async countRolePicks(guildId: string, day: string, picks: number): Promise<void> {
+    const key = `${guildId}:${day}`;
+    this.rolePicks.set(key, (this.rolePicks.get(key) ?? 0) + picks);
+  }
+
+  async purgeRolePicks(before: string): Promise<number> {
+    const old = [...this.rolePicks.keys()].filter((key) => key.slice(key.indexOf(":") + 1) < before);
+    old.forEach((key) => this.rolePicks.delete(key));
+
+    return old.length;
   }
 
   async deleteRolePanel(id: string): Promise<void> {

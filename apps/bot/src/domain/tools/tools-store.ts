@@ -4,6 +4,7 @@ import type {
   GuildRoleEntry,
   OnboardingSettings,
   RolePanel,
+  RolePanelSync,
   Ticket,
   TicketSettings,
 } from "./tools-types.ts";
@@ -28,9 +29,17 @@ export interface ToolsStore {
   onboardingSettings(guildId: string): Promise<OnboardingSettings | null>;
 
   /** Panneaux de rôles à publier, à mettre à jour ou à retirer. */
-  rolePanelsToSync(): Promise<readonly RolePanel[]>;
+  rolePanelsToSync(limit?: number): Promise<readonly RolePanel[]>;
   rolePanel(id: string): Promise<RolePanel | null>;
-  markRolePanel(id: string, status: "posted" | "failed", messageId: string | null): Promise<void>;
+  /**
+   * What the bot did with a menu. The message is always recorded; the status only when `revision` is still the menu's,
+   * so a change made meanwhile is published at the next pass.
+   */
+  recordRolePanelSync(id: string, revision: number, result: RolePanelSync): Promise<void>;
+  /** The server's posted reaction menus. */
+  reactionMenus(guildId: string): Promise<readonly RolePanel[]>;
+  countRolePicks(guildId: string, day: string, picks: number): Promise<void>;
+  purgeRolePicks(before: string): Promise<number>;
   deleteRolePanel(id: string): Promise<void>;
 
   customMessages(guildId: string): Promise<readonly CustomMessage[]>;
