@@ -32,7 +32,14 @@ const GROUPS: ReadonlyArray<readonly [id: string, label: string, pages: Readonly
       ["Embeds", "/dev/embeds", "doc"],
     ],
   ],
-  ["data", "Data", [["Database", "/dev/database", "db"]]],
+  [
+    "data",
+    "Data",
+    [
+      ["Database", "/dev/database", "db"],
+      ["Verifications", "/dev/verifications", "shield"],
+    ],
+  ],
   ["access", "Access", [["Permissions", "/dev/permissions", "lock", true]]],
 ];
 

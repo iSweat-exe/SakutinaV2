@@ -57,7 +57,7 @@ export async function seedVerification(client: PGlite, guildId: string, now: num
     ]);
     await client.query(
       `INSERT INTO verification_record (guild_id, gate_id, user_id, ip_hash, fingerprint_hash, user_agent, country, risk_score, risk_reasons, role_given, verified_at)
-       VALUES ($1, $2, $3, $4, $5, 'dev', $6, $7, $8::jsonb, true, $9)`,
+       VALUES ($1, $2, $3, $4, $5, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/159.0 Safari/537.36', $6, $7, $8::jsonb, true, $9)`,
       [guildId, main, memberId(index), `ip-${index}`, `fp-${index}`, country, score, JSON.stringify(reasons), new Date(now - ago * hour)],
     );
   }

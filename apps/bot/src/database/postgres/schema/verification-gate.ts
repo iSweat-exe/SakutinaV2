@@ -57,6 +57,7 @@ export const verificationRecord = pgTable(
   },
   (table) => [
     index("verification_record_guild_idx").on(table.guildId, table.verifiedAt.desc()),
+    index("verification_record_recent_idx").on(table.verifiedAt.desc()),
     index("verification_record_ip_idx").on(table.ipHash, table.verifiedAt),
     index("verification_record_fingerprint_idx").on(table.fingerprintHash, table.verifiedAt),
     index("verification_record_user_idx").on(table.userId, table.verifiedAt),

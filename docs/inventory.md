@@ -190,7 +190,7 @@ Ajouter : `bun run new event`.
 | `messageReactionRemove` | non | `apps/bot/src/discord/events/message-reaction-remove.ts` |
 | `guildAuditLogEntryCreate` | non | `apps/bot/src/discord/events/guild-audit-log-entry-create.ts` |
 
-## Migrations (85)
+## Migrations (86)
 
 Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un test le vérifie). Ajouter : `bun run new migration`.
 
@@ -281,6 +281,7 @@ Les migrations font foi ; le dossier `schema/` (Drizzle) doit rester aligné (un
 | `0083_anti_nuke.sql` | Anti-nuke : protection contre un administrateur ou un bot qui détruit le serveur, avec restauration. |
 | `0085_temporary_moderation.sql` | Modération temporaire : mutes et bannissements programmés, et levée automatique des bannissements temporaires. |
 | `0086_automod_ladder_filters.sql` | Auto-moderation: per-rule settings, custom regex filters, sanction ladder and offences. |
+| `0087_panel_dev_verifications.sql` | Page /dev/verifications : les réussites au CAPTCHA, tous serveurs confondus, avec les signaux derrière leur score. |
 
 ## Tables (138)
 
@@ -1743,7 +1744,7 @@ Après application de toutes les migrations. RLS activé sans politique : seules
 - xp : integer
 - gains : integer
 
-## Fonctions du panneau (130)
+## Fonctions du panneau (131)
 
 Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 
@@ -1787,6 +1788,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_dev_shards` | `` | oui |
 | `panel_dev_todos` | `` | oui |
 | `panel_dev_uptime` | `` | oui |
+| `panel_dev_verifications` | `` | oui |
 | `panel_economy` | `p_guild_id text` | oui |
 | `panel_find_members` | `p_guild_id text, p_query text DEFAULT NULL::text` | oui |
 | `panel_guild` | `p_guild_id text` | oui |
@@ -1880,7 +1882,7 @@ Seule porte d'entrée du panneau vers la base. Ajouter : `bun run new panel-fn`.
 | `panel_treasury_pay_out` | `p_guild_id text, p_member_id text DEFAULT NULL::text, p_amount bigint DEFAULT NULL::bigint, p_note text DEFAULT NULL::text` | oui |
 | `panel_verification` | `p_guild_id text` | oui |
 
-## Pages du panneau (71)
+## Pages du panneau (72)
 
 Routes de `apps/panel/src/app`.
 
@@ -1916,6 +1918,7 @@ Routes de `apps/panel/src/app`.
 | `/dev/shards` | `apps/panel/src/app/dev/shards/page.tsx` |
 | `/dev/todo` | `apps/panel/src/app/dev/todo/page.tsx` |
 | `/dev/uptime` | `apps/panel/src/app/dev/uptime/page.tsx` |
+| `/dev/verifications` | `apps/panel/src/app/dev/verifications/page.tsx` |
 | `/docs/[slug]` | `apps/panel/src/app/docs/[slug]/page.tsx` |
 | `/docs` | `apps/panel/src/app/docs/page.tsx` |
 | `/login` | `apps/panel/src/app/login/page.tsx` |
