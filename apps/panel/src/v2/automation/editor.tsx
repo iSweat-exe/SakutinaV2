@@ -71,7 +71,9 @@ type Drawer =
 const heightOf = (node: CanvasNode) => (node.type === "step" && node.data.type === "condition" ? CONDITION_HEIGHT : NODE_HEIGHT);
 
 /** The free workspace of one automation: a trigger, then steps linked by cables. Saving sends the whole graph; the database validates it. */
-export function AutomationEditor(props: Readonly<{ guildId: string; listHref: string; data: Automations; initial: AutomationDraft }>) {
+export function AutomationEditor(
+  props: Readonly<{ guildId: string; listHref: string; data: Automations; initial: AutomationDraft; blank?: boolean }>,
+) {
   return (
     <ReactFlowProvider>
       <Editor {...props} />
@@ -84,7 +86,8 @@ function Editor({
   listHref,
   data,
   initial,
-}: Readonly<{ guildId: string; listHref: string; data: Automations; initial: AutomationDraft }>) {
+  blank = false,
+}: Readonly<{ guildId: string; listHref: string; data: Automations; initial: AutomationDraft; blank?: boolean }>) {
   const { screenToFlowPosition, fitView, zoomIn, zoomOut, zoomTo, getNodes, getViewport, setViewport } = useReactFlow<
     CanvasNode,
     CanvasEdge
@@ -96,7 +99,9 @@ function Editor({
   const [trigger, setTrigger] = useState(initial.trigger);
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(nodesOf(initial));
   const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasEdge>(edgesOf(initial.edges));
-  const [drawer, setDrawer] = useState<Drawer>(initial.id === null ? { mode: "inspect" } : null);
+  const [drawer, setDrawer] = useState<Drawer>(initial.id === null && !blank ? { mode: "inspect" } : null);
+  // A blank automation shows the "Add first step" card until its trigger is picked.
+  const [started, setStarted] = useState(!blank);
   const [query, setQuery] = useState("");
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,8 +141,8 @@ function Editor({
   const draftRef = useRef(draft);
   const fingerprint = useMemo(() => JSON.stringify(draft), [draft]);
   // A new automation is never "saved": its first save is what creates it.
-  const [baseline, setBaseline] = useState(initial.id === null ? "" : fingerprint);
-  const dirty = fingerprint !== baseline;
+  const [baseline, setBaseline] = useState(initial.id === null && !blank ? "" : fingerprint);
+  const dirty = fingerprint !== baseline || (blank && started && meta.id === null);
 
   useEffect(() => {
     draftRef.current = draft;
@@ -475,7 +480,7 @@ function Editor({
         <main className="cv" ref={stage}>
           <FlowProvider value={context}>
             <ReactFlow<CanvasNode, CanvasEdge>
-              className="wf-flow"
+              className={started ? "wf-flow" : "wf-flow wf-blank"}
               aria-label="Automation canvas"
               nodes={nodes}
               edges={edges}
@@ -510,6 +515,23 @@ function Editor({
             </ReactFlow>
           </FlowProvider>
 
+          {!started && (
+            <button
+              type="button"
+              className="wf-first"
+              onClick={() => {
+                setStarted(true);
+                select(TRIGGER_ID);
+                setDrawer({ mode: "inspect" });
+              }}
+            >
+              <span className="tile ac">
+                <Icon name="plus" />
+              </span>
+              <b>Add first step</b>
+              <small>Pick the event that starts this automation</small>
+            </button>
+          )}
           <div className="ctl tl">
             <button
               type="button"

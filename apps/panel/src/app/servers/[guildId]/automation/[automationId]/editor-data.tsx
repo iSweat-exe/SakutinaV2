@@ -33,9 +33,12 @@ export async function EditorData({
           ? { id: item.id, name: item.name, enabled: item.enabled, ...flowOf(item.graph) }
           : isTemplateId(template)
             ? templateDraft(template)
-            : newAutomation();
+            : { ...newAutomation(), nodes: [], edges: [] };
+        const blank = creating && !isTemplateId(template);
 
-        return <AutomationEditor guildId={guildId} listHref={`/servers/${guildId}/automation`} data={data} initial={initial} />;
+        return (
+          <AutomationEditor guildId={guildId} listHref={`/servers/${guildId}/automation`} data={data} initial={initial} blank={blank} />
+        );
       }}
     </GuildPage>
   );

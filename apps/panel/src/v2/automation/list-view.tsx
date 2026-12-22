@@ -102,7 +102,8 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
   return (
     <div className="pg-auto">
       <PageHeader title="Automation" description={`${serverName} · ${n(items.length)} of ${n(data.limits.maxAutomations)} automations`}>
-        <Button href={`${base}/new`} icon="plus" disabled={full}>
+        <Button href={`${base}/new`} disabled={full}>
+          <Icon name="plus" />
           New automation
         </Button>
       </PageHeader>
@@ -166,7 +167,8 @@ export function AutomationList({ guildId, serverName, data }: Readonly<{ guildId
             title="No automation yet"
             hint="Start with a trigger, such as a member joining, then add what the bot should do."
             action={
-              <Button href={`${base}/new`} icon="plus">
+              <Button href={`${base}/new`}>
+                <Icon name="plus" />
                 New automation
               </Button>
             }
