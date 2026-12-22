@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "TODO · Developer" };
 export default function TodoPage() {
   return (
     <Suspense fallback={<DevPageFallback />}>
-      <DevPage title="To-Do" description="Bugs to fix, ideas, and things to check before a release" load={getDevTodos}>
+      <DevPage ownHeader title="To-Do" description="Bugs to fix, ideas, and things to check before a release" load={getDevTodos}>
         {(todos) => <TodoView initial={todos} />}
       </DevPage>
     </Suspense>

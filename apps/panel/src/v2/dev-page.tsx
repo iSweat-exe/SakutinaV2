@@ -14,6 +14,7 @@ export async function DevPage<T>({
   description,
   load,
   actions,
+  ownHeader,
   children,
 }: Readonly<{
   title: string;
@@ -21,6 +22,8 @@ export async function DevPage<T>({
   load: () => Promise<T>;
   /** Extra header items, left of the sync time. */
   actions?: (data: T) => ReactNode;
+  /** The view draws the header itself, because its buttons need the view's state. */
+  ownHeader?: boolean;
   children: (data: T, now: number) => ReactNode;
 }>) {
   const loaded = await load().then(
@@ -42,6 +45,8 @@ export async function DevPage<T>({
   }
 
   const now = new Date().getTime();
+
+  if (ownHeader) return <>{children(loaded.data, now)}</>;
 
   return (
     <>
